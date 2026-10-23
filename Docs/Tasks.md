@@ -13,5 +13,5 @@
 | T-005 | 템플릿 기본 파일(TutorialInfo, Readme) 정리, Assets 폴더 구성 | 개발 | 대기 | M0 | PRD 6.1 |
 | T-006 | 압축 시험 한 판을 Unity 로 옮기기 | 개발 | 대기 | M1 | 기준: `Prototypes/press-test-lab.html` |
 | T-007 | 서류·업체 카드·제어반·도장 UI 첫 시안 | 디자인 | 대기 | M1 | `Art/Source/UI/` |
-| T-008 | 역할별 로컬 설정 적용 (개발) | 개발 | 대기 | M0 | `Docs/Setup/README.md` |
+| T-008 | 역할별 로컬 설정 적용 (개발) | 개발 | 완료 | M0 | `Docs/Setup/README.md`. 10/23 적용. 차단 동작은 새 세션에서 아직 확인 전 |
 | T-009 | 역할별 로컬 설정 적용 (디자인) | 디자인 | 대기 | M0 | `Docs/Setup/README.md` |
