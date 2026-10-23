@@ -19,7 +19,7 @@ PowerShell:
 New-Item -ItemType Directory -Force .claude | Out-Null; Copy-Item Docs\Setup\claude-settings.dev.json .claude\settings.local.json
 ```
 
-Git Bash:
+Git Bash 또는 macOS 터미널:
 
 ```bash
 mkdir -p .claude && cp Docs/Setup/claude-settings.dev.json .claude/settings.local.json
