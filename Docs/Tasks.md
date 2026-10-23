@@ -11,7 +11,8 @@
 | T-003 | 아트 스타일 가이드 (색 팔레트, 질감, 서류 UI 톤) | 디자인 | 대기 | M0 | `Docs/Art/StyleGuide.md` |
 | T-004 | 빈 씬으로 Windows exe·Web 빌드 한 번씩 성공, 웹은 서버에 올려 폰에서 확인 | 개발 | 대기 | M0 | |
 | T-005 | 템플릿 기본 파일(TutorialInfo, Readme) 정리, Assets 폴더 구성 | 개발 | 대기 | M0 | PRD 6.1 |
-| T-006 | 압축 시험 한 판을 Unity 로 옮기기 | 개발 | 대기 | M1 | 기준: `Prototypes/press-test-lab.html` |
+| T-006 | 압축 시험 한 판을 Unity 로 옮기기 | 개발 | 완료 | M1 | `Game/Assets/Scenes/PressLab.unity`. 10/24 Play Mode 로 요청서→결과·경고 3회→다시 시작까지 확인. 씬은 `Tools > 조달 검수 > 압축시험실 씬 다시 만들기` 로 다시 만든다. 남은 것: 시료는 레미콘 공시체만, 소리 없음, 글꼴은 OS 글꼴(웹 빌드는 T-010 필요), exe·모바일 웹 손맛·성능 미확인 |
 | T-007 | 서류·업체 카드·제어반·도장 UI 첫 시안 | 디자인 | 대기 | M1 | `Art/Source/UI/` |
 | T-008 | 역할별 로컬 설정 적용 (개발) | 개발 | 완료 | M0 | `Docs/Setup/README.md`. 10/23 적용. 차단 동작은 새 세션에서 아직 확인 전 |
 | T-009 | 역할별 로컬 설정 적용 (디자인) | 디자인 | 대기 | M0 | `Docs/Setup/README.md` |
+| T-010 | UI 한글 글꼴 선정 (상업 이용 허용, OFL 등). 본문용 1종 + 숫자용(고정폭) 1종이면 좋음 | 디자인 | 대기 | M1 | `Game/Assets/Art/Fonts/` 에 TTF·OTF, `Credits.md` 기록. 웹 빌드는 OS 글꼴을 못 써서 지금 UI 글자가 안 나온다 (T-006). 웹 크기 예산상 한글 전체 글꼴 용량도 알려 주기 |

@@ -8,3 +8,4 @@
 |---|---|---|---|---|
 | 2026-10-23 | 개발 | Claude (Claude Code) | 조달청 업무계획 분석, 게임 콘셉트 기획, 저장소 구성 | `Docs/` |
 | 2026-10-23 | 개발 | Claude (claude.ai 아티팩트) | 압축시험실 3D 시제품 (입찰 업체 선정 → 압축 시험 → 판정) | `Prototypes/press-test-lab.html` |
+| 2026-10-24 | 개발 | Claude (Claude Code) | 시제품을 Unity 로 옮김: 게임 진행·업체 심사 규칙·임시 UI·시료 파쇄 스크립트, 씬·프리팹을 만드는 에디터 스크립트, 코드로 그린 임시 텍스처(안전선·콘크리트 점무늬·압력계 눈금·입자) | `Game/Assets/Scripts/`, `Game/Assets/Scenes/PressLab.unity`, `Game/Assets/Materials/PressLab/` |
