@@ -1,0 +1,1508 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>조달 압축시험실</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  /* Layout: full-bleed 3D test bay; a paper form pinned top-left, one machine-console dock at the bottom that swaps between bid review, press control and verdict */
+  :root {
+    --bg: #bcc5cd;
+    --scene: #bcc5cd;
+    --floor: #7d8892;
+    --wall: #a9b4be;
+    --ink: #1b2127;
+    --panel: #1b2026;
+    --panel-ink: #e8edf1;
+    --panel-muted: #8c99a4;
+    --track: rgb(255 255 255 / 0.1);
+    --accent: #f2bf1d;
+    --accent-ink: #1d1a10;
+    --paper: #f6f8f9;
+    --paper-ink: #1f262c;
+    --paper-muted: #5f6b75;
+    --rule: #c3cbd2;
+    --pass: #1f5fd6;
+    --fail: #d4382a;
+    --warn: #c77a00;
+    --chip: rgb(27 32 38 / 0.78);
+    --flash: #ffffff;
+    --font-display: "Black Han Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11161b; --scene: #11161b; --floor: #222930; --wall: #181e24;
+      --ink: #e6ebef; --panel: #0c1013; --panel-ink: #e8edf1; --panel-muted: #85929d;
+      --paper: #e9edf0; --paper-ink: #1b2228; --paper-muted: #5a6670; --rule: #b7c0c8;
+      --pass: #3d7dff; --fail: #ff5543; --warn: #f0a020; --chip: rgb(8 11 14 / 0.8);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11161b; --scene: #11161b; --floor: #222930; --wall: #181e24;
+    --ink: #e6ebef; --panel: #0c1013; --panel-ink: #e8edf1; --panel-muted: #85929d;
+    --paper: #e9edf0; --paper-ink: #1b2228; --paper-muted: #5a6670; --rule: #b7c0c8;
+    --pass: #3d7dff; --fail: #ff5543; --warn: #f0a020; --chip: rgb(8 11 14 / 0.8);
+    color-scheme: dark;
+  }
+
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  .hud {
+    position: fixed; inset: 0; pointer-events: none;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: calc(env(safe-area-inset-top, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 16px);
+  }
+  .top { display: flex; align-items: flex-start; gap: 10px; }
+
+  /* Paper form */
+  .order {
+    position: relative; flex: 1 1 auto; min-width: 0; max-width: 340px;
+    background: var(--paper); color: var(--paper-ink);
+    border-radius: 3px; padding: 14px 16px 12px;
+    box-shadow: 0 1px 0 var(--rule), 0 14px 30px rgb(0 0 0 / 0.22);
+    transform: rotate(-0.6deg); transform-origin: top left;
+    font-size: 13px; line-height: 1.45;
+  }
+  .order.in { animation: paperIn 0.42s cubic-bezier(.2,.9,.3,1.2); }
+  @keyframes paperIn { from { transform: translateY(-10px) rotate(-2deg); opacity: 0.35; } to { transform: rotate(-0.6deg); opacity: 1; } }
+  .order-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 2px solid var(--paper-ink); }
+  .order h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.04em; }
+  .docno { font-family: var(--font-data); font-size: 11px; letter-spacing: 0.02em; white-space: nowrap; }
+  .order dl { margin: 6px 0 0; display: grid; }
+  .row { display: grid; grid-template-columns: 4.6em 1fr; gap: 8px; padding: 5px 0; border-bottom: 1px dashed var(--rule); }
+  .row dt { color: var(--paper-muted); font-size: 12px; letter-spacing: 0.02em; }
+  .row dd { margin: 0; min-width: 0; font-weight: 500; white-space: pre-line; }
+  .row.key dd { font-weight: 700; }
+  .fine { margin: 8px 0 0; font-size: 11px; color: var(--paper-muted); }
+  .verdict {
+    position: absolute; right: 12px; bottom: 10px; transform: rotate(-12deg);
+    font-family: var(--font-display); font-size: 22px; line-height: 1; padding: 4px 8px 2px;
+    border: 3px solid currentColor; border-radius: 6px; opacity: 0.85; mix-blend-mode: multiply;
+  }
+  .verdict.pass { color: var(--pass); }
+  .verdict.fail { color: var(--fail); }
+
+  .meta { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .chip {
+    background: var(--chip); color: var(--panel-ink); border-radius: 999px; padding: 5px 10px;
+    font-size: 12px; line-height: 1.2; white-space: nowrap; border: 0;
+  }
+  .chip b { font-weight: 700; color: var(--accent); }
+  .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+  .btn { pointer-events: auto; cursor: pointer; font-family: var(--font-body); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* Bottom dock: one machine console at a time */
+  .dock {
+    pointer-events: auto; align-self: center; width: min(560px, 100%); min-width: 0;
+    background: var(--panel); color: var(--panel-ink);
+    border-radius: 14px; padding: 14px; display: grid; gap: 10px;
+    box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
+  }
+  .dock.in { animation: dockIn 0.32s cubic-bezier(.2,.9,.3,1.1); }
+  @keyframes dockIn { from { transform: translateY(14px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+  /* Bid review */
+  .select { width: min(800px, 100%); }
+  .sel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+  .sel-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 20px; letter-spacing: 0.03em; }
+  .sel-hint { margin: 0; font-size: 12px; color: var(--panel-muted); }
+  .rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .rules li { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--panel-muted); color: var(--panel-ink); }
+  .rules li:first-child { border-color: var(--accent); color: var(--accent); }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .vcard {
+    background: var(--paper); color: var(--paper-ink); border-radius: 8px; padding: 11px 12px 12px;
+    display: grid; gap: 8px; align-content: start; min-width: 0;
+  }
+  .vcard header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 2px solid var(--paper-ink); }
+  .vname { font-weight: 700; font-size: 15px; }
+  .vtag { font-size: 10.5px; color: var(--paper-muted); }
+  .vrows { margin: 0; display: grid; }
+  .vrows div { display: grid; grid-template-columns: 4.7em 1fr; gap: 6px; padding: 3.5px 0; border-bottom: 1px dashed var(--rule); font-size: 12.5px; }
+  .vrows dt { color: var(--paper-muted); font-size: 11.5px; }
+  .vrows dd { margin: 0; min-width: 0; font-weight: 500; }
+  .vrows small { display: block; font-size: 11px; color: var(--paper-muted); font-weight: 400; }
+  .pick {
+    height: 44px; border: 0; border-radius: 8px; cursor: pointer;
+    background: var(--panel); color: var(--panel-ink); font-family: var(--font-body); font-weight: 700; font-size: 14.5px;
+  }
+  .pick:hover { background: var(--accent); color: var(--accent-ink); }
+  .pick kbd, .hold kbd { font-family: var(--font-data); font-size: 11px; font-weight: 600; padding: 1px 5px; border-radius: 4px; border: 1.5px solid currentColor; margin-left: 6px; vertical-align: 1px; }
+
+  /* Press console */
+  .readout { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; }
+  .load-wrap { display: flex; align-items: baseline; gap: 8px; }
+  .label { font-size: 12px; color: var(--panel-muted); letter-spacing: 0.08em; }
+  .load {
+    font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums;
+    font-size: clamp(34px, 9vw, 46px); line-height: 1; color: var(--accent); min-width: 4.2ch; text-align: right;
+  }
+  .unit { font-family: var(--font-data); font-size: 15px; color: var(--panel-muted); }
+  .sub { font-family: var(--font-data); font-size: 12px; color: var(--panel-muted); font-variant-numeric: tabular-nums; }
+  .console.is-pass .load { color: var(--pass); }
+  .bar { position: relative; height: 10px; border-radius: 999px; background: var(--track); margin-top: 14px; }
+  .fill { position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform-origin: left center; transform: scaleX(0); }
+  .console.is-pass .fill { background: var(--pass); }
+  .tick { position: absolute; left: 66.667%; top: -5px; bottom: -5px; width: 2px; background: var(--panel-ink); }
+  .tick span { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--panel-muted); white-space: nowrap; }
+  .result { margin: 0; font-size: 13px; color: var(--panel-ink); min-height: 1.45em; text-wrap: balance; }
+  .controls { display: flex; gap: 10px; }
+  .hold, .next {
+    height: 62px; border-radius: 10px; font-family: var(--font-body); font-weight: 700; font-size: 17px;
+    cursor: pointer; touch-action: none; -webkit-touch-callout: none;
+  }
+  .hold {
+    flex: 1 1 auto; min-width: 0; border: 0; color: var(--accent-ink);
+    background:
+      repeating-linear-gradient(-45deg, var(--accent-ink) 0 8px, transparent 8px 16px) bottom / 100% 7px no-repeat,
+      var(--accent);
+    box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.22);
+    transition: transform 0.05s, filter 0.1s;
+  }
+  .hold.is-down { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.22); filter: brightness(0.93); }
+  .hold.is-off { filter: grayscale(0.8) brightness(0.7); }
+  .next {
+    flex: 0 0 auto; padding: 0 18px; background: transparent; color: var(--panel-ink);
+    border: 1.5px solid var(--panel-muted);
+  }
+  .next:disabled { opacity: 0.35; cursor: default; }
+  .next.is-ready { background: var(--panel-ink); color: var(--panel); border-color: var(--panel-ink); }
+
+  /* Verdict */
+  .res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .res-title { font-family: var(--font-display); font-size: 30px; line-height: 1.1; letter-spacing: 0.02em; }
+  .res-title.pass { color: var(--pass); }
+  .res-title.fail { color: var(--fail); }
+  .res-title.warn { color: var(--warn); }
+  .res-delta { font-size: 20px; font-weight: 600; }
+  .res-lines { margin: 0; padding: 0 0 0 1.1em; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.5; }
+  .policy {
+    margin: 0; background: var(--paper); color: var(--paper-ink); border-radius: 8px; padding: 10px 12px;
+    font-size: 13px; line-height: 1.55;
+  }
+  .policy b { display: block; font-size: 11.5px; color: var(--paper-muted); letter-spacing: 0.06em; margin-bottom: 2px; }
+  .res-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .res-stats { font-size: 12.5px; color: var(--panel-muted); font-variant-numeric: tabular-nums; }
+  .res-foot .next { height: 52px; font-size: 16px; }
+
+  @media (hover: none) { kbd { display: none; } }
+
+  /* Stamp */
+  .stamp {
+    position: fixed; left: 50%; top: 40%; pointer-events: none; z-index: 5;
+    display: grid; justify-items: center; gap: 8px; opacity: 0;
+    transform: translate(-50%, -50%) rotate(-8deg);
+  }
+  .stamp-word {
+    font-family: var(--font-display); font-size: clamp(64px, 17vw, 124px); line-height: 1.1;
+    padding: 0.04em 0.22em 0; border: 0.07em solid currentColor; border-radius: 0.12em;
+    background: color-mix(in srgb, var(--paper) 72%, transparent);
+  }
+  .stamp-cap {
+    font-family: var(--font-data); font-size: 13px; color: var(--paper-ink);
+    background: var(--paper); padding: 4px 10px; border-radius: 4px; white-space: nowrap;
+  }
+  .stamp.pass { color: var(--pass); }
+  .stamp.fail { color: var(--fail); }
+  .stamp.show { animation: stampIn 0.26s cubic-bezier(.2,1.5,.4,1) forwards; }
+  .stamp.show.hide { animation: stampOut 0.35s ease-in forwards; }
+  @keyframes stampIn {
+    from { opacity: 0; transform: translate(-50%, -50%) rotate(-16deg) scale(2.3); }
+    to { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+  }
+  @keyframes stampOut {
+    from { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+    to { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(0.92); }
+  }
+
+  .toast {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 18px); z-index: 7;
+    transform: translateX(-50%); pointer-events: none;
+    background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 10px 20px;
+    font-family: var(--font-display); font-size: 20px; letter-spacing: 0.03em; white-space: nowrap;
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.3);
+    animation: toastIn 2.6s ease forwards;
+  }
+  @keyframes toastIn {
+    0% { opacity: 0; transform: translate(-50%, -14px) scale(0.9); }
+    10%, 82% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -8px); }
+  }
+
+  .flash { position: fixed; inset: 0; background: var(--flash); opacity: 0; pointer-events: none; z-index: 4; }
+  .over {
+    position: fixed; inset: 0; z-index: 8; display: grid; place-items: center;
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .over-card, .notice {
+    width: min(420px, 100%); background: var(--paper); color: var(--paper-ink);
+    padding: 20px 22px; border-radius: 10px; font-size: 14px; line-height: 1.6; box-shadow: 0 14px 30px rgb(0 0 0 / 0.25);
+    display: grid; gap: 10px;
+  }
+  .over-card strong, .notice strong { font-family: var(--font-display); font-weight: 400; font-size: 26px; color: var(--fail); }
+  .over-card p { margin: 0; }
+  .over-card .next { height: 52px; background: var(--panel); color: var(--panel-ink); border-color: var(--panel); }
+  .notice { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 9; width: min(420px, calc(100% - 32px)); }
+  .notice strong { font-size: 18px; color: var(--paper-ink); }
+
+  @media (max-width: 640px) {
+    .cards {
+      display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 10px;
+      margin-inline: -14px; padding-inline: 14px; scroll-padding-inline: 14px;
+      overscroll-behavior-x: contain; touch-action: pan-x; scrollbar-width: none;
+    }
+    .cards::-webkit-scrollbar { display: none; }
+    .vcard { flex: 0 0 min(76%, 280px); scroll-snap-align: start; }
+  }
+  @media (max-width: 560px) {
+    .order { font-size: 12px; padding: 12px 13px 10px; }
+    .order h1 { font-size: 17px; }
+    .row { grid-template-columns: 4.3em 1fr; padding: 4px 0; }
+    .opt { display: none; }
+    .fine { display: none; }
+    .verdict { font-size: 18px; bottom: 6px; right: 8px; }
+    .dock { padding: 12px; gap: 8px; }
+    .hold, .next { height: 56px; font-size: 16px; }
+    .next { padding: 0 14px; }
+    .sel-hint { display: none; }
+    .rules li { font-size: 11px; padding: 2px 8px; }
+    .res-title { font-size: 26px; }
+  }
+  @media (max-height: 600px) {
+    .opt, .fine, .result, .sel-hint { display: none; }
+    .hold, .next { height: 48px; }
+    .vrows div { padding: 2px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .order.in, .dock.in { animation: none; }
+    .stamp.show, .stamp.show.hide { animation-duration: 0.01s; }
+  }
+</style>
+
+<canvas id="stage" aria-label="유압 프레스 압축시험 장면"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="hud">
+  <div class="top">
+    <article class="order in" id="order">
+      <header class="order-head">
+        <h1 id="orderTitle">구매요청서</h1>
+        <span class="docno" id="docNo">No. QA-2026-0412</span>
+      </header>
+      <dl id="rows">
+        <div class="row opt"><dt>수요기관</dt><dd>○○시 도로관리사업소</dd></div>
+        <div class="row"><dt>품명</dt><dd>레미콘 · 25-24-150</dd></div>
+        <div class="row"><dt>수량</dt><dd>300㎥ · 예정가격 27,600,000원</dd></div>
+        <div class="row key"><dt>합격기준</dt><dd>압축강도 24 MPa 이상</dd></div>
+      </dl>
+      <p class="fine">기관명과 업체명은 모두 가상입니다</p>
+      <div class="verdict" id="verdict" hidden>합격</div>
+    </article>
+    <div class="meta">
+      <span class="chip" id="rank"><b>주무관</b> · 0점</span>
+      <span class="chip mono" id="warns">경고 ○○○</span>
+      <span class="chip mono" id="fps">-- fps</span>
+      <button class="chip btn" id="sound" type="button" aria-pressed="true">소리 켜짐</button>
+    </div>
+  </div>
+
+  <section class="dock select" id="select" aria-label="입찰 업체 선정">
+    <div class="sel-head">
+      <h2>입찰 업체 선정</h2>
+      <p class="sel-hint">서류를 비교해서 기준에 맞는 업체 한 곳을 고르세요</p>
+    </div>
+    <ul class="rules" aria-label="심사 기준">
+      <li>입찰가 예정가격의 84.2% 이상</li><li>직접생산</li><li>중대재해 없음</li><li>담합 없음</li><li>그중 최저가</li>
+    </ul>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="dock console" id="console" aria-label="시험기 제어반" hidden>
+    <div class="readout">
+      <div class="load-wrap">
+        <span class="label">하중</span>
+        <output class="load" id="load">0.0</output>
+        <span class="unit">kN</span>
+      </div>
+      <div class="sub" id="sub">기준 188.5 kN</div>
+    </div>
+    <div class="bar" aria-hidden="true"><div class="fill" id="fill"></div><div class="tick"><span>합격기준</span></div></div>
+    <p class="result" id="result" aria-live="polite">가압 버튼을 누르고 있으면 램이 내려와 시료를 누릅니다</p>
+    <div class="controls">
+      <button class="hold" id="hold" type="button">누르고 있으면 가압<kbd>Space</kbd></button>
+      <button class="next" id="next" type="button" disabled>검사 완료</button>
+    </div>
+  </section>
+
+  <section class="dock verdict-dock" id="resDock" aria-live="polite" hidden>
+    <div class="res-head">
+      <span class="res-title" id="resTitle">계약 체결</span>
+      <span class="res-delta mono" id="resDelta">+15점</span>
+    </div>
+    <ul class="res-lines" id="resLines"></ul>
+    <p class="policy" id="resPolicy"></p>
+    <div class="res-foot">
+      <span class="res-stats" id="resStats"></span>
+      <button class="next is-ready" id="resNext" type="button">다음 요청서</button>
+    </div>
+  </section>
+</div>
+
+<div class="stamp" id="stamp" aria-hidden="true">
+  <span class="stamp-word" id="stampWord">합격</span>
+  <span class="stamp-cap" id="stampCap"></span>
+</div>
+<div class="toast" id="toast" hidden></div>
+<div class="over" id="over" hidden>
+  <div class="over-card" role="dialog" aria-labelledby="overTitle">
+    <strong id="overTitle">인사위원회 회부</strong>
+    <p id="overText"></p>
+    <button class="next is-ready" id="restart" type="button">처음부터 다시</button>
+  </div>
+</div>
+
+<div class="notice" id="notice" hidden>
+  <strong>3D 화면을 띄우지 못했어요</strong>
+  <span id="noticeText">3D 엔진을 불러오지 못했어요. 네트워크 연결을 확인한 뒤 새로고침해 주세요.</span>
+</div>
+
+<script>
+  setTimeout(function () {
+    if (!window.__pressReady) { var n = document.getElementById('notice'); if (n) n.hidden = false; }
+  }, 9000);
+</script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import * as CANNON from 'cannon-es';
+
+const $ = (s) => document.querySelector(s);
+const ui = {
+  order: $('#order'), orderTitle: $('#orderTitle'), docNo: $('#docNo'), rows: $('#rows'), verdict: $('#verdict'),
+  rank: $('#rank'), warns: $('#warns'), fps: $('#fps'), sound: $('#sound'),
+  select: $('#select'), cards: $('#cards'),
+  console: $('#console'), load: $('#load'), sub: $('#sub'), fill: $('#fill'), result: $('#result'),
+  hold: $('#hold'), next: $('#next'),
+  resDock: $('#resDock'), resTitle: $('#resTitle'), resDelta: $('#resDelta'), resLines: $('#resLines'),
+  resPolicy: $('#resPolicy'), resStats: $('#resStats'), resNext: $('#resNext'),
+  stamp: $('#stamp'), stampWord: $('#stampWord'), stampCap: $('#stampCap'),
+  toast: $('#toast'), over: $('#over'), overText: $('#overText'), restart: $('#restart'),
+  flash: $('#flash'), notice: $('#notice'), noticeText: $('#noticeText'),
+};
+
+const V3 = THREE.Vector3;
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionK = reduceMotion ? 0.25 : 1;
+function randomPartition(total, n, jitter) {
+  const w = Array.from({ length: n }, () => 1 - jitter / 2 + Math.random() * jitter);
+  const s = w.reduce((a, b) => a + b, 0);
+  return w.map((x) => (x / s) * total);
+}
+function vibrate(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* ---------- Renderer ---------- */
+const canvas = $('#stage');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  ui.noticeText.textContent = '이 브라우저에서 WebGL을 켤 수 없어요. 다른 브라우저로 열어 보거나 하드웨어 가속을 켜 주세요.';
+  ui.notice.hidden = false;
+  window.__pressReady = true;
+  throw e;
+}
+window.__pressReady = true;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x000000, 16, 36);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+
+/* ---------- Camera: fit the press into the screen area the HUD leaves free ---------- */
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 90);
+const camBase = new V3(3.6, 3.6, 12), camGoal = new V3(3.6, 3.6, 12);
+const camTarget = new V3(0, 3.1, 0), camTargetGoal = new V3(0, 3.1, 0);
+const camDir = new V3(0.32, 0.16, 1).normalize();
+const ROI = { yMin: 0.2, yMax: 6.0, halfW: 2.4 };
+let baseFov = 38, shiftCur = 0, shiftGoal = 0, camReady = false;
+let phase = 'select';
+function bottomDock() { return phase === 'select' ? ui.select : phase === 'result' ? ui.resDock : ui.console; }
+function layout() {
+  const W = window.innerWidth, H = window.innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  baseFov = camera.aspect < 0.8 ? 44 : 36;
+  const cr = bottomDock().getBoundingClientRect(), or = ui.order.getBoundingClientRect();
+  const freeBottom = cr.height > 0 ? cr.top - 6 : H - 16;
+  const freeTop = or.right > W / 2 - Math.min(W * 0.18, 260) ? or.bottom + 6 : 6;
+  const freeH = Math.max(140, freeBottom - freeTop);
+  const t = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+  const yMax = camera.aspect >= 1 ? 7.05 : ROI.yMax;
+  const dV = ((yMax - ROI.yMin) * H) / (0.94 * freeH * 2 * t);
+  const dH = (2 * ROI.halfW) / (0.94 * 2 * t * camera.aspect);
+  const d = Math.max(dV, dH, 8);
+  camTargetGoal.set(0, (ROI.yMin + yMax) / 2, 0);
+  camGoal.copy(camTargetGoal).addScaledVector(camDir, d);
+  shiftGoal = H / 2 - (freeTop + freeBottom) / 2;
+  scene.fog.near = d + 6; scene.fog.far = d + 34;
+  if (!camReady) { camBase.copy(camGoal); camTarget.copy(camTargetGoal); shiftCur = shiftGoal; camReady = true; }
+  camera.fov = baseFov;
+  camera.setViewOffset(W, H, 0, shiftCur, W, H);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', layout);
+if ('ResizeObserver' in window) {
+  const ro = new ResizeObserver(() => layout());
+  for (const e of [ui.order, ui.select, ui.console, ui.resDock]) ro.observe(e);
+}
+
+/* ---------- Textures ---------- */
+function canvasTex(w, h, draw, repeat = [1, 1], srgb = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat[0], repeat[1]);
+  t.anisotropy = 4;
+  return t;
+}
+const hazardDraw = (g, w, h) => {
+  g.fillStyle = '#e9b51a'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#1b1b1b';
+  for (let k = -w; k < w * 2; k += 64) {
+    g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 32, 0); g.lineTo(k + 32 - h, h); g.lineTo(k - h, h); g.closePath(); g.fill();
+  }
+};
+const speckleTex = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = '#d7d9d6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 3200; i++) {
+    const l = Math.floor(rand(120, 240));
+    g.fillStyle = `rgba(${l},${l},${l - 4},${rand(0.25, 0.7)})`;
+    const s = rand(0.6, 2.6); g.fillRect(rand(0, w), rand(0, h), s, s);
+  }
+}, [1.5, 1.5]);
+const woodTex = canvasTex(256, 64, (g, w, h) => {
+  g.fillStyle = '#e2c49a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {
+    const y0 = rand(0, h), a = rand(1, 4), f = rand(0.01, 0.04), p = rand(0, 6);
+    g.strokeStyle = `rgba(110,70,30,${rand(0.15, 0.4)})`; g.lineWidth = rand(0.6, 2);
+    g.beginPath();
+    for (let x = 0; x <= w; x += 4) { const y = y0 + Math.sin(x * f + p) * a; x === 0 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke();
+  }
+});
+const softTex = canvasTex(64, 64, (g, w, h) => {
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+}, [1, 1], false);
+softTex.wrapS = softTex.wrapT = THREE.ClampToEdgeWrapping;
+
+/* ---------- Materials ---------- */
+const M = {
+  steel: new THREE.MeshStandardMaterial({ color: 0x353d45, roughness: 0.5, metalness: 0.65 }),
+  chrome: new THREE.MeshStandardMaterial({ color: 0xe3e7ea, roughness: 0.14, metalness: 1.0 }),
+  paint: new THREE.MeshStandardMaterial({ color: 0xd99f0c, roughness: 0.4, metalness: 0.15 }),
+  platen: new THREE.MeshStandardMaterial({ color: 0xb6bec5, roughness: 0.28, metalness: 0.92 }),
+  rubber: new THREE.MeshStandardMaterial({ color: 0x15181b, roughness: 0.8, metalness: 0 }),
+  concrete: new THREE.MeshStandardMaterial({ color: 0xc4c6c3, roughness: 0.96, metalness: 0, map: speckleTex }),
+  block: new THREE.MeshStandardMaterial({ color: 0xd08566, roughness: 0.93, metalness: 0, map: speckleTex }),
+  pallet: new THREE.MeshStandardMaterial({ color: 0xa57d4f, roughness: 0.85, map: woodTex }),
+};
+const woodMats = [0xc28f55, 0xb07c45, 0xcf9d62, 0xa9733f].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.82, metalness: 0, map: woodTex }));
+for (const m of [...Object.values(M), ...woodMats]) m.envMapIntensity = 0.55;
+M.chrome.envMapIntensity = 1.0; M.platen.envMapIntensity = 0.9;
+const hazardFront = new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, hazardDraw, [6, 1]), roughness: 0.55 });
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x7d8892, roughness: 0.92, metalness: 0 });
+const wallMat = new THREE.MeshStandardMaterial({ color: 0xa9b4be, roughness: 0.95, metalness: 0 });
+
+function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function applyTheme() {
+  const sc = new THREE.Color(cssVar('--scene') || '#bcc5cd');
+  scene.background = sc;
+  scene.fog.color.copy(sc);
+  floorMat.color.set(cssVar('--floor') || '#7d8892');
+  wallMat.color.set(cssVar('--wall') || '#a9b4be');
+}
+applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- Lights ---------- */
+scene.add(new THREE.HemisphereLight(0xeef3ff, 0x4a4036, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 2.1);
+sun.position.set(5, 10, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 8, bottom: -3, near: 1, far: 30 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const work = new THREE.PointLight(0xffdca8, 22, 0, 2);
+work.position.set(-1.8, 3.6, 3.4);
+scene.add(work);
+
+/* ---------- Room ---------- */
+function box(w, h, d, mat, x, y, z, parent = scene, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
+}
+function cyl(r, h, mat, x, y, z, parent = scene, seg = 28) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(80, 20), wallMat);
+wall.position.set(0, 10, -5); wall.receiveShadow = true; scene.add(wall);
+(() => {
+  const W = 5.2, D = 3.8, t = 0.2;
+  const strip = (len, x, z, rot) => {
+    const tex = canvasTex(128, 128, hazardDraw, [len / 0.5, 1]);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, t), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.position.set(x, 0.004, z); m.receiveShadow = true; scene.add(m);
+  };
+  strip(W, 0, D / 2, 0); strip(W, 0, -D / 2, 0); strip(D, W / 2, 0, Math.PI / 2); strip(D, -W / 2, 0, Math.PI / 2);
+})();
+function makeSigns() {
+  const sign = canvasTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#1f2a33'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f2bf1d'; g.fillRect(0, h - 10, w, 10);
+    g.fillStyle = '#ffffff'; g.font = '72px "Black Han Sans", "Malgun Gothic", sans-serif'; g.textBaseline = 'middle';
+    g.fillText('압축시험실', 28, 66);
+    g.fillStyle = '#9fb0bd'; g.font = '600 22px "IBM Plex Mono", monospace';
+    g.fillText('COMPRESSION TEST BAY 02', 30, 122);
+  });
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.0), new THREE.MeshStandardMaterial({ map: sign, roughness: 0.6 }));
+  s.position.set(-5.4, 5.1, -4.97); scene.add(s);
+  const warn = canvasTex(256, 300, (g, w, h) => {
+    g.fillStyle = '#f7f7f2'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f2bf1d'; g.strokeStyle = '#1b1b1b'; g.lineWidth = 10;
+    g.beginPath(); g.moveTo(128, 22); g.lineTo(234, 196); g.lineTo(22, 196); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#1b1b1b'; g.font = '110px "Black Han Sans", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('!', 128, 134);
+    g.font = '34px "Black Han Sans", "Malgun Gothic", sans-serif'; g.fillText('가압 중 접근 금지', 128, 252);
+  });
+  const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.29), new THREE.MeshStandardMaterial({ map: warn, roughness: 0.6 }));
+  ws.position.set(4.1, 4.0, -4.97); scene.add(ws);
+}
+Promise.race([
+  Promise.all([document.fonts.load('72px "Black Han Sans"'), document.fonts.load('600 22px "IBM Plex Mono"')]),
+  new Promise((r) => setTimeout(r, 1500)),
+]).catch(() => {}).then(makeSigns);
+(() => {
+  const g = new THREE.Group(); g.position.set(-3.7, 0, 0.4); g.rotation.y = 0.35; scene.add(g);
+  box(1.8, 0.16, 1.3, M.pallet, 0, 0.08, 0, g);
+  for (const [x, z] of [[-0.45, -0.3], [0.1, -0.3], [-0.2, 0.3]]) cyl(0.3, 0.75, M.concrete, x, 0.16 + 0.375, z, g);
+  box(0.6, 0.18, 0.4, M.block, 0.55, 0.25, 0.35, g);
+})();
+
+/* ---------- Press ---------- */
+const PLATEN_TOP = 0.62, RAM_REST = 4.75, RAM_H = 0.38;
+const press = new THREE.Group(); scene.add(press);
+box(3.4, 0.5, 2.4, [M.steel, M.steel, M.steel, M.steel, hazardFront, M.steel], 0, 0.25, 0, press);
+box(2.1, 0.12, 1.7, M.platen, 0, 0.56, 0, press);
+for (const sx of [-1.45, 1.45]) {
+  cyl(0.13, 5.0, M.chrome, sx, 3.0, 0, press, 24);
+  cyl(0.21, 0.14, M.steel, sx, 0.57, 0, press, 6);
+  cyl(0.21, 0.16, M.steel, sx, 5.96, 0, press, 6);
+}
+box(3.5, 0.65, 1.3, M.paint, 0, 5.55, 0, press);
+cyl(0.6, 1.0, M.paint, 0, 6.38, 0, press, 32);
+cyl(0.66, 0.12, M.steel, 0, 6.94, 0, press, 32);
+const rod = cyl(0.2, 1, M.chrome, 0, 5, 0, press, 24);
+const ram = new THREE.Group(); press.add(ram);
+box(2.1, 0.32, 1.7, M.steel, 0, 0.22, 0, ram);
+box(2.0, 0.06, 1.6, M.platen, 0, 0.03, 0, ram);
+box(2.12, 0.05, 1.72, M.paint, 0, 0.36, 0, ram);
+(() => {
+  const curve = new THREE.CatmullRomCurve3([
+    new V3(0.55, 6.5, 0.25), new V3(1.5, 6.6, 0.55), new V3(2.15, 5.0, 0.7), new V3(2.1, 2.0, 0.75), new V3(1.75, 0.45, 0.95),
+  ]);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.06, 10, false), M.rubber);
+  m.castShadow = true; press.add(m);
+})();
+const dialCanvas = document.createElement('canvas'); dialCanvas.width = dialCanvas.height = 256;
+const dialCtx = dialCanvas.getContext('2d');
+const dialTex = new THREE.CanvasTexture(dialCanvas); dialTex.colorSpace = THREE.SRGBColorSpace;
+const dial = new THREE.Group(); dial.position.set(1.08, 5.55, 0.655); press.add(dial);
+dial.add(new THREE.Mesh(new THREE.CircleGeometry(0.3, 48), new THREE.MeshBasicMaterial({ map: dialTex, toneMapped: false })));
+dial.add(new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.03, 10, 48), M.chrome));
+const needlePivot = new THREE.Group(); needlePivot.position.z = 0.015; dial.add(needlePivot);
+const needle = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.24, 0.01), new THREE.MeshBasicMaterial({ color: 0xd63a2b }));
+needle.position.y = 0.085; needlePivot.add(needle);
+const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 16), M.steel); hub.rotation.x = Math.PI / 2; needlePivot.add(hub);
+function drawDial(R) {
+  const g = dialCtx, cx = 128, cy = 128;
+  g.clearRect(0, 0, 256, 256);
+  g.fillStyle = '#eef1f2'; g.beginPath(); g.arc(cx, cy, 126, 0, Math.PI * 2); g.fill();
+  const ang = (f) => (-135 + 270 * f) * Math.PI / 180;
+  g.lineWidth = 16; g.strokeStyle = '#a9c4f3';
+  g.beginPath(); g.arc(cx, cy, 100, ang(2 / 3) - Math.PI / 2, ang(1) - Math.PI / 2); g.stroke();
+  g.strokeStyle = '#1d2329';
+  for (let k = 0; k <= 30; k++) {
+    const f = k / 30, th = ang(f), major = k % 5 === 0;
+    const r0 = major ? 86 : 95, r1 = 108;
+    g.lineWidth = major ? 4 : 2;
+    g.beginPath(); g.moveTo(cx + r0 * Math.sin(th), cy - r0 * Math.cos(th)); g.lineTo(cx + r1 * Math.sin(th), cy - r1 * Math.cos(th)); g.stroke();
+  }
+  g.fillStyle = '#1d2329'; g.font = '600 19px "IBM Plex Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const f of [0, 1 / 3, 2 / 3, 1]) {
+    const th = ang(f), r = 66, v = 1.5 * R * f;
+    g.fillText(v.toFixed(0), cx + r * Math.sin(th), cy - r * Math.cos(th));
+  }
+  g.font = '600 20px "IBM Plex Mono", monospace'; g.fillText('kN', cx, cy + 50);
+  dialTex.needsUpdate = true;
+}
+
+/* ---------- Physics ---------- */
+const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -22, 0) });
+world.broadphase = new CANNON.SAPBroadphase(world);
+world.allowSleep = true;
+world.solver.iterations = 8;
+world.defaultContactMaterial.friction = 0.45;
+world.defaultContactMaterial.restitution = 0.16;
+const groundBody = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Plane() });
+groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
+world.addBody(groundBody);
+function staticBox(hx, hy, hz, x, y, z, ry = 0) {
+  const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), position: new CANNON.Vec3(x, y, z) });
+  if (ry) b.quaternion.setFromEuler(0, ry, 0);
+  world.addBody(b); return b;
+}
+staticBox(1.7, 0.25, 1.2, 0, 0.25, 0);
+staticBox(1.05, 0.06, 0.85, 0, 0.56, 0);
+staticBox(0.13, 2.5, 0.13, -1.45, 3.0, 0);
+staticBox(0.13, 2.5, 0.13, 1.45, 3.0, 0);
+staticBox(0.9, 0.08, 0.65, -3.7, 0.08, 0.4, 0.35);
+const ramBody = new CANNON.Body({ type: CANNON.Body.KINEMATIC, shape: new CANNON.Box(new CANNON.Vec3(1.05, RAM_H / 2, 0.85)) });
+world.addBody(ramBody);
+
+/* ---------- Specimens ---------- */
+function makePiece(group, geo, mat, pos, density) {
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox, c = bb.getCenter(new V3()), size = bb.getSize(new V3());
+  geo.translate(-c.x, -c.y, -c.z);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.copy(pos).add(c);
+  m.castShadow = true; m.receiveShadow = true;
+  const half = size.multiplyScalar(0.5);
+  half.set(Math.max(half.x, 0.02), Math.max(half.y, 0.02), Math.max(half.z, 0.02));
+  m.userData.half = half;
+  m.userData.mass = Math.max(0.05, half.x * half.y * half.z * 8 * density * 10);
+  group.add(m);
+}
+function buildConcrete() {
+  const g = new THREE.Group(); const r = 0.42, H = 1.05;
+  let y = 0;
+  for (const hk of randomPartition(H, 3, 0.6)) {
+    let a = rand(0, Math.PI * 2);
+    const cx = rand(-0.1, 0.1), cz = rand(-0.1, 0.1);
+    for (const len of randomPartition(Math.PI * 2, randInt(5, 7), 0.7)) {
+      const shape = new THREE.Shape();
+      shape.moveTo(cx, -cz);
+      shape.lineTo(r * Math.cos(a), r * Math.sin(a));
+      shape.absarc(0, 0, r, a, a + len, false);
+      shape.lineTo(cx, -cz);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: hk, bevelEnabled: false, curveSegments: Math.max(3, Math.round((len / (Math.PI * 2)) * 30)) });
+      geo.rotateX(-Math.PI / 2);
+      makePiece(g, geo, M.concrete, new V3(0, y, 0), 2.4);
+      a += len;
+    }
+    y += hk;
+  }
+  g.userData.height = H;
+  return g;
+}
+function splitBoxes(sx, sy, sz, n) {
+  const boxes = [{ min: new V3(-sx / 2, 0, -sz / 2), max: new V3(sx / 2, sy, sz / 2) }];
+  const vol = (b) => (b.max.x - b.min.x) * (b.max.y - b.min.y) * (b.max.z - b.min.z);
+  while (boxes.length < n) {
+    boxes.sort((a, b) => vol(b) - vol(a));
+    const b = boxes.shift();
+    const d = b.max.clone().sub(b.min);
+    const wts = { x: d.x * d.x, y: d.y * d.y * 0.6, z: d.z * d.z };
+    let roll = Math.random() * (wts.x + wts.y + wts.z);
+    const axis = (roll -= wts.x) < 0 ? 'x' : (roll -= wts.y) < 0 ? 'y' : 'z';
+    const cut = b.min[axis] + d[axis] * rand(0.3, 0.7);
+    const a1 = { min: b.min.clone(), max: b.max.clone() }; a1.max[axis] = cut;
+    const a2 = { min: b.min.clone(), max: b.max.clone() }; a2.min[axis] = cut;
+    boxes.push(a1, a2);
+  }
+  return boxes;
+}
+function buildBlock() {
+  const g = new THREE.Group(); const sx = 1.6, sy = 0.48, sz = 0.8;
+  for (const b of splitBoxes(sx, sy, sz, 18)) {
+    const d = b.max.clone().sub(b.min);
+    makePiece(g, new THREE.BoxGeometry(d.x, d.y, d.z), M.block, b.min.clone().add(b.max).multiplyScalar(0.5), 2.2);
+  }
+  g.userData.height = sy;
+  return g;
+}
+function buildCrate() {
+  const g = new THREE.Group(); const W = 1.3, H = 0.95, D = 1.0, t = 0.07, post = 0.1;
+  const add = (sx, sy, sz, x, y, z, axis, segs) => {
+    const dims = { x: sx, y: sy, z: sz }; const len = dims[axis];
+    let acc = -len / 2;
+    for (const p of randomPartition(len, segs, 0.8)) {
+      const c = acc + p / 2; acc += p;
+      const d = { ...dims }; d[axis] = p;
+      const pos = new V3(x, y, z); pos[axis] += c;
+      makePiece(g, new THREE.BoxGeometry(d.x, d.y, d.z), pick(woodMats), pos, 0.6);
+    }
+  };
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(post, H, post, sx * (W / 2 - post / 2), H / 2, sz * (D / 2 - post / 2), 'y', 2);
+  const rows = 3, gap = 0.04, slatH = (H - gap * (rows + 1)) / rows;
+  for (let r = 0; r < rows; r++) {
+    const y = gap + slatH / 2 + r * (slatH + gap);
+    for (const sz of [-1, 1]) add(W - 2 * post, slatH, t, 0, y, sz * (D / 2 - t / 2), 'x', randInt(2, 3));
+    for (const sx of [-1, 1]) add(t, slatH, D - 2 * post, sx * (W / 2 - t / 2), y, 0, 'z', randInt(2, 3));
+  }
+  const lidN = 4, lidGap = 0.02, lidD = (D - lidGap * (lidN - 1)) / lidN;
+  for (let i = 0; i < lidN; i++) add(W, 0.06, lidD, 0, H + 0.03, -D / 2 + lidD / 2 + i * (lidD + lidGap), 'x', randInt(2, 3));
+  g.userData.height = H + 0.06;
+  return g;
+}
+
+const MPA = 7.854; // kN per MPa for a Ø100 mm cylinder
+const LOW_RATE = 0.842; // 물품 분야 낙찰하한율
+const TYPES = [
+  {
+    key: 'concrete', buy: '레미콘 · 25-24-150', qty: '300㎥', budget: 27600000, agency: '○○시 도로관리사업소',
+    name: '레미콘 공시체', size: 'Ø100×200 mm', test: '공시체 압축강도 시험 (KS F 2405)',
+    R: 24 * MPA, mpa: true, spec: '압축강도 24 MPa 이상',
+    vendors: ['가람레미콘', '동해산업', '누리건자재', '한빛콘크리트', '미르레미콘'], build: buildConcrete,
+    squash: 0.03, bulge: 0.015, power: 5.2, burst: 'mineral',
+  },
+  {
+    key: 'block', buy: '보도블록 · 200×100×60 mm', qty: '1,500㎡', budget: 39000000, agency: '○○구청 공원녹지과',
+    name: '보도블록', size: '200×100×60 mm', test: '압축 파괴하중 시험',
+    R: 90, mpa: false, spec: '파괴하중 90 kN 이상',
+    vendors: ['다온블록', '한결건자재', '새벽콘크리트', '바름산업', '솔빛블록'], build: buildBlock,
+    squash: 0.05, bulge: 0.02, power: 4.4, burst: 'mineral',
+  },
+  {
+    key: 'crate', buy: '목재 교구 보관함', qty: '40개', budget: 18400000, agency: '○○교육지원청',
+    name: '목재 교구 보관함', size: '1300×1000×950 mm', test: '적재 압축하중 시험',
+    R: 12, mpa: false, spec: '적재하중 12 kN 이상',
+    vendors: ['숲결목공', '바른목재', '온새미산업', '나무결공방', '든솔가구'], build: buildCrate,
+    squash: 0.16, bulge: 0.05, power: 3.6, burst: 'wood',
+  },
+];
+const fmtPerf = (kn, T) => (T.mpa ? `${(kn / MPA).toFixed(1)} MPa` : `${kn.toFixed(1)} kN`);
+const fmt = (kn, T) => (T.mpa ? `${kn.toFixed(1)} kN (${(kn / MPA).toFixed(1)} MPa)` : `${kn.toFixed(1)} kN`);
+
+/* ---------- Bids: who is behind each vendor card ---------- */
+const termId = () => `PC-${Math.floor(rand(0x1000, 0xffff)).toString(16).toUpperCase()}`;
+function rolesFor(n) {
+  const script = [['honest', 'lowball', 'broker'], ['honest', 'accident', 'lowball'], ['honest', 'colludeA', 'colludeB']];
+  if (n <= script.length) return [...script[n - 1]];
+  const pool = ['lowball', 'broker', 'accident', 'honest2', 'collude'];
+  const extra = pick(pool);
+  if (extra === 'collude') return ['honest', 'colludeA', 'colludeB'];
+  const rest = shuffle(pool.filter((p) => p !== extra && p !== 'collude'));
+  return ['honest', extra, rest[0]];
+}
+function makeVendor(role, T, name) {
+  const R = T.R;
+  const v = { role, name, factory: true, accident: false, collude: false, record: randInt(6, 40), terminal: termId() };
+  switch (role) {
+    case 'honest': v.rate = rand(0.865, 0.945); v.claim = R * rand(1.05, 1.22); v.B = R * rand(0.94, 1.4); break;
+    case 'honest2': v.rate = rand(0.9, 0.985); v.claim = R * rand(1.05, 1.2); v.B = R * rand(0.98, 1.4); break;
+    case 'lowball': v.rate = rand(0.7, 0.815); v.claim = R * rand(1.15, 1.35); v.B = R * rand(0.6, 0.92); v.record = randInt(1, 5); break;
+    case 'broker': v.rate = rand(0.85, 0.93); v.factory = false; v.claim = R * rand(1.15, 1.35); v.B = R * rand(0.62, 1.0); v.record = randInt(0, 3); break;
+    case 'accident': v.rate = rand(0.85, 0.925); v.accident = true; v.claim = R * rand(1.08, 1.25); v.B = R * rand(1.0, 1.35); v.record = randInt(20, 60); break;
+    default: v.rate = 0.9; v.claim = R * rand(1.08, 1.2); v.B = R * rand(1.0, 1.3); v.collude = true; break;
+  }
+  return v;
+}
+function makeRound(n, T) {
+  const names = shuffle([...T.vendors]);
+  const vendors = rolesFor(n).map((r, i) => makeVendor(r, T, names[i]));
+  const ca = vendors.find((v) => v.role === 'colludeA'), cb = vendors.find((v) => v.role === 'colludeB');
+  if (ca && cb) {
+    const base = rand(0.872, 0.895);
+    ca.rate = base; cb.rate = base + rand(0.0003, 0.0012); cb.terminal = ca.terminal;
+    const h = vendors.find((v) => v.role === 'honest'); if (h) h.rate = base + rand(0.012, 0.04);
+  }
+  for (const v of vendors) v.bid = Math.round((T.budget * v.rate) / 1000) * 1000;
+  return { n, T, vendors: shuffle(vendors), chosen: null, docNo: `No. QA-2026-${randInt(1000, 9999)}` };
+}
+function issues(v) {
+  const out = [];
+  if (v.bid < T_budget() * LOW_RATE) out.push('lowball');
+  if (!v.factory) out.push('broker');
+  if (v.accident) out.push('accident');
+  if (v.collude) out.push('collude');
+  return out;
+}
+const T_budget = () => round.T.budget;
+const ISSUE_NAME = { lowball: '낙찰하한율 미만', broker: '직접생산 미확인', accident: '중대재해 이력', collude: '담합 의심' };
+const POLICY = {
+  lowball: '너무 싸게 써낸 업체는 품질이 부실할 위험이 커서 낙찰받을 수 없어요. 물품 분야 낙찰하한율은 예정가격의 84.2%예요.',
+  broker: '직접 만든다고 입찰해 놓고 남의 제품을 사다 납품하는 건 불공정 조달행위예요. 조달청은 직접생산 위반을 조사하고 제재해요.',
+  accident: '조달청 2026년 업무계획에 따라 중대재해가 난 기업은 입찰 심사에서 감점되고 나라장터 쇼핑몰 등록에서도 배제돼요.',
+  collude: '같은 단말에서 거의 같은 금액으로 입찰한 업체들은 서로 짰을 가능성이 커요. 조달청은 입찰 데이터를 통계로 분석해 담합 징후를 찾아내요.',
+  pass: '조달청은 납품 전에 품질을 점검해요. 2026년 업무계획에서는 품질점검 대상을 단가계약 물품 전체(1,570개 품명)로 넓히기로 했어요.',
+  fail: '업체가 서류에 적은 성능과 실제 성능은 다를 수 있어요. 그래서 납품 전 검사가 중요해요.',
+};
+const RANKS = [
+  { name: '주무관', min: 0 }, { name: '사무관', min: 40 }, { name: '서기관', min: 90 }, { name: '부이사관', min: 150 }, { name: '국장', min: 230 },
+];
+const rankOf = (s) => RANKS.reduce((acc, r) => (s >= r.min ? r : acc), RANKS[0]);
+
+/* ---------- Audio (synthesized, starts on first tap) ---------- */
+let actx = null, master = null, hum = null, noiseBuf = null, soundOn = true;
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    actx = new AC();
+    master = actx.createGain(); master.gain.value = soundOn ? 0.85 : 0;
+    const comp = actx.createDynamicsCompressor();
+    master.connect(comp); comp.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate * 1.5), actx.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const o1 = actx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 46;
+    const o2 = actx.createOscillator(); o2.type = 'square'; o2.frequency.value = 92;
+    const g2 = actx.createGain(); g2.gain.value = 0.25;
+    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 240; lp.Q.value = 4;
+    const hg = actx.createGain(); hg.gain.value = 0;
+    o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(hg); hg.connect(master);
+    o1.start(); o2.start();
+    hum = { o1, o2, lp, hg };
+  } catch (e) { actx = null; }
+}
+function setHum(level, r) {
+  if (!hum) return;
+  const t = actx.currentTime;
+  hum.hg.gain.setTargetAtTime(level, t, 0.06);
+  hum.o1.frequency.setTargetAtTime(46 + r * 34, t, 0.1);
+  hum.o2.frequency.setTargetAtTime(92 + r * 68, t, 0.1);
+  hum.lp.frequency.setTargetAtTime(240 + r * 520, t, 0.1);
+}
+function noise({ t0 = 0, dur = 0.3, type = 'bandpass', f = 1000, f2 = null, q = 1, gain = 0.5 }) {
+  if (!actx) return;
+  const t = actx.currentTime + t0;
+  const src = actx.createBufferSource(); src.buffer = noiseBuf;
+  const flt = actx.createBiquadFilter(); flt.type = type; flt.Q.value = q;
+  flt.frequency.setValueAtTime(f, t); if (f2) flt.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(flt); flt.connect(g); g.connect(master);
+  src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+}
+function tone({ t0 = 0, dur = 0.3, type = 'sine', f = 120, f2 = null, gain = 0.5 }) {
+  if (!actx) return;
+  const t = actx.currentTime + t0;
+  const o = actx.createOscillator(); o.type = type;
+  o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+const sfx = {
+  contact() { tone({ dur: 0.2, f: 150, f2: 60, gain: 0.45 }); noise({ dur: 0.09, type: 'lowpass', f: 1800, gain: 0.25 }); },
+  creak(r, wood) {
+    noise({ dur: rand(0.05, 0.15), type: 'bandpass', f: rand(260, 1200), q: rand(6, 14), gain: 0.07 + 0.25 * r });
+    if (wood) tone({ dur: rand(0.12, 0.28), type: 'sawtooth', f: rand(90, 170), f2: rand(55, 90), gain: 0.04 + 0.1 * r });
+  },
+  break(kind) {
+    noise({ dur: 0.75, type: 'lowpass', f: 9000, f2: 280, q: 0.7, gain: 1.0 });
+    tone({ dur: 0.6, f: 150, f2: 32, gain: 1.0 });
+    for (let i = 0; i < 8; i++) noise({ t0: 0.03 + i * rand(0.025, 0.07), dur: 0.05, type: 'highpass', f: kind === 'wood' ? 1400 : 3200, gain: 0.35 });
+  },
+  slam() { tone({ dur: 0.42, f: 95, f2: 28, gain: 0.9 }); noise({ dur: 0.25, type: 'lowpass', f: 1400, f2: 200, gain: 0.5 }); },
+  pass() { tone({ dur: 0.22, f: 880, gain: 0.16 }); tone({ t0: 0.11, dur: 0.38, f: 1318.5, gain: 0.16 }); },
+  stamp() { tone({ dur: 0.14, f: 120, f2: 55, gain: 0.6 }); noise({ dur: 0.07, type: 'lowpass', f: 900, gain: 0.4 }); },
+  pop() { tone({ dur: 0.12, f: 240, f2: 120, gain: 0.25 }); },
+  paper() { noise({ dur: 0.12, type: 'highpass', f: 2500, gain: 0.12 }); },
+  good() { tone({ dur: 0.18, f: 660, gain: 0.15 }); tone({ t0: 0.1, dur: 0.18, f: 880, gain: 0.15 }); tone({ t0: 0.2, dur: 0.35, f: 1318.5, gain: 0.15 }); },
+  bad() { tone({ dur: 0.3, type: 'square', f: 220, f2: 140, gain: 0.12 }); tone({ t0: 0.16, dur: 0.4, type: 'square', f: 165, f2: 100, gain: 0.12 }); },
+};
+ui.sound.addEventListener('click', () => {
+  soundOn = !soundOn;
+  initAudio();
+  if (master) master.gain.setTargetAtTime(soundOn ? 0.85 : 0, actx.currentTime, 0.02);
+  ui.sound.textContent = soundOn ? '소리 켜짐' : '소리 꺼짐';
+  ui.sound.setAttribute('aria-pressed', String(soundOn));
+});
+
+/* ---------- Game state ---------- */
+let state = 'idle'; // press: idle | ready | contact | broken | loading
+let holding = false, load = 0, passed = false, slammed = false, afterSlam = 0;
+let ramY = RAM_REST, ramVel = 0;
+let sample = null, typeIdx = -1, firstContact = true;
+let round = null, roundNo = 0, score = 0, warns = 0, fee = 0, contracts = 0;
+let fragments = [], bursts = [];
+let shake = 0, punch = 0, hitstop = 0, slowT = -1, timeScale = 1;
+let stampTimer = 0;
+
+function setOrder(title, rows, docNo) {
+  ui.orderTitle.textContent = title;
+  if (docNo) ui.docNo.textContent = docNo;
+  ui.rows.replaceChildren(...rows.map(([k, v, cls]) => {
+    const d = el('div', 'row' + (cls ? ' ' + cls : ''));
+    d.append(el('dt', null, k), el('dd', null, v));
+    return d;
+  }));
+  ui.order.classList.remove('in'); void ui.order.offsetWidth; ui.order.classList.add('in');
+}
+function showDock(which) {
+  for (const [k, e] of [['select', ui.select], ['test', ui.console], ['result', ui.resDock]]) {
+    const on = k === which;
+    if (on && e.hidden) { e.hidden = false; e.classList.remove('in'); void e.offsetWidth; e.classList.add('in'); }
+    else if (!on) e.hidden = true;
+  }
+  phase = which;
+  layout();
+}
+function updateMeta() {
+  const r = rankOf(score);
+  ui.rank.replaceChildren(el('b', null, r.name), document.createTextNode(` · ${score}점`));
+  ui.warns.textContent = `경고 ${'●'.repeat(warns)}${'○'.repeat(Math.max(0, 3 - warns))}`;
+}
+
+function clearFragments() {
+  for (const f of fragments) { world.removeBody(f.body); scene.remove(f.mesh); f.mesh.geometry.dispose(); }
+  fragments = [];
+}
+function removeSample() {
+  if (sample && sample.group) {
+    scene.remove(sample.group);
+    sample.group.traverse((o) => o.geometry && o.geometry.dispose());
+  }
+  sample = null;
+}
+
+function newRound() {
+  roundNo++;
+  typeIdx = (typeIdx + 1) % TYPES.length;
+  const T = TYPES[typeIdx];
+  round = makeRound(roundNo, T);
+  clearFragments(); removeSample();
+  load = 0; passed = false; holding = false; state = 'idle';
+  ui.hold.classList.remove('is-down');
+  ui.verdict.hidden = true;
+  setOrder('구매요청서', [
+    ['수요기관', T.agency, 'opt'],
+    ['품명', T.buy],
+    ['수량', `${T.qty} · 예정가격 ${won(T.budget)}`],
+    ['합격기준', T.spec, 'key'],
+  ], round.docNo);
+  renderVendors();
+  showDock('select');
+  sfx.paper();
+}
+
+function renderVendors() {
+  const T = round.T;
+  ui.cards.replaceChildren(...round.vendors.map((v, i) => {
+    const card = el('article', 'vcard');
+    const head = el('header');
+    head.append(el('span', 'vname', v.name), el('span', 'vtag', '가상 업체'));
+    const dl = el('dl', 'vrows');
+    const bidDd = el('dd', 'mono', won(v.bid));
+    bidDd.append(el('small', null, `예정가격의 ${(v.rate * 100).toFixed(1)}%`));
+    const rows = [
+      ['입찰가', bidDd],
+      ['제시 성능', el('dd', 'mono', fmtPerf(v.claim, T))],
+      ['생산 방식', el('dd', null, v.factory ? '직접생산 (자체 공장)' : '유통 (외부 제품 구매)')],
+      ['중대재해', el('dd', null, v.accident ? `1건 (2026년 ${randInt(2, 8)}월)` : '없음')],
+      ['납품 실적', el('dd', 'mono', `${v.record}건`)],
+      ['투찰 단말', el('dd', 'mono', v.terminal)],
+    ];
+    for (const [k, dd] of rows) { const r = el('div'); r.append(el('dt', null, k), dd); dl.append(r); }
+    const btn = el('button', 'pick');
+    btn.type = 'button';
+    btn.append(document.createTextNode('이 업체 선정'), el('kbd', null, String(i + 1)));
+    btn.addEventListener('click', () => chooseVendor(i));
+    card.append(head, dl, btn);
+    return card;
+  }));
+  ui.cards.scrollLeft = 0;
+}
+
+function chooseVendor(i) {
+  if (phase !== 'select' || !round) return;
+  initAudio();
+  const v = round.vendors[i];
+  round.chosen = v;
+  const T = round.T;
+  setOrder('시험의뢰서', [
+    ['품명', `${T.name} · ${T.size}`],
+    ['시험항목', T.test, 'opt'],
+    ['합격기준', T.spec, 'key'],
+    ['납품업체', `${v.name} (가상)\n업체 제시값 ${fmtPerf(v.claim, T)}`],
+  ]);
+  ui.result.textContent = '시료를 올리는 중';
+  ui.console.classList.remove('is-pass');
+  ui.next.textContent = '검사 완료';
+  state = 'loading';
+  showDock('test');
+  refreshButtons();
+}
+
+function spawnSample() {
+  const T = round.T, v = round.chosen;
+  const group = T.build();
+  group.position.set(0, PLATEN_TOP, 0);
+  group.scale.setScalar(0.001);
+  scene.add(group);
+  sample = { T, B: v.B, group, height: group.userData.height, pop: 0, sy: 1 };
+  load = 0; passed = false; slammed = false; firstContact = true; state = 'ready';
+  ui.result.textContent = '가압 버튼을 누르고 있으면 램이 내려와 시료를 누릅니다';
+  drawDial(T.R);
+  sfx.pop();
+  refreshButtons();
+}
+
+function canNext() { return phase === 'test' && (state === 'broken' || (passed && state !== 'loading')); }
+function refreshButtons() {
+  ui.next.disabled = !canNext();
+  ui.next.classList.toggle('is-ready', canNext());
+  ui.next.textContent = state === 'broken' ? '판정 보기' : '검사 완료';
+  ui.hold.classList.toggle('is-off', state === 'broken' || state === 'loading' || state === 'idle');
+}
+
+function showStamp(pass, cap) {
+  ui.stamp.classList.remove('show', 'hide', 'pass', 'fail');
+  void ui.stamp.offsetWidth;
+  ui.stampWord.textContent = pass ? '합격' : '불합격';
+  ui.stampCap.textContent = cap;
+  ui.stamp.classList.add(pass ? 'pass' : 'fail', 'show');
+  ui.verdict.textContent = pass ? '합격' : '불합격';
+  ui.verdict.className = 'verdict ' + (pass ? 'pass' : 'fail');
+  ui.verdict.hidden = false;
+  sfx.stamp(); vibrate(15);
+  clearTimeout(stampTimer);
+  stampTimer = setTimeout(() => ui.stamp.classList.add('hide'), 1700);
+}
+function toast(msg) {
+  ui.toast.hidden = true; void ui.toast.offsetWidth;
+  ui.toast.textContent = msg; ui.toast.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { ui.toast.hidden = true; }, 2700);
+}
+
+function onPass() {
+  passed = true;
+  sfx.pass();
+  ui.console.classList.add('is-pass');
+  showStamp(true, `기준 ${fmt(sample.T.R, sample.T)} 도달`);
+  ui.result.textContent = '기준 하중을 버텨서 합격이에요. 계속 누르면 부서질 때까지 시험합니다';
+  refreshButtons();
+}
+
+function flash() {
+  ui.flash.animate([{ opacity: reduceMotion ? 0.2 : 0.65 }, { opacity: 0 }], { duration: 200, easing: 'ease-out' });
+}
+
+function breakSample() {
+  const T = sample.T;
+  state = 'broken'; slammed = false; afterSlam = 0.12; ramVel = 0;
+  load = sample.B;
+  const g = sample.group;
+  g.updateMatrixWorld(true);
+  const center = new V3(0, PLATEN_TOP + sample.height * sample.sy * 0.5, 0);
+  const pos = new V3(), quat = new THREE.Quaternion(), scl = new V3();
+  for (const m of [...g.children]) {
+    m.matrixWorld.decompose(pos, quat, scl);
+    g.remove(m); scene.add(m);
+    m.position.copy(pos); m.quaternion.copy(quat); m.scale.set(1, 1, 1);
+    const h = m.userData.half;
+    const body = new CANNON.Body({
+      mass: m.userData.mass,
+      shape: new CANNON.Box(new CANNON.Vec3(h.x, h.y, h.z)),
+      position: new CANNON.Vec3(pos.x, pos.y, pos.z),
+      quaternion: new CANNON.Quaternion(quat.x, quat.y, quat.z, quat.w),
+      linearDamping: 0.04, angularDamping: 0.12, sleepSpeedLimit: 0.2, sleepTimeLimit: 0.6,
+    });
+    const out = new V3(pos.x - center.x, 0, pos.z - center.z);
+    if (out.lengthSq() < 1e-4) out.set(rand(-1, 1), 0, rand(-1, 1));
+    out.normalize();
+    const hRel = clamp((pos.y - PLATEN_TOP) / sample.height, 0, 1);
+    const side = T.power * rand(0.55, 1.3) * (0.8 + hRel * 0.5);
+    const up = rand(0.6, 3.0) * (1 - hRel * 0.6);
+    body.velocity.set(out.x * side + rand(-0.5, 0.5), up, out.z * side + rand(-0.5, 0.5));
+    body.angularVelocity.set(rand(-10, 10), rand(-10, 10), rand(-10, 10));
+    world.addBody(body);
+    fragments.push({ mesh: m, body });
+  }
+  scene.remove(g);
+  sample.group = null;
+
+  hitstop = 0.085; slowT = 0; timeScale = 0.2;
+  shake = Math.min(1.3, shake + 0.75); punch = 1;
+  flash();
+  spawnBursts(T.burst, center, sample.height);
+  sfx.break(T.burst); vibrate([20, 30, 70]);
+
+  const B = sample.B;
+  if (!passed) {
+    ui.result.textContent = `파괴 하중 ${fmt(B, T)}, 기준 미달이라 불합격이에요`;
+    setTimeout(() => { if (state === 'broken' && phase === 'test') showStamp(false, `파괴 ${fmt(B, T)} < 기준`); }, 380);
+  } else {
+    ui.result.textContent = `파괴 하중 ${fmt(B, T)}, 기준의 ${Math.round((B / T.R) * 100)}%까지 버텼어요`;
+  }
+  refreshButtons();
+}
+
+/* ---------- Verdict for the round ---------- */
+function finishTest() {
+  if (!canNext()) return;
+  const v = round.chosen, T = round.T;
+  const iss = issues(v);
+  const eligible = round.vendors.filter((x) => issues(x).length === 0);
+  const best = eligible.reduce((a, b) => (!a || b.bid < a.bid ? b : a), null);
+  const lines = [];
+  let title, tone, delta, policyKey;
+  const prevRank = rankOf(score).name;
+
+  if (iss.length) {
+    title = '감사 지적'; tone = 'fail'; delta = -10; warns++;
+    lines.push(`선정한 ${v.name}: ${iss.map((k) => ISSUE_NAME[k]).join(', ')}`);
+    if (!passed) lines.push('게다가 시료도 합격기준에 못 미쳤어요');
+    if (best) lines.push(`이번 건의 적격 최저가 업체는 ${best.name} (${won(best.bid)})였어요`);
+    policyKey = iss[0];
+    sfx.bad();
+  } else if (passed) {
+    title = '계약 체결'; tone = 'pass'; delta = 10; contracts++;
+    const add = Math.round((v.bid * 0.005) / 100) * 100;
+    fee += add;
+    lines.push(`${v.name} 시료가 합격기준을 통과했어요 (+10)`);
+    if (best && best === v) { delta += 5; lines.push('적격 업체 중 최저가를 골라 예산을 아꼈어요 (+5)'); }
+    else if (best) lines.push(`더 싼 적격 업체가 있었어요: ${best.name} (${won(best.bid)})`);
+    lines.push(`조달수수료 수입 +${won(add)}`);
+    policyKey = 'pass';
+    sfx.good();
+  } else {
+    title = '납품 반려'; tone = 'warn'; delta = 3;
+    lines.push(`${v.name} 시료가 기준 미달이라 납품을 반려했어요`);
+    lines.push('검사로 불량품을 걸러낸 건 잘한 일이에요 (+3)');
+    policyKey = 'fail';
+  }
+  score = Math.max(0, score + delta);
+  updateMeta();
+
+  ui.resTitle.textContent = title;
+  ui.resTitle.className = 'res-title ' + tone;
+  ui.resDelta.textContent = `${delta >= 0 ? '+' : ''}${delta}점`;
+  ui.resLines.replaceChildren(...lines.map((t) => el('li', null, t)));
+  const pol = el('b', null, iss.length ? `실제로는 · ${ISSUE_NAME[policyKey]}` : '실제로는');
+  ui.resPolicy.replaceChildren(pol, document.createTextNode(POLICY[policyKey]));
+  ui.resStats.textContent = `처리 ${roundNo}건 · 계약 ${contracts}건 · 누적 수수료 ${won(fee)}`;
+  ui.resNext.textContent = warns >= 3 ? '인사위원회로' : '다음 요청서';
+  ui.stamp.classList.add('hide');
+  showDock('result');
+
+  const nowRank = rankOf(score).name;
+  if (nowRank !== prevRank && RANKS.findIndex((r) => r.name === nowRank) > RANKS.findIndex((r) => r.name === prevRank)) {
+    setTimeout(() => { toast(`${nowRank}(으)로 승진했어요`); sfx.good(); }, 400);
+  }
+}
+function afterResult() {
+  if (phase !== 'result') return;
+  if (warns >= 3) {
+    ui.overText.textContent = `경고 3회로 인사위원회에 회부돼 권고사직 처리됐어요. 처리 ${roundNo}건, 계약 ${contracts}건, 최종 직급 ${rankOf(score).name}, 누적 수수료 ${won(fee)}.`;
+    ui.over.hidden = false;
+    ui.restart.focus();
+    return;
+  }
+  newRound();
+}
+function restart() {
+  ui.over.hidden = true;
+  roundNo = 0; score = 0; warns = 0; fee = 0; contracts = 0; typeIdx = -1;
+  updateMeta();
+  newRound();
+}
+ui.next.addEventListener('click', finishTest);
+ui.resNext.addEventListener('click', afterResult);
+ui.restart.addEventListener('click', restart);
+
+/* ---------- Particles ---------- */
+function makeBurst(o) {
+  const n = o.count, pos = new Float32Array(n * 3), vel = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = rand(o.speed[0], o.speed[1]), r = Math.random() * o.spread;
+    pos[i * 3] = o.origin.x + Math.cos(a) * r;
+    pos[i * 3 + 1] = o.origin.y + rand(-o.spreadY, o.spreadY);
+    pos[i * 3 + 2] = o.origin.z + Math.sin(a) * r;
+    vel[i * 3] = Math.cos(a) * s; vel[i * 3 + 1] = rand(o.up[0], o.up[1]); vel[i * 3 + 2] = Math.sin(a) * s;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: o.color, size: o.size, map: softTex, transparent: true, opacity: o.opacity, depthWrite: false,
+    blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending, sizeAttenuation: true,
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+  bursts.push({ pts, vel, life: 0, maxLife: o.life, gravity: o.gravity, drag: o.drag, opacity: o.opacity, size: o.size, grow: o.grow || 0 });
+}
+function spawnBursts(kind, c, h) {
+  makeBurst({ count: 110, color: kind === 'wood' ? 0xd8c4a0 : 0xd0ccc4, size: 0.55, speed: [0.6, 3.4], up: [0.2, 1.4], life: 2.0, gravity: -0.5, drag: 2.2, opacity: 0.6, spread: 0.6, spreadY: h * 0.4, origin: c, grow: 1.1 });
+  if (kind === 'wood') {
+    makeBurst({ count: 70, color: 0xb88a52, size: 0.11, speed: [3, 8], up: [1, 5], life: 1.4, gravity: 18, drag: 0.4, opacity: 1, spread: 0.5, spreadY: h * 0.4, origin: c });
+  } else {
+    makeBurst({ count: 80, color: 0xffb54a, size: 0.1, speed: [4, 10], up: [1, 6], life: 0.6, gravity: 18, drag: 0.5, opacity: 1, spread: 0.3, spreadY: h * 0.3, origin: c, additive: true });
+    makeBurst({ count: 60, color: 0x9d9a94, size: 0.08, speed: [2, 7], up: [1, 5], life: 1.5, gravity: 18, drag: 0.3, opacity: 1, spread: 0.4, spreadY: h * 0.4, origin: c });
+  }
+}
+function updateBursts(dt) {
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i];
+    b.life += dt;
+    const arr = b.pts.geometry.attributes.position.array, v = b.vel;
+    const damp = Math.max(0, 1 - b.drag * dt);
+    for (let k = 0; k < arr.length; k += 3) {
+      v[k] *= damp; v[k + 2] *= damp; v[k + 1] = v[k + 1] * damp - b.gravity * dt;
+      arr[k] += v[k] * dt; arr[k + 1] += v[k + 1] * dt; arr[k + 2] += v[k + 2] * dt;
+      if (arr[k + 1] < 0.02) { arr[k + 1] = 0.02; v[k + 1] *= -0.3; v[k] *= 0.6; v[k + 2] *= 0.6; }
+    }
+    b.pts.geometry.attributes.position.needsUpdate = true;
+    const f = b.life / b.maxLife;
+    b.pts.material.opacity = b.opacity * Math.max(0, 1 - Math.pow(f, 1.6));
+    b.pts.material.size = b.size * (1 + b.grow * f);
+    if (f >= 1) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); }
+  }
+}
+
+/* ---------- Input ---------- */
+function setHolding(v) {
+  if (v) initAudio();
+  if (phase !== 'test' || state === 'broken' || state === 'loading' || state === 'idle' || !sample) v = false;
+  holding = v;
+  ui.hold.classList.toggle('is-down', v);
+}
+ui.hold.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  try { ui.hold.setPointerCapture(e.pointerId); } catch (_) {}
+  setHolding(true);
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ui.hold.addEventListener(ev, () => setHolding(false));
+ui.hold.addEventListener('contextmenu', (e) => e.preventDefault());
+ui.hold.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.repeat) setHolding(true); });
+ui.hold.addEventListener('keyup', (e) => { if (e.key === 'Enter') setHolding(false); });
+window.addEventListener('keydown', (e) => {
+  if (!ui.over.hidden) return;
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) setHolding(true); return; }
+  if (e.repeat) return;
+  if (phase === 'select' && ['1', '2', '3'].includes(e.key)) chooseVendor(Number(e.key) - 1);
+  else if (phase === 'test' && (e.key === 'n' || e.key === 'N')) finishTest();
+  else if (phase === 'result' && (e.key === 'Enter' || e.key === 'n' || e.key === 'N') && document.activeElement !== ui.resNext) afterResult();
+});
+window.addEventListener('keyup', (e) => { if (e.code === 'Space') { e.preventDefault(); setHolding(false); } });
+window.addEventListener('blur', () => setHolding(false));
+document.addEventListener('visibilitychange', () => { if (document.hidden) setHolding(false); });
+
+/* ---------- Update ---------- */
+function updatePress(dt) {
+  const T = sample ? sample.T : null;
+  if (state === 'idle') {
+    ramVel = 1.6; ramY = Math.min(RAM_REST, ramY + ramVel * dt); if (ramY >= RAM_REST) ramVel = 0;
+  } else if (state === 'ready' && sample) {
+    const top = PLATEN_TOP + sample.height * sample.sy;
+    if (holding && sample.pop >= 1) {
+      ramVel = -2.8; ramY += ramVel * dt;
+      if (ramY <= top) {
+        ramY = top; ramVel = 0; state = 'contact';
+        sfx.contact(); shake += 0.08; vibrate(10);
+        if (firstContact) { ui.result.textContent = `가압 중이에요. ${fmt(T.R, T)}까지 버티면 합격`; firstContact = false; }
+      }
+    } else {
+      ramVel = 1.6; ramY = Math.min(RAM_REST, ramY + ramVel * dt);
+      if (ramY >= RAM_REST) ramVel = 0;
+    }
+  } else if (state === 'contact') {
+    if (holding) load += T.R * (0.18 + 0.5 * load / T.R) * dt;
+    else load = Math.max(0, load - T.R * 0.9 * dt);
+    const c = clamp(load / (1.5 * T.R), 0, 1);
+    sample.sy = 1 - T.squash * c;
+    ramY = PLATEN_TOP + sample.height * sample.sy;
+    ramVel = 0;
+    if (!passed && load >= T.R && load < sample.B) onPass();
+    if (load >= sample.B) breakSample();
+    else if (load === 0 && !holding) state = 'ready';
+  } else if (state === 'broken') {
+    // Ram waits a beat so debris clears sideways, slams to the platen, then stays down until the next order
+    if (slammed) load = Math.max(0, load - T.R * 1.2 * dt);
+    else if (afterSlam > 0) afterSlam -= dt;
+    else {
+      ramVel -= 30 * dt; ramY += ramVel * dt;
+      if (ramY <= PLATEN_TOP + 0.02) {
+        ramY = PLATEN_TOP + 0.02; ramVel = 0; slammed = true;
+        sfx.slam(); shake = Math.min(1.3, shake + 0.35); vibrate(25);
+      }
+    }
+  } else if (state === 'loading') {
+    ramVel = 3.4; ramY = Math.min(RAM_REST, ramY + ramVel * dt);
+    if (ramY >= PLATEN_TOP + 1.7) { clearFragments(); spawnSample(); }
+  }
+
+  ram.position.y = ramY;
+  const rodLen = Math.max(0.05, 5.225 - (ramY + RAM_H));
+  rod.scale.y = rodLen; rod.position.y = ramY + RAM_H + rodLen / 2;
+  ramBody.position.set(0, ramY + RAM_H / 2, 0);
+  ramBody.velocity.set(0, ramVel, 0);
+}
+
+function updateSample(realDt) {
+  if (!sample || !sample.group) return;
+  const T = sample.T;
+  sample.pop = Math.min(1, sample.pop + realDt / 0.32);
+  const p = easeOutBack(sample.pop);
+  const c = clamp(load / (1.5 * T.R), 0, 1);
+  const sxz = 1 + T.bulge * c;
+  sample.group.scale.set(sxz * p, sample.sy * p, sxz * p);
+  let jx = 0, jz = 0;
+  const r = load / sample.B;
+  if (state === 'contact' && holding && r > 0.8) {
+    const k = ((r - 0.8) / 0.2) * motionK;
+    jx = (Math.random() - 0.5) * 0.02 * k; jz = (Math.random() - 0.5) * 0.02 * k;
+  }
+  sample.group.position.set(jx, PLATEN_TOP, jz);
+}
+
+function updateAudio(dt) {
+  if (!hum) return;
+  let level = 0, r = 0;
+  if (sample) r = clamp(load / sample.B, 0, 1);
+  if (state === 'ready' && holding) level = 0.1;
+  else if (state === 'contact') level = holding ? 0.12 + 0.2 * r : 0.04;
+  else if (state === 'broken' && !slammed) level = 0.14;
+  else if (ramVel > 0) level = 0.05;
+  setHum(level, r);
+  if (state === 'contact' && holding && r > 0.35 && Math.random() < dt * 7 * r * r * r) sfx.creak(r, sample.T.key === 'crate');
+}
+
+const tmp = new V3();
+function updateCamera(realDt, t) {
+  const k = 1 - Math.exp(-realDt * 4);
+  camBase.lerp(camGoal, k); camTarget.lerp(camTargetGoal, k);
+  shiftCur += (shiftGoal - shiftCur) * k;
+  shake *= Math.exp(-realDt * 5.5);
+  punch *= Math.exp(-realDt * 4.5);
+  let tremor = 0;
+  if (state === 'contact' && sample) { const r = load / sample.B; tremor = holding ? 0.012 + 0.05 * r * r * r : 0.004; }
+  const amt = (shake + tremor) * motionK;
+  const ox = (Math.sin(t * 47.3) + Math.sin(t * 23.1) * 0.6) * amt * 0.22;
+  const oy = (Math.sin(t * 53.7) + Math.sin(t * 31.9) * 0.5) * amt * 0.22;
+  const sway = reduceMotion ? 0 : Math.sin(t * 0.17) * 0.25;
+  camera.position.set(camBase.x + ox + sway, camBase.y + oy, camBase.z);
+  tmp.set(camTarget.x + ox * 0.4, camTarget.y + oy * 0.4, camTarget.z);
+  camera.lookAt(tmp);
+  camera.fov = baseFov - punch * 5 * motionK;
+  camera.setViewOffset(window.innerWidth, window.innerHeight, 0, shiftCur, window.innerWidth, window.innerHeight);
+  camera.updateProjectionMatrix();
+}
+
+let lastLoadTxt = '', lastSub = '';
+function updateHUD() {
+  if (!sample) return;
+  const T = sample.T;
+  const txt = load.toFixed(1);
+  if (txt !== lastLoadTxt) { ui.load.textContent = txt; lastLoadTxt = txt; }
+  const f = clamp(load / (1.5 * T.R), 0, 1);
+  ui.fill.style.transform = `scaleX(${f})`;
+  const sub = T.mpa ? `${(load / MPA).toFixed(1)} MPa · 기준 24.0 MPa` : `기준 ${T.R.toFixed(1)} kN`;
+  if (sub !== lastSub) { ui.sub.textContent = sub; lastSub = sub; }
+  needlePivot.rotation.z = -((-135 + 270 * f) * Math.PI / 180);
+}
+
+let fpsFrames = 0, fpsT = performance.now();
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const realDt = Math.min((now - last) / 1000, 1 / 20);
+  last = now;
+  fpsFrames++;
+  if (now - fpsT > 500) { ui.fps.textContent = `${Math.round((fpsFrames * 1000) / (now - fpsT))} fps`; fpsFrames = 0; fpsT = now; }
+
+  let dt;
+  if (hitstop > 0) { hitstop -= realDt; dt = 0; }
+  else {
+    if (slowT >= 0) {
+      slowT += realDt;
+      timeScale = slowT < 0.45 ? 0.2 : Math.min(1, 0.2 + ((slowT - 0.45) / 0.7) * 0.8);
+      if (timeScale >= 1) { slowT = -1; timeScale = 1; }
+    }
+    dt = realDt * timeScale;
+  }
+
+  updatePress(dt);
+  updateSample(realDt);
+  if (dt > 0) world.step(1 / 120, dt, 8);
+  for (const f of fragments) { f.mesh.position.copy(f.body.position); f.mesh.quaternion.copy(f.body.quaternion); }
+  updateBursts(dt);
+  updateAudio(dt);
+  updateCamera(realDt, now / 1000);
+  updateHUD();
+  renderer.render(scene, camera);
+}
+
+/* ---------- Boot ---------- */
+function start(data) {
+  if (typeof data.typeIdx === 'number') typeIdx = data.typeIdx - 1;
+  if (typeof data.roundNo === 'number') roundNo = data.roundNo - 1;
+  if (typeof data.score === 'number') score = data.score;
+  if (typeof data.warns === 'number') warns = data.warns;
+  if (typeof data.fee === 'number') fee = data.fee;
+  if (typeof data.contracts === 'number') contracts = data.contracts;
+  updateMeta();
+  drawDial(TYPES[0].R);
+  layout();
+  newRound();
+  requestAnimationFrame((t) => { last = t; frame(t); });
+}
+window.claude?.hot?.snapshot?.(() => ({ typeIdx, roundNo, score, warns, fee, contracts }));
+window.__press = {
+  get state() { return state; }, get phase() { return phase; }, get load() { return load; },
+  get fragments() { return fragments.length; }, get round() { return round; },
+  setHolding, chooseVendor, finishTest, afterResult,
+};
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+</script>
+
+</body></html>
