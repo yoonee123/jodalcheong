@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/Art/Source/**)",
+      "Edit(**/Assets/Art/**)",
+      "Edit(**/Docs/References/**)",
+      "Edit(**/*.unity)",
+      "Edit(**/*.prefab)",
+      "Edit(**/*.meta)",
+      "Edit(**/.claude/settings.local.json)"
+    ],
+    "ask": [
+      "Edit(**/Docs/Art/**)"
+    ]
+  }
+}

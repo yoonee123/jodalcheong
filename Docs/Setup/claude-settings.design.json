@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/Game/Packages/**)",
+      "Edit(**/Game/ProjectSettings/**)",
+      "Edit(**/Assets/Scripts/**)",
+      "Edit(**/Assets/Scenes/**)",
+      "Edit(**/Assets/Prefabs/**)",
+      "Edit(**/Assets/Materials/**)",
+      "Edit(**/Assets/Settings/**)",
+      "Edit(**/*.cs)",
+      "Edit(**/*.asmdef)",
+      "Edit(**/*.unity)",
+      "Edit(**/*.prefab)",
+      "Edit(**/*.meta)",
+      "Edit(**/*.asset)",
+      "Edit(**/*.mat)",
+      "Edit(**/*.shader)",
+      "Edit(**/*.shadergraph)",
+      "Edit(**/*.inputactions)",
+      "Edit(**/*.controller)",
+      "Edit(**/*.anim)",
+      "Edit(**/Docs/References/**)",
+      "Edit(CLAUDE.md)",
+      "Edit(.gitignore)",
+      "Edit(.gitattributes)",
+      "Edit(**/.claude/settings.json)",
+      "Edit(**/.claude/settings.local.json)",
+      "mcp__UnityMCP__*"
+    ],
+    "ask": [
+      "Edit(**/Docs/PRD.md)",
+      "Edit(**/Docs/Contest.md)",
+      "Edit(**/Docs/Design/**)"
+    ]
+  }
+}
