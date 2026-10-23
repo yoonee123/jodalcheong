@@ -1,0 +1,52 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vs/
+.idea/
+.vscode/
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# Unity 프로젝트 (Game/)
+/Game/[Ll]ibrary/
+/Game/[Tt]emp/
+/Game/[Oo]bj/
+/Game/[Bb]uild/
+/Game/[Bb]uilds/
+/Game/[Ll]ogs/
+/Game/[Uu]ser[Ss]ettings/
+/Game/[Mm]emoryCaptures/
+/Game/[Rr]ecordings/
+/Game/Assets/Plugins/Editor/JetBrains*
+/Game/.vs/
+/Game/.gradle/
+/Game/ExportedObj/
+/Game/.consulo/
+/Game/*.csproj
+/Game/*.unityproj
+/Game/*.sln
+/Game/*.suo
+/Game/*.tmp
+/Game/*.user
+/Game/*.userprefs
+/Game/*.pidb
+/Game/*.booproj
+/Game/*.svd
+/Game/*.pdb
+/Game/*.mdb
+/Game/*.opendb
+/Game/*.VC.db
+/Game/*.pidb.meta
+/Game/*.pdb.meta
+/Game/*.mdb.meta
+/Game/sysinfo.txt
+/Game/*.apk
+/Game/*.aab
+/Game/*.unitypackage
+/Game/crashlytics-build.properties
+/Game/Assets/StreamingAssets/aa.meta
+/Game/Assets/StreamingAssets/aa/*
