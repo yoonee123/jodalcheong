@@ -29,6 +29,7 @@ desktop.ini
 /Game/*.csproj
 /Game/*.unityproj
 /Game/*.sln
+/Game/*.slnx
 /Game/*.suo
 /Game/*.tmp
 /Game/*.user
