@@ -6,4 +6,5 @@
 - 목표·범위·역할·일정 (PRD): [Docs/PRD.md](Docs/PRD.md)
 - 작업 보드: [Docs/Tasks.md](Docs/Tasks.md)
 - 공모 요강 요약: [Docs/Contest.md](Docs/Contest.md)
-- 게임 기획 현황: [Docs/Design/Overview.md](Docs/Design/Overview.md)
+- 게임 설계: [Docs/Design/GameDesign.md](Docs/Design/GameDesign.md)
+- 화면·아트·연출: [Docs/Art/ArtDirection.md](Docs/Art/ArtDirection.md)
