@@ -106,7 +106,7 @@ namespace Jodal.PressLab.UI
         {
             var row = UiKit.Node("Row", body);
             UiKit.HStack(row, 12, new RectOffset(0, 0, 2, 2), TextAnchor.UpperLeft);
-            UiKit.Size(UiKit.Label(row, key, 26, UiKit.PaperMuted), prefW: 260, minW: 260);
+            UiKit.Size(UiKit.Label(row, key, 26, UiKit.PaperMuted), prefW: 320, minW: 320);
             var v = UiKit.Label(row, value, strong ? 30 : 27, color ?? UiKit.PaperInk, TextAnchor.UpperRight, bold: strong, mono: true);
             UiKit.Size(v, flexW: 1, prefW: 0);
             return v;

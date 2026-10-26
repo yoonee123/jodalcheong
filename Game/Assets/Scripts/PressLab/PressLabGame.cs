@@ -1,15 +1,17 @@
 using System.Collections;
+using System.Collections.Generic;
 using Jodal.PressLab.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace Jodal.PressLab
 {
-    // 하루 흐름: 아침 브리핑 → 요청서마다 [구매요청서 → 업체 선정 → 압착 시험 → 도장 → 판정] → 하루 정산 → 다음 날.
-    // 5일차 정산 뒤 엔딩, 경고 3회면 그 판정 직후 인사위원회로 끝난다. 기준: GameDesign 2장·3장·5.1, Prototypes/press-test-lab-2d.html
+    // 하루 흐름: 아침 브리핑(전날 사고 소식) → 요청서마다 [구매요청서 → 업체 선정 → 시험 고르기 → 압착 시험 또는 시험 없이 승인 → 판정]
+    // → 하루 정산 → 다음 날. 5일차 정산 뒤 엔딩, 경고 3회면 그 판정 직후 인사위원회로 끝난다.
+    // 기준: GameDesign 2장·3장·5.1, Prototypes/press-test-lab-2d.html
     public sealed class PressLabGame : MonoBehaviour
     {
-        public enum Phase { Briefing, Select, Test, Result, Settlement, Ending, Committee }
+        public enum Phase { Briefing, Select, Choose, Test, Result, Settlement, Ending, Committee }
 
         [SerializeField] PressTest test;
         [SerializeField] LabUI ui;
@@ -32,6 +34,8 @@ namespace Jodal.PressLab
 
             ui.PickVendor += ChooseVendor;
             ui.HoldChanged += down => { pointerHeld = down; test.SetHeld(pointerHeld || keyHeld); };
+            ui.PressTestPressed += ChoosePress;
+            ui.ApprovePressed += ApproveWithoutTest;
             ui.FinishPressed += FinishTest;
             ui.ResultNextPressed += AfterResult;
 
@@ -62,28 +66,50 @@ namespace Jodal.PressLab
         void BeginDay(int day)
         {
             career.StartDay(day);
+            var accidents = career.ResolveAccidents();     // 어제 시험 없이 통과시킨 불량이 오늘 아침 돌아온다
             round = null;
             ResetBay();
-            test.Mood = null;
+            test.Mood = accidents.Count > 0 ? WorkerPose.Sad : (WorkerPose?)null;
             SetPhase(Phase.Briefing);
             UpdateMeta();
 
             var plan = career.Plan;
-            var s = ui.OpenSheet(940);
+            var s = ui.OpenSheet(980);
             s.Kicker($"{day}일차 아침 · {career.Rank}");
-            s.Title($"{day}일차 · {plan.Title}", UiKit.PaperInk);
-            s.Rule();
+            if (accidents.Count > 0)
+            {
+                s.Title("사고 소식", UiKit.FailInk);
+                AccidentNews(s, accidents);
+                s.Rule(3);
+                s.Para($"{day}일차 · {plan.Title}", 30, bold: true);
+            }
+            else
+            {
+                s.Title($"{day}일차 · {plan.Title}", UiKit.PaperInk);
+                s.Rule();
+            }
             s.Bullets(plan.Intro);
-            s.Para($"오늘 요청서 {plan.Requests}건", 26, UiKit.PaperMuted, bold: true);
-            s.AddButton("업무 시작", StartWork, primary: true);
+            s.Para($"오늘 요청서 {plan.Requests}건 · 시험 {career.TestsPerDay}회", 26, UiKit.PaperMuted, bold: true);
+            if (career.Dismissed) s.AddButton("인사위원회로", StartWork, primary: true);
+            else s.AddButton("업무 시작", StartWork, primary: true);
             s.Done();
+        }
+
+        // 가상 신문 헤드라인과 계약 취소 내역, 이어서 "실제로는" 카드 (품질점검 확대, 10/26 결정)
+        static void AccidentNews(Sheet s, List<AccidentReport> accidents)
+        {
+            foreach (var a in accidents)
+                s.News("가상 기사 · 기관·업체는 가상입니다", a.Headline,
+                    $"시험 없이 승인한 계약 취소: 평가 −{a.Points}점 · 조달수수료 −{Rules.Won(a.Clawback)} 회수 · 경고 +1");
+            s.Policy(Rules.AccidentPolicyLabel, Rules.AccidentPolicy);
         }
 
         public void StartWork()
         {
             if (CurrentPhase != Phase.Briefing) return;
             ui.CloseSheet();
-            NextRequest();
+            if (career.Dismissed) ShowCommittee();          // 사고 소식으로 3번째 경고를 받으면 바로 인사위원회
+            else NextRequest();
         }
 
         void NextRequest()
@@ -120,7 +146,6 @@ namespace Jodal.PressLab
         {
             if (CurrentPhase != Phase.Select || round == null || i < 0 || i >= round.Vendors.Count) return;
             var v = round.Chosen = round.Vendors[i];
-            round.Tested = true;
             ui.SetOrder("시험의뢰서", new[]
             {
                 ("품명", $"{spec.Name} · {spec.Size}", false),
@@ -128,9 +153,27 @@ namespace Jodal.PressLab
                 ("합격기준", spec.Criterion, true),
                 ("납품업체", $"{v.Name} (가상)\n업체 제시값 {Rules.FormatPerf(v.Claim, spec)}", false),
             });
+            ui.ShowChoice(career.TestsLeft, career.TestsPerDay);
+            SetPhase(Phase.Choose);
+        }
+
+        // 압착 시험을 고른다: 하루 시험 횟수가 1 줄어든다
+        public void ChoosePress()
+        {
+            if (CurrentPhase != Phase.Choose || !career.UseTest()) return;
+            round.Tested = true;
             ui.SetResultText("시료를 올리는 중");
-            test.Begin(spec, v.Breaking);
+            test.Begin(spec, round.Chosen.Breaking);
             SetPhase(Phase.Test);
+            UpdateMeta();
+        }
+
+        // 시험 없이 승인: 그날은 계약 체결로 보이고, 실제로 기준 미달이면 다음 날 아침 사고 소식으로 돌아온다
+        public void ApproveWithoutTest()
+        {
+            if (CurrentPhase != Phase.Choose) return;
+            round.Tested = false;
+            ShowVerdict(Rules.Judge(round, false, false));
         }
 
         void OnPass()
@@ -168,7 +211,7 @@ namespace Jodal.PressLab
 
         void ShowVerdict(Verdict verdict)
         {
-            var promoted = career.Apply(verdict);
+            var promoted = career.Apply(round, verdict);
             UpdateMeta();
 
             keyHeld = false;
@@ -205,22 +248,35 @@ namespace Jodal.PressLab
         {
             SetPhase(Phase.Settlement);
             ResetBay();
+            // 마지막 날은 다음 날 아침이 없으므로 시험 없이 통과시킨 불량이 정산에서 바로 드러난다
+            var accidents = career.LastDay ? career.ResolveAccidents() : new List<AccidentReport>();
+            if (accidents.Count > 0) test.Mood = WorkerPose.Sad;
+            UpdateMeta();
             var d = career.Today;
-            var s = ui.OpenSheet(900);
+            var s = ui.OpenSheet(accidents.Count > 0 ? 980 : 900);
             s.Kicker($"{career.Day}일차 정산");
             s.Title("하루 정산", UiKit.PaperInk);
+            if (accidents.Count > 0)
+            {
+                s.Para("납품 뒤 사고 소식", 26, UiKit.FailInk, bold: true);
+                AccidentNews(s, accidents);
+            }
             s.Rule();
             s.Row("처리한 요청서", $"{d.Requests}건");
             s.Row("  계약 · 반려 · 감사 지적", $"{d.Contracts} · {d.Caught} · {d.Audits}");
+            if (d.Untested > 0 && !career.LastDay) s.Row("  시험 없이 승인", $"{d.Untested}건 (결과는 내일 아침)");
             s.Row("조달수수료 수입", "+" + Rules.Won(d.Income), color: UiKit.PassInk);
             if (d.ReTender > 0) s.Row("재공고 비용", "−" + Rules.Won(d.ReTender), color: UiKit.FailInk);
+            if (d.Clawback > 0) s.Row("사고로 회수된 수수료", "−" + Rules.Won(d.Clawback), color: UiKit.FailInk);
             var delta = career.Score - d.ScoreStart;
             s.Row("오늘 평가 점수", $"{(delta >= 0 ? "+" : "−")}{Mathf.Abs(delta)}점 (누적 {career.Score}점)");
             s.Row("경고", Warn(career.Warnings) + (career.Warnings > d.WarnStart ? $"  (+{career.Warnings - d.WarnStart})" : ""));
             s.Rule(3);
             s.Row("직급", career.Rank, strong: true);
             s.Row("보유 조달수수료", Rules.Won(career.Fee), strong: true);
-            if (career.LastDay) s.AddButton("엔딩 보기", AfterSettlement, primary: true);
+            s.Para("조달수수료 요율은 게임 값이에요 (실제 요율 아님)", 19, UiKit.PaperMuted);
+            if (career.Dismissed) s.AddButton("인사위원회로", AfterSettlement, primary: true);
+            else if (career.LastDay) s.AddButton("엔딩 보기", AfterSettlement, primary: true);
             else s.AddButton($"{career.Day + 1}일차 시작", AfterSettlement, primary: true);
             s.Done();
         }
@@ -255,9 +311,11 @@ namespace Jodal.PressLab
             SetPhase(Phase.Committee);
             test.Mood = WorkerPose.Sad;
             var s = ui.OpenSheet(900);
-            s.Kicker($"{career.Day}일차 · 경고 3회");
-            s.Title("인사위원회 회부", UiKit.FailInk);
-            s.Para("경고가 3회 쌓여 인사위원회에 회부됐고, 권고사직 처리됐어요.");
+            // 공문 형식으로 사유·결과·기록을 담담하게 (GameDesign 3.6). 짐 상자를 들고 나가는 직원 연출은 스프라이트와 함께 넣는다
+            s.Kicker($"인사위원회 통지 · {career.Day}일차");
+            s.Title("권고사직", UiKit.FailInk);
+            s.Para($"사유: 경고 3회 (감사 지적 {career.Audits}건, 납품 뒤 사고 {career.Accidents}건)");
+            s.Row("결과", "권고사직", strong: true, color: UiKit.FailInk);
             s.Rule();
             Record(s);
             s.AddButton("처음부터 다시", Restart, primary: true);
@@ -270,6 +328,7 @@ namespace Jodal.PressLab
             s.Row("계약 체결", $"{career.Contracts}건");
             s.Row("불량 적발 (납품 반려)", $"{career.Caught}건");
             s.Row("감사 지적", $"{career.Audits}건");
+            s.Row("납품 뒤 사고", $"{career.Accidents}건");
             s.Row("평가 점수", $"{career.Score}점");
             s.Row("누적 조달수수료", Rules.Won(career.Fee), strong: true);
         }
@@ -288,14 +347,15 @@ namespace Jodal.PressLab
         void SetPhase(Phase p)
         {
             CurrentPhase = p;
-            ui.ShowDock(p == Phase.Select ? Dock.Select : p == Phase.Test ? Dock.Test : p == Phase.Result ? Dock.Result : Dock.None);
+            ui.ShowDock(p == Phase.Select ? Dock.Select : p == Phase.Choose ? Dock.Choice : p == Phase.Test ? Dock.Test
+                : p == Phase.Result ? Dock.Result : Dock.None);
         }
 
         void UpdateMeta()
         {
             var plan = career.Plan;
             var day = $"{career.Day}일차 · {Mathf.Max(1, career.RequestInDay)}/{plan.Requests}건";
-            ui.SetMeta(career.Score, career.Warnings, career.Fee, day);
+            ui.SetMeta(career.Score, career.Warnings, career.Fee, day, $"시험 {career.TestsLeft}/{career.TestsPerDay}회");
         }
 
         // 테스트·디버그용: 키보드나 버튼 없이 가압을 켜고 끈다
@@ -334,6 +394,11 @@ namespace Jodal.PressLab
                 if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChooseVendor(0);
                 else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
+            }
+            else if (CurrentPhase == Phase.Choose)
+            {
+                if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChoosePress();
+                else if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) ApproveWithoutTest();
             }
             else if (CurrentPhase == Phase.Test)
             {

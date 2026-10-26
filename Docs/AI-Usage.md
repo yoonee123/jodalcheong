@@ -12,3 +12,4 @@
 | 2026-10-26 | 개발 | Claude (Claude Code) | 2D 도트 압축시험실 시제품: 코드로 그린 도트 직원·프레스·시료·파편, 3D 시제품과 같은 업체 심사·판정 흐름 | `Prototypes/press-test-lab-2d.html` |
 | 2026-10-26 | 개발 | Claude (Claude Code) | Unity 2D 전환: 2D 시제품의 코드 도트(시험장·프레스·직원·시료·파편)와 압착 손맛 연출을 C# 으로 옮김, URP 2D 렌더러·Pixel Perfect Camera 설정과 씬을 만드는 에디터 스크립트, 각진 임시 UI | `Game/Assets/Scripts/PressLab/`, `Game/Assets/Scenes/PressLab.unity` |
 | 2026-10-26 | 개발 | Claude (Claude Code) | 하루 루프 구현: 1~5일차 진행표·아침 브리핑·하루 정산·엔딩·인사위원회, 직급 임계값 재조정, 시험용 자동 플레이 스크립트 | `Game/Assets/Scripts/PressLab/Campaign.cs`, `PressLabGame.cs`, `Dev/AutoPilot.cs` |
+| 2026-10-26 | 개발 | Claude (Claude Code) | 시험 고르기·하루 시험 횟수·시험 없이 승인·적격 업체 불량·다음 날 사고 소식(가상 기사 헤드라인 문구 포함) 구현 | `Game/Assets/Scripts/PressLab/` |

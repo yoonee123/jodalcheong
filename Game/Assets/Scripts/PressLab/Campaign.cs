@@ -28,6 +28,7 @@ namespace Jodal.PressLab
                     "구매요청서의 합격기준을 읽고, 입찰 업체 3곳 중 규칙에 맞는 최저가 업체를 고르세요.",
                     "새 함정 · 낙찰하한율: 예정가격의 84.2% 미만으로 써낸 업체는 낙찰받을 수 없어요.",
                     "고른 업체의 물품은 유압 프레스로 시험해요. 버튼을 누르고 있으면 가압돼요.",
+                    "시험은 하루 2회까지 할 수 있어요. 남은 횟수는 다음 날로 넘어가지 않아요.",
                 },
                 Items = new[] { Rules.Concrete, Rules.Block },
                 Roles = new[]
@@ -42,6 +43,8 @@ namespace Jodal.PressLab
                 Intro = new[]
                 {
                     "새 함정 · 직접생산 미확인: 생산 방식이 '유통(외부 제품 구매)'인 업체는 공장 없이 남의 제품을 납품하는 입찰브로커일 수 있어요.",
+                    "요청서는 3건인데 시험은 2회예요. 한 건은 시험 없이 승인해야 해요.",
+                    "시험 없이 승인한 물품이 기준 미달이면 다음 날 아침 사고 소식이 오고, 계약이 취소되며 경고를 받아요.",
                 },
                 Items = new[] { Rules.Crate, Rules.Concrete, Rules.Block },
                 Roles = new[]
@@ -100,15 +103,37 @@ namespace Jodal.PressLab
     public sealed class DayLedger
     {
         public int ScoreStart, WarnStart;
-        public int Requests, Contracts, Caught, Audits;
+        public int Requests, Contracts, Caught, Audits, Untested;
         public long Income;     // 계약 수수료
         public long ReTender;   // 재공고 비용
+        public long Clawback;   // 사고로 회수된 수수료
+    }
+
+    // 시험 없이 통과시킨 불량이 돌아온 사고 소식 한 건
+    public sealed class AccidentReport
+    {
+        public string Headline;
+        public string Vendor;
+        public int Points;      // 잃은 평가 점수 (그날 받은 점수 + 10)
+        public long Clawback;   // 회수한 조달수수료
     }
 
     // 한 판(1~5일차) 동안의 진행 상태: 일차, 평가 점수, 경고, 조달수수료, 누적 기록.
     public sealed class Career
     {
+        public const int BaseTests = 2;         // 하루 시험 횟수 (초기값)
+        public const int DefectCount = 4;       // 정답 업체의 물품이 기준에 못 미치는 요청서 수: 15건 중 4건 ≈ 27% (초기값 20~30%)
+
+        sealed class Pending
+        {
+            public Round Round;
+            public int Points;
+            public long Fee;
+        }
+
         readonly Random rng;
+        readonly bool[] defects;
+        readonly List<Pending> pending = new List<Pending>();
         List<SampleSpec> items = new List<SampleSpec>();
 
         public int Day { get; private set; }
@@ -121,6 +146,9 @@ namespace Jodal.PressLab
         public int Contracts { get; private set; }
         public int Caught { get; private set; }
         public int Audits { get; private set; }
+        public int Accidents { get; private set; }
+        public int TestsPerDay { get; private set; } = BaseTests;
+        public int TestsLeft { get; private set; }
         public DayLedger Today { get; private set; } = new DayLedger();
 
         public DayPlan Plan => Campaign.Plan(Day);
@@ -129,15 +157,33 @@ namespace Jodal.PressLab
         public bool Dismissed => Warnings >= 3;
         public string Rank => Rules.RankName(Score);
 
-        public Career(Random rng) => this.rng = rng;
+        public Career(Random rng)
+        {
+            this.rng = rng;
+            // 불량 건은 첫 요청서(조작을 처음 배우는 건)를 빼고 고르게 흩는다
+            defects = new bool[Campaign.TotalRequests];
+            var slots = RoundFactory.Shuffle(Enumerable.Range(1, defects.Length - 1).ToList(), rng);
+            foreach (var i in slots.Take(DefectCount)) defects[i] = true;
+        }
 
+        // 아침: 그날 기록을 새로 열고 시험 횟수를 채운다 (남은 횟수는 넘어가지 않는다). 전날의 사고 소식은 ResolveAccidents 로 따로 받는다
         public void StartDay(int day)
         {
             Day = day;
             RequestInDay = 0;
+            TestsLeft = TestsPerDay;
             Today = new DayLedger { ScoreStart = Score, WarnStart = Warnings };
             items = Plan.Items != null ? Plan.Items.ToList() : MixedItems(Plan.Requests);
         }
+
+        public bool UseTest()
+        {
+            if (TestsLeft <= 0) return false;
+            TestsLeft--;
+            return true;
+        }
+
+        public int PendingCount => pending.Count;
 
         // 압착 품목 3종을 한 바퀴씩 섞어 n 개를 고른다 (같은 품목이 몰리지 않게)
         List<SampleSpec> MixedItems(int n)
@@ -155,15 +201,20 @@ namespace Jodal.PressLab
             var i = RequestInDay - 1;
             var spec = items[i % items.Count];
             var roles = Plan.Roles != null && i < Plan.Roles.Length ? Plan.Roles[i] : null;
-            return RoundFactory.Make(Serial, spec, roles, false, rng);
+            return RoundFactory.Make(Serial, spec, roles, Serial - 1 < defects.Length && defects[Serial - 1], rng);
         }
 
         // 판정을 반영한다. 직급이 올랐으면 true
-        public bool Apply(Verdict v)
+        public bool Apply(Round round, Verdict v)
         {
             var before = Rules.RankIndex(Score);
             Processed++;
             Today.Requests++;
+            if (v.Contract && !round.Tested)
+            {
+                Today.Untested++;
+                pending.Add(new Pending { Round = round, Points = v.Delta, Fee = v.Fee });
+            }
             if (v.Warning) Warnings++;
             if (v.Contract) { Contracts++; Today.Contracts++; }
             if (v.Caught) { Caught++; Today.Caught++; }
@@ -177,6 +228,36 @@ namespace Jodal.PressLab
             }
             Score = Math.Max(0, Score + v.Delta);
             return Rules.RankIndex(Score) > before;
+        }
+
+        // 시험 없이 승인한 건 중 실제로 기준에 못 미친 것이 사고 소식으로 돌아온다:
+        // 그 계약을 취소해 그날 받은 점수와 수수료를 되돌리고, −10 과 경고 1회를 더한다 (10/26 결정).
+        public List<AccidentReport> ResolveAccidents()
+        {
+            var list = new List<AccidentReport>();
+            foreach (var p in pending)
+            {
+                if (!p.Round.ChosenDefective) continue;
+                var spec = p.Round.Spec;
+                var vendor = p.Round.Chosen.Name;
+                var lost = p.Points + 10;
+                var back = Math.Min(Fee, p.Fee);
+                Score = Math.Max(0, Score - lost);
+                Fee -= back;
+                Today.Clawback += back;
+                Warnings++;
+                Contracts--;
+                Accidents++;
+                list.Add(new AccidentReport
+                {
+                    Headline = string.Format(spec.Headline, spec.Agency, vendor),
+                    Vendor = vendor,
+                    Points = lost,
+                    Clawback = back,
+                });
+            }
+            pending.Clear();
+            return list;
         }
     }
 }

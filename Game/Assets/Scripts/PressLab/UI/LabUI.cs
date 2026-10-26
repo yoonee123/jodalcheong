@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.UI
 {
-    public enum Dock { None, Select, Test, Result }
+    public enum Dock { None, Select, Choice, Test, Result }
 
     // 시험실 임시 HUD. 왼쪽 기둥에 서류(요청서·의뢰서)와 제어반(시험기·판정), 오른쪽 아래에 업체 선정, 위쪽에 상태 칩,
     // 시험장 위에 도장·알림, 그리고 화면 가운데 덮개(Sheet: 브리핑·정산·상점·엔딩·인사위원회).
@@ -20,7 +20,7 @@ namespace Jodal.PressLab.UI
 
         public event Action<int> PickVendor;
         public event Action<bool> HoldChanged;      // 가압 버튼이나 시험장 빈 곳을 누르고 있는지
-        public event Action FinishPressed, ResultNextPressed;
+        public event Action FinishPressed, ResultNextPressed, PressTestPressed, ApprovePressed;
 
         CanvasScaler scaler;
         RectTransform frame;
@@ -36,7 +36,9 @@ namespace Jodal.PressLab.UI
         Image verdictRing;
         Text verdictText;
 
-        RectTransform selectDock, consoleDock, resultDock;
+        RectTransform selectDock, choiceDock, consoleDock, resultDock;
+        Text choiceCount, pressStatus;
+        Button pressTool;
         Dock dock;
         Card[] cards;
 
@@ -87,6 +89,7 @@ namespace Jodal.PressLab.UI
             BuildOrder();
             BuildMeta();
             BuildSelect();
+            BuildChoice();
             BuildConsole();
             BuildResult();
             BuildStamp();
@@ -311,6 +314,65 @@ namespace Jodal.PressLab.UI
             }
         }
 
+        // ---------- 시험 고르기 (왼쪽 아래) ----------
+
+        void BuildChoice()
+        {
+            choiceDock = DockPanel("ChoiceDock", new Vector2(0, 0), new Vector2(Margin, Margin), ColW);
+            UiKit.VStack(choiceDock, 12, new RectOffset(28, 28, 22, 28));
+
+            var head = UiKit.Node("Head", choiceDock);
+            UiKit.HStack(head, 12, null, TextAnchor.LowerLeft);
+            UiKit.Label(head, "시험 고르기", 40, UiKit.PanelInk, bold: true);
+            UiKit.Spacer(head);
+            choiceCount = UiKit.Label(head, "", 26, UiKit.Accent, TextAnchor.LowerRight, mono: true);
+            UiKit.Label(choiceDock, "합격기준에 맞는 시험을 고르세요. 시험하면 하루 시험 횟수가 1 줄어요.", 22, UiKit.PanelMuted);
+
+            pressTool = ToolRow("압착 시험 · 유압 프레스", "압축강도·파괴하중·적재하중", true, out pressStatus);
+            pressTool.onClick.AddListener(() => PressTestPressed?.Invoke());
+            ToolRow("낙하·충격 시험 · 낙하 시험대", "안전모 등", false, out _);
+            ToolRow("내열·화재 시험 · 내열 토치", "방화복 등", false, out _);
+
+            var approve = UiKit.Button(choiceDock, "시험 없이 승인" + Key("0"), 28, UiKit.Paper, UiKit.PaperInk, 88, out _);
+            approve.onClick.AddListener(() => ApprovePressed?.Invoke());
+            UiKit.Label(choiceDock, "실제 물품이 기준에 못 미치면 다음 날 아침 사고 소식이 오고, 계약 취소와 경고를 받아요.", 20, UiKit.PanelMuted);
+        }
+
+        // 시험 도구 한 줄. 장비가 없는 시험은 잠긴 칸으로 보인다
+        Button ToolRow(string title, string sub, bool available, out Text status)
+        {
+            var img = UiKit.Plate("Tool", choiceDock, available ? UiKit.Accent : UiKit.Panel2, 4, 0, raycast: true);
+            if (available) UiKit.HardShadow(img, 0, 6);
+            UiKit.HStack(img, 12, new RectOffset(22, 22, 14, 16), TextAnchor.MiddleLeft);
+            UiKit.Size(img, minH: 96);      // 손가락으로 누르기 좋은 높이
+            var b = img.gameObject.AddComponent<Button>();
+            var nav = b.navigation;
+            nav.mode = Navigation.Mode.None;
+            b.navigation = nav;
+            var colors = b.colors;
+            colors.pressedColor = new Color(0.85f, 0.85f, 0.85f, 1);
+            colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 1);
+            b.colors = colors;
+            b.interactable = available;
+            var ink = available ? UiKit.AccentInk : UiKit.PanelMuted;
+            var text = UiKit.Node("Text", img);
+            UiKit.VStack(text, 2);
+            UiKit.Size(text, flexW: 1, prefW: 0);
+            UiKit.Label(text, title, 26, ink, bold: true);
+            UiKit.Label(text, sub, 19, ink);
+            status = UiKit.Label(img, available ? "" : "준비 중", 22, ink, TextAnchor.MiddleRight, bold: true);
+            UiKit.Size(status, prefW: 170, minW: 170);
+            return b;
+        }
+
+        public void ShowChoice(int testsLeft, int testsPerDay)
+        {
+            choiceCount.text = $"남은 시험 {testsLeft}/{testsPerDay}회";
+            choiceCount.color = testsLeft > 0 ? UiKit.Accent : UiKit.Fail;
+            pressTool.interactable = testsLeft > 0;
+            pressStatus.text = testsLeft > 0 ? "시험하기" + Key("1") : "오늘 횟수를\n다 썼어요";
+        }
+
         // ---------- 시험기 제어반 (왼쪽 아래) ----------
 
         void BuildConsole()
@@ -453,11 +515,11 @@ namespace Jodal.PressLab.UI
         }
 
         RectTransform DockRect(Dock d) =>
-            d == Dock.Select ? selectDock : d == Dock.Test ? consoleDock : d == Dock.Result ? resultDock : null;
+            d == Dock.Select ? selectDock : d == Dock.Choice ? choiceDock : d == Dock.Test ? consoleDock : d == Dock.Result ? resultDock : null;
 
         public void ShowDock(Dock which)
         {
-            foreach (var d in new[] { Dock.Select, Dock.Test, Dock.Result })
+            foreach (var d in new[] { Dock.Select, Dock.Choice, Dock.Test, Dock.Result })
             {
                 var rt = DockRect(d);
                 var on = d == which;
@@ -479,7 +541,7 @@ namespace Jodal.PressLab.UI
                 else if (!on) rt.gameObject.SetActive(false);
             }
             dock = which;
-            order.gameObject.SetActive(which == Dock.Select || which == Dock.Test);   // 판정 때는 판정 카드가 서류 자리를 쓴다
+            order.gameObject.SetActive(which == Dock.Select || which == Dock.Choice || which == Dock.Test);   // 판정 때는 판정 카드가 서류 자리를 쓴다
             sceneTouch.gameObject.SetActive(which == Dock.Test);
             if (which != Dock.Test) ReleaseHold();
         }

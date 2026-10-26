@@ -12,6 +12,7 @@ namespace Jodal.PressLab.Dev
         public enum Pick { Best, Trap }
 
         public Pick pick = Pick.Best;
+        public bool neverTest;          // 시험 없이 승인만 한다
         public bool done;
         public readonly StringBuilder Log = new StringBuilder();
 
@@ -33,7 +34,7 @@ namespace Jodal.PressLab.Dev
                 switch (game.CurrentPhase)
                 {
                     case PressLabGame.Phase.Briefing:
-                        Log.Append($"[{c.Day}일차 아침] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
+                        Log.Append($"[{c.Day}일차 아침] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee} 사고 누적 {c.Accidents}\n");
                         game.PressPrimary();
                         break;
 
@@ -46,6 +47,15 @@ namespace Jodal.PressLab.Dev
                         game.ChooseVendor(i);
                         break;
                     }
+
+                    case PressLabGame.Phase.Choose:
+                        if (!neverTest && c.TestsLeft > 0) game.ChoosePress();
+                        else
+                        {
+                            Log.Append($"시험 없이 승인(불량 {(game.CurrentRound.ChosenDefective ? "예" : "아니오")}) ");
+                            game.ApproveWithoutTest();
+                        }
+                        break;
 
                     case PressLabGame.Phase.Test:
                         game.SetHolding(true);
