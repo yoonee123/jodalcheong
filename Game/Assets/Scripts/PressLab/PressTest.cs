@@ -64,6 +64,8 @@ namespace Jodal.PressLab
 
         public void Cheer(float seconds) => cheerT = Mathf.Max(cheerT, seconds);
 
+        public void StopCheer() => cheerT = 0;
+
         void RefreshHolding() =>
             Holding = held && spec != null && bay.HasSample && (Current == State.Ready || Current == State.Contact);
 

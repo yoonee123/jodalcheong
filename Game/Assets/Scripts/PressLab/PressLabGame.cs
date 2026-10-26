@@ -242,6 +242,7 @@ namespace Jodal.PressLab
             ui.ShowResult(verdict, $"{career.Day}일차 {career.RequestInDay}/{career.Plan.Requests}건 · 누적 계약 {career.Contracts}건 · 수수료 {Rules.Won(career.Fee)}", next);
             test.Mood = verdict.Tone == Tone.Fail ? WorkerPose.Sad : WorkerPose.Joy;
             if (verdict.Tone != Tone.Fail) test.Cheer(1.2f);
+            else test.StopCheer();
             SetPhase(Phase.Result);
 
             if (promoted) StartCoroutine(PromotionLater());
