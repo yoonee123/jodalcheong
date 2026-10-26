@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|
 | T-001 | PRD 검토, 9장 열린 질문에 답하기 | 디자인 | 대기 | M0 | `Docs/PRD.md` |
 | T-002 | 디자이너 GitHub 초대, PRD 5.1 역할 표 채우기 | 개발 | 완료 | M0 | 10/26 SY-L0315 쓰기 권한 수락, PRD 5.1 에 git 이메일 기록. 디자이너 Mac 에 git·git-lfs·gh 설치, `gh auth login` 완료 |
-| T-003 | ArtDirection 검토: 팔레트, 직원 캐릭터 디자인, 직원 프레임 크기, UI 에 도트 폰트를 쓸지 확정 (2D 도트 방향은 10/26 확정) | 디자인 | 대기 | M0 | `Docs/Art/ArtDirection.md` 2장 (개발이 쓴 초안을 검토해 확정) |
+| T-003 | ArtDirection 검토: 팔레트, 직원 캐릭터 디자인, 직원 프레임 크기, UI 에 도트 폰트를 쓸지 확정 (2D 도트 방향은 10/26 확정) | 디자인 | 진행 | M0 | `Docs/Art/ArtDirection.md` 2장 (개발이 쓴 초안을 검토해 확정) |
 | T-004 | 빈 씬으로 Windows exe·Web 빌드 한 번씩 성공, 웹은 서버에 올려 폰에서 확인 | 개발 | 대기 | M0 | 기준 기기(PRD 4.2): exe 는 이 PC, 내장 그래픽(780M)으로도 확인. 웹은 디자이너 Mac·iPhone, 개발의 안드로이드 폰 |
 | T-005 | 템플릿 기본 파일(TutorialInfo, Readme) 정리, Assets 폴더 구성 | 개발 | 대기 | M0 | PRD 6.1 |
 | T-006 | 압축 시험 한 판을 Unity 로 옮기기 | 개발 | 완료 | M1 | `Game/Assets/Scenes/PressLab.unity`. 10/24 Play Mode 로 요청서→결과·경고 3회→다시 시작까지 확인. 씬은 `Tools > 조달 검수 > 압축시험실 씬 다시 만들기` 로 다시 만든다. 남은 것: 시료는 레미콘 공시체만, 소리 없음, 글꼴은 OS 글꼴(웹 빌드는 T-010 필요), exe·모바일 웹 손맛·성능 미확인 |
