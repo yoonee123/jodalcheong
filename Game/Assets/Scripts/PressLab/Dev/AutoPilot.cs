@@ -1,0 +1,83 @@
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using System.Collections;
+using System.Text;
+using UnityEngine;
+
+namespace Jodal.PressLab.Dev
+{
+    // 시험용 자동 플레이. 에디터나 개발 빌드에서 Game 오브젝트에 붙이면 공개 메서드만으로 한 판을 끝까지 몬다.
+    // 사람이 누르는 것처럼 실제 프레임을 기다리며 누르고 있기 때문에 한 건에 몇 초 걸린다. 씬에는 넣지 않는다.
+    public sealed class AutoPilot : MonoBehaviour
+    {
+        public enum Pick { Best, Trap }
+
+        public Pick pick = Pick.Best;
+        public bool done;
+        public readonly StringBuilder Log = new StringBuilder();
+
+        PressLabGame game;
+
+        void Start()
+        {
+            game = GetComponent<PressLabGame>();
+            StartCoroutine(Run());
+        }
+
+        IEnumerator Run()
+        {
+            var guard = 0;
+            while (guard++ < 2000)
+            {
+                yield return new WaitForSecondsRealtime(0.15f);
+                var c = game.Career;
+                switch (game.CurrentPhase)
+                {
+                    case PressLabGame.Phase.Briefing:
+                        Log.Append($"[{c.Day}일차 아침] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
+                        game.PressPrimary();
+                        break;
+
+                    case PressLabGame.Phase.Select:
+                    {
+                        var r = game.CurrentRound;
+                        var target = pick == Pick.Best ? r.BestEligible() : r.Vendors.Find(v => r.IssuesOf(v).Count > 0) ?? r.BestEligible();
+                        var i = r.Vendors.IndexOf(target);
+                        Log.Append($"  {c.Day}-{c.RequestInDay} {r.Spec.Key}: {target.Name}({target.Role}) ");
+                        game.ChooseVendor(i);
+                        break;
+                    }
+
+                    case PressLabGame.Phase.Test:
+                        game.SetHolding(true);
+                        if (game.Test.CanFinish && game.Test.Current == PressTest.State.Broken)
+                        {
+                            yield return new WaitForSecondsRealtime(0.6f);
+                            game.SetHolding(false);
+                            Log.Append($"시험 {(game.Test.Passed ? "합격" : "불합격")} ");
+                            game.FinishTest();
+                        }
+                        break;
+
+                    case PressLabGame.Phase.Result:
+                        Log.Append($"→ 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
+                        game.AfterResult();
+                        break;
+
+                    case PressLabGame.Phase.Settlement:
+                        Log.Append($"[{c.Day}일차 정산] 수입 {c.Today.Income} 재공고 {c.Today.ReTender} 직급 {c.Rank}\n");
+                        game.PressPrimary();
+                        break;
+
+                    case PressLabGame.Phase.Ending:
+                    case PressLabGame.Phase.Committee:
+                        Log.Append($"[끝: {game.CurrentPhase}] {c.Day}일차, 직급 {c.Rank}, 점수 {c.Score}, 처리 {c.Processed} 계약 {c.Contracts} 적발 {c.Caught} 감사 {c.Audits} 수수료 {c.Fee}\n");
+                        done = true;
+                        yield break;
+                }
+            }
+            Log.Append("[중단: 너무 오래 걸림]\n");
+            done = true;
+        }
+    }
+}
+#endif

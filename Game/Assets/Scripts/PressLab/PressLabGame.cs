@@ -5,30 +5,26 @@ using UnityEngine.InputSystem;
 
 namespace Jodal.PressLab
 {
-    // 한 건의 흐름: 구매요청서 → 업체 선정 → 압착 시험 → 도장 → 판정·점수. 경고 3회면 인사위원회로 끝난다.
-    // 기준 시제품: Prototypes/press-test-lab-2d.html
+    // 하루 흐름: 아침 브리핑 → 요청서마다 [구매요청서 → 업체 선정 → 압착 시험 → 도장 → 판정] → 하루 정산 → 다음 날.
+    // 5일차 정산 뒤 엔딩, 경고 3회면 그 판정 직후 인사위원회로 끝난다. 기준: GameDesign 2장·3장·5.1, Prototypes/press-test-lab-2d.html
     public sealed class PressLabGame : MonoBehaviour
     {
-        public enum Phase { Select, Test, Result, Over }
+        public enum Phase { Briefing, Select, Test, Result, Settlement, Ending, Committee }
 
         [SerializeField] PressTest test;
         [SerializeField] LabUI ui;
         [SerializeField] int seed;              // 0 이면 판마다 다르게
 
         System.Random rng;
+        Career career;
         Round round;
         SampleSpec spec;
-        int typeIndex = -1;
         bool pointerHeld, keyHeld;
 
         public Phase CurrentPhase { get; private set; }
         public Round CurrentRound => round;
+        public Career Career => career;
         public PressTest Test => test;
-        public int Score { get; private set; }
-        public int Warnings { get; private set; }
-        public int Contracts { get; private set; }
-        public int RoundNo { get; private set; }
-        public long Fee { get; private set; }
 
         void Awake()
         {
@@ -45,11 +41,7 @@ namespace Jodal.PressLab
             test.Broke += OnBreak;
         }
 
-        void Start()
-        {
-            UpdateMeta();
-            NewRound();
-        }
+        void Start() => NewCareer();
 
         void OnApplicationFocus(bool focus)
         {
@@ -59,19 +51,47 @@ namespace Jodal.PressLab
             test.SetHeld(false);
         }
 
-        // ---------- 진행 ----------
+        // ---------- 하루 ----------
 
-        void NewRound()
+        public void NewCareer()
         {
-            RoundNo++;
-            typeIndex = (typeIndex + 1) % Rules.Catalog.Length;
-            spec = Rules.Catalog[typeIndex];
-            round = RoundFactory.Make(RoundNo, spec, ScriptedRoles(RoundNo), false, rng);
-            test.Clear();
-            keyHeld = false;
-            ui.ReleaseHold();
-            ui.SetVerdictMark(null);
-            ui.HideStamp();
+            career = new Career(rng);
+            BeginDay(1);
+        }
+
+        void BeginDay(int day)
+        {
+            career.StartDay(day);
+            round = null;
+            ResetBay();
+            test.Mood = null;
+            SetPhase(Phase.Briefing);
+            UpdateMeta();
+
+            var plan = career.Plan;
+            var s = ui.OpenSheet(940);
+            s.Kicker($"{day}일차 아침 · {career.Rank}");
+            s.Title($"{day}일차 · {plan.Title}", UiKit.PaperInk);
+            s.Rule();
+            s.Bullets(plan.Intro);
+            s.Para($"오늘 요청서 {plan.Requests}건", 26, UiKit.PaperMuted, bold: true);
+            s.AddButton("업무 시작", StartWork, primary: true);
+            s.Done();
+        }
+
+        public void StartWork()
+        {
+            if (CurrentPhase != Phase.Briefing) return;
+            ui.CloseSheet();
+            NextRequest();
+        }
+
+        void NextRequest()
+        {
+            round = career.NextRound();
+            spec = round.Spec;
+            ResetBay();
+            test.Mood = null;
             ui.SetOrder("구매요청서", new[]
             {
                 ("수요기관", spec.Agency, false),
@@ -81,19 +101,20 @@ namespace Jodal.PressLab
             }, round.DocNo);
             ui.ShowVendors(round);
             SetPhase(Phase.Select);
+            UpdateMeta();
         }
 
-        // 앞의 세 건은 함정을 하나씩 소개하는 조합, 그 뒤는 무작위
-        static string[] ScriptedRoles(int n)
+        void ResetBay()
         {
-            string[][] script =
-            {
-                new[] { "honest", "lowball", "broker" },
-                new[] { "honest", "accident", "lowball" },
-                new[] { "honest", "colludeA", "colludeB" },
-            };
-            return n >= 1 && n <= script.Length ? script[n - 1] : null;
+            test.Clear();
+            keyHeld = false;
+            ui.ReleaseHold();
+            test.SetHeld(false);
+            ui.SetVerdictMark(null);
+            ui.HideStamp();
         }
+
+        // ---------- 요청서 한 건 ----------
 
         public void ChooseVendor(int i)
         {
@@ -142,69 +163,127 @@ namespace Jodal.PressLab
         public void FinishTest()
         {
             if (CurrentPhase != Phase.Test || !test.CanFinish) return;
-            var verdict = Rules.Judge(round, true, test.Passed);
-            var prevRank = Rules.RankIndex(Score);
-            if (verdict.Warning) Warnings++;
-            if (verdict.Contract) Contracts++;
-            Fee = System.Math.Max(0, Fee + verdict.Fee);
-            Score = Mathf.Max(0, Score + verdict.Delta);
+            ShowVerdict(Rules.Judge(round, true, test.Passed));
+        }
+
+        void ShowVerdict(Verdict verdict)
+        {
+            var promoted = career.Apply(verdict);
             UpdateMeta();
 
             keyHeld = false;
             ui.ReleaseHold();
             test.SetHeld(false);
             ui.HideStamp();
-            ui.ShowResult(verdict, $"처리 {RoundNo}건 · 계약 {Contracts}건 · 누적 수수료 {Rules.Won(Fee)}",
-                Warnings >= 3 ? "인사위원회로" : "다음 요청서");
+            var next = career.Dismissed ? "인사위원회로" : career.DayDone ? "하루 정산" : "다음 요청서";
+            ui.ShowResult(verdict, $"{career.Day}일차 {career.RequestInDay}/{career.Plan.Requests}건 · 누적 계약 {career.Contracts}건 · 수수료 {Rules.Won(career.Fee)}", next);
             test.Mood = verdict.Tone == Tone.Fail ? WorkerPose.Sad : WorkerPose.Joy;
             if (verdict.Tone != Tone.Fail) test.Cheer(1.2f);
             SetPhase(Phase.Result);
 
-            if (Rules.RankIndex(Score) > prevRank) StartCoroutine(PromotionLater());
+            if (promoted) StartCoroutine(PromotionLater());
         }
 
         IEnumerator PromotionLater()
         {
             for (var t = 0f; t < 0.4f; t += Time.unscaledDeltaTime) yield return null;
-            ui.Toast($"{Rules.RankName(Score)}(으)로 승진했어요");
+            ui.Toast($"{career.Rank}(으)로 승진했어요");
             test.Cheer(1.2f);
         }
 
         public void AfterResult()
         {
             if (CurrentPhase != Phase.Result) return;
-            if (Warnings >= 3)
-            {
-                ShowCommittee();
-                return;
-            }
-            NewRound();
+            if (career.Dismissed) ShowCommittee();          // 3번째 경고는 그 판정 직후 바로 인사위원회 (10/26)
+            else if (career.DayDone) ShowSettlement();
+            else NextRequest();
         }
 
-        void ShowCommittee()
+        // ---------- 하루 정산 ----------
+
+        void ShowSettlement()
         {
-            CurrentPhase = Phase.Over;
-            ui.ShowDock(Dock.None);
-            test.Mood = WorkerPose.Sad;
-            var s = ui.OpenSheet(860);
-            s.Title("인사위원회 회부", UiKit.FailInk);
-            s.Para($"경고 3회로 인사위원회에 회부돼 권고사직 처리됐어요.");
+            SetPhase(Phase.Settlement);
+            ResetBay();
+            var d = career.Today;
+            var s = ui.OpenSheet(900);
+            s.Kicker($"{career.Day}일차 정산");
+            s.Title("하루 정산", UiKit.PaperInk);
             s.Rule();
-            s.Row("처리", $"{RoundNo}건");
-            s.Row("계약", $"{Contracts}건");
-            s.Row("최종 직급", Rules.RankName(Score), true);
-            s.Row("누적 조달수수료", Rules.Won(Fee));
+            s.Row("처리한 요청서", $"{d.Requests}건");
+            s.Row("  계약 · 반려 · 감사 지적", $"{d.Contracts} · {d.Caught} · {d.Audits}");
+            s.Row("조달수수료 수입", "+" + Rules.Won(d.Income), color: UiKit.PassInk);
+            if (d.ReTender > 0) s.Row("재공고 비용", "−" + Rules.Won(d.ReTender), color: UiKit.FailInk);
+            var delta = career.Score - d.ScoreStart;
+            s.Row("오늘 평가 점수", $"{(delta >= 0 ? "+" : "−")}{Mathf.Abs(delta)}점 (누적 {career.Score}점)");
+            s.Row("경고", Warn(career.Warnings) + (career.Warnings > d.WarnStart ? $"  (+{career.Warnings - d.WarnStart})" : ""));
+            s.Rule(3);
+            s.Row("직급", career.Rank, strong: true);
+            s.Row("보유 조달수수료", Rules.Won(career.Fee), strong: true);
+            if (career.LastDay) s.AddButton("엔딩 보기", AfterSettlement, primary: true);
+            else s.AddButton($"{career.Day + 1}일차 시작", AfterSettlement, primary: true);
+            s.Done();
+        }
+
+        public void AfterSettlement()
+        {
+            if (CurrentPhase != Phase.Settlement) return;
+            ui.CloseSheet();
+            if (career.Dismissed) ShowCommittee();
+            else if (career.LastDay) ShowEnding();
+            else BeginDay(career.Day + 1);
+        }
+
+        // ---------- 끝 ----------
+
+        void ShowEnding()
+        {
+            SetPhase(Phase.Ending);
+            test.Mood = WorkerPose.Joy;
+            test.Cheer(2f);
+            var s = ui.OpenSheet(900);
+            s.Kicker($"{Campaign.LastDay}일 근무 끝");
+            s.Title($"최종 직급 · {career.Rank}", UiKit.PassInk);
+            s.Rule();
+            Record(s);
             s.AddButton("처음부터 다시", Restart, primary: true);
             s.Done();
         }
 
+        void ShowCommittee()
+        {
+            SetPhase(Phase.Committee);
+            test.Mood = WorkerPose.Sad;
+            var s = ui.OpenSheet(900);
+            s.Kicker($"{career.Day}일차 · 경고 3회");
+            s.Title("인사위원회 회부", UiKit.FailInk);
+            s.Para("경고가 3회 쌓여 인사위원회에 회부됐고, 권고사직 처리됐어요.");
+            s.Rule();
+            Record(s);
+            s.AddButton("처음부터 다시", Restart, primary: true);
+            s.Done();
+        }
+
+        void Record(Sheet s)
+        {
+            s.Row("처리한 요청서", $"{career.Processed}건");
+            s.Row("계약 체결", $"{career.Contracts}건");
+            s.Row("불량 적발 (납품 반려)", $"{career.Caught}건");
+            s.Row("감사 지적", $"{career.Audits}건");
+            s.Row("평가 점수", $"{career.Score}점");
+            s.Row("누적 조달수수료", Rules.Won(career.Fee), strong: true);
+        }
+
         public void Restart()
         {
+            if (CurrentPhase != Phase.Ending && CurrentPhase != Phase.Committee) return;
             ui.CloseSheet();
-            RoundNo = 0; Score = 0; Warnings = 0; Fee = 0; Contracts = 0; typeIndex = -1;
-            UpdateMeta();
-            NewRound();
+            NewCareer();
         }
+
+        // ---------- 공통 ----------
+
+        static string Warn(int n) => new string('●', Mathf.Min(3, n)) + new string('○', Mathf.Max(0, 3 - n));
 
         void SetPhase(Phase p)
         {
@@ -212,7 +291,12 @@ namespace Jodal.PressLab
             ui.ShowDock(p == Phase.Select ? Dock.Select : p == Phase.Test ? Dock.Test : p == Phase.Result ? Dock.Result : Dock.None);
         }
 
-        void UpdateMeta() => ui.SetMeta(Score, Warnings, Fee);
+        void UpdateMeta()
+        {
+            var plan = career.Plan;
+            var day = $"{career.Day}일차 · {Mathf.Max(1, career.RequestInDay)}/{plan.Requests}건";
+            ui.SetMeta(career.Score, career.Warnings, career.Fee, day);
+        }
 
         // 테스트·디버그용: 키보드나 버튼 없이 가압을 켜고 끈다
         public void SetHolding(bool on)
@@ -221,12 +305,15 @@ namespace Jodal.PressLab
             test.SetHeld(pointerHeld || keyHeld);
         }
 
+        // 테스트·디버그용: 지금 덮개의 주 버튼(Enter)을 누른다
+        public void PressPrimary() => ui.PressPrimary();
+
         // ---------- 매 프레임 ----------
 
         void Update()
         {
             ReadKeyboard();
-            UpdateHud();
+            UpdateConsole();
         }
 
         void ReadKeyboard()
@@ -258,7 +345,7 @@ namespace Jodal.PressLab
             }
         }
 
-        void UpdateHud()
+        void UpdateConsole()
         {
             if (CurrentPhase != Phase.Test || spec == null) return;
             var load = test.Load;
