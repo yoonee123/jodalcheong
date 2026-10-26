@@ -18,9 +18,9 @@
 |---|---|---|
 | `Docs/` | 기획서·스펙·회의록 (md) | 둘 다. 문서 맨 위에 담당자를 적는다 |
 | `Docs/References/` | 공모 요강 PDF, 업무계획 원본(hwpx), 추출 텍스트(`extracted/`) | 읽기 전용 |
-| `Art/Source/` | 원본 파일 (PSD·Blend 등, Git LFS) | 디자이너 |
+| `Art/Source/` | 원본 파일 (PSD·Aseprite 등, Git LFS) | 디자이너 |
 | `Game/` | Unity 프로젝트 | 개발자 |
-| `Game/Assets/Art/` | 게임에 들어가는 텍스처·UI 그림·모델 등 | 디자이너가 추가, `.meta` 는 개발자 쪽 Unity 가 만든다 |
+| `Game/Assets/Art/` | 게임에 들어가는 도트 스프라이트·UI 그림 등 | 디자이너가 추가, `.meta` 는 개발자 쪽 Unity 가 만든다 |
 | `Prototypes/` | 브라우저로 여는 HTML 시안·시제품 | 둘 다 |
 
 - 자기 담당이 아닌 폴더의 파일은 고치지 않는다. 고칠 일이 생기면 무엇을 왜 바꿔야 하는지 사용자에게 알려 상대에게 전하게 한다.
@@ -31,7 +31,9 @@
 ## Unity 프로젝트
 
 - 위치는 `Game/` 이다. Unity Hub 에서 저장 위치를 저장소 루트로, 프로젝트 이름을 `Game` 으로 만든다.
-- 3D, URP. Unity 6000.0.66f2 (Unity 6.0 LTS), Universal 3D 템플릿, URP 17.0.4. 버전을 올릴 때는 두 사람이 같이 올린다.
+- 2D 도트 사이드뷰, URP. Unity 6000.0.66f2 (Unity 6.0 LTS), URP 17.0.4. 프로젝트는 Universal 3D 템플릿으로 만들었으므로 URP 2D 렌더러로 바꿔 쓴다. 버전을 올릴 때는 두 사람이 같이 올린다.
+- 기준 해상도 320×180 을 Pixel Perfect Camera 로 정수배 확대한다 (1080p 에서 6배). 스프라이트는 이 해상도의 실제 픽셀 크기로 그리고, 임포트는 Filter Mode Point·압축 없음으로 한다.
+- 화면의 기준은 `Prototypes/press-test-lab-2d.html` 이다. 도트 직원이 플레이어 입력을 연기하되, 입력에 대한 반응은 즉시 일어나고 직원 동작은 그 뒤를 따라온다.
 - `Game/Assets/Art/` 아래 폴더 구성과 파일 이름 규칙은 PRD 6장을 따른다.
 - 화면은 가로 16:9 (1920×1080) 하나만 지원한다. 세로 화면은 만들지 않는다.
 - 빌드는 두 가지다.
