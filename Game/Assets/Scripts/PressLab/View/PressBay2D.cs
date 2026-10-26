@@ -1,0 +1,526 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Jodal.PressLab
+{
+    // 2D 압착시험장 화면: 배경, 유압 프레스(램·압력계·레버), 시료, 파편, 입자, 섬광.
+    // 모두 시제품(Prototypes/press-test-lab-2d.html)의 코드 도트를 옮긴 임시 그림이다. 좌표는 PixelLayer 와 같다 (320×180, 왼쪽 위 원점).
+    // 시제품보다 시험장을 오른쪽(+50)·아래(+10)로 옮겼다: 왼쪽에 서류·제어반 UI 가 놓이기 때문이다.
+    public sealed class PressBay2D : MonoBehaviour
+    {
+        public const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
+        public const int FloorY = 144, PlatenTop = 132, RamRest = 50, RamH = 8, PressX = 250;
+        public const int PlatenLeft = 222, PlatenRight = 278;
+        const int LeverX = 200, LeverY = 132, LeverLen = 18;
+        const int DialX = 282, DialY = 39;
+
+        // 시료 겉모습 (시제품 값)
+        public sealed class Look
+        {
+            public string Key;
+            public int W, H;
+            public float Squash, Bulge, Power;   // 1.5R 에서 눌리는 비율, 부푸는 비율, 파괴 때 조각이 옆으로 튀는 세기
+            public bool Wood;
+            public Color32[] Pal;
+        }
+
+        static readonly Look[] Looks =
+        {
+            new Look { Key = "concrete", W = 20, H = 34, Squash = 0.07f, Bulge = 0.08f, Power = 1.3f,
+                Pal = new[] { PixelLayer.Hex(0xc4c6c3), PixelLayer.Hex(0xb5b9b3), PixelLayer.Hex(0xd7d9d6), PixelLayer.Hex(0xa9aca7) } },
+            new Look { Key = "block", W = 44, H = 13, Squash = 0.15f, Bulge = 0.05f, Power = 1.1f,
+                Pal = new[] { PixelLayer.Hex(0xd08566), PixelLayer.Hex(0xb9704f), PixelLayer.Hex(0xe3a383), PixelLayer.Hex(0xa85f45) } },
+            new Look { Key = "crate", W = 36, H = 29, Squash = 0.22f, Bulge = 0.06f, Power = 0.9f, Wood = true,
+                Pal = new[] { PixelLayer.Hex(0xc28f55), PixelLayer.Hex(0xb07c45), PixelLayer.Hex(0xcf9d62), PixelLayer.Hex(0xa9733f) } },
+        };
+
+        public static Look LookOf(string key)
+        {
+            foreach (var l in Looks) if (l.Key == key) return l;
+            return Looks[0];
+        }
+
+        sealed class Sample
+        {
+            public Look L;
+            public float Pop, Sy = 1, Sxz = 1;
+            public int Jx;
+            public readonly List<Vector2Int> Speck = new List<Vector2Int>();
+            public readonly List<Vector2Int> Cracks = new List<Vector2Int>();
+            public RectInt Rect;
+        }
+
+        sealed class Frag
+        {
+            public float X, Y, Vx, Vy;
+            public int Wd, Ht, Ground;
+            public bool Rest, OnPlaten;
+            public Transform T;
+            public SpriteRenderer Body, Shade;
+        }
+
+        [SerializeField] Material material;     // Sprite-Unlit-Default 기반. 입자도 같이 쓴다
+
+        PixelLayer bg, ramLayer, dialLayer, leverLayer, sampleLayer;
+        Sample sample;
+        readonly List<Frag> frags = new List<Frag>();
+        readonly Stack<Frag> pool = new Stack<Frag>();
+        Transform fragRoot;
+        Sprite white;
+        ParticleSystem dust, sparks, chips;
+        SpriteRenderer flash;
+        float flashA;
+        bool built;
+
+        public Material Material => material;
+        public bool HasSample => sample != null;
+        public float SampleHeight => sample == null ? 0 : sample.L.H * sample.Sy;
+        public bool SamplePopped => sample != null && sample.Pop >= 1;
+        public Vector2Int Knob { get; private set; } = new Vector2Int(194, 115);
+        public int FragmentCount => frags.Count;
+
+        void Awake() => Build();
+
+        public void Build()
+        {
+            if (built) return;
+            built = true;
+            var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "Pixel" };
+            tex.SetPixel(0, 0, Color.white);
+            tex.Apply();
+            white = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0, 1), 1, 0, SpriteMeshType.FullRect);
+
+            bg = PixelLayer.Create("Background", transform, 0, 0, W, H, 0, material);
+            PaintBackground(bg);
+            bg.Apply();
+            sampleLayer = PixelLayer.Create("Sample", transform, PressX - 32, PlatenTop - 44, 64, 46, 10, material);
+            fragRoot = new GameObject("Fragments").transform;
+            fragRoot.SetParent(transform, false);
+            ramLayer = PixelLayer.Create("Ram", transform, PlatenLeft, 44, 58, 98, 12, material);
+            dialLayer = PixelLayer.Create("Dial Needle", transform, DialX - 6, DialY - 6, 13, 13, 13, material);
+            leverLayer = PixelLayer.Create("Lever", transform, 186, 108, 26, 28, 13, material);
+
+            dust = MakeParticles("Dust", -6f, 2.2f, grow: true, collide: false);
+            sparks = MakeParticles("Sparks", 320f, 0.5f, grow: false, collide: true);
+            chips = MakeParticles("Chips", 320f, 0.35f, grow: false, collide: true);
+
+            flash = new GameObject("Flash").AddComponent<SpriteRenderer>();
+            flash.transform.SetParent(transform, false);
+            flash.transform.localPosition = new Vector3(0, H, 0);
+            flash.transform.localScale = new Vector3(W, H, 1);
+            flash.sprite = white;
+            flash.sharedMaterial = material;
+            flash.sortingOrder = 30;
+            flash.color = new Color(1, 1, 1, 0);
+        }
+
+        void Update()
+        {
+            var realDt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+            flashA = Mathf.Max(0, flashA - realDt * 4);
+            flash.color = new Color(1, 1, 1, flashA);
+        }
+
+        public void Flash(float a) => flashA = Mathf.Max(flashA, a);
+
+        // ---------- 배경 ----------
+
+        static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
+
+        static void PaintBackground(PixelLayer g)
+        {
+            var ink = PixelLayer.Ink;
+            g.R(0, 0, W, FloorY, C(0x273041));
+            g.R(0, 0, W, 4, C(0x1b2130));
+            foreach (var lx in new[] { 90, 196, 296 }) { g.R(lx - 14, 4, 28, 3, C(0x3d475a)); g.R(lx - 12, 7, 24, 2, C(0xf1efd2)); }
+            for (var x = 0; x < W; x += 32) { g.R(x, 9, 1, 113, C(0x212938)); g.R(x + 1, 9, 1, 113, C(0x303b50)); }
+            g.R(0, 64, W, 1, C(0x212938)); g.R(0, 65, W, 1, C(0x303b50));
+            g.R(0, 122, W, 22, C(0x1f2633)); g.R(0, 122, W, 2, C(0x3a4559));
+            g.R(0, FloorY, W, H - FloorY, C(0x3a4250)); g.R(0, FloorY, W, 2, C(0x4b5567));
+            for (var x = 14; x < W; x += 28) g.R(x, FloorY + 2, 1, H - FloorY - 2, C(0x333a47));
+            g.R(0, 168, W, 1, C(0x333a47));
+            for (var x = 200; x < 300; x += 8) { g.R(x, FloorY + 4, 4, 3, C(0xe9b51a)); g.R(x + 4, FloorY + 4, 4, 3, C(0x16181c)); }
+
+            // 벽의 경고 표지와 시험 기록표
+            const int sx = 166, sy = 70;
+            for (var i = 0; i < 15; i++) { var hw = Mathf.FloorToInt(i * 0.62f); g.R(sx - hw - 1, sy + i, hw * 2 + 3, 1, ink); }
+            for (var i = 1; i < 14; i++) { var hw = Mathf.FloorToInt((i - 1) * 0.62f); g.R(sx - hw, sy + i, hw * 2 + 1, 1, C(0xf2c94c)); }
+            g.R(sx, sy + 4, 1, 6, ink); g.R(sx, sy + 12, 1, 1, ink);
+            g.OR(296, 66, 20, 28, C(0xe9edf0));
+            for (var i = 0; i < 5; i++) g.R(299, 71 + i * 4, 14, 1, C(0x9aa5b1));
+            g.R(299, 71, 8, 1, C(0x3d7dff)); g.R(299, 75, 11, 1, C(0x3d7dff));
+
+            // 여분 시료를 올려 둔 팔레트
+            g.OR(112, 138, 44, 5, C(0x8a6640)); g.R(112, 138, 44, 1, C(0xa57d4f));
+            g.R(118, 142, 1, 1, ink); g.R(133, 142, 1, 1, ink); g.R(148, 142, 1, 1, ink);
+            g.OR(117, 120, 10, 17, C(0xc4c6c3)); g.R(118, 121, 2, 15, C(0xd7d9d6)); g.R(124, 121, 2, 15, C(0xa9aca7));
+            g.OR(131, 120, 10, 17, C(0xc4c6c3)); g.R(132, 121, 2, 15, C(0xd7d9d6)); g.R(138, 121, 2, 15, C(0xa9aca7));
+            g.OR(143, 131, 12, 6, C(0xd08566)); g.R(143, 131, 12, 1, C(0xe3a383));
+
+            // 프레스 틀: 기둥, 바닥판, 가압판, 크라운, 실린더
+            g.OR(216, 40, 6, 92, C(0xc9d1d9)); g.R(217, 40, 1, 92, C(0xeef2f5)); g.R(220, 40, 1, 92, C(0x9aa5b1));
+            g.OR(278, 40, 6, 92, C(0xc9d1d9)); g.R(279, 40, 1, 92, C(0xeef2f5)); g.R(282, 40, 1, 92, C(0x9aa5b1));
+            g.OR(208, 136, 84, FloorY - 136, C(0x2e343e));
+            for (var x = 210; x < 290; x += 6) g.R(x, 139, 3, 3, C(0xe9b51a));
+            g.OR(PlatenLeft, PlatenTop, 56, 4, C(0x9aa5b1)); g.R(PlatenLeft, PlatenTop, 56, 1, C(0xcfd6dc));
+            g.OR(208, 32, 84, 14, C(0xd99f0c)); g.R(208, 32, 84, 2, C(0xf2c25a)); g.R(208, 44, 84, 2, C(0xa8770a));
+            g.OR(236, 20, 28, 12, C(0xd99f0c)); g.R(236, 20, 28, 2, C(0xf2c25a)); g.OR(234, 18, 32, 2, C(0x353d45));
+            for (var x = 212; x < 288; x += 10) g.R(x, 36, 1, 1, C(0xa8770a));
+            g.Disc(DialX, DialY, 5, ink); g.Disc(DialX, DialY, 4, C(0xeef1f2));
+
+            // 레버 받침과 프레스로 들어가는 호스
+            g.OR(194, 132, 13, FloorY - 132, C(0x3a4250)); g.R(194, 132, 13, 1, C(0x5a6578));
+            g.R(207, 138, 2, 2, C(0x15181d));
+        }
+
+        // ---------- 매 프레임 그리기 ----------
+
+        // ramTop: 램 윗면 y, gauge: 하중 / (1.5 × 합격기준), lever: 0(놓음)~1(당김), crack: 금이 번진 정도 0~1
+        public void Render(float ramTop, float gauge, float lever, float crack)
+        {
+            DrawSample(crack);
+            UpdateFragmentSprites();
+
+            ramLayer.Clear();
+            var top = Mathf.FloorToInt(ramTop + 0.5f);
+            if (top > 46) { ramLayer.OR(247, 46, 6, top - 46, C(0xd9dee3)); ramLayer.R(248, 46, 1, top - 46, C(0xf4f6f8)); }
+            ramLayer.OR(224, top, 52, RamH, C(0x353d45)); ramLayer.R(224, top, 52, 1, C(0xd99f0c)); ramLayer.R(224, top + RamH - 2, 52, 2, C(0xb6bec5));
+            ramLayer.Apply();
+
+            dialLayer.Clear();
+            var a = (-135 + 270 * Mathf.Clamp01(gauge)) * Mathf.Deg2Rad;
+            dialLayer.Thick(DialX, DialY, DialX + Mathf.Sin(a) * 3.6f, DialY - Mathf.Cos(a) * 3.6f, 1, C(0xd63a2b));
+            dialLayer.Apply();
+
+            leverLayer.Clear();
+            var ang = (-20 + 32 * lever) * Mathf.Deg2Rad;
+            float kx = LeverX + Mathf.Sin(ang) * LeverLen, ky = LeverY - Mathf.Cos(ang) * LeverLen;
+            leverLayer.Thick(LeverX, LeverY, kx, ky, 4, PixelLayer.Ink); leverLayer.Thick(LeverX, LeverY, kx, ky, 2, C(0x8d99a6));
+            var knob = new Vector2Int(Mathf.FloorToInt(kx + 0.5f), Mathf.FloorToInt(ky + 0.5f));
+            Knob = knob;
+            leverLayer.OR(knob.x - 3, knob.y - 3, 6, 6, C(0xe24b4a)); leverLayer.R(knob.x - 2, knob.y - 3, 2, 1, C(0xf09595));
+            leverLayer.Apply();
+        }
+
+        // ---------- 시료 ----------
+
+        public void SpawnSample(string key)
+        {
+            var l = LookOf(key);
+            sample = new Sample { L = l };
+            for (var i = 0; i < Mathf.RoundToInt(l.W * l.H / 45f); i++)
+                sample.Speck.Add(new Vector2Int(Random.Range(2, l.W - 2), Random.Range(2, l.H - 2)));
+            var branches = key == "block" ? 3 : 2;
+            for (var b = 0; b < branches; b++)
+            {
+                var x = key == "block" ? Random.Range(6, l.W - 6) : Random.Range(Mathf.FloorToInt(l.W * 0.3f), Mathf.CeilToInt(l.W * 0.7f) + 1);
+                for (var y = 0; y < l.H; y++)
+                {
+                    sample.Cracks.Add(new Vector2Int(x, y));
+                    x = Mathf.Clamp(x + Pick(new[] { -1, 0, 0, 1 }), 1, l.W - 2);
+                }
+            }
+            sample.Cracks.Sort((p, q) => p.y.CompareTo(q.y));
+        }
+
+        public void RemoveSample()
+        {
+            sample = null;
+            sampleLayer.Clear();
+            sampleLayer.Apply();
+        }
+
+        // 가압 정도(0~1)에 따라 눌리고 부푼다. jitter 는 파괴 직전 좌우 1px 떨림
+        public void AnimateSample(float realDt, float squash, int jitter)
+        {
+            if (sample == null) return;
+            sample.Pop = Mathf.Min(1, sample.Pop + realDt / 0.32f);
+            sample.Sy = 1 - sample.L.Squash * squash;
+            sample.Sxz = 1 + sample.L.Bulge * squash;
+            sample.Jx = jitter;
+        }
+
+        void DrawSample(float crack)
+        {
+            sampleLayer.Clear();
+            if (sample != null)
+            {
+                var l = sample.L;
+                var g = sampleLayer;
+                var p = EaseOutBack(Mathf.Min(1, sample.Pop));
+                var w = Mathf.Max(2, Mathf.FloorToInt(l.W * sample.Sxz * p + 0.5f));
+                var h = Mathf.Max(2, Mathf.FloorToInt(l.H * sample.Sy * p + 0.5f));
+                var x = Mathf.FloorToInt(PressX - w / 2f + sample.Jx + 0.5f);
+                var y = PlatenTop - h;
+                sample.Rect = new RectInt(x, y, w, h);
+                float sx = (float)w / l.W, sy = (float)h / l.H;
+                if (l.Key == "concrete")
+                {
+                    g.OR(x, y, w, h, C(0xc4c6c3)); g.R(x + 1, y, w - 2, 2, C(0xdcdedb)); g.R(x + 1, y + 2, 2, h - 2, C(0xd7d9d6)); g.R(x + w - 3, y + 2, 2, h - 2, C(0xa9aca7));
+                }
+                else if (l.Key == "block")
+                {
+                    g.OR(x, y, w, h, C(0xd08566)); g.R(x, y, w, 1, C(0xe3a383)); g.R(x, y + h - 2, w, 2, C(0xb0654a)); g.R(x + Mathf.FloorToInt(w / 2f + 0.5f), y + 1, 1, h - 3, C(0xb9704f));
+                }
+                else
+                {
+                    g.OR(x, y, w, h, C(0xc28f55));
+                    var lid = Mathf.Max(2, Mathf.FloorToInt(3 * sy + 0.5f));
+                    g.R(x - 1, y, w + 2, lid, C(0xcf9d62)); g.R(x - 1, y + lid, w + 2, 1, C(0x7a5531));
+                    var plank = (h - lid - 1) / 3f;
+                    for (var i = 1; i < 3; i++) g.R(x, y + lid + 1 + Mathf.FloorToInt(plank * i + 0.5f), w, 1, C(0x7a5531));
+                    g.R(x, y + lid + 1, 3, h - lid - 1, C(0xa9733f)); g.R(x + w - 3, y + lid + 1, 3, h - lid - 1, C(0xa9733f));
+                    g.R(x + 6, y + lid + 3, Mathf.Max(1, w - 14), 1, C(0xb07c45));
+                }
+                if (l.Key != "crate")
+                    foreach (var s in sample.Speck) g.R(x + s.x * sx, y + s.y * sy, 1, 1, l.Key == "block" ? C(0xb9704f) : C(0x9fa39d));
+                var n = Mathf.FloorToInt(Mathf.Clamp01(crack) * sample.Cracks.Count);
+                for (var i = 0; i < n; i++) g.R(x + sample.Cracks[i].x * sx, y + sample.Cracks[i].y * sy, 1, 1, C(0x3a2e28));
+            }
+            sampleLayer.Apply();
+        }
+
+        // ---------- 파괴: 시료가 도트 조각으로 바뀌고, 조각은 단순한 물리로 흩어진다 ----------
+
+        public void Shatter(bool reduceMotion)
+        {
+            if (sample == null) return;
+            var l = sample.L;
+            var rect = sample.Rect.width > 0 ? sample.Rect : new RectInt(PressX - l.W / 2, PlatenTop - l.H, l.W, l.H);
+            var big = l.Wood;
+            for (var yy = rect.y; yy < rect.y + rect.height;)
+            {
+                var ph = big ? Random.Range(2, 4) : Random.Range(2, 5);
+                for (var xx = rect.x; xx < rect.x + rect.width;)
+                {
+                    var pw = big ? Random.Range(4, 10) : Random.Range(2, 5);
+                    var f = Take();
+                    f.X = xx; f.Y = yy;
+                    f.Wd = Mathf.Min(pw, rect.x + rect.width - xx);
+                    f.Ht = Mathf.Min(ph, rect.y + rect.height - yy);
+                    f.Rest = false; f.OnPlaten = true;
+                    f.Body.color = l.Pal[Random.Range(0, l.Pal.Length)];
+                    var cx = f.X + f.Wd / 2f - PressX;
+                    var hRel = Mathf.Clamp01((PlatenTop - f.Y) / Mathf.Max(1, rect.height));
+                    var dir = Mathf.Abs(cx) < 1 ? (Random.value < 0.5f ? -1 : 1) : Mathf.Sign(cx);
+                    f.Vx = dir * (l.Power * Random.Range(25f, 85f) * (0.6f + Mathf.Abs(cx) / (rect.width / 2f + 1))) + Random.Range(-12f, 12f);
+                    f.Vy = -Random.Range(30f, 130f) * (0.5f + hRel * 0.6f);
+                    f.Ground = FloorY + Random.Range(1, 15);
+                    frags.Add(f);
+                    xx += pw;
+                }
+                yy += ph;
+            }
+            Burst(l.Wood, rect);
+            sample = null;
+            sampleLayer.Clear();
+            sampleLayer.Apply();
+            Flash(reduceMotion ? 0.2f : 0.75f);
+        }
+
+        Frag Take()
+        {
+            if (pool.Count > 0)
+            {
+                var f = pool.Pop();
+                f.T.gameObject.SetActive(true);
+                return f;
+            }
+            var t = new GameObject("Fragment").transform;
+            t.SetParent(fragRoot, false);
+            var body = new GameObject("Body").AddComponent<SpriteRenderer>();
+            body.transform.SetParent(t, false);
+            var shade = new GameObject("Shade").AddComponent<SpriteRenderer>();
+            shade.transform.SetParent(t, false);
+            foreach (var sr in new[] { body, shade }) { sr.sprite = white; sr.sharedMaterial = material; }
+            body.sortingOrder = 11;
+            shade.sortingOrder = 11;
+            shade.color = new Color(0, 0, 0, 0.25f);
+            return new Frag { T = t, Body = body, Shade = shade };
+        }
+
+        // 램이 내려찍을 때 가압판 위에 남은 조각을 옆으로 쳐낸다
+        public void KickPlatenPieces()
+        {
+            foreach (var f in frags)
+            {
+                if (f.OnPlaten && f.X + f.Wd > PlatenLeft && f.X < PlatenRight && f.Y + f.Ht <= PlatenTop + 1)
+                {
+                    f.Vy = -Random.Range(40f, 80f);
+                    f.Vx = (f.X + f.Wd / 2f < PressX ? -1 : 1) * Random.Range(40f, 80f);
+                    f.Rest = false; f.OnPlaten = false;
+                }
+            }
+        }
+
+        public void UpdateFragments(float dt)
+        {
+            if (dt <= 0) return;
+            foreach (var f in frags)
+            {
+                if (f.Rest) continue;
+                f.Vy += 330 * dt; f.X += f.Vx * dt; f.Y += f.Vy * dt;
+                var ground = f.Ground;
+                if (f.OnPlaten && f.X + f.Wd > PlatenLeft && f.X < PlatenRight && f.Y + f.Ht <= PlatenTop + 3 && f.Vy > 0) ground = PlatenTop;
+                else if (f.Y + f.Ht > PlatenTop + 3) f.OnPlaten = false;
+                if (f.Y + f.Ht >= ground)
+                {
+                    f.Y = ground - f.Ht;
+                    if (Mathf.Abs(f.Vy) < 30) { f.Vy = 0; f.Vx *= 0.55f; if (Mathf.Abs(f.Vx) < 5) { f.Vx = 0; f.Rest = true; } }
+                    else { f.Vy *= -0.32f; f.Vx *= 0.7f; }
+                }
+                if (f.X < 0) { f.X = 0; f.Vx = Mathf.Abs(f.Vx) * 0.5f; }
+                if (f.X + f.Wd > W) { f.X = W - f.Wd; f.Vx = -Mathf.Abs(f.Vx) * 0.5f; }
+            }
+        }
+
+        void UpdateFragmentSprites()
+        {
+            foreach (var f in frags)
+            {
+                f.T.localPosition = new Vector3(Mathf.FloorToInt(f.X + 0.5f), H - Mathf.FloorToInt(f.Y + 0.5f), 0);
+                f.Body.transform.localScale = new Vector3(f.Wd, f.Ht, 1);
+                f.Shade.transform.localPosition = new Vector3(0, -(f.Ht - 1), 0);
+                f.Shade.transform.localScale = new Vector3(f.Wd, 1, 1);
+            }
+        }
+
+        public void ClearDebris()
+        {
+            foreach (var f in frags)
+            {
+                f.T.gameObject.SetActive(false);
+                pool.Push(f);
+            }
+            frags.Clear();
+            foreach (var ps in new[] { dust, sparks, chips }) ps.Clear();
+        }
+
+        // ---------- 입자 (Shuriken) ----------
+
+        // gravity: 시제품 단위(px/s², 아래가 +), drag: 초당 감쇠
+        ParticleSystem MakeParticles(string name, float gravity, float drag, bool grow, bool collide)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.duration = 1;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 300;
+            main.startSpeed = 0;
+            main.startSize3D = true;
+            main.gravityModifier = gravity / 9.81f;
+
+            var emission = ps.emission;
+            emission.enabled = false;
+            var shape = ps.shape;
+            shape.enabled = false;
+
+            var limit = ps.limitVelocityOverLifetime;
+            limit.enabled = true;
+            limit.limit = 100000;
+            limit.drag = drag;
+            limit.multiplyDragByParticleSize = false;
+            limit.multiplyDragByParticleVelocity = false;
+
+            var color = ps.colorOverLifetime;
+            color.enabled = true;
+            var fade = new Gradient();
+            fade.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0.72f, 0.45f), new GradientAlphaKey(0, 1) });
+            color.color = fade;
+
+            if (grow)
+            {
+                var size = ps.sizeOverLifetime;
+                size.enabled = true;
+                size.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, 1, 1, 2.5f));
+            }
+
+            if (collide)
+            {
+                var plane = new GameObject("Floor Plane").transform;
+                plane.SetParent(go.transform, false);
+                plane.position = new Vector3(0, H - (FloorY + 12), 0);
+                var col = ps.collision;
+                col.enabled = true;
+                col.type = ParticleSystemCollisionType.Planes;
+                col.SetPlane(0, plane);
+                col.bounce = 0.3f;
+                col.dampen = 0.4f;
+                col.radiusScale = 0.01f;
+            }
+
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = material;
+            r.sortingOrder = 20;
+            r.renderMode = ParticleSystemRenderMode.Billboard;
+            r.minParticleSize = 0;
+            r.maxParticleSize = 1;
+            ps.Play();
+            return ps;
+        }
+
+        static void Emit(ParticleSystem ps, float x, float y, float vx, float vy, float life, Vector2 size, Color32 c)
+        {
+            var e = new ParticleSystem.EmitParams
+            {
+                position = new Vector3(x, H - y, 0),
+                velocity = new Vector3(vx, -vy, 0),
+                startLifetime = life,
+                startSize3D = new Vector3(size.x, size.y, 1),
+                startColor = c,
+                applyShapeToPosition = false,
+            };
+            ps.Emit(e, 1);
+        }
+
+        void Burst(bool wood, RectInt rect)
+        {
+            float cx = rect.x + rect.width / 2f, cy = rect.y + rect.height / 2f;
+            var dustColor = wood ? C(0xd8c4a0, 0.7f) : C(0xd0ccc4, 0.7f);
+            for (var i = 0; i < 46; i++)
+            {
+                var s = Random.Range(1, 3);
+                Emit(dust, cx + Random.Range(-rect.width / 2f, rect.width / 2f), cy + Random.Range(-rect.height / 2f, rect.height / 2f),
+                    Random.Range(-45f, 45f), Random.Range(-35f, -2f), Random.Range(0.8f, 1.7f), new Vector2(s, s), dustColor);
+            }
+            if (wood)
+            {
+                Color32[] wc = { C(0xb88a52), C(0x8a6640), C(0xcf9d62) };
+                for (var i = 0; i < 26; i++)
+                {
+                    float a = Random.Range(-Mathf.PI * 0.95f, -Mathf.PI * 0.05f), sp = Random.Range(60f, 150f);
+                    Emit(chips, cx, cy, Mathf.Cos(a) * sp, Mathf.Sin(a) * sp, Random.Range(0.6f, 1.2f), new Vector2(2, 1), wc[Random.Range(0, wc.Length)]);
+                }
+            }
+            else
+            {
+                Color32[] sc = { C(0xffd36b), C(0xffb54a), C(0xfff1b8) };
+                for (var i = 0; i < 30; i++)
+                {
+                    float a = Random.Range(-Mathf.PI * 0.95f, -Mathf.PI * 0.05f), sp = Random.Range(80f, 190f);
+                    Emit(sparks, cx, cy, Mathf.Cos(a) * sp, Mathf.Sin(a) * sp, Random.Range(0.3f, 0.6f), Vector2.one, sc[Random.Range(0, sc.Length)]);
+                }
+                for (var i = 0; i < 22; i++)
+                {
+                    float a = Random.Range(-Mathf.PI * 0.95f, -Mathf.PI * 0.05f), sp = Random.Range(40f, 120f);
+                    Emit(chips, cx, cy, Mathf.Cos(a) * sp, Mathf.Sin(a) * sp, Random.Range(0.8f, 1.4f), Vector2.one, C(0x9d9a94));
+                }
+            }
+        }
+
+        static int Pick(int[] a) => a[Random.Range(0, a.Length)];
+
+        static float EaseOutBack(float x)
+        {
+            const float c1 = 1.70158f, c3 = c1 + 1;
+            return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2);
+        }
+    }
+}

@@ -7,23 +7,27 @@ namespace Jodal.PressLab.UI
 {
     public enum Dock { None, Select, Test, Result }
 
-    // 압축시험실 임시 HUD. 서류(요청서·의뢰서), 직급 칩, 아래쪽 제어반 하나(업체 선정 / 시험기 / 판정), 도장·알림·덮개.
-    // 1920×1080 기준으로 짜고, 다른 비율에서는 16:9 틀 안에 그대로 맞춘다.
-    public sealed class LabUI : MonoBehaviour
+    // 시험실 임시 HUD. 왼쪽 기둥에 서류(요청서·의뢰서)와 제어반(시험기·판정), 오른쪽 아래에 업체 선정, 위쪽에 상태 칩,
+    // 시험장 위에 도장·알림, 그리고 화면 가운데 덮개(Sheet: 브리핑·정산·상점·엔딩·인사위원회).
+    // 1920×1080 기준으로 짜고, Pixel Perfect Camera 가 그리는 영역(PixelCamera.ViewRect)에 크기를 맞춘다.
+    public sealed partial class LabUI : MonoBehaviour
     {
         const float RefW = 1920, RefH = 1080;
-        const float PaperLeft = 40, PaperWidth = 560;
-        const float DockX = 300, DockBottom = 28;   // 제어반은 서류 오른쪽 영역 가운데에 둔다
+        const float Margin = 40, ColW = 620;        // 왼쪽 기둥: 시험장(오른쪽)이 가리지 않게 화면 왼쪽 1/3 에 둔다
+        static readonly Vector2 BayCenter = new Vector2(330, 60);   // 프레스 근처 (화면 가운데 기준)
 
         [SerializeField] Font font;     // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
 
         public event Action<int> PickVendor;
-        public event Action<bool> HoldChanged;
-        public event Action FinishPressed, ResultNextPressed, RestartPressed;
+        public event Action<bool> HoldChanged;      // 가압 버튼이나 시험장 빈 곳을 누르고 있는지
+        public event Action FinishPressed, ResultNextPressed;
 
         CanvasScaler scaler;
         RectTransform frame;
         bool showKeys;
+
+        HoldButton sceneTouch;
+        Text dayText, rankText, warnText, feeText, testText, aiText;
 
         RectTransform order, orderRows;
         CanvasGroup orderGroup;
@@ -31,13 +35,12 @@ namespace Jodal.PressLab.UI
         RectTransform verdictMark;
         Image verdictRing;
         Text verdictText;
-        Text rankText, warnText;
 
         RectTransform selectDock, consoleDock, resultDock;
         Dock dock;
         Card[] cards;
 
-        Text loadText, subText, resultText, holdText, nextText;
+        Text loadText, unitText, subText, resultText, holdText, nextText;
         RectTransform barFill;
         Image fillImg, holdImg, nextImg;
         Button nextBtn;
@@ -51,11 +54,9 @@ namespace Jodal.PressLab.UI
         CanvasGroup stampGroup;
         Image stampRing;
         Text stampWord, stampCap;
-        Coroutine stampRoutine, toastRoutine, flashRoutine, orderRoutine, dockRoutine;
-        CanvasGroup toastGroup, flash;
+        Coroutine stampRoutine, toastRoutine, orderRoutine, dockRoutine;
+        CanvasGroup toastGroup;
         Text toastText;
-        GameObject over;
-        Text overText;
 
         sealed class Card
         {
@@ -63,20 +64,7 @@ namespace Jodal.PressLab.UI
             public Text[] Values;
         }
 
-        public bool OverlayOpen => over.activeSelf;
-
-        // 프레스를 보여 줄 빈 자리 (16:9 틀 안의 0~1 좌표). 서류 오른쪽, 지금 제어반 위.
-        public Rect FreeArea
-        {
-            get
-            {
-                var bottom = 20f;
-                var d = DockRect(dock);
-                if (d != null) bottom = DockBottom + d.rect.height + 16;
-                const float left = PaperLeft + PaperWidth + 20;
-                return Rect.MinMaxRect(left / RefW, bottom / RefH, (RefW - 20) / RefW, (RefH - 20) / RefH);
-            }
-        }
+        public Dock CurrentDock => dock;
 
         void Awake()
         {
@@ -90,15 +78,12 @@ namespace Jodal.PressLab.UI
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
             scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(RefW, RefH);
-            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
-            frame = UiKit.Stretch(UiKit.Node("Frame", go.transform));
-            var fit = frame.gameObject.AddComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = RefW / RefH;
+            frame = UiKit.Node("Frame", go.transform);
+            UiKit.Anchor(frame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RefW, RefH));
 
+            BuildSceneTouch();
             BuildOrder();
             BuildMeta();
             BuildSelect();
@@ -106,49 +91,64 @@ namespace Jodal.PressLab.UI
             BuildResult();
             BuildStamp();
             BuildToast();
-            BuildFlash();
-            BuildOver();
+            BuildSheet();
             ShowDock(Dock.None);
+            FitToView();
         }
 
-        void Update()
+        void Update() => FitToView();
+
+        // 시험장이 그려지는 정수배 영역에 UI 틀을 맞춘다 (1080p 에서 1배, 720p 에서 2/3배)
+        void FitToView()
         {
-            var aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
-            scaler.matchWidthOrHeight = aspect > RefW / RefH ? 1 : 0;
+            var view = PixelCamera.ViewRect(Screen.width, Screen.height);
+            var scale = Mathf.Max(0.01f, view.height / RefH);
+            scaler.scaleFactor = scale;
+            frame.anchoredPosition = (view.center - new Vector2(Screen.width, Screen.height) / 2) / scale;
         }
+
+        // ---------- 시험장 빈 곳 누르기 (가압 버튼과 같은 입력) ----------
+
+        void BuildSceneTouch()
+        {
+            var img = UiKit.Box("Scene Touch", frame, new Color(0, 0, 0, 0), raycast: true);
+            UiKit.Stretch(img.rectTransform);
+            sceneTouch = img.gameObject.AddComponent<HoldButton>();
+            sceneTouch.Changed += _ => HoldChanged?.Invoke(IsHolding);
+            img.gameObject.SetActive(false);
+        }
+
+        bool IsHolding => (hold != null && hold.IsDown) || (sceneTouch != null && sceneTouch.IsDown);
 
         // ---------- 서류 ----------
 
         void BuildOrder()
         {
-            var paper = Panel("Order", frame, UiKit.Paper, 4);
+            var paper = UiKit.Plate("Order", frame, UiKit.Paper);
             order = paper.rectTransform;
-            UiKit.Anchor(order, new Vector2(0, 1), new Vector2(0, 1), new Vector2(PaperLeft, -40), new Vector2(PaperWidth, 0));
-            UiKit.VStack(paper, 0, new RectOffset(28, 28, 22, 20));
+            UiKit.Anchor(order, new Vector2(0, 1), new Vector2(0, 1), new Vector2(Margin, -Margin), new Vector2(ColW, 0));
+            UiKit.VStack(paper, 0, new RectOffset(30, 30, 24, 22));
             UiKit.FitHeight(paper);
-            Drop(paper, 12, 0.22f);
             orderGroup = paper.gameObject.AddComponent<CanvasGroup>();
-            order.localRotation = Quaternion.Euler(0, 0, 0.6f);
 
             var head = UiKit.Node("Head", order);
-            UiKit.HStack(head, 12, new RectOffset(0, 0, 0, 10), TextAnchor.LowerLeft);
-            orderTitle = UiKit.Label(head, "구매요청서", 40, UiKit.PaperInk, bold: true);
+            UiKit.HStack(head, 12, new RectOffset(0, 0, 0, 12), TextAnchor.LowerLeft);
+            orderTitle = UiKit.Label(head, "구매요청서", 42, UiKit.PaperInk, bold: true);
             UiKit.Spacer(head);
             docNo = UiKit.Label(head, "", 22, UiKit.PaperInk, TextAnchor.LowerRight, mono: true);
-            UiKit.Line(order, UiKit.PaperInk, 3);
+            UiKit.Line(order, UiKit.PaperInk, 6);
 
             orderRows = UiKit.Node("Rows", order);
-            UiKit.VStack(orderRows, 0, new RectOffset(0, 0, 4, 8));
-            UiKit.Label(order, "기관명과 업체명은 모두 가상입니다", 20, UiKit.PaperMuted);
+            UiKit.VStack(orderRows, 0, new RectOffset(0, 0, 4, 10));
+            UiKit.Label(order, "기관명·업체명은 가상이고 일부 기준값은 예시입니다", 20, UiKit.PaperMuted);
 
             verdictMark = UiKit.Node("Verdict", order);
             verdictMark.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            UiKit.Anchor(verdictMark, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-78, 34), new Vector2(150, 70));
-            verdictMark.localRotation = Quaternion.Euler(0, 0, 12);
-            verdictRing = UiKit.Box("Ring", verdictMark, UiKit.Pass, UiKit.Ring);
-            verdictRing.pixelsPerUnitMultiplier = 3;
+            UiKit.Anchor(verdictMark, new Vector2(1, 0), new Vector2(0.5f, 0.5f), new Vector2(-96, 44), new Vector2(150, 70));
+            verdictMark.localRotation = Quaternion.Euler(0, 0, 10);
+            verdictRing = UiKit.Ring("Ring", verdictMark, UiKit.PassInk, 6);
             UiKit.Stretch(verdictRing.rectTransform);
-            verdictText = UiKit.Label(verdictMark, "합격", 40, UiKit.Pass, TextAnchor.MiddleCenter, bold: true);
+            verdictText = UiKit.Label(verdictMark, "합격", 42, UiKit.PassInk, TextAnchor.MiddleCenter, bold: true);
             UiKit.Stretch(verdictText.rectTransform);
             verdictMark.gameObject.SetActive(false);
         }
@@ -160,21 +160,20 @@ namespace Jodal.PressLab.UI
             for (var i = orderRows.childCount - 1; i >= 0; i--) Destroy(orderRows.GetChild(i).gameObject);
             for (var i = 0; i < rows.Length; i++)
             {
-                if (i > 0) UiKit.Line(orderRows, UiKit.Rule, 1.5f);
+                if (i > 0) UiKit.Line(orderRows, UiKit.Rule, 3);
                 var row = UiKit.Node("Row", orderRows);
                 UiKit.HStack(row, 12, new RectOffset(0, 0, 10, 10), TextAnchor.UpperLeft);
                 var k = UiKit.Label(row, rows[i].Key, 24, UiKit.PaperMuted);
-                UiKit.Size(k, prefW: 128, minW: 128);
+                UiKit.Size(k, prefW: 120, minW: 120);
                 var v = UiKit.Label(row, rows[i].Value, 28, UiKit.PaperInk, bold: rows[i].Strong);
                 UiKit.Size(v, flexW: 1, prefW: 0);
             }
             LayoutRebuilder.ForceRebuildLayoutImmediate(order);
-            Restart(ref orderRoutine, Tween(0.42f, t =>
+            Restart(ref orderRoutine, Tween(0.28f, t =>
             {
-                var e = EaseOutBack(t);
-                order.anchoredPosition = new Vector2(PaperLeft, -40 + 10 * (1 - e));
-                order.localRotation = Quaternion.Euler(0, 0, Mathf.LerpUnclamped(2f, 0.6f, e));
-                orderGroup.alpha = Mathf.Lerp(0.35f, 1, t);
+                var s = Steps(t, 4);
+                order.anchoredPosition = new Vector2(Margin, -Margin + 14 * (1 - s));
+                orderGroup.alpha = Mathf.Lerp(0.3f, 1, s);
             }));
         }
 
@@ -182,66 +181,81 @@ namespace Jodal.PressLab.UI
         {
             verdictMark.gameObject.SetActive(pass.HasValue);
             if (!pass.HasValue) return;
-            var c = pass.Value ? UiKit.Pass : UiKit.Fail;
+            var c = pass.Value ? UiKit.PassInk : UiKit.FailInk;
             verdictRing.color = c;
             verdictText.color = c;
             verdictText.text = pass.Value ? "합격" : "불합격";
             verdictMark.sizeDelta = new Vector2(pass.Value ? 150 : 190, 70);
         }
 
-        // ---------- 직급·경고 ----------
+        // ---------- 상태 칩 (위쪽) ----------
 
         void BuildMeta()
         {
             var meta = UiKit.Node("Meta", frame);
-            UiKit.Anchor(meta, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-40, -40), Vector2.zero);
-            var v = UiKit.VStack(meta, 12, null, TextAnchor.UpperRight);
-            v.childForceExpandWidth = false;
-            var f = meta.gameObject.AddComponent<ContentSizeFitter>();
-            f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            UiKit.Anchor(meta, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-Margin, -26), Vector2.zero);
+            var h = UiKit.HStack(meta, 12, null, TextAnchor.UpperRight);
+            h.childForceExpandHeight = false;
+            UiKit.FitBoth(meta);
+            dayText = Chip(meta);
             rankText = Chip(meta);
             warnText = Chip(meta);
+            feeText = Chip(meta);
+            testText = Chip(meta);
+            aiText = Chip(meta);
+            foreach (var t in new[] { dayText, testText, aiText }) t.transform.parent.gameObject.SetActive(false);
         }
 
-        Text Chip(Transform parent)
+        static Text Chip(Transform parent)
         {
-            var img = UiKit.Box("Chip", parent, UiKit.Chip, UiKit.Rounded);
-            UiKit.HStack(img, 0, new RectOffset(26, 26, 12, 12));
-            return UiKit.Label(img, "", 26, UiKit.PanelInk);
+            var img = UiKit.Plate("Chip", parent, UiKit.Panel, 4, 5);
+            UiKit.HStack(img, 0, new RectOffset(20, 20, 10, 12));
+            return UiKit.Label(img, "", 24, UiKit.PanelInk, mono: true);
         }
 
-        public void SetMeta(int score, int warnings)
+        // 빈 문자열이나 null 을 주면 그 칩을 숨긴다
+        public void SetMeta(int score, int warnings, long fee, string day = null, string tests = null, string ai = null)
         {
             rankText.text = $"<color={UiKit.HexOf(UiKit.Accent)}><b>{Rules.RankName(score)}</b></color> · {score}점";
-            warnText.text = "경고 " + new string('●', warnings) + new string('○', Mathf.Max(0, 3 - warnings));
+            warnText.text = "경고 " + new string('●', Mathf.Min(3, warnings)) + new string('○', Mathf.Max(0, 3 - warnings));
+            feeText.text = $"수수료 {Rules.Won(fee)}";
+            SetChip(dayText, day);
+            SetChip(testText, tests);
+            SetChip(aiText, ai);
         }
 
-        // ---------- 업체 선정 ----------
+        static void SetChip(Text t, string value)
+        {
+            var on = !string.IsNullOrEmpty(value);
+            t.transform.parent.gameObject.SetActive(on);
+            if (on) t.text = value;
+        }
+
+        // ---------- 업체 선정 (오른쪽 아래) ----------
 
         void BuildSelect()
         {
-            selectDock = DockPanel("SelectDock", 1240);
-            UiKit.VStack(selectDock, 16, new RectOffset(28, 28, 24, 28));
+            selectDock = DockPanel("SelectDock", new Vector2(1, 0), new Vector2(-Margin, Margin), 1180);
+            UiKit.VStack(selectDock, 16, new RectOffset(28, 28, 22, 28));
 
             var head = UiKit.Node("Head", selectDock);
             UiKit.HStack(head, 16, null, TextAnchor.LowerLeft);
             UiKit.Label(head, "입찰 업체 선정", 40, UiKit.PanelInk, bold: true);
             UiKit.Spacer(head);
-            UiKit.Label(head, "서류를 비교해서 기준에 맞는 업체 한 곳을 고르세요", 24, UiKit.PanelMuted, TextAnchor.LowerRight);
+            UiKit.Label(head, "서류를 비교해서 기준에 맞는 업체 한 곳을 고르세요", 22, UiKit.PanelMuted, TextAnchor.LowerRight);
 
             var rules = UiKit.Node("Rules", selectDock);
             UiKit.HStack(rules, 10);
             for (var i = 0; i < Rules.RuleChips.Length; i++)
             {
                 var c = i == 0 ? UiKit.Accent : UiKit.PanelMuted;
-                var pill = UiKit.Box("Rule", rules, c, UiKit.Ring);
-                pill.pixelsPerUnitMultiplier = 1.6f;
-                UiKit.HStack(pill, 0, new RectOffset(18, 18, 7, 8));
-                UiKit.Label(pill, Rules.RuleChips[i], 22, i == 0 ? UiKit.Accent : UiKit.PanelInk);
+                var pill = UiKit.Ring("Rule", rules, c, 3);
+                UiKit.HStack(pill, 0, new RectOffset(16, 16, 6, 8));
+                UiKit.Label(pill, Rules.RuleChips[i], 21, i == 0 ? UiKit.Accent : UiKit.PanelInk);
             }
 
             var row = UiKit.Node("Cards", selectDock);
-            var h = UiKit.HStack(row, 18, null, TextAnchor.UpperLeft);
+            var h = UiKit.HStack(row, 20, new RectOffset(0, 8, 0, 8), TextAnchor.UpperLeft);
             h.childForceExpandWidth = true;
             h.childForceExpandHeight = true;
             cards = new Card[3];
@@ -249,31 +263,31 @@ namespace Jodal.PressLab.UI
             bool[] mono = { true, true, false, false, true, true };
             for (var i = 0; i < 3; i++)
             {
-                var paper = Panel("Card", row, UiKit.Paper, 10);
+                var paper = UiKit.Plate("Card", row, UiKit.Paper, UiKit.Border, 6);
                 UiKit.Size(paper, flexW: 1, prefW: 0);
-                UiKit.VStack(paper, 0, new RectOffset(22, 22, 16, 20));
+                UiKit.VStack(paper, 0, new RectOffset(20, 20, 14, 18));
                 var card = new Card { Values = new Text[keys.Length] };
 
                 var top = UiKit.Node("Head", paper);
                 UiKit.HStack(top, 8, new RectOffset(0, 0, 0, 8), TextAnchor.LowerLeft);
                 card.Name = UiKit.Label(top, "", 30, UiKit.PaperInk, bold: true);
                 UiKit.Spacer(top);
-                UiKit.Label(top, "가상 업체", 20, UiKit.PaperMuted, TextAnchor.LowerRight);
-                UiKit.Line(paper, UiKit.PaperInk, 3);
+                UiKit.Label(top, "가상 업체", 18, UiKit.PaperMuted, TextAnchor.LowerRight);
+                UiKit.Line(paper, UiKit.PaperInk, 5);
 
                 for (var k = 0; k < keys.Length; k++)
                 {
-                    if (k > 0) UiKit.Line(paper, UiKit.Rule, 1.5f);
+                    if (k > 0) UiKit.Line(paper, UiKit.Rule, 2);
                     var r = UiKit.Node("Row", paper);
-                    UiKit.HStack(r, 8, new RectOffset(0, 0, 7, 7), TextAnchor.UpperLeft);
-                    UiKit.Size(UiKit.Label(r, keys[k], 20, UiKit.PaperMuted), prefW: 104, minW: 104);
-                    card.Values[k] = UiKit.Label(r, "", 24, UiKit.PaperInk, mono: mono[k]);
+                    UiKit.HStack(r, 8, new RectOffset(0, 0, 6, 6), TextAnchor.UpperLeft);
+                    UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 96, minW: 96);
+                    card.Values[k] = UiKit.Label(r, "", 23, UiKit.PaperInk, mono: mono[k]);
                     UiKit.Size(card.Values[k], flexW: 1, prefW: 0);
                 }
 
                 var gap = UiKit.Node("Gap", paper);
                 UiKit.Size(gap, prefH: 14, minH: 14).flexibleHeight = 1;   // 카드 높이가 달라도 버튼을 바닥에 맞춘다
-                var pick = UiKit.Button(paper, "이 업체 선정" + Key((i + 1).ToString()), 28, UiKit.Panel, UiKit.PanelInk, 88, out _);
+                var pick = UiKit.Button(paper, "이 업체 선정" + Key((i + 1).ToString()), 26, UiKit.Panel2, UiKit.PanelInk, 84, out _);
                 var index = i;
                 pick.onClick.AddListener(() => PickVendor?.Invoke(index));
                 cards[i] = card;
@@ -288,7 +302,7 @@ namespace Jodal.PressLab.UI
                 var v = round.Vendors[i];
                 var c = cards[i];
                 c.Name.text = v.Name;
-                c.Values[0].text = $"{Rules.Won(v.Bid)}\n<size=19><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
+                c.Values[0].text = $"{Rules.Won(v.Bid)}\n<size=18><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
                 c.Values[1].text = Rules.FormatPerf(v.Claim, round.Spec);
                 c.Values[2].text = v.Factory ? "직접생산 (자체 공장)" : "유통 (외부 제품 구매)";
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";
@@ -297,66 +311,67 @@ namespace Jodal.PressLab.UI
             }
         }
 
-        // ---------- 시험기 제어반 ----------
+        // ---------- 시험기 제어반 (왼쪽 아래) ----------
 
         void BuildConsole()
         {
-            consoleDock = DockPanel("ConsoleDock", 1060);
-            UiKit.VStack(consoleDock, 12, new RectOffset(32, 32, 24, 30));
+            consoleDock = DockPanel("ConsoleDock", new Vector2(0, 0), new Vector2(Margin, Margin), ColW);
+            UiKit.VStack(consoleDock, 12, new RectOffset(28, 28, 22, 28));
 
             var readout = UiKit.Node("Readout", consoleDock);
-            UiKit.HStack(readout, 12, null, TextAnchor.LowerLeft);
-            UiKit.Label(readout, "하중", 26, UiKit.PanelMuted, TextAnchor.LowerLeft);
-            loadText = UiKit.Label(readout, "0.0", 92, UiKit.Accent, TextAnchor.LowerRight, bold: true, mono: true);
-            UiKit.Size(loadText, prefW: 290, minW: 290);
-            UiKit.Label(readout, "kN", 32, UiKit.PanelMuted, TextAnchor.LowerLeft, mono: true);
-            UiKit.Spacer(readout);
-            subText = UiKit.Label(readout, "", 26, UiKit.PanelMuted, TextAnchor.LowerRight, mono: true);
+            UiKit.HStack(readout, 10, null, TextAnchor.LowerLeft);
+            UiKit.Size(UiKit.Label(readout, "하중", 24, UiKit.PanelMuted, TextAnchor.LowerLeft), prefW: 54, minW: 54);
+            loadText = UiKit.Label(readout, "0.0", 84, UiKit.Accent, TextAnchor.LowerRight, bold: true, mono: true);
+            UiKit.Size(loadText, prefW: 260, minW: 260);
+            loadText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            unitText = UiKit.Label(readout, "kN", 30, UiKit.PanelMuted, TextAnchor.LowerLeft, mono: true);
+            UiKit.Size(unitText, prefW: 44, minW: 44);
+            subText = UiKit.Label(readout, "", 20, UiKit.PanelMuted, TextAnchor.LowerRight, mono: true);
+            UiKit.Size(subText, flexW: 1, prefW: 0);
 
             var bar = UiKit.Node("Bar", consoleDock);
-            UiKit.Size(bar, prefH: 58, minH: 58);
-            var track = UiKit.Box("Track", bar, UiKit.Track, UiKit.Rounded);
-            track.pixelsPerUnitMultiplier = 2.4f;
-            UiKit.Anchor(track.rectTransform, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            UiKit.Size(bar, prefH: 56, minH: 56);
+            var track = UiKit.Plate("Track", bar, UiKit.Panel2, 4, 0);
+            UiKit.Anchor(track.rectTransform, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
             track.rectTransform.anchorMax = new Vector2(1, 0);
-            track.rectTransform.sizeDelta = new Vector2(0, 20);
-            track.rectTransform.pivot = new Vector2(0.5f, 0);
-            fillImg = UiKit.Box("Fill", track.rectTransform, UiKit.Accent, UiKit.Rounded);
-            fillImg.pixelsPerUnitMultiplier = 2.4f;
+            track.rectTransform.sizeDelta = new Vector2(0, 26);
+            fillImg = UiKit.Box("Fill", track.rectTransform, UiKit.Accent);
             barFill = UiKit.Stretch(fillImg.rectTransform);
+            barFill.offsetMin = new Vector2(4, 4);
+            barFill.offsetMax = new Vector2(-4, -4);
             barFill.anchorMax = new Vector2(0, 1);
             var tick = UiKit.Box("Tick", bar, UiKit.PanelInk);
-            UiKit.Anchor(tick.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, -7), new Vector2(4, 34));
-            var tickLabel = UiKit.Label(bar, "합격기준", 20, UiKit.PanelMuted, TextAnchor.LowerCenter);
-            UiKit.Anchor(tickLabel.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, 30), new Vector2(200, 28));
+            UiKit.Anchor(tick.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, -8), new Vector2(6, 42));
+            var tickLabel = UiKit.Label(bar, "합격기준", 19, UiKit.PanelMuted, TextAnchor.LowerCenter);
+            UiKit.Anchor(tickLabel.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(200, 26));
 
-            resultText = UiKit.Label(consoleDock, "", 28, UiKit.PanelInk);
-            UiKit.Size(resultText, minH: 40);
+            resultText = UiKit.Label(consoleDock, "", 25, UiKit.PanelInk);
+            UiKit.Size(resultText, minH: 64);
 
             var controls = UiKit.Node("Controls", consoleDock);
-            UiKit.HStack(controls, 16, new RectOffset(0, 0, 6, 0));
-            holdImg = UiKit.Box("Hold", controls, UiKit.Accent, UiKit.Rounded, raycast: true);
-            holdImg.pixelsPerUnitMultiplier = 1.6f;
-            UiKit.Size(holdImg, prefH: 128, minH: 128, flexW: 1);
+            UiKit.HStack(controls, 14, new RectOffset(0, 0, 4, 6));
+            holdImg = UiKit.Plate("Hold", controls, UiKit.Accent, UiKit.Border, 0, raycast: true);
+            UiKit.HardShadow(holdImg, 0, 8);
+            UiKit.Size(holdImg, prefH: 132, minH: 132, flexW: 1);
             hold = holdImg.gameObject.AddComponent<HoldButton>();
-            hold.Changed += down => HoldChanged?.Invoke(down);
-            holdText = UiKit.Label(holdImg, "누르고 있으면 가압" + Key("Space"), 36, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true);
+            hold.Changed += _ => HoldChanged?.Invoke(IsHolding);
+            holdText = UiKit.Label(holdImg, "누르고 있으면 가압" + Key("Space"), 32, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true);
             UiKit.Stretch(holdText.rectTransform);
 
-            nextBtn = UiKit.Button(controls, "검사 완료", 32, UiKit.PanelInk, UiKit.Panel, 128, out nextText);
+            nextBtn = UiKit.Button(controls, "검사 완료", 26, UiKit.Panel, UiKit.PanelInk, 132, out nextText);
             nextImg = (Image)nextBtn.targetGraphic;
-            nextImg.pixelsPerUnitMultiplier = 1.6f;
-            UiKit.Size(nextImg, prefW: 300, minW: 300, prefH: 128, minH: 128);
+            UiKit.Size(nextImg, prefW: 190, minW: 190, prefH: 132, minH: 132);
             nextBtn.transition = Selectable.Transition.None;
             nextBtn.onClick.AddListener(() => FinishPressed?.Invoke());
         }
 
-        public void SetReadout(float load, float fill, string sub, bool pass)
+        public void SetReadout(float load, float fill, string unit, string sub, bool pass)
         {
             var txt = load.ToString("F1");
             if (txt != lastLoad) { loadText.text = txt; lastLoad = txt; }
+            if (unitText.text != unit) unitText.text = unit;
             if (subText.text != sub) subText.text = sub;
-            barFill.anchorMax = new Vector2(Mathf.Clamp01(fill), 1);
+            barFill.anchorMax = new Vector2(Mathf.Round(Mathf.Clamp01(fill) * 50) / 50, 1);
             var c = pass ? UiKit.Pass : UiKit.Accent;
             loadText.color = c;
             fillImg.color = c;
@@ -367,50 +382,48 @@ namespace Jodal.PressLab.UI
         public void SetConsole(bool holdEnabled, bool holdDown, bool nextReady, bool broken)
         {
             holdImg.color = !holdEnabled ? new Color(0.42f, 0.41f, 0.37f) : holdDown ? UiKit.Accent * 0.86f : UiKit.Accent;
-            holdText.rectTransform.anchoredPosition = new Vector2(0, holdDown ? -3 : 0);
+            holdText.rectTransform.anchoredPosition = new Vector2(0, holdDown ? -4 : 0);
             nextBtn.interactable = nextReady;
-            nextImg.sprite = nextReady ? UiKit.Rounded : UiKit.Ring;
-            nextImg.color = nextReady ? UiKit.PanelInk : UiKit.PanelMuted;
+            nextImg.color = nextReady ? UiKit.PanelInk : UiKit.Panel;
             nextText.color = nextReady ? UiKit.Panel : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
             nextText.text = (broken ? "판정 보기" : "검사 완료") + (nextReady ? Key("N") : "");
         }
 
-        public void ReleaseHold() => hold.Release();
+        public void ReleaseHold()
+        {
+            hold.Release();
+            sceneTouch.Release();
+        }
 
-        // ---------- 판정 ----------
+        // ---------- 판정 (왼쪽 기둥, 서류 자리) ----------
 
         void BuildResult()
         {
-            resultDock = DockPanel("ResultDock", 1100);
-            UiKit.VStack(resultDock, 16, new RectOffset(32, 32, 26, 30));
+            resultDock = DockPanel("ResultDock", new Vector2(0, 1), new Vector2(Margin, -Margin), ColW);
+            UiKit.VStack(resultDock, 14, new RectOffset(30, 30, 24, 28));
 
             var head = UiKit.Node("Head", resultDock);
             UiKit.HStack(head, 16, null, TextAnchor.LowerLeft);
-            resTitle = UiKit.Label(head, "", 56, UiKit.Pass, bold: true);
+            resTitle = UiKit.Label(head, "", 54, UiKit.Pass, bold: true);
             UiKit.Spacer(head);
-            resDelta = UiKit.Label(head, "", 42, UiKit.PanelInk, TextAnchor.LowerRight, bold: true, mono: true);
+            resDelta = UiKit.Label(head, "", 40, UiKit.PanelInk, TextAnchor.LowerRight, bold: true, mono: true);
 
             var lines = UiKit.Node("Lines", resultDock);
-            UiKit.VStack(lines, 6);
-            resLines = new Text[4];
-            for (var i = 0; i < resLines.Length; i++) resLines[i] = UiKit.Label(lines, "", 28, UiKit.PanelInk);
+            UiKit.VStack(lines, 8);
+            resLines = new Text[5];
+            for (var i = 0; i < resLines.Length; i++) resLines[i] = UiKit.Label(lines, "", 25, UiKit.PanelInk);
 
-            var policy = Panel("Policy", resultDock, UiKit.Paper, 10);
+            var policy = UiKit.Plate("Policy", resultDock, UiKit.Paper, UiKit.Border, 0);
             UiKit.VStack(policy, 4, new RectOffset(22, 22, 14, 18));
-            policyLabel = UiKit.Label(policy, "", 21, UiKit.PaperMuted, bold: true);
-            policyText = UiKit.Label(policy, "", 26, UiKit.PaperInk);
+            policyLabel = UiKit.Label(policy, "", 20, UiKit.PaperMuted, bold: true);
+            policyText = UiKit.Label(policy, "", 24, UiKit.PaperInk);
 
-            var foot = UiKit.Node("Foot", resultDock);
-            UiKit.HStack(foot, 16);
-            resStats = UiKit.Label(foot, "", 24, UiKit.PanelMuted);
-            UiKit.Size(resStats, flexW: 1, prefW: 0);
-            var next = UiKit.Button(foot, "다음 요청서", 32, UiKit.PanelInk, UiKit.Panel, 100, out resNextText);
-            ((Image)next.targetGraphic).pixelsPerUnitMultiplier = 1.6f;
-            UiKit.Size(next, prefW: 340, minW: 340, prefH: 100, minH: 100);
+            resStats = UiKit.Label(resultDock, "", 22, UiKit.PanelMuted);
+            var next = UiKit.Button(resultDock, "다음 요청서", 30, UiKit.PanelInk, UiKit.Panel, 100, out resNextText);
             next.onClick.AddListener(() => ResultNextPressed?.Invoke());
         }
 
-        public void ShowResult(Verdict v, string stats, bool toCommittee)
+        public void ShowResult(Verdict v, string stats, string nextLabel)
         {
             resTitle.text = v.Title;
             resTitle.color = v.Tone == Tone.Pass ? UiKit.Pass : v.Tone == Tone.Fail ? UiKit.Fail : UiKit.Warn;
@@ -424,19 +437,17 @@ namespace Jodal.PressLab.UI
             policyLabel.text = v.PolicyLabel;
             policyText.text = v.PolicyText;
             resStats.text = stats;
-            resNextText.text = (toCommittee ? "인사위원회로" : "다음 요청서") + Key("Enter");
+            resNextText.text = nextLabel + Key("Enter");
         }
 
         // ---------- 제어반 전환 ----------
 
-        RectTransform DockPanel(string name, float width)
+        RectTransform DockPanel(string name, Vector2 corner, Vector2 pos, float width)
         {
-            var img = Panel(name, frame, UiKit.Panel, 20);
-            img.raycastTarget = true;
+            var img = UiKit.Plate(name, frame, UiKit.Panel, UiKit.Border, 10, raycast: true);
             var rt = img.rectTransform;
-            UiKit.Anchor(rt, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(DockX, DockBottom), new Vector2(width, 0));
+            UiKit.Anchor(rt, corner, corner, pos, new Vector2(width, 0));
             UiKit.FitHeight(img);
-            Drop(img, 16, 0.35f);
             img.gameObject.AddComponent<CanvasGroup>();
             return rt;
         }
@@ -455,45 +466,47 @@ namespace Jodal.PressLab.UI
                     rt.gameObject.SetActive(true);
                     LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
                     var group = rt.GetComponent<CanvasGroup>();
-                    Restart(ref dockRoutine, Tween(0.32f, t =>
+                    var home = rt.anchoredPosition;
+                    var dir = rt.anchorMin.y > 0.5f ? 1 : -1;
+                    var basePos = new Vector2(home.x, rt.anchorMin.y > 0.5f ? -Margin : Margin);
+                    Restart(ref dockRoutine, Tween(0.24f, t =>
                     {
-                        var e = EaseOutBack(t);
-                        rt.anchoredPosition = new Vector2(DockX, DockBottom - 14 * (1 - e));
-                        group.alpha = Mathf.Lerp(0.4f, 1, t);
+                        var s = Steps(t, 4);
+                        rt.anchoredPosition = basePos + new Vector2(0, dir * 16 * (1 - s));
+                        group.alpha = Mathf.Lerp(0.4f, 1, s);
                     }));
                 }
                 else if (!on) rt.gameObject.SetActive(false);
             }
             dock = which;
+            order.gameObject.SetActive(which == Dock.Select || which == Dock.Test);   // 판정 때는 판정 카드가 서류 자리를 쓴다
+            sceneTouch.gameObject.SetActive(which == Dock.Test);
+            if (which != Dock.Test) ReleaseHold();
         }
 
-        // ---------- 도장·알림·번쩍임 ----------
+        // ---------- 도장·알림 ----------
 
         void BuildStamp()
         {
             stamp = UiKit.Node("Stamp", frame);
-            UiKit.Anchor(stamp, new Vector2(0.5f, 0.6f), new Vector2(0.5f, 0.5f), new Vector2(DockX, 0), new Vector2(520, 220));
+            UiKit.Anchor(stamp, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), BayCenter, new Vector2(460, 210));
             stampGroup = stamp.gameObject.AddComponent<CanvasGroup>();
             stampGroup.blocksRaycasts = false;
             stampGroup.interactable = false;
 
-            var fill = UiKit.Box("Fill", stamp, new Color(UiKit.Paper.r, UiKit.Paper.g, UiKit.Paper.b, 0.72f), UiKit.Rounded);
-            fill.pixelsPerUnitMultiplier = 1.2f;
+            var fill = UiKit.Box("Fill", stamp, new Color(UiKit.Paper.r, UiKit.Paper.g, UiKit.Paper.b, 0.78f));
             UiKit.Stretch(fill.rectTransform);
-            stampRing = UiKit.Box("Ring", stamp, UiKit.Pass, UiKit.Ring);
-            stampRing.pixelsPerUnitMultiplier = 0.45f;
+            stampRing = UiKit.Ring("Ring", stamp, UiKit.Pass, 14);
             UiKit.Stretch(stampRing.rectTransform);
-            stampWord = UiKit.Label(stamp, "합격", 168, UiKit.Pass, TextAnchor.MiddleCenter, bold: true);
+            stampWord = UiKit.Label(stamp, "합격", 150, UiKit.Pass, TextAnchor.MiddleCenter, bold: true);
             UiKit.Stretch(stampWord.rectTransform);
             stampWord.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            var cap = UiKit.Box("Caption", stamp, UiKit.Paper, UiKit.Rounded);
-            cap.pixelsPerUnitMultiplier = 4;
-            UiKit.Anchor(cap.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -14), Vector2.zero);
-            UiKit.HStack(cap, 0, new RectOffset(16, 16, 6, 8));
-            var f = cap.gameObject.AddComponent<ContentSizeFitter>();
-            f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            stampCap = UiKit.Label(cap, "", 26, UiKit.PaperInk, mono: true);
+            var cap = UiKit.Plate("Caption", stamp, UiKit.Paper, 4, 0);
+            UiKit.Anchor(cap.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -16), Vector2.zero);
+            UiKit.HStack(cap, 0, new RectOffset(18, 18, 6, 8));
+            UiKit.FitBoth(cap);
+            stampCap = UiKit.Label(cap, "", 24, UiKit.PaperInk, mono: true);
             stamp.gameObject.SetActive(false);
         }
 
@@ -504,7 +517,7 @@ namespace Jodal.PressLab.UI
             stampWord.color = c;
             stampRing.color = c;
             stampCap.text = caption;
-            stamp.sizeDelta = new Vector2(pass ? 460 : 640, 220);
+            stamp.sizeDelta = new Vector2(pass ? 440 : 600, 210);
             SetVerdictMark(pass);
             stamp.gameObject.SetActive(true);
             Restart(ref stampRoutine, StampRoutine());
@@ -512,24 +525,26 @@ namespace Jodal.PressLab.UI
 
         IEnumerator StampRoutine()
         {
-            yield return Tween(0.26f, t =>
+            // 크게 기울어져 나타나 줄어들며 찍힌다 (계단식, ArtDirection 3.4)
+            yield return Tween(0.24f, t =>
             {
-                var e = EaseOutBack(t);
-                stamp.localScale = Vector3.one * Mathf.LerpUnclamped(2.3f, 1, e);
-                stamp.localRotation = Quaternion.Euler(0, 0, Mathf.LerpUnclamped(16, 8, e));
-                stampGroup.alpha = Mathf.Clamp01(t * 1.6f);
+                var s = Steps(t, 5);
+                stamp.localScale = Vector3.one * Mathf.Lerp(2.3f, 1, s);
+                stamp.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(16, 8, s));
+                stampGroup.alpha = s;
             });
-            yield return Wait(1.7f - 0.26f);
+            yield return Wait(1.7f - 0.24f);
             yield return HideStampRoutine();
         }
 
         IEnumerator HideStampRoutine()
         {
             var a0 = stampGroup.alpha;
-            yield return Tween(0.35f, t =>
+            yield return Tween(0.3f, t =>
             {
-                stamp.localScale = Vector3.one * Mathf.Lerp(1, 0.92f, t);
-                stampGroup.alpha = Mathf.Lerp(a0, 0, t * t);
+                var s = Steps(t, 3);
+                stamp.localScale = Vector3.one * Mathf.Lerp(1, 0.92f, s);
+                stampGroup.alpha = Mathf.Lerp(a0, 0, s);
             });
             stamp.gameObject.SetActive(false);
         }
@@ -541,13 +556,11 @@ namespace Jodal.PressLab.UI
 
         void BuildToast()
         {
-            var img = UiKit.Box("Toast", frame, UiKit.Accent, UiKit.Rounded);
+            var img = UiKit.Plate("Toast", frame, UiKit.Accent, UiKit.Border, 8);
             var rt = img.rectTransform;
-            UiKit.Anchor(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(DockX, -40), Vector2.zero);
+            UiKit.Anchor(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(BayCenter.x, -120), Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(40, 40, 16, 18));
-            var f = img.gameObject.AddComponent<ContentSizeFitter>();
-            f.horizontalFit = f.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            Drop(img, 10, 0.3f);
+            UiKit.FitBoth(img);
             toastText = UiKit.Label(img, "", 36, UiKit.AccentInk, bold: true);
             toastGroup = img.gameObject.AddComponent<CanvasGroup>();
             toastGroup.blocksRaycasts = false;
@@ -558,6 +571,7 @@ namespace Jodal.PressLab.UI
         {
             toastText.text = msg;
             toastGroup.gameObject.SetActive(true);
+            toastGroup.transform.SetAsLastSibling();
             Restart(ref toastRoutine, ToastRoutine());
         }
 
@@ -567,73 +581,16 @@ namespace Jodal.PressLab.UI
             yield return Tween(2.6f, t =>
             {
                 var a = t < 0.1f ? t / 0.1f : t < 0.82f ? 1 : 1 - (t - 0.82f) / 0.18f;
-                toastGroup.alpha = a;
+                toastGroup.alpha = Steps(a, 4);
                 var y = t < 0.1f ? Mathf.Lerp(14, 0, t / 0.1f) : t < 0.82f ? 0 : Mathf.Lerp(0, 8, (t - 0.82f) / 0.18f);
-                rt.anchoredPosition = new Vector2(DockX, -40 + y);
-                rt.localScale = Vector3.one * (t < 0.1f ? Mathf.Lerp(0.9f, 1, t / 0.1f) : 1);
+                rt.anchoredPosition = new Vector2(BayCenter.x, -120 + Mathf.Round(y / 4) * 4);
             });
             toastGroup.gameObject.SetActive(false);
         }
 
-        void BuildFlash()
-        {
-            var img = UiKit.Box("Flash", frame, Color.white);
-            UiKit.Stretch(img.rectTransform);
-            flash = img.gameObject.AddComponent<CanvasGroup>();
-            flash.blocksRaycasts = false;
-            flash.alpha = 0;
-        }
-
-        public void Flash(float strength) =>
-            Restart(ref flashRoutine, Tween(0.2f, t => flash.alpha = strength * (1 - (1 - (1 - t) * (1 - t)))));
-
-        // ---------- 인사위원회 ----------
-
-        void BuildOver()
-        {
-            var dim = UiKit.Box("Over", frame, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.55f), raycast: true);
-            UiKit.Stretch(dim.rectTransform);
-            over = dim.gameObject;
-
-            var card = Panel("Card", dim.transform, UiKit.Paper, 12);
-            UiKit.Anchor(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 0));
-            UiKit.VStack(card, 18, new RectOffset(40, 40, 34, 36));
-            UiKit.FitHeight(card);
-            Drop(card, 14, 0.25f);
-            UiKit.Label(card, "인사위원회 회부", 52, UiKit.Fail, bold: true);
-            overText = UiKit.Label(card, "", 29, UiKit.PaperInk);
-            var restart = UiKit.Button(card, "처음부터 다시" + Key("Enter"), 32, UiKit.Panel, UiKit.PanelInk, 100, out _);
-            ((Image)restart.targetGraphic).pixelsPerUnitMultiplier = 1.6f;
-            restart.onClick.AddListener(() => RestartPressed?.Invoke());
-            over.SetActive(false);
-        }
-
-        public void ShowGameOver(string text)
-        {
-            overText.text = text;
-            over.SetActive(true);
-            over.transform.SetAsLastSibling();
-        }
-
-        public void HideGameOver() => over.SetActive(false);
-
         // ---------- 공통 ----------
 
-        static Image Panel(string name, Transform parent, Color color, float corner)
-        {
-            var img = UiKit.Box(name, parent, color, UiKit.Rounded);
-            img.pixelsPerUnitMultiplier = 24f / corner;
-            return img;
-        }
-
-        static void Drop(Graphic g, float distance, float alpha)
-        {
-            var s = g.gameObject.AddComponent<Shadow>();
-            s.effectDistance = new Vector2(0, -distance);
-            s.effectColor = new Color(0, 0, 0, alpha);
-        }
-
-        string Key(string k) => showKeys ? $"  <size=20><color=#888888>{k}</color></size>" : "";
+        string Key(string k) => showKeys ? $"  <size=18><color=#8a93a0>{k}</color></size>" : "";
 
         void Restart(ref Coroutine slot, IEnumerator routine)
         {
@@ -656,10 +613,7 @@ namespace Jodal.PressLab.UI
             for (var t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
         }
 
-        static float EaseOutBack(float x)
-        {
-            const float c1 = 1.70158f, c3 = c1 + 1;
-            return 1 + c3 * Mathf.Pow(x - 1, 3) + c1 * Mathf.Pow(x - 1, 2);
-        }
+        // CSS steps(n, end) 처럼 계단식으로 움직인다
+        static float Steps(float t, int n) => t >= 1 ? 1 : Mathf.Floor(Mathf.Clamp01(t) * n) / n;
     }
 }

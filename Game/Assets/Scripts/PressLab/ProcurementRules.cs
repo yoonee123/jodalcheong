@@ -20,9 +20,7 @@ namespace Jodal.PressLab
         public bool ShowMpa;        // 압축강도(MPa)로 함께 표기
         public string Criterion;    // 합격기준 문구
         public string[] VendorNames;
-        public float Squash;        // 1.5R 에서 세로로 눌리는 비율
-        public float Bulge;         // 1.5R 에서 옆으로 부푸는 비율
-        public float Power;         // 파괴 때 조각이 옆으로 튀는 세기
+        public string Headline;     // 시험 없이 통과한 불량이 다음 날 돌아올 때의 가상 기사 제목 ({0} 수요기관, {1} 업체)
     }
 
     public enum Issue { Lowball, Broker, Accident, Collude }
@@ -52,11 +50,15 @@ namespace Jodal.PressLab
         public List<Vendor> Vendors;
         public Vendor Chosen;
         public string DocNo;
+        public bool Tested;
 
         public List<Issue> IssuesOf(Vendor v) => Rules.IssuesOf(v, Spec);
 
         public Vendor BestEligible() =>
             Vendors.Where(v => IssuesOf(v).Count == 0).OrderBy(v => v.Bid).FirstOrDefault();
+
+        // 고른 업체의 실제 물품이 합격기준에 못 미치는가 (시험하지 않으면 플레이어는 모른다)
+        public bool ChosenDefective => Chosen != null && Chosen.Breaking < Spec.R;
     }
 
     public sealed class Verdict
@@ -66,16 +68,28 @@ namespace Jodal.PressLab
         public int Delta;
         public bool Warning;
         public bool Contract;
-        public long Fee;
+        public bool Caught;         // 시험으로 불량을 잡아 납품 반려
+        public bool Audit;          // 함정 업체를 골라 감사 지적
+        public long Fee;            // 조달수수료 변화 (계약 수수료는 +, 재공고 비용은 −)
         public readonly List<string> Lines = new List<string>();
         public string PolicyLabel;
         public string PolicyText;
+    }
+
+    // AI 분석기가 표시하는 수상한 칸. Row 는 업체 카드의 칸 번호 (0 입찰가, 2 생산 방식, 3 중대재해, 5 투찰 단말).
+    public readonly struct Finding
+    {
+        public readonly int Vendor, Row;
+        public readonly string Note;
+
+        public Finding(int vendor, int row, string note) { Vendor = vendor; Row = row; Note = note; }
     }
 
     public static class Rules
     {
         public const float KnPerMpa = 7.854f;   // Ø100 mm 공시체 단면적 기준
         public const double LowRate = 0.842;    // 물품 분야 낙찰하한율
+        public const double FeeRate = 0.005;    // 조달수수료 요율 (게임 값, 실제 요율 아님)
 
         public static readonly SampleSpec Concrete = new SampleSpec
         {
@@ -91,30 +105,66 @@ namespace Jodal.PressLab
             ShowMpa = true,
             Criterion = "압축강도 24 MPa 이상",
             VendorNames = new[] { "가람레미콘", "동해산업", "누리건자재", "한빛콘크리트", "미르레미콘" },
-            Squash = 0.03f,
-            Bulge = 0.015f,
-            Power = 5.2f,
+            Headline = "{0} 새로 깐 도로 곳곳 균열… 납품 레미콘({1}) 강도 미달 확인",
         };
 
-        public static readonly SampleSpec[] Catalog = { Concrete };
+        public static readonly SampleSpec Block = new SampleSpec
+        {
+            Key = "block",
+            Buy = "보도블록 · 200×100×60 mm",
+            Qty = "1,500㎡",
+            Budget = 39_000_000,
+            Agency = "○○구청 공원녹지과",
+            Name = "보도블록",
+            Size = "200×100×60 mm",
+            Test = "압축 파괴하중 시험",
+            R = 90,
+            ShowMpa = false,
+            Criterion = "파괴하중 90 kN 이상",
+            VendorNames = new[] { "다온블록", "한결건자재", "새벽콘크리트", "바름산업", "솔빛블록" },
+            Headline = "{0} 공원 보도블록 석 달 만에 깨져… 납품업체({1}) 제품 강도 미달",
+        };
+
+        public static readonly SampleSpec Crate = new SampleSpec
+        {
+            Key = "crate",
+            Buy = "목재 교구 보관함",
+            Qty = "40개",
+            Budget = 18_400_000,
+            Agency = "○○교육지원청",
+            Name = "목재 교구 보관함",
+            Size = "1300×1000×950 mm",
+            Test = "적재 압축하중 시험",
+            R = 12,
+            ShowMpa = false,
+            Criterion = "적재하중 12 kN 이상",
+            VendorNames = new[] { "숲결목공", "바른목재", "온새미산업", "나무결공방", "든솔가구" },
+            Headline = "{0} 교실 교구 보관함 선반 내려앉아… 납품업체({1}) 적재하중 미달",
+        };
+
+        public static readonly SampleSpec[] Catalog = { Concrete, Block, Crate };
 
         public static readonly string[] IssueNames = { "낙찰하한율 미만", "직접생산 미확인", "중대재해 이력", "담합 의심" };
 
         static readonly string[] IssuePolicy =
         {
             "너무 싸게 써낸 업체는 품질이 부실할 위험이 커서 낙찰받을 수 없어요. 물품 분야 낙찰하한율은 예정가격의 84.2%예요.",
-            "직접 만든다고 입찰해 놓고 남의 제품을 사다 납품하는 건 불공정 조달행위예요. 조달청은 직접생산 위반을 조사하고 제재해요.",
-            "조달청 2026년 업무계획에 따라 중대재해가 난 기업은 입찰 심사에서 감점되고 나라장터 쇼핑몰 등록에서도 배제돼요.",
+            "직접 만든다고 입찰해 놓고 남의 제품을 사다 납품하는 건 불공정 조달행위예요. 조달청은 입찰브로커를 막으려고 공급확약서 제출과 입찰보증금 같은 제도를 추진해요.",
+            "조달청 2026년 업무계획에 따라 중대재해가 난 기업은 적격심사에서 감점되고 나라장터 쇼핑몰 등록에서도 배제돼요.",
             "같은 단말에서 거의 같은 금액으로 입찰한 업체들은 서로 짰을 가능성이 커요. 조달청은 입찰 데이터를 통계로 분석해 담합 징후를 찾아내요.",
         };
         const string PassPolicy = "조달청은 납품 전에 품질을 점검해요. 2026년 업무계획에서는 품질점검 대상을 단가계약 물품 전체(1,570개 품명)로 넓히기로 했어요.";
         const string FailPolicy = "업체가 서류에 적은 성능과 실제 성능은 다를 수 있어요. 그래서 납품 전 검사가 중요해요.";
+        public const string AccidentPolicyLabel = "실제로는 · 품질점검 확대";
+        public const string AccidentPolicy = "문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.";
+        public const string AiPolicy = "조달청은 공공조달 AI 전환을 추진하고 있어요. 2026년에는 물품가격 조사·검토 같은 업무부터 AI 에이전트를 먼저 도입해요.";
 
         public static readonly string[] RuleChips = { "입찰가 예정가격의 84.2% 이상", "직접생산", "중대재해 없음", "담합 없음", "그중 최저가" };
 
+        // 5일·15건 구조 기준 (만점 약 225점). 초기값 — GameDesign 3.6
         static readonly (string Name, int Min)[] Ranks =
         {
-            ("주무관", 0), ("사무관", 40), ("서기관", 90), ("부이사관", 150), ("국장", 230),
+            ("주무관", 0), ("사무관", 30), ("서기관", 70), ("부이사관", 115), ("국장", 160),
         };
 
         public static int RankIndex(int score)
@@ -134,6 +184,11 @@ namespace Jodal.PressLab
         public static string FormatLoad(float kn, SampleSpec s) =>
             s.ShowMpa ? $"{kn:F1} kN ({kn / KnPerMpa:F1} MPa)" : $"{kn:F1} kN";
 
+        public static long ContractFee(long bid) => (long)Math.Round(bid * FeeRate / 100, MidpointRounding.AwayFromZero) * 100;
+
+        // 함정 업체를 골라 다시 공고하는 비용: 그 요청서 예정가격에 수수료 요율을 곱한 만큼 (초기값)
+        public static long ReTenderCost(SampleSpec s) => ContractFee(s.Budget);
+
         public static List<Issue> IssuesOf(Vendor v, SampleSpec s)
         {
             var list = new List<Issue>();
@@ -144,8 +199,8 @@ namespace Jodal.PressLab
             return list;
         }
 
-        // 한 판의 판정. 점수 반영은 호출하는 쪽이 한다.
-        public static Verdict Judge(Round round, bool passed)
+        // 한 건의 판정. tested 가 false 면 시험 없이 승인한 것이다. 점수 반영은 호출하는 쪽이 한다.
+        public static Verdict Judge(Round round, bool tested, bool passed)
         {
             var v = round.Chosen;
             var iss = round.IssuesOf(v);
@@ -154,45 +209,70 @@ namespace Jodal.PressLab
 
             if (iss.Count > 0)
             {
-                r.Title = "감사 지적"; r.Tone = Tone.Fail; r.Delta = -10; r.Warning = true;
+                r.Title = "감사 지적"; r.Tone = Tone.Fail; r.Delta = -10; r.Warning = true; r.Audit = true;
+                r.Fee = -ReTenderCost(round.Spec);
                 r.Lines.Add($"선정한 {v.Name}: {string.Join(", ", iss.Select(i => IssueNames[(int)i]))}");
-                if (!passed) r.Lines.Add("게다가 시료도 합격기준에 못 미쳤어요");
+                if (tested && !passed) r.Lines.Add("게다가 시료도 합격기준에 못 미쳤어요");
                 if (best != null) r.Lines.Add($"이번 건의 적격 최저가 업체는 {best.Name} ({Won(best.Bid)})였어요");
+                r.Lines.Add($"재공고 비용 −{Won(-r.Fee)}");
                 r.PolicyLabel = "실제로는 · " + IssueNames[(int)iss[0]];
                 r.PolicyText = IssuePolicy[(int)iss[0]];
             }
-            else if (passed)
+            else if (tested && !passed)
             {
-                r.Title = "계약 체결"; r.Tone = Tone.Pass; r.Delta = 10; r.Contract = true;
-                r.Fee = (long)Math.Round(v.Bid * 0.005 / 100, MidpointRounding.AwayFromZero) * 100;
-                r.Lines.Add($"{v.Name} 시료가 합격기준을 통과했어요 (+10)");
-                if (best == v) { r.Delta += 5; r.Lines.Add("적격 업체 중 최저가를 골라 예산을 아꼈어요 (+5)"); }
-                else if (best != null) r.Lines.Add($"더 싼 적격 업체가 있었어요: {best.Name} ({Won(best.Bid)})");
-                r.Lines.Add($"조달수수료 수입 +{Won(r.Fee)}");
-                r.PolicyLabel = "실제로는";
-                r.PolicyText = PassPolicy;
-            }
-            else
-            {
-                r.Title = "납품 반려"; r.Tone = Tone.Warn; r.Delta = 3;
+                r.Title = "납품 반려"; r.Tone = Tone.Warn; r.Delta = 3; r.Caught = true;
                 r.Lines.Add($"{v.Name} 시료가 기준 미달이라 납품을 반려했어요");
                 r.Lines.Add("검사로 불량품을 걸러낸 건 잘한 일이에요 (+3)");
                 r.PolicyLabel = "실제로는";
                 r.PolicyText = FailPolicy;
             }
+            else
+            {
+                r.Title = "계약 체결"; r.Tone = Tone.Pass; r.Delta = 10; r.Contract = true;
+                r.Fee = ContractFee(v.Bid);
+                r.Lines.Add(tested ? $"{v.Name} 시료가 합격기준을 통과했어요 (+10)"
+                                   : $"{v.Name} 물품을 시험 없이 승인했어요 (+10). 실제 품질은 납품 뒤에 드러나요");
+                if (best == v) { r.Delta += 5; r.Lines.Add("적격 업체 중 최저가를 골라 예산을 아꼈어요 (+5)"); }
+                else if (best != null) r.Lines.Add($"더 싼 적격 업체가 있었어요: {best.Name} ({Won(best.Bid)})");
+                r.Lines.Add($"조달수수료 수입 +{Won(r.Fee)}");
+                r.PolicyLabel = "실제로는";
+                r.PolicyText = tested ? PassPolicy : FailPolicy;
+            }
             return r;
+        }
+
+        // AI 분석기: 미리 정한 규칙으로 함정 업체의 수상한 칸을 하나 찾는다 (생성형 AI 를 부르지 않는다).
+        public static List<Finding> Findings(Round round)
+        {
+            var list = new List<Finding>();
+            for (var i = 0; i < round.Vendors.Count; i++)
+            {
+                var v = round.Vendors[i];
+                foreach (var issue in round.IssuesOf(v))
+                {
+                    switch (issue)
+                    {
+                        case Issue.Lowball: list.Add(new Finding(i, 0, "예정가격의 84.2% 미만")); break;
+                        case Issue.Broker: list.Add(new Finding(i, 2, "직접생산 확인 안 됨")); break;
+                        case Issue.Accident: list.Add(new Finding(i, 3, "중대재해 이력")); break;
+                        case Issue.Collude: list.Add(new Finding(i, 5, "같은 단말에서 투찰")); break;
+                    }
+                }
+            }
+            return list;
         }
     }
 
-    // 판마다 입찰 업체 3곳을 만든다. 앞의 세 판은 정해진 함정 조합으로, 그 뒤는 무작위로 섞는다.
+    // 요청서마다 입찰 업체 3곳을 만든다. 역할 조합은 일차 진행표(Campaign)가 정하고, 없으면 무작위로 섞는다.
     public static class RoundFactory
     {
-        public static Round Make(int n, SampleSpec spec, Random rng)
+        public static Round Make(int n, SampleSpec spec, string[] roles, bool bestDefective, Random rng)
         {
             var names = Shuffle(spec.VendorNames.ToList(), rng);
-            var roles = RolesFor(n, rng);
+            roles = roles ?? RandomRoles(rng);
             var vendors = roles.Select((role, i) => MakeVendor(role, spec, names[i], rng)).ToList();
 
+            var honest = vendors.FirstOrDefault(v => v.Role == "honest");
             var ca = vendors.FirstOrDefault(v => v.Role == "colludeA");
             var cb = vendors.FirstOrDefault(v => v.Role == "colludeB");
             if (ca != null && cb != null)
@@ -201,34 +281,36 @@ namespace Jodal.PressLab
                 ca.Rate = b;
                 cb.Rate = b + Range(rng, 0.0003, 0.0012);
                 cb.Terminal = ca.Terminal;
-                var honest = vendors.FirstOrDefault(v => v.Role == "honest");
                 if (honest != null) honest.Rate = b + Range(rng, 0.012, 0.04);
             }
+            // 중대재해 업체는 조건만 보면 가장 좋아 보이게: 정상 업체보다 조금 싸게 써낸다
+            var accident = vendors.FirstOrDefault(v => v.Role == "accident");
+            if (accident != null && honest != null)
+                accident.Rate = Math.Max(0.85, honest.Rate - Range(rng, 0.012, 0.03));
+
             foreach (var v in vendors)
                 v.Bid = (long)Math.Round(spec.Budget * v.Rate / 1000, MidpointRounding.AwayFromZero) * 1000;
 
-            return new Round
+            var round = new Round
             {
                 Number = n,
                 Spec = spec,
                 Vendors = Shuffle(vendors, rng),
                 DocNo = $"No. QA-2026-{Int(rng, 1000, 9999)}",
             };
+
+            // 적격 업체의 실제 성능: 보통은 기준을 넘고, 정해진 건에서는 정답(적격 최저가) 업체가 기준에 못 미친다
+            var best = round.BestEligible();
+            foreach (var v in round.Vendors.Where(v => round.IssuesOf(v).Count == 0))
+                v.Breaking = v == best && bestDefective ? spec.R * F(rng, 0.72, 0.95) : spec.R * F(rng, 1.04, 1.4);
+            return round;
         }
 
-        static string[] RolesFor(int n, Random rng)
+        public static string[] RandomRoles(Random rng)
         {
-            string[][] script =
-            {
-                new[] { "honest", "lowball", "broker" },
-                new[] { "honest", "accident", "lowball" },
-                new[] { "honest", "colludeA", "colludeB" },
-            };
-            if (n >= 1 && n <= script.Length) return script[n - 1];
-
             string[] pool = { "lowball", "broker", "accident", "honest2", "collude" };
             var extra = pool[rng.Next(pool.Length)];
-            if (extra == "collude") return script[2];
+            if (extra == "collude") return new[] { "honest", "colludeA", "colludeB" };
             var rest = Shuffle(pool.Where(p => p != extra && p != "collude").ToList(), rng);
             return new[] { "honest", extra, rest[0] };
         }
@@ -275,7 +357,7 @@ namespace Jodal.PressLab
         static float F(Random rng, double a, double b) => (float)Range(rng, a, b);
         static int Int(Random rng, int a, int b) => rng.Next(a, b + 1);
 
-        static List<T> Shuffle<T>(List<T> list, Random rng)
+        public static List<T> Shuffle<T>(List<T> list, Random rng)
         {
             for (var i = list.Count - 1; i > 0; i--)
             {
