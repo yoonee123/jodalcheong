@@ -18,6 +18,8 @@ namespace Jodal.PressLab
     // 1~5일차. M1 에서는 압착 품목 3종만 나온다 (안전모·방화복은 낙하·내열 시험과 함께 T-016·T-017 에서 넣는다, 10/26 결정).
     public static class Campaign
     {
+        public const int AiUsesPerDay = 2;      // AI 분석기 하루 사용 횟수 (초기값)
+
         public static readonly DayPlan[] Days =
         {
             new DayPlan
@@ -123,6 +125,8 @@ namespace Jodal.PressLab
     {
         public const int BaseTests = 2;         // 하루 시험 횟수 (초기값)
         public const int DefectCount = 4;       // 정답 업체의 물품이 기준에 못 미치는 요청서 수: 15건 중 4건 ≈ 27% (초기값 20~30%)
+        // 상점 가격 (초기값, 하루 수입 3건 ≈ 38만 원 기준): 시험 횟수 +1 은 살 때마다 10만 원씩 오른다
+        public const long TestPriceBase = 200_000, TestPriceStep = 100_000, AiPrice = 250_000;
 
         sealed class Pending
         {
@@ -147,8 +151,13 @@ namespace Jodal.PressLab
         public int Caught { get; private set; }
         public int Audits { get; private set; }
         public int Accidents { get; private set; }
-        public int TestsPerDay { get; private set; } = BaseTests;
+        public int ExtraTests { get; private set; }     // 상점에서 산 시험 횟수
+        public int TestsPerDay => BaseTests + ExtraTests;
         public int TestsLeft { get; private set; }
+        public bool AiOwned { get; private set; }
+        public int AiUses { get; private set; }
+        public long ShopSpent { get; private set; }
+        public long TestPrice => TestPriceBase + TestPriceStep * ExtraTests;
         public DayLedger Today { get; private set; } = new DayLedger();
 
         public DayPlan Plan => Campaign.Plan(Day);
@@ -172,6 +181,7 @@ namespace Jodal.PressLab
             Day = day;
             RequestInDay = 0;
             TestsLeft = TestsPerDay;
+            AiUses = AiOwned ? Campaign.AiUsesPerDay : 0;
             Today = new DayLedger { ScoreStart = Score, WarnStart = Warnings };
             items = Plan.Items != null ? Plan.Items.ToList() : MixedItems(Plan.Requests);
         }
@@ -184,6 +194,33 @@ namespace Jodal.PressLab
         }
 
         public int PendingCount => pending.Count;
+
+        public bool UseAi()
+        {
+            if (!AiOwned || AiUses <= 0) return false;
+            AiUses--;
+            return true;
+        }
+
+        // 상점: 조달수수료로 장비를 산다. 돈이 모자라거나 이미 있으면 false
+        public bool BuyExtraTest()
+        {
+            var price = TestPrice;
+            if (Fee < price) return false;
+            Fee -= price;
+            ShopSpent += price;
+            ExtraTests++;
+            return true;
+        }
+
+        public bool BuyAi()
+        {
+            if (AiOwned || Fee < AiPrice) return false;
+            Fee -= AiPrice;
+            ShopSpent += AiPrice;
+            AiOwned = true;
+            return true;
+        }
 
         // 압착 품목 3종을 한 바퀴씩 섞어 n 개를 고른다 (같은 품목이 몰리지 않게)
         List<SampleSpec> MixedItems(int n)

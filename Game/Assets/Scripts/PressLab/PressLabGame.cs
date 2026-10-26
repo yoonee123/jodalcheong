@@ -11,7 +11,8 @@ namespace Jodal.PressLab
     // 기준: GameDesign 2장·3장·5.1, Prototypes/press-test-lab-2d.html
     public sealed class PressLabGame : MonoBehaviour
     {
-        public enum Phase { Briefing, Select, Choose, Test, Result, Settlement, Ending, Committee }
+        public enum Phase { Briefing, Select, Choose, Test, Result, Settlement, Shop, Ending, Committee }
+        public enum ShopItem { ExtraTest, AiAnalyzer }
 
         [SerializeField] PressTest test;
         [SerializeField] LabUI ui;
@@ -22,6 +23,7 @@ namespace Jodal.PressLab
         Round round;
         SampleSpec spec;
         bool pointerHeld, keyHeld;
+        readonly HashSet<int> revealed = new HashSet<int>();    // 이 요청서에서 AI 분석기가 이미 표시한 칸
 
         public Phase CurrentPhase { get; private set; }
         public Round CurrentRound => round;
@@ -36,6 +38,7 @@ namespace Jodal.PressLab
             ui.HoldChanged += down => { pointerHeld = down; test.SetHeld(pointerHeld || keyHeld); };
             ui.PressTestPressed += ChoosePress;
             ui.ApprovePressed += ApproveWithoutTest;
+            ui.AiPressed += UseAi;
             ui.FinishPressed += FinishTest;
             ui.ResultNextPressed += AfterResult;
 
@@ -89,7 +92,8 @@ namespace Jodal.PressLab
                 s.Rule();
             }
             s.Bullets(plan.Intro);
-            s.Para($"오늘 요청서 {plan.Requests}건 · 시험 {career.TestsPerDay}회", 26, UiKit.PaperMuted, bold: true);
+            s.Para($"오늘 요청서 {plan.Requests}건 · 시험 {career.TestsPerDay}회" + (career.AiOwned ? $" · AI 분석 {career.AiUses}회" : ""),
+                26, UiKit.PaperMuted, bold: true);
             if (career.Dismissed) s.AddButton("인사위원회로", StartWork, primary: true);
             else s.AddButton("업무 시작", StartWork, primary: true);
             s.Done();
@@ -126,6 +130,8 @@ namespace Jodal.PressLab
                 ("합격기준", spec.Criterion, true),
             }, round.DocNo);
             ui.ShowVendors(round);
+            revealed.Clear();
+            ui.SetAi(career.AiOwned, career.AiUses);
             SetPhase(Phase.Select);
             UpdateMeta();
         }
@@ -155,6 +161,20 @@ namespace Jodal.PressLab
             });
             ui.ShowChoice(career.TestsLeft, career.TestsPerDay);
             SetPhase(Phase.Choose);
+        }
+
+        // AI 분석기: 함정 업체의 단서 칸 중 아직 표시하지 않은 하나를 표시한다 (미리 정한 규칙, 생성형 AI 호출 없음)
+        public void UseAi()
+        {
+            if (CurrentPhase != Phase.Select || !career.AiOwned) return;
+            var left = Rules.Findings(round).FindAll(f => !revealed.Contains(f.Vendor * 10 + f.Row));
+            if (left.Count == 0) { ui.Toast("더 표시할 수상한 칸이 없어요"); return; }
+            if (!career.UseAi()) return;
+            var pick = left[rng.Next(left.Count)];
+            revealed.Add(pick.Vendor * 10 + pick.Row);
+            ui.MarkSuspicious(pick.Vendor, pick.Row, pick.Note);
+            ui.SetAi(true, career.AiUses);
+            UpdateMeta();
         }
 
         // 압착 시험을 고른다: 하루 시험 횟수가 1 줄어든다
@@ -277,7 +297,7 @@ namespace Jodal.PressLab
             s.Para("조달수수료 요율은 게임 값이에요 (실제 요율 아님)", 19, UiKit.PaperMuted);
             if (career.Dismissed) s.AddButton("인사위원회로", AfterSettlement, primary: true);
             else if (career.LastDay) s.AddButton("엔딩 보기", AfterSettlement, primary: true);
-            else s.AddButton($"{career.Day + 1}일차 시작", AfterSettlement, primary: true);
+            else s.AddButton("상점으로", AfterSettlement, primary: true);
             s.Done();
         }
 
@@ -287,7 +307,48 @@ namespace Jodal.PressLab
             ui.CloseSheet();
             if (career.Dismissed) ShowCommittee();
             else if (career.LastDay) ShowEnding();
-            else BeginDay(career.Day + 1);
+            else ShowShop();
+        }
+
+        // ---------- 상점 (1일차 정산 뒤부터 매일, 10/26) ----------
+
+        void ShowShop()
+        {
+            SetPhase(Phase.Shop);
+            var s = ui.OpenSheet(1180);
+            s.Kicker($"{career.Day}일차 정산 뒤 · 상점");
+            s.Title("장비 구입", UiKit.PaperInk);
+            s.Row("보유 조달수수료", Rules.Won(career.Fee), strong: true);
+            s.Rule(3);
+            s.Item("시험 횟수 +1", $"하루 시험 횟수가 1회 늘어요 (지금 하루 {career.TestsPerDay}회). 여러 번 살 수 있어요",
+                Rules.Won(career.TestPrice), "구입", career.Fee >= career.TestPrice, () => Buy(ShopItem.ExtraTest));
+            s.Item("AI 분석기", $"업체 서류의 수상한 칸을 하루 {Campaign.AiUsesPerDay}회 표시해요. 정해진 규칙으로 동작해요",
+                career.AiOwned ? "—" : Rules.Won(Career.AiPrice), career.AiOwned ? "보유 중" : "구입",
+                !career.AiOwned && career.Fee >= Career.AiPrice, () => Buy(ShopItem.AiAnalyzer));
+            s.Item("낙하 시험대", "낙하·충격 시험을 열어요 (안전모 등)", "—", "준비 중", false, null);
+            s.Item("내열 토치", "내열·화재 시험을 열어요 (방화복 등)", "—", "준비 중", false, null);
+            if (career.AiOwned) s.Policy("실제로는 · 조달행정 AI", Rules.AiPolicy);
+            s.AddButton($"{career.Day + 1}일차 시작", LeaveShop, primary: true);
+            s.Done();
+        }
+
+        public bool Buy(ShopItem item)
+        {
+            if (CurrentPhase != Phase.Shop) return false;
+            var ok = item == ShopItem.ExtraTest ? career.BuyExtraTest() : career.BuyAi();
+            if (!ok) return false;
+            ui.Toast(item == ShopItem.ExtraTest ? $"하루 시험 횟수가 {career.TestsPerDay}회가 됐어요" : "AI 분석기를 들였어요");
+            test.Cheer(1f);
+            UpdateMeta();
+            ShowShop();
+            return true;
+        }
+
+        public void LeaveShop()
+        {
+            if (CurrentPhase != Phase.Shop) return;
+            ui.CloseSheet();
+            BeginDay(career.Day + 1);
         }
 
         // ---------- 끝 ----------
@@ -330,6 +391,7 @@ namespace Jodal.PressLab
             s.Row("감사 지적", $"{career.Audits}건");
             s.Row("납품 뒤 사고", $"{career.Accidents}건");
             s.Row("평가 점수", $"{career.Score}점");
+            s.Row("장비", $"하루 시험 {career.TestsPerDay}회" + (career.AiOwned ? " · AI 분석기" : ""));
             s.Row("누적 조달수수료", Rules.Won(career.Fee), strong: true);
         }
 
@@ -355,7 +417,8 @@ namespace Jodal.PressLab
         {
             var plan = career.Plan;
             var day = $"{career.Day}일차 · {Mathf.Max(1, career.RequestInDay)}/{plan.Requests}건";
-            ui.SetMeta(career.Score, career.Warnings, career.Fee, day, $"시험 {career.TestsLeft}/{career.TestsPerDay}회");
+            ui.SetMeta(career.Score, career.Warnings, career.Fee, day, $"시험 {career.TestsLeft}/{career.TestsPerDay}회",
+                career.AiOwned ? $"AI {career.AiUses}회" : null);
         }
 
         // 테스트·디버그용: 키보드나 버튼 없이 가압을 켜고 끈다
@@ -394,6 +457,7 @@ namespace Jodal.PressLab
                 if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChooseVendor(0);
                 else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
                 else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
+                else if (kb.aKey.wasPressedThisFrame) UseAi();
             }
             else if (CurrentPhase == Phase.Choose)
             {

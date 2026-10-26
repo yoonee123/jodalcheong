@@ -13,6 +13,7 @@ namespace Jodal.PressLab.Dev
 
         public Pick pick = Pick.Best;
         public bool neverTest;          // 시험 없이 승인만 한다
+        public bool shop = true;        // 상점에서 AI 분석기, 이어서 시험 횟수를 산다
         public bool done;
         public readonly StringBuilder Log = new StringBuilder();
 
@@ -41,6 +42,7 @@ namespace Jodal.PressLab.Dev
                     case PressLabGame.Phase.Select:
                     {
                         var r = game.CurrentRound;
+                        if (c.AiOwned && c.AiUses > 0 && pick == Pick.Best) { game.UseAi(); Log.Append("(AI) "); }
                         var target = pick == Pick.Best ? r.BestEligible() : r.Vendors.Find(v => r.IssuesOf(v).Count > 0) ?? r.BestEligible();
                         var i = r.Vendors.IndexOf(target);
                         Log.Append($"  {c.Day}-{c.RequestInDay} {r.Spec.Key}: {target.Name}({target.Role}) ");
@@ -76,6 +78,12 @@ namespace Jodal.PressLab.Dev
                     case PressLabGame.Phase.Settlement:
                         Log.Append($"[{c.Day}일차 정산] 수입 {c.Today.Income} 재공고 {c.Today.ReTender} 직급 {c.Rank}\n");
                         game.PressPrimary();
+                        break;
+
+                    case PressLabGame.Phase.Shop:
+                        if (shop && (game.Buy(PressLabGame.ShopItem.AiAnalyzer) || game.Buy(PressLabGame.ShopItem.ExtraTest)))
+                            Log.Append($"  [상점] 구입 → 시험 {c.TestsPerDay}회 AI {c.AiOwned} 수수료 {c.Fee}\n");
+                        else game.LeaveShop();
                         break;
 
                     case PressLabGame.Phase.Ending:

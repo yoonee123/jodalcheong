@@ -20,7 +20,7 @@ namespace Jodal.PressLab.UI
 
         public event Action<int> PickVendor;
         public event Action<bool> HoldChanged;      // 가압 버튼이나 시험장 빈 곳을 누르고 있는지
-        public event Action FinishPressed, ResultNextPressed, PressTestPressed, ApprovePressed;
+        public event Action FinishPressed, ResultNextPressed, PressTestPressed, ApprovePressed, AiPressed;
 
         CanvasScaler scaler;
         RectTransform frame;
@@ -41,6 +41,8 @@ namespace Jodal.PressLab.UI
         Button pressTool;
         Dock dock;
         Card[] cards;
+        Button aiButton;
+        Text aiText2;
 
         Text loadText, unitText, subText, resultText, holdText, nextText;
         RectTransform barFill;
@@ -64,7 +66,10 @@ namespace Jodal.PressLab.UI
         {
             public Text Name;
             public Text[] Values;
+            public Image[] Rows;
         }
+
+        static readonly Color Suspicious = UiKit.Hex(0xf0a020, 0.32f);
 
         public Dock CurrentDock => dock;
 
@@ -246,6 +251,10 @@ namespace Jodal.PressLab.UI
             UiKit.Label(head, "입찰 업체 선정", 40, UiKit.PanelInk, bold: true);
             UiKit.Spacer(head);
             UiKit.Label(head, "서류를 비교해서 기준에 맞는 업체 한 곳을 고르세요", 22, UiKit.PanelMuted, TextAnchor.LowerRight);
+            aiButton = UiKit.Button(head, "", 24, UiKit.Accent, UiKit.AccentInk, 64, out aiText2);
+            UiKit.Size(aiButton, prefW: 270, minW: 270, prefH: 64, minH: 64);
+            aiButton.onClick.AddListener(() => AiPressed?.Invoke());
+            aiButton.gameObject.SetActive(false);
 
             var rules = UiKit.Node("Rules", selectDock);
             UiKit.HStack(rules, 10);
@@ -269,7 +278,7 @@ namespace Jodal.PressLab.UI
                 var paper = UiKit.Plate("Card", row, UiKit.Paper, UiKit.Border, 6);
                 UiKit.Size(paper, flexW: 1, prefW: 0);
                 UiKit.VStack(paper, 0, new RectOffset(20, 20, 14, 18));
-                var card = new Card { Values = new Text[keys.Length] };
+                var card = new Card { Values = new Text[keys.Length], Rows = new Image[keys.Length] };
 
                 var top = UiKit.Node("Head", paper);
                 UiKit.HStack(top, 8, new RectOffset(0, 0, 0, 8), TextAnchor.LowerLeft);
@@ -282,7 +291,10 @@ namespace Jodal.PressLab.UI
                 {
                     if (k > 0) UiKit.Line(paper, UiKit.Rule, 2);
                     var r = UiKit.Node("Row", paper);
-                    UiKit.HStack(r, 8, new RectOffset(0, 0, 6, 6), TextAnchor.UpperLeft);
+                    UiKit.HStack(r, 8, new RectOffset(4, 4, 6, 6), TextAnchor.UpperLeft);
+                    card.Rows[k] = r.gameObject.AddComponent<Image>();
+                    card.Rows[k].color = Color.clear;
+                    card.Rows[k].raycastTarget = false;
                     UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 96, minW: 96);
                     card.Values[k] = UiKit.Label(r, "", 23, UiKit.PaperInk, mono: mono[k]);
                     UiKit.Size(card.Values[k], flexW: 1, prefW: 0);
@@ -311,7 +323,24 @@ namespace Jodal.PressLab.UI
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";
                 c.Values[4].text = $"{v.Record}건";
                 c.Values[5].text = v.Terminal;
+                foreach (var row in c.Rows) row.color = Color.clear;
             }
+        }
+
+        // AI 분석기가 고른 칸을 노랗게 칠하고 이유를 붙인다
+        public void MarkSuspicious(int vendor, int row, string note)
+        {
+            var c = cards[vendor];
+            c.Rows[row].color = Suspicious;
+            c.Values[row].text += $"\n<size=17><color=#b25a00><b>AI 표시 · {note}</b></color></size>";
+        }
+
+        public void SetAi(bool owned, int uses)
+        {
+            aiButton.gameObject.SetActive(owned);
+            if (!owned) return;
+            aiButton.interactable = uses > 0;
+            aiText2.text = (uses > 0 ? $"AI 분석 · 남은 {uses}회" : "AI 분석 · 오늘 끝") + Key("A");
         }
 
         // ---------- 시험 고르기 (왼쪽 아래) ----------
