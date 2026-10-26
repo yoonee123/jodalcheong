@@ -15,6 +15,7 @@
 | `Docs/Design/GameDesign.md` | 게임 설계: 핵심 루프, 시스템, 콘텐츠 표, 정책 연결 | 개발 |
 | `Docs/Art/ArtDirection.md` | 화면 목록, 아트 스타일, 손맛 연출 명세 | 디자인 |
 | `Docs/Tasks.md` | 작업 보드 | 둘 다 (자기 줄만) |
+| `Docs/Schedule.md` | 일정표: 7장의 단계와 작업 보드를 주 단위로 펼친 것 | 개발 |
 | `Docs/Contest.md` | 공모 요강·업무계획 요약 | 개발 |
 | `Docs/AI-Usage.md` | 생성형 AI 사용 기록 (참가신청서용) | 둘 다 |
 | `Docs/Credits.md` | 외부 에셋·폰트 출처와 라이선스 | 둘 다 |
