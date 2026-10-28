@@ -15,3 +15,4 @@
 | 2026-10-26 | 개발 | Claude (Claude Code) | 시험 고르기·하루 시험 횟수·시험 없이 승인·적격 업체 불량·다음 날 사고 소식(가상 기사 헤드라인 문구 포함) 구현 | `Game/Assets/Scripts/PressLab/` |
 | 2026-10-26 | 개발 | Claude (Claude Code) | 하루 정산 화면, 상점(시험 횟수 +1·AI 분석기), 규칙으로 동작하는 AI 분석기(수상한 칸 표시) 구현 | `Game/Assets/Scripts/PressLab/` |
 | 2026-10-28 | 개발 | Claude (Claude Code) | 화면 목록과 화면별 스토리(화면설계서 디스크립션) 정리 | `Docs/Design/Screens.md` |
+| 2026-10-28 | 개발 | Claude (Claude Code) | 압착실 이동 시제품: Figma 화면을 옮긴 씬, A·D 이동과 [E] 표시 스크립트, 씬을 만드는 에디터 메뉴 | `Game/Assets/Scenes/LabRoomProto.unity`, `Game/Assets/Scripts/PressLab/Proto/`, `Game/Assets/Scripts/Editor/LabRoomProtoSceneBuilder.cs` |
