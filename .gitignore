@@ -10,6 +10,7 @@ desktop.ini
 
 # Claude Code 개인 설정
 .claude/settings.local.json
+.claude/worktrees/
 
 # Unity 프로젝트 (Game/)
 /Game/[Ll]ibrary/
