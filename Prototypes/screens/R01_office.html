@@ -1,0 +1,752 @@
+<title>사무실 시안 R01</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  R01 사무실 · P01 구매요청서 · P04 요청서 결과 — 디자인 시안 (임시 그림, 2026-10-29)
+  요청서: Docs/Design/Briefs/2026-10-29_Office.md · 그림체 기준: Prototypes/press-test-lab-2d.html (아티팩트 "조달 압축시험실 2D")
+  디자이너 그림이 오면 그 그림이 우선한다. 게임 조작(걷기·클릭 이동)은 없고, 아래 "시안 보기" 도구로 상태만 바꿔 본다.
+
+  ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y) ──────────────────────────────
+  x,y 는 물건 상자의 왼쪽 위다. OR() 의 외곽선 1도트는 상자 바깥에 붙는다 (아티팩트와 같다). 바닥 선 FLOOR_Y = 134.
+  이름                · x,y        · w×h      · 상태 수                         · 그리기 함수
+  사무실 배경          · 0,0        · 320×180  · 1                               · drawOfficeBg()
+    └ 캐비닛(팩스 받침) · 64,108     · 28×26    · (배경에 그림)
+    └ 게시판           · 170,46     · 44×28    · (배경에 그림)
+    └ 벽시계           · 중심 154,30 · 반지름 7  · (배경에 그림)
+    └ 창(블라인드)      · 276,28     · 36×36    · (배경에 그림, 창턱 274,64 40×2. 오른쪽 위 일차·일시정지 아래)
+    └ 화분             · 화분 304,124 10×10, 잎 301~317 · 104~122 · (배경에 그림)
+  압착실 문 (문 0)     · 14,90      · 24×44    · 4 닫힘·열림·잠김·빛남           · drawDoor(0, state)
+  낙하실 문 (문 1)     · 118,90     · 24×44    · 4                               · drawDoor(1, state)
+  내열실 문 (문 2)     · 242,90     · 24×44    · 4                               · drawDoor(2, state)
+    └ 문패 (문마다)     · 문x−2,79   · 28×9     · 잠김이면 회색, 아니면 실험실 색  · drawDoor 안. 실험실 이름은 글자(HTML)
+  팩스                 · 66,88      · 24×20    · 3 대기·울림(2프레임)·빛남       · drawFax(state, frame)
+                         울림: 몸통 좌우 1도트 흔들림, 수화기 1도트 들썩, 상자 밖 좌우 3~5도트에 울림 표시
+                         빛남: 나온 종이가 상자 왼쪽 5도트까지 나온다
+  책상과 받은 요청서    · 166,95     · 50×39    · 2 요청서 없음·있음               · drawDesk(state)   (모니터·서류함 포함)
+  직원                 · 가운데 x, 발 134 · 약 20×37 (y 97~134) · 1 서 있음 (아티팩트 직원 그대로) · drawWorker(x)
+    직원 자리 (가운데 x): 오른쪽(시작) 290 · 팩스 앞 104 · 책상 앞 228 · 압착실 문 앞 50 · 낙하실 문 앞 154
+  빛남 테두리           · 물건 상자 둘레 2~3도트 (아래 변 없음) · —     · glow(x, y, w, h)  (ArtRequests 1장: 빛남은 코드가 그린다)
+
+  ── 좌표·크기 표: UI (1080p 기준 px, 도트 1 = 6px) ───────────────────────────────────────
+  UI 는 1920×1080 틀 하나에 놓고, 방이 커지는 배율(정수배 ÷ 6)로 함께 키운다 (Unity LabRoomProto·UiKit 과 같은 방식).
+  일차 · 일시정지       · 오른쪽 위, 여백 24 · 일차 칩 높이 108, 일시정지 108×108 · 일시정지는 모양만 (P05 는 다음 묶음)
+  안내 문구            · 48,36 (왼쪽 위) · Do Hyeon 44, 상자 없이 글자 한 줄 + 4px 외곽
+  문패 글자            · 가운데 (문x+12)×6, 501 · Do Hyeon 36
+  상호작용 표시         · 물건 가운데 위, 아래 끝 = (물건 위 끝 − 4도트)×6 · 팩스 78,84 · 책상 191,91 · 압착실 문 26,75 (도트)
+  직원 말풍선           · 직원 가운데 위, 아래 끝 93×6 = 558, 좌우 끝 24 안으로 · 폭 최대 720
+  펼침 창 뒤 어둡게     · 화면 전체, --bg 70% · 오른쪽 위 일차·일시정지는 그 위에 남는다
+  P01 구매요청서        · 가운데 · 폭 860
+  P04 요청서 결과       · 가운데 · 폭 900
+
+  새로 만든 색 (아티팩트에 없던 것): 낙하실 #3fa39a/#6cc7bd, 내열실 #d8662f/#f08a50, 화분 잎 #4f9a5a/#79c27a, 창 하늘 #5a7fa0/#8fb3cf
+  나머지 색은 모두 아티팩트의 CSS 변수와 캔버스 색이다 (압착실 문패 #d99f0c/#f2c25a 는 아티팩트 프레스 색).
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  /* Layout: 320x180 office drawn by whole-pixel scaling, UI on one 1920x1080 reference frame scaled with the room; a dashed design-sheet tool sits at the bottom outside the room */
+  :root {
+    --bg: #141821;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --ink: #11141a;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --paper: #edf1f3;
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --pass: #3d7dff;
+    --fail: #ff5543;
+    --warn: #f0a020;
+    --lab-press: #d99f0c;
+    --font-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
+    font-family: var(--font-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font-family: var(--font-body); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 방 UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
+  .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; }
+  .frame > * { position: absolute; }
+
+  .plate {
+    transform: translate(-50%, -50%); font-family: var(--font-display); font-size: 36px; line-height: 1;
+    color: var(--ink); white-space: nowrap;
+  }
+  .plate.is-locked { color: var(--muted); }
+
+  .guide {
+    left: 48px; top: 36px; margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 1.2; white-space: nowrap;
+    color: var(--panel-ink);
+    text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px -4px 0 var(--ink), 4px -4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+  .guide b { font-weight: 400; color: var(--accent); }
+
+  .marker {
+    transform: translate(-50%, -100%); display: flex; align-items: center; gap: 12px;
+    padding: 10px 22px 10px 12px; background: var(--panel); color: var(--panel-ink);
+    border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line);
+    font-size: 34px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+  }
+  .marker kbd {
+    font-family: var(--font-data); font-size: 28px; width: 44px; height: 44px; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink); border: 3px solid var(--line);
+  }
+  .marker::before, .marker::after, .bubble::before, .bubble::after {
+    content: ""; position: absolute; top: 100%; left: var(--tail, 50%); width: 0; height: 0; border-style: solid; border-bottom-width: 0;
+  }
+  .marker::before { margin-left: -18px; border-width: 18px 18px 0; border-color: var(--line) transparent transparent; }
+  .marker::after { margin-left: -11px; border-width: 11px 11px 0; border-color: var(--panel) transparent transparent; }
+
+  .bubble {
+    transform: translate(-50%, -100%); max-width: 720px; margin: 0; padding: 16px 26px;
+    background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    font-size: 34px; font-weight: 500; line-height: 1.35; white-space: nowrap;
+  }
+  .bubble::before { margin-left: -20px; border-width: 22px 20px 0; border-color: var(--line) transparent transparent; }
+  .bubble::after { margin-left: -13px; border-width: 14px 13px 0; border-color: var(--paper) transparent transparent; }
+
+  .dim { inset: -6000px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+  .hud { right: 24px; top: 24px; display: flex; gap: 16px; align-items: stretch; z-index: 3; }
+  .day {
+    display: grid; place-items: center; padding: 0 30px; font-family: var(--font-display); font-size: 46px; line-height: 1;
+    background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+  }
+  .pause {
+    pointer-events: auto; width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; gap: 14px;
+    background: var(--panel); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); cursor: pointer; padding: 0;
+  }
+  .pause i { width: 14px; height: 44px; background: var(--panel-ink); }
+  .pause:active { transform: translate(6px, 6px); box-shadow: none; }
+
+  /* ---------- 펼침 창: 아티팩트의 서류(3px 테두리·딱딱한 그림자·점선 칸)를 1080p 기준으로 키운 것 ---------- */
+  .sheet {
+    left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: auto;
+    background: var(--paper); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
+    padding: 36px 46px 40px; display: grid; gap: 20px; font-size: 36px; line-height: 1.45;
+  }
+  .sheet.p01 { width: 860px; }
+  .sheet.p04 { width: 900px; }
+  .sheet.in { animation: sheetIn 0.28s steps(4, end); }
+  @keyframes sheetIn { from { transform: translate(-50%, calc(-50% - 24px)); opacity: 0.3; } to { transform: translate(-50%, -50%); opacity: 1; } }
+  .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 6px solid var(--paper-ink); }
+  .sheet h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 68px; line-height: 1; letter-spacing: 0.02em; }
+  .head-meta { display: grid; justify-items: end; gap: 8px; }
+  .count {
+    font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 8px 16px 6px;
+    background: var(--panel); color: var(--accent); border: 3px solid var(--line);
+  }
+  .docno { font-family: var(--font-data); font-size: 26px; color: var(--paper-muted); white-space: nowrap; }
+  .rows { margin: 0; display: grid; }
+  .row { display: grid; grid-template-columns: 5.4em 1fr; gap: 20px; align-items: baseline; padding: 12px 0; border-bottom: 4px dotted var(--rule); }
+  .row dt { color: var(--paper-muted); font-size: 30px; }
+  .row dd { margin: 0; min-width: 0; font-weight: 500; }
+
+  .keybox {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 24px;
+    padding: 18px 22px 20px; border: 5px solid var(--paper-ink);
+    background: color-mix(in srgb, var(--accent) 24%, var(--paper));
+  }
+  .keybox b { grid-column: 1 / -1; font-size: 26px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.08em; }
+  .spec { margin: 0; font-family: var(--font-display); font-size: 52px; line-height: 1.1; }
+  .lab-tag {
+    display: inline-flex; align-items: center; gap: 14px; padding: 10px 20px 8px 14px;
+    font-family: var(--font-display); font-size: 42px; line-height: 1; white-space: nowrap;
+    background: var(--lab-press); color: var(--ink); border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line);
+  }
+  .lab-tag i { width: 22px; height: 34px; border: 4px solid var(--ink); background: var(--rule); box-sizing: border-box; }
+  .fine { margin: 0; font-size: 26px; color: var(--paper-muted); }
+
+  .sheet-btn {
+    height: 104px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    font-size: 40px; font-weight: 700; box-shadow: 0 8px 0 var(--line); cursor: pointer;
+  }
+  .sheet-btn small { margin-left: 18px; font-size: 28px; font-weight: 400; color: var(--muted); }
+  .sheet-btn:hover { background: var(--accent); color: var(--accent-ink); }
+  .sheet-btn:hover small { color: var(--accent-ink); }
+  .sheet-btn:active { transform: translateY(8px); box-shadow: none; }
+
+  .res-item { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; }
+  .res-stamp {
+    font-family: var(--font-display); font-size: 58px; line-height: 1; padding: 14px 22px 10px; white-space: nowrap;
+    border: 6px solid currentColor; transform: rotate(-8deg); background: color-mix(in srgb, currentColor 9%, var(--paper));
+  }
+  .res-stamp.pass { color: var(--pass); }
+  .res-stamp.warn { color: var(--warn); }
+  .res-stamp.fail { color: var(--fail); }
+  .deltas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .delta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 18px; border: 4px solid var(--paper-ink); }
+  .delta span { font-size: 28px; color: var(--paper-muted); }
+  .delta b { font-family: var(--font-data); font-size: 40px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .delta b.up { color: var(--pass); }
+  .delta b.down { color: var(--fail); }
+  .total { display: grid; gap: 16px; padding: 22px 26px 24px; background: var(--panel); color: var(--panel-ink); border: 5px solid var(--line); }
+  .total h2 { margin: 0; font-size: 26px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; }
+  .tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tot div { display: grid; gap: 6px; }
+  .tot span { font-size: 26px; color: var(--muted); }
+  .tot b { font-family: var(--font-data); font-size: 64px; font-weight: 400; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .tot b small { margin-left: 6px; font-family: var(--font-body); font-size: 28px; color: var(--muted); }
+  .tot b.rank { font-family: var(--font-display); font-size: 58px; color: var(--panel-ink); }
+  .bar { position: relative; height: 28px; background: var(--panel-2); border: 4px solid var(--line); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  .next-rank p { margin: 10px 0 0; font-size: 28px; color: var(--muted); }
+  .next-rank p b { color: var(--panel-ink); }
+
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다) ---------- */
+  .tool {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; pointer-events: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  .tool-box {
+    pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-size: 12px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
+  }
+  .tool.is-collapsed { justify-content: flex-start; }
+  .tool.is-collapsed .tool-box { width: auto; }
+  .tool.is-collapsed .tool-body { display: none; }
+  .tool-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+  .tool-head h2 { margin: 0; font-family: var(--font-data); font-size: 13px; font-weight: 400; color: var(--accent); }
+  .tool-head h2 small { margin-left: 8px; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
+  .tool-body { display: grid; gap: 8px; }
+  .scenes, .groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .scenes { padding-bottom: 8px; border-bottom: 2px dotted var(--panel-2); gap: 6px; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .grp > span { margin-right: 2px; color: var(--muted); white-space: nowrap; }
+  .seg {
+    font-size: 12px; font-weight: 500; line-height: 1.2; padding: 4px 8px; cursor: pointer; white-space: nowrap;
+    background: var(--panel-2); color: var(--panel-ink); border: 2px solid var(--line);
+  }
+  .seg:hover { border-color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .scene { font-weight: 700; }
+  .scene kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .scene[aria-pressed="true"] kbd { color: var(--accent-ink); }
+
+  @media (hover: none) { .marker kbd, .scene kbd { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .sheet.in { animation: none; } }
+</style>
+
+<canvas id="stage" aria-label="도트 그래픽 사무실: 실험실 문 세 개, 팩스, 책상과 직원"></canvas>
+
+<div class="frame" id="frame">
+  <span class="plate" data-door="0">압착실</span>
+  <span class="plate" data-door="1">낙하실</span>
+  <span class="plate" data-door="2">내열실</span>
+  <p class="guide" id="guide"></p>
+  <div class="marker" id="marker" hidden><kbd>E</kbd><span id="markerText"></span></div>
+  <p class="bubble" id="bubble" hidden></p>
+  <div class="dim" id="dim" hidden></div>
+
+  <article class="sheet p01" id="p01" role="dialog" aria-labelledby="p01Title" hidden>
+    <header class="sheet-head">
+      <h1 id="p01Title">구매요청서</h1>
+      <div class="head-meta"><span class="count">오늘 2/3건</span><span class="docno">No. QA-2026-0412</span></div>
+    </header>
+    <dl class="rows">
+      <div class="row"><dt>수요기관</dt><dd>○○시 도로관리사업소</dd></div>
+      <div class="row"><dt>품명·규격</dt><dd>레미콘 · 25-24-150</dd></div>
+      <div class="row"><dt>수량</dt><dd class="mono">300㎥</dd></div>
+      <div class="row"><dt>예정가격</dt><dd class="mono">27,600,000원</dd></div>
+    </dl>
+    <section class="keybox" aria-label="합격기준과 시험 실험실">
+      <b>합격기준 · 시험 실험실</b>
+      <p class="spec">압축강도 24 MPa 이상</p>
+      <span class="lab-tag"><i aria-hidden="true"></i>압착실</span>
+    </section>
+    <p class="fine">기관명은 가상이고 일부 기준값은 예시입니다</p>
+    <button class="sheet-btn" id="p01Close" type="button">닫기</button>
+  </article>
+
+  <article class="sheet p04" id="p04" role="dialog" aria-labelledby="p04Title" hidden>
+    <header class="sheet-head">
+      <h1 id="p04Title">요청서 결과</h1>
+      <div class="head-meta"><span class="count">오늘 2/3건</span><span class="docno">No. QA-2026-0412</span></div>
+    </header>
+    <section class="res-item">
+      <dl class="rows">
+        <div class="row"><dt>품목</dt><dd>레미콘 · 25-24-150</dd></div>
+        <div class="row"><dt>업체</dt><dd>가람레미콘 (가상)</dd></div>
+      </dl>
+      <div class="res-stamp pass" id="p04Stamp">계약 체결</div>
+    </section>
+    <div class="deltas">
+      <div class="delta"><span>평가 점수</span><b class="up" id="p04Score">+15점</b></div>
+      <div class="delta"><span>조달수수료</span><b class="up" id="p04Fee">+121,400원</b></div>
+    </div>
+    <section class="total" aria-labelledby="totTitle">
+      <h2 id="totTitle">종합 점수</h2>
+      <div class="tot">
+        <div><span>오늘</span><b id="totToday">25<small>점</small></b></div>
+        <div><span>누적</span><b id="totAll">65<small>점</small></b></div>
+        <div><span>직급</span><b class="rank" id="totRank">사무관</b></div>
+      </div>
+      <div class="next-rank">
+        <div class="bar" aria-hidden="true"><div class="fill" id="rankFill"></div></div>
+        <p id="rankText"></p>
+      </div>
+    </section>
+    <button class="sheet-btn" id="p04Ok" type="button">확인<small>다음 요청서가 팩스로 와요</small></button>
+  </article>
+
+  <div class="hud">
+    <span class="day">1일차</span>
+    <button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button>
+  </div>
+</div>
+
+<aside class="tool" id="tool" aria-label="시안 보기 도구">
+  <div class="tool-box" id="toolBox">
+    <div class="tool-head">
+      <h2>시안 보기<small>상태를 바꿔 보는 도구 (게임 조작 아님) · 숫자키 1~9 장면</small></h2>
+      <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
+    </div>
+    <div class="tool-body" id="toolBody">
+      <div class="scenes" id="scenes"></div>
+      <div class="groups" id="groups"></div>
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
+const W = 320, H = 180;
+const INK = '#11141a';
+const ACC = '#f2c94c';
+const FLOOR_Y = 134;
+const REF = 6; // UI 틀: 1080p 기준에서 도트 1 = 6px
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+const buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+const bufCtx = buf.getContext('2d');
+const bgCanvas = document.createElement('canvas'); bgCanvas.width = W; bgCanvas.height = H;
+let g = bufCtx;
+
+function R(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function OR(x, y, w, h, c) { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c); }
+function thick(x0, y0, x1, y1, t, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy; const o = Math.floor(t / 2);
+  g.fillStyle = c;
+  for (let guard = 0; guard < 400; guard++) {
+    g.fillRect(x0 - o, y0 - o, t, t);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+function disc(cx, cy, r, c) { g.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1); } }
+
+/* ---------- 물건 자리 (도트). 맨 위 주석의 좌표·크기 표와 같다 ---------- */
+const LABS = [
+  { name: '압착실', c: '#d99f0c', hi: '#f2c25a' },
+  { name: '낙하실', c: '#3fa39a', hi: '#6cc7bd' },
+  { name: '내열실', c: '#d8662f', hi: '#f08a50' },
+];
+const DOOR = { xs: [14, 118, 242], y: 90, w: 24, h: 44 };
+const PLATE = { dx: -2, y: 79, w: 28, h: 9 };
+const FAX = { x: 66, y: 88, w: 24, h: 20 };
+const DESK = { x: 166, y: 95, w: 50, h: 39 };
+const SPOTS = { start: 290, fax: 104, desk: 228, door0: 50, door1: 154 };
+const WORKER_TOP = 97;
+
+// 빛남: 외곽선 바깥에 강조색 1도트 + 옅은 1도트. 바닥·받침에 닿는 아래 변은 그리지 않는다
+function glow(x, y, w, h) {
+  const soft = 'rgba(242,201,76,0.35)';
+  R(x - 3, y - 3, w + 6, 1, soft); R(x - 3, y - 2, 1, h + 2, soft); R(x + w + 2, y - 2, 1, h + 2, soft);
+  R(x - 2, y - 2, w + 4, 1, ACC); R(x - 2, y - 1, 1, h + 1, ACC); R(x + w + 1, y - 1, 1, h + 1, ACC);
+}
+
+/* ---------- 배경: 압착실과 같은 벽·바닥 틀 + 움직이지 않는 사무실 소품. 문·팩스·책상 자리는 비워 둔다 ---------- */
+function drawOfficeBg() {
+  g = bgCanvas.getContext('2d');
+  R(0, 0, W, FLOOR_Y, '#273041');
+  R(0, 0, W, 4, '#1b2130');
+  for (const lx of [64, 172, 276]) { R(lx - 14, 4, 28, 3, '#3d475a'); R(lx - 12, 7, 24, 2, '#f1efd2'); }
+  for (let x = 0; x < W; x += 32) { R(x, 9, 1, 103, '#212938'); R(x + 1, 9, 1, 103, '#303b50'); }
+  R(0, 54, W, 1, '#212938'); R(0, 55, W, 1, '#303b50');
+  R(0, 112, W, 22, '#1f2633'); R(0, 112, W, 2, '#3a4559');
+  R(0, FLOOR_Y, W, H - FLOOR_Y, '#3a4250'); R(0, FLOOR_Y, W, 2, '#4b5567');
+  for (let x = 14; x < W; x += 28) R(x, FLOOR_Y + 2, 1, H - FLOOR_Y - 2, '#333a47');
+  R(0, 158, W, 1, '#333a47');
+
+  // wall clock at nine o'clock (업무 시작)
+  disc(154, 30, 7, INK); disc(154, 30, 6, '#eef1f2');
+  for (const [tx, ty] of [[154, 25], [159, 30], [154, 35], [149, 30]]) R(tx, ty, 1, 1, '#5d6872');
+  thick(154, 30, 154, 26, 1, INK); thick(154, 30, 151, 30, 1, INK); R(154, 30, 1, 1, '#d63a2b');
+
+  // bulletin board above the desk
+  OR(170, 46, 44, 28, '#7a5531'); R(172, 48, 40, 24, '#b88a52');
+  OR(175, 51, 10, 13, '#edf1f3'); for (let i = 0; i < 3; i++) R(177, 54 + i * 2, i === 2 ? 4 : 6, 1, '#9aa5b1'); R(179, 50, 2, 2, '#e24b4a');
+  OR(189, 50, 9, 9, ACC); R(191, 53, 5, 1, '#a8770a'); R(191, 55, 3, 1, '#a8770a'); R(193, 49, 2, 2, '#3d7dff');
+  OR(201, 52, 9, 14, '#edf1f3'); R(203, 60, 1, 4, '#3d7dff'); R(205, 58, 1, 6, '#3d7dff'); R(207, 56, 1, 8, '#3d7dff'); R(205, 51, 2, 2, '#e24b4a');
+  OR(187, 62, 11, 7, '#7cc4de'); R(189, 64, 7, 1, '#1f2633'); R(189, 66, 5, 1, '#1f2633');
+
+  // window with half-drawn blinds
+  OR(276, 28, 36, 36, '#c9d1d9');
+  R(278, 30, 32, 32, '#5a7fa0');
+  R(282, 50, 9, 2, '#8fb3cf'); R(284, 48, 5, 2, '#8fb3cf'); R(298, 55, 7, 2, '#8fb3cf');
+  for (let i = 0; i < 6; i++) R(278, 30 + i * 3, 32, 2, '#cfd6dc');
+  R(278, 48, 32, 1, '#9aa5b1');
+  R(293, 30, 2, 32, '#c9d1d9');
+  R(307, 30, 1, 24, '#9aa5b1'); R(306, 54, 3, 2, '#9aa5b1');
+  OR(274, 64, 40, 2, '#9aa5b1'); R(274, 64, 40, 1, '#cfd6dc');
+
+  // filing cabinet the fax sits on
+  OR(64, 108, 28, 26, '#4b5567'); R(64, 108, 28, 1, '#5a6578');
+  for (const dy of [110, 122]) { R(66, dy, 24, 10, '#3d475a'); R(66, dy, 24, 1, '#4b5567'); R(75, dy + 4, 6, 1, '#9aa5b1'); R(69, dy + 3, 4, 2, '#edf1f3'); }
+
+  // potted plant in the corner
+  const leaves = [[303, 110], [315, 107], [309, 104]];
+  for (const [lx, ly] of leaves) thick(309, 122, lx, ly, 4, INK);
+  leaves.forEach(([lx, ly], i) => thick(309, 122, lx, ly, 2, i === 2 ? '#79c27a' : '#4f9a5a'));
+  OR(303, 122, 12, 3, '#b9704f'); OR(304, 125, 10, 9, '#d08566'); R(305, 125, 2, 8, '#e3a383');
+  g = bufCtx;
+}
+
+/* ---------- 실험실 문: closed | open | locked | glow ---------- */
+function drawDoor(i, state) {
+  const L = LABS[i], x = DOOR.xs[i], y = DOOR.y, w = DOOR.w, h = DOOR.h;
+  const px = x + PLATE.dx, py = PLATE.y;
+  const locked = state === 'locked';
+  if (state === 'glow') glow(px, py, PLATE.w, y + h - py);
+
+  // 문패 (이름은 글자로 위에 얹는다)
+  OR(px, py, PLATE.w, PLATE.h, locked ? '#3a4250' : L.c);
+  R(px, py, PLATE.w, 1, locked ? '#4b5567' : L.hi);
+
+  // 문틀
+  OR(x, y, w, h, '#3d475a'); R(x, y, w, 1, '#5a6578'); R(x, y, 1, h, '#4b5567');
+  const lx = x + 2, ly = y + 2, lw = w - 4, lh = h - 2;
+
+  if (state === 'open') {
+    R(lx, ly, lw, lh, '#1b2130');                  // 문 너머 실험실
+    R(lx, ly + lh - 8, lw, 8, '#2e343e');
+    R(lx + 8, ly + 9, 9, 2, L.c); R(lx + 10, ly + 11, 2, 18, '#9aa5b1'); R(lx + 15, ly + 11, 2, 18, '#9aa5b1');
+    R(lx, ly, lw, 1, INK);
+    OR(lx, ly - 1, 5, lh + 1, '#9aa5b1'); R(lx, ly - 1, 1, lh + 1, '#cfd6dc'); R(lx + 2, ly + 20, 2, 3, INK);   // 젖혀진 문짝
+    R(lx + 2, ly + 16, 3, 2, L.c);
+    return;
+  }
+
+  const base = locked ? '#4b5567' : '#9aa5b1', hi = locked ? '#5a6578' : '#cfd6dc', shade = locked ? '#3a4250' : '#8d99a6';
+  R(lx, ly, lw, lh, base); R(lx, ly, 1, lh, hi); R(lx + lw - 1, ly, 1, lh, shade);
+  OR(lx + 5, ly + 5, 10, 8, '#1f2633'); if (!locked) R(lx + 6, ly + 6, 3, 1, '#7cc4de');
+  R(lx, ly + 17, lw, 2, locked ? '#3a4250' : L.c);   // 실험실 색 띠
+  R(lx, ly + lh - 4, lw, 3, shade);
+  R(lx + 15, ly + 23, 3, 2, INK); R(lx + 15, ly + 23, 2, 1, locked ? '#8d99a6' : '#e9edf0');
+  if (locked) {
+    const cx = lx + 8, cy = ly + 26;   // 자물쇠
+    R(cx - 2, cy - 5, 4, 1, INK); R(cx - 3, cy - 4, 1, 3, INK); R(cx + 2, cy - 4, 1, 3, INK);
+    OR(cx - 4, cy - 1, 8, 6, '#e24b4a'); R(cx - 4, cy - 1, 8, 1, '#f09595'); R(cx - 1, cy + 1, 2, 2, INK);
+  }
+}
+
+/* ---------- 팩스: idle | ring (2 frames) | glow ---------- */
+function drawFax(state, frame) {
+  const ring = state === 'ring';
+  const x = FAX.x + (ring ? (frame ? 1 : -1) : 0), y = FAX.y;
+  if (state === 'glow') glow(FAX.x, y + 1, FAX.w, FAX.h - 1);
+
+  OR(x + 12, y + 4, 11, 4, '#8d99a6');                                   // 종이 받침
+  OR(x + 14, y + 1, 7, 3, '#edf1f3'); R(x + 15, y + 2, 4, 1, '#9aa5b1');  // 꽂힌 빈 종이
+  OR(x, y + 8, 24, 12, '#c9d1d9'); R(x, y + 8, 24, 1, '#eef2f5'); R(x, y + 18, 24, 2, '#9aa5b1');
+  R(x + 2, y + 8, 7, 1, '#9aa5b1');
+  const hy = y + 5 - (ring && frame ? 1 : 0);                            // 수화기 (울리면 들썩)
+  OR(x + 1, hy, 9, 3, '#353d45'); R(x + 2, hy, 3, 1, '#5a6578');
+  R(x + 1, y + 11, 1, 5, '#353d45');
+  OR(x + 12, y + 10, 8, 3, '#1f2633'); R(x + 13, y + 11, ring ? 6 : 4, 1, '#7cc4de');
+  for (let i = 0; i < 4; i++) R(x + 3 + i * 2, y + 12, 1, 1, '#5a6578');
+  const led = state === 'glow' ? ACC : ring && frame ? '#e24b4a' : '#5a6578';
+  R(x + 21, y + 11, 1, 1, led);
+  R(x + 2, y + 16, 12, 1, INK);                                          // 종이 나오는 곳
+
+  if (state === 'glow') {                                                // 받은 요청서가 나와 있다
+    OR(x - 5, y + 15, 10, 2, '#edf1f3'); R(x - 4, y + 15, 5, 1, '#3d7dff'); R(x - 5, y + 17, 2, 1, '#edf1f3');
+  }
+  if (ring) {                                                            // 울림 표시, 프레임마다 1도트 바깥으로
+    const k = frame ? 1 : 0;
+    for (const [sx, d] of [[FAX.x - 3, -1], [FAX.x + FAX.w + 2, 1]]) {
+      R(sx + d * k, y + 4, 1, 3, ACC);
+      R(sx + d * (k + 2), y + 3, 1, 5, ACC);
+    }
+  }
+}
+
+/* ---------- 책상과 받은 요청서: empty | paper ---------- */
+function drawDesk(state) {
+  const x = DESK.x;
+  OR(x + 4, 95, 18, 12, '#353d45'); R(x + 6, 97, 14, 8, '#1f2633');       // 모니터
+  R(x + 7, 98, 8, 1, '#7cc4de'); R(x + 7, 100, 11, 1, '#3d7dff'); R(x + 7, 102, 6, 1, '#7cc4de');
+  R(x + 11, 107, 4, 2, '#353d45'); R(x + 9, 109, 8, 1, INK);
+  OR(x + 25, 105, 4, 5, '#eef2f5'); R(x + 29, 106, 1, 2, INK); R(x + 25, 105, 4, 1, '#7a5531');   // 머그
+  OR(x, 110, 50, 4, '#8a6640'); R(x, 110, 50, 1, '#a57d4f');            // 상판
+  OR(x + 3, 114, 3, 20, '#7a5531');
+  OR(x + 31, 114, 17, 20, '#7a5531');
+  for (const dy of [116, 125]) { R(x + 33, dy, 13, 7, '#8a6640'); R(x + 37, dy + 3, 5, 1, '#cf9d62'); }
+  if (state === 'paper') {                                              // 서류함에 꽂힌 요청서 (압착실 색 꼬리표)
+    OR(x + 34, 99, 10, 9, '#edf1f3');
+    R(x + 35, 101, 5, 1, '#3d7dff'); R(x + 35, 103, 7, 1, '#9aa5b1'); R(x + 35, 105, 5, 1, '#9aa5b1');
+    R(x + 42, 99, 2, 3, LABS[0].c);
+  }
+  OR(x + 32, 106, 14, 4, '#9aa5b1'); R(x + 32, 106, 14, 1, '#cfd6dc'); R(x + 32, 109, 14, 1, '#5a6578');   // 서류함
+}
+
+/* ---------- 직원: 아티팩트의 도트 직원, 서 있는 모습 ---------- */
+function drawWorker(WX) {
+  const by = FLOOR_Y - 19, bx = WX - 6, hx = bx - 2, hy = by - 13;
+  R(WX - 9, FLOOR_Y, 18, 2, 'rgba(0,0,0,0.35)');
+  const backLegX = WX - 6, frontLegX = WX + 1, legTop = FLOOR_Y - 8;
+  OR(backLegX, legTop, 4, FLOOR_Y - legTop, '#39465a'); OR(frontLegX, legTop, 4, FLOOR_Y - legTop, '#39465a');
+  R(backLegX - 1, FLOOR_Y - 2, 5, 2, '#15181d'); R(frontLegX, FLOOR_Y - 2, 5, 2, '#15181d');
+  const sh1 = { x: bx + 2, y: by + 2 }, sh2 = { x: bx + 10, y: by + 2 };
+  const h1 = { x: bx - 1, y: by + 9 }, h2 = { x: bx + 13, y: by + 9 };
+  thick(sh1.x, sh1.y, h1.x, h1.y, 4, INK); thick(sh1.x, sh1.y, h1.x, h1.y, 2, '#dfe4e8');
+  OR(bx, by, 12, 11, '#f4f6f8'); R(bx + 5, by, 2, 7, '#2f6fb5'); R(bx + 5, by + 7, 2, 1, '#244f86'); R(bx + 1, by + 4, 2, 3, '#3d7dff'); R(bx, by + 9, 12, 1, '#2b3240');
+  OR(hx, hy, 16, 13, '#f6d3b3');
+  R(hx, hy, 16, 3, '#4a3426'); R(hx, hy + 3, 2, 4, '#4a3426'); R(hx + 14, hy + 3, 2, 4, '#4a3426');
+  for (const ex of [hx + 4, hx + 10]) { R(ex, hy + 6, 2, 3, INK); R(ex, hy + 6, 1, 1, '#ffffff'); }
+  R(hx + 7, hy + 10, 2, 1, '#b0574d');
+  R(hx + 2, hy + 9, 2, 1, '#f2a39a'); R(hx + 12, hy + 9, 2, 1, '#f2a39a');
+  OR(hx, hy - 4, 16, 4, '#f2c94c'); R(hx + 3, hy - 3, 4, 1, '#fbe29a'); R(hx + 7, hy - 4, 2, 4, '#e2b33a'); OR(hx - 2, hy, 20, 1, '#d4a72c');
+  thick(sh2.x, sh2.y, h2.x, h2.y, 4, INK); thick(sh2.x, sh2.y, h2.x, h2.y, 2, '#f4f6f8');
+  OR(h1.x - 1, h1.y - 1, 3, 3, '#f6d3b3'); OR(h2.x - 1, h2.y - 1, 3, 3, '#f6d3b3');
+}
+
+/* ---------- 시안 상태 ---------- */
+const S = {
+  fax: 'idle', desk: 'paper', door0: 'glow', door1: 'locked', door2: 'locked',
+  spot: 'door0', marker: 'door0', bubble: 'none', guide: 1, sheet: 'none', verdict: 'pass',
+};
+const ALL_CLOSED = { door0: 'closed', door1: 'closed', door2: 'closed' };
+const PRESS_ONLY = { door0: 'glow', door1: 'locked', door2: 'locked' };
+const CALM = { marker: 'none', bubble: 'none', sheet: 'none' };
+const SCENES = [
+  { name: '대기', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'empty', spot: 'start', guide: 0 } },
+  { name: '팩스 울림', set: { ...CALM, ...ALL_CLOSED, fax: 'ring', desk: 'empty', spot: 'start', guide: 0 } },
+  { name: '요청서 읽기 (P01)', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'paper', spot: 'fax', guide: 0, sheet: 'p01' } },
+  { name: '압착실로', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'door0', marker: 'door0', guide: 1 } },
+  { name: '책상에서 다시 보기', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'desk', marker: 'desk', guide: 1 } },
+  { name: '다른 문을 누름', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'door1', bubble: 'wrongLab', guide: 1 } },
+  { name: '압착실 문 열림', set: { ...CALM, ...PRESS_ONLY, door0: 'open', fax: 'idle', desk: 'paper', spot: 'door0', guide: 1 } },
+  { name: '돌아옴 · 결과 (P04)', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'paper', spot: 'door0', guide: 2, sheet: 'p04' } },
+  { name: '예외: 받기 전 문', set: { ...CALM, ...ALL_CLOSED, fax: 'glow', desk: 'empty', spot: 'door1', bubble: 'noRequest', guide: 0 } },
+];
+const DOOR_OPTS = [['closed', '닫힘'], ['open', '열림'], ['locked', '잠김'], ['glow', '빛남']];
+const CONTROLS = [
+  ['fax', '팩스', [['idle', '대기'], ['ring', '울림'], ['glow', '빛남']]],
+  ['desk', '책상', [['empty', '요청서 없음'], ['paper', '요청서 있음']]],
+  ['door0', '압착실 문', DOOR_OPTS],
+  ['door1', '낙하실 문', DOOR_OPTS],
+  ['door2', '내열실 문', DOOR_OPTS],
+  ['spot', '직원 자리', [['start', '오른쪽'], ['fax', '팩스 앞'], ['desk', '책상 앞'], ['door0', '압착실 문 앞'], ['door1', '낙하실 문 앞']]],
+  ['marker', '상호작용 표시', [['none', '없음'], ['fax', '팩스'], ['desk', '책상'], ['door0', '압착실 문']]],
+  ['bubble', '말풍선', [['none', '없음'], ['wrongLab', '다른 문'], ['noRequest', '받기 전']]],
+  ['guide', '안내 문구', [[0, '1 팩스'], [1, '2 압착실'], [2, '3 다음']]],
+  ['sheet', '펼침 창', [['none', '없음'], ['p01', 'P01 구매요청서'], ['p04', 'P04 요청서 결과']]],
+  ['verdict', 'P04 판정', [['pass', '계약 체결'], ['reject', '납품 반려'], ['audit', '감사 지적']]],
+];
+
+// 문구는 초기안 (Screens 2.2·2.3)
+const GUIDES = [['팩스에서 요청서를 받으세요'], [['압착실'], '로 가세요'], ['다음 요청서를 기다리세요']];
+const MARKERS = {
+  fax: { text: '요청서 보기', x: FAX.x + 12, top: FAX.y - 4 },
+  desk: { text: '요청서 보기', x: DESK.x + 25, top: DESK.y - 4 },
+  door0: { text: '압착실로', x: DOOR.xs[0] + 12, top: PLATE.y - 4 },
+};
+const BUBBLES = { wrongLab: '이번 요청서는 압착실에서 시험해요', noRequest: '먼저 요청서를 받아야 해요' };
+
+// 점수는 예시 값: 이 요청서 전 오늘 10점·누적 50점, 사무관(40점) → 서기관(90점)
+const RANK_NOW = { name: '사무관', min: 40 }, RANK_NEXT = { name: '서기관', min: 90 };
+const VERDICTS = {
+  pass: { stamp: '계약 체결', cls: 'pass', score: '+15점', scoreCls: 'up', fee: '+121,400원', feeCls: 'up', today: 25, total: 65 },
+  reject: { stamp: '납품 반려', cls: 'warn', score: '+3점', scoreCls: 'up', fee: '0원', feeCls: '', today: 13, total: 53 },
+  audit: { stamp: '감사 지적', cls: 'fail', score: '−10점', scoreCls: 'down', fee: '0원', feeCls: '', today: 0, total: 40 },
+};
+
+/* ---------- 방 UI 그리기 ---------- */
+const ui = {
+  frame: $('#frame'), guide: $('#guide'), marker: $('#marker'), markerText: $('#markerText'), bubble: $('#bubble'), dim: $('#dim'),
+  p01: $('#p01'), p04: $('#p04'), plates: [...document.querySelectorAll('.plate')],
+  p04Stamp: $('#p04Stamp'), p04Score: $('#p04Score'), p04Fee: $('#p04Fee'),
+  totToday: $('#totToday'), totAll: $('#totAll'), totRank: $('#totRank'), rankFill: $('#rankFill'), rankText: $('#rankText'),
+  tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), scenes: $('#scenes'), groups: $('#groups'),
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function pin(node, xDot, topDot) {
+  // 가운데 x 와 아래 끝(top 에 translate −100%)을 도트로 받아 1080p 틀에 놓는다. 틀 밖으로 나가지 않게 좌우를 당긴다
+  node.style.left = '0px';
+  const w = node.offsetWidth, cx = xDot * REF;
+  const left = clamp(cx, w / 2 + 24, 1920 - w / 2 - 24);
+  node.style.left = `${left}px`;
+  node.style.top = `${topDot * REF}px`;
+  node.style.setProperty('--tail', `${clamp(cx - (left - w / 2), 36, w - 36)}px`);
+}
+
+function setNum(b, n) { b.replaceChildren(document.createTextNode(String(n)), el('small', null, '점')); }
+
+function updateRoomUi() {
+  ui.plates.forEach((p, i) => {
+    p.style.left = `${(DOOR.xs[i] + 12) * REF}px`;
+    p.style.top = `${(PLATE.y + PLATE.h / 2) * REF}px`;
+    p.classList.toggle('is-locked', S[`door${i}`] === 'locked');
+  });
+
+  ui.guide.replaceChildren(...GUIDES[S.guide].map((part) => (Array.isArray(part) ? el('b', null, part[0]) : document.createTextNode(part))));
+
+  const m = MARKERS[S.marker];
+  ui.marker.hidden = !m;
+  if (m) { ui.markerText.textContent = m.text; pin(ui.marker, m.x, m.top); }
+
+  const b = BUBBLES[S.bubble];
+  ui.bubble.hidden = !b;
+  if (b) { ui.bubble.textContent = b; pin(ui.bubble, SPOTS[S.spot], WORKER_TOP - 4); }
+
+  for (const [key, node] of [['p01', ui.p01], ['p04', ui.p04]]) {
+    const on = S.sheet === key;
+    if (on && node.hidden) { node.hidden = false; node.classList.remove('in'); void node.offsetWidth; node.classList.add('in'); }
+    else if (!on) node.hidden = true;
+  }
+  ui.dim.hidden = S.sheet === 'none';
+
+  const v = VERDICTS[S.verdict];
+  ui.p04Stamp.textContent = v.stamp; ui.p04Stamp.className = `res-stamp ${v.cls}`;
+  ui.p04Score.textContent = v.score; ui.p04Score.className = v.scoreCls;
+  ui.p04Fee.textContent = v.fee; ui.p04Fee.className = v.feeCls;
+  setNum(ui.totToday, v.today); setNum(ui.totAll, v.total);
+  ui.totRank.textContent = RANK_NOW.name;
+  const f = clamp((v.total - RANK_NOW.min) / (RANK_NEXT.min - RANK_NOW.min), 0, 1);
+  ui.rankFill.style.width = `${Math.round(f * 50) * 2}%`;
+  ui.rankText.replaceChildren(document.createTextNode(`${RANK_NEXT.name}까지 `), el('b', null, `${RANK_NEXT.min - v.total}점`));
+}
+
+/* ---------- 시안 보기 도구 ---------- */
+function buildTool() {
+  ui.scenes.replaceChildren(...SCENES.map((sc, i) => {
+    const btn = el('button', 'seg scene');
+    btn.type = 'button'; btn.dataset.scene = String(i);
+    btn.append(el('kbd', null, String(i + 1)), document.createTextNode(sc.name));
+    btn.addEventListener('click', () => applyScene(i));
+    return btn;
+  }));
+  ui.groups.replaceChildren(...CONTROLS.map(([key, label, opts]) => {
+    const grp = el('div', 'grp');
+    grp.append(el('span', null, label));
+    for (const [val, text] of opts) {
+      const btn = el('button', 'seg', text);
+      btn.type = 'button'; btn.dataset.key = key; btn.dataset.val = String(val);
+      btn.addEventListener('click', () => { S[key] = val; update(); });
+      grp.append(btn);
+    }
+    return grp;
+  }));
+}
+function refreshTool() {
+  for (const btn of ui.groups.querySelectorAll('.seg')) btn.setAttribute('aria-pressed', String(String(S[btn.dataset.key]) === btn.dataset.val));
+  for (const btn of ui.scenes.querySelectorAll('.scene')) {
+    const set = SCENES[Number(btn.dataset.scene)].set;
+    btn.setAttribute('aria-pressed', String(Object.keys(set).every((k) => S[k] === set[k])));
+  }
+}
+function applyScene(i) { Object.assign(S, SCENES[i].set); update(); }
+function update() { updateRoomUi(); refreshTool(); }
+
+// 접기·펼치기를 누르면 그 선택을 따르고, 그 전에는 낮은 화면(폰 가로 등, 높이 600 미만)에서 접어 둔다
+let toolPinned = null;
+function syncTool() {
+  const c = toolPinned ?? window.innerHeight < 600;
+  ui.tool.classList.toggle('is-collapsed', c);
+  ui.toolToggle.textContent = c ? '펼치기' : '접기';
+  ui.toolToggle.setAttribute('aria-expanded', String(!c));
+}
+ui.toolToggle.addEventListener('click', () => { toolPinned = !ui.tool.classList.contains('is-collapsed'); layout(); });
+
+$('#p01Close').addEventListener('click', () => { Object.assign(S, CALM, PRESS_ONLY, { guide: 1 }); update(); });
+$('#p04Ok').addEventListener('click', () => { Object.assign(S, CALM, ALL_CLOSED, { fax: 'ring', desk: 'empty', guide: 0 }); update(); });
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const n = Number(e.key);
+  if (n >= 1 && n <= SCENES.length) applyScene(n - 1);
+  else if (e.key === 'Escape' && S.sheet !== 'none') { S.sheet = 'none'; update(); }
+});
+
+/* ---------- 배치: 방은 정수배로 키우고, UI 틀은 같은 배율(÷6)로 맞춘다 ---------- */
+const view = { x: 0, y: 0, s: 1 };
+function layout() {
+  syncTool();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = window.innerWidth, Hc = window.innerHeight;
+  canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
+  const freeH = ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
+  let s = Math.min(Wc / W, freeH / H) * dpr;
+  if (s >= 2) s = Math.floor(s);
+  view.s = s;
+  view.x = Math.floor((canvas.width - W * s) / 2);
+  view.y = Math.floor((freeH * dpr - H * s) / 2);
+  ui.frame.style.transform = `translate(${view.x / dpr}px, ${view.y / dpr}px) scale(${s / dpr / REF})`;
+}
+window.addEventListener('resize', layout);
+if ('ResizeObserver' in window) new ResizeObserver(() => layout()).observe(ui.toolBox);
+
+/* ---------- Render ---------- */
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function render(t) {
+  g = bufCtx;
+  g.drawImage(bgCanvas, 0, 0);
+  for (let i = 0; i < 3; i++) drawDoor(i, S[`door${i}`]);
+  drawFax(S.fax, Math.floor(t / (reduceMotion ? 0.5 : 0.16)) % 2);
+  drawDesk(S.desk);
+  drawWorker(SPOTS[S.spot]);
+
+  ctx.imageSmoothingEnabled = false;
+  // 방 바깥: 천장 색, 양옆은 배경 끝줄을 늘리고, 아래는 바닥 색 (Screens 7장 "그 너머를 벽·바닥 색으로")
+  const right = view.x + W * view.s, bottom = view.y + H * view.s;
+  ctx.fillStyle = '#1b2130'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bgCanvas, 2, 0, 1, H, 0, view.y, view.x, H * view.s);
+  ctx.drawImage(bgCanvas, W - 2, 0, 1, H, right, view.y, canvas.width - right, H * view.s);
+  ctx.fillStyle = '#3a4250'; ctx.fillRect(0, bottom, canvas.width, canvas.height - bottom);
+  ctx.drawImage(buf, view.x, view.y, W * view.s, H * view.s);
+}
+function frame(now) { requestAnimationFrame(frame); render(now / 1000); }
+
+/* ---------- Boot ---------- */
+function start(data) {
+  if (data && typeof data === 'object') for (const k of Object.keys(S)) if (k in data) S[k] = data[k];
+  drawOfficeBg();
+  buildTool();
+  layout();
+  update();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ ...S }));
+window.__office = { S, applyScene, update, scenes: SCENES.map((s) => s.name) };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+})();
+</script>
