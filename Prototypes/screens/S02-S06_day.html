@@ -1,9 +1,11 @@
 <title>하루 앞뒤 화면 시안</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--
-  S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩 — 디자인 시안 (임시 그림, 2026-10-29)
+  S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩 — 디자인 시안 (임시 그림, 2026-10-29, 2판)
   요청서: Docs/Design/Briefs/2026-10-29_DayScreens.md · 그림체 기준: Prototypes/press-test-lab-2d.html (아티팩트 "조달 압축시험실 2D")
-  앞 묶음 시안: Prototypes/screens/R01_office.html — 색 변수·서류 모양·버튼·크기 방식을 그것과 같게 맞췄다.
+  앞 묶음 시안: Prototypes/screens/R01_office.html — 색 변수·서류 글자·버튼·크기 방식을 그것과 같게 맞췄다.
+  2판 (10/29 사용자 피드백): 다섯 화면 모두 "A4 세로 상자" 하나로 짠다 — 위 가운데 제목 패, 갈색 테두리 상자 안에 A4 종이,
+  종이는 갈색 칸 띠로 나눈다. 상점은 장비 칸 넷 + 고른 칸의 설명 영역. 레퍼런스는 사용자가 준 상점 화면의 구조(가운데 세로 상자)이고, 그림체는 이 게임 것 그대로다.
   디자이너 그림이 오면 그 그림이 우선한다. 게임 진행은 없고, 아래 "시안 보기" 도구로 화면과 상태만 바꿔 본다.
 
   ── 도트 그림 (왼쪽 위 원점, 아래로 +y. OR() 의 외곽선 1도트는 상자 바깥에 붙는다) ─────────────────
@@ -11,33 +13,34 @@
   방 배경 (어둡게 깔림) · 320×180              · 1       · drawRoomBg()       · 모든 화면. 압착실·사무실과 같은 벽·바닥 틀, 소품 없음. 그 위에 --bg 70% 를 덮는다
   직원 · 짐 상자        · 약 24×36 (발 134, 가운데 x) · 1  · drawWorkerBox(x)   · S05. 아티팩트 직원의 좌절 얼굴, 상자 22×9 를 허리에 든다 (화분·명패가 두 팔 사이로 삐져나옴)
   직원 · 기쁨           · 약 26×50 (발 134, 말풍선 포함) · 1 · drawWorkerJoy(x) · S06. 아티팩트 직원의 joy 자세(만세 + 음표 말풍선) 그대로, 멈춘 한 장
-    직원 자리 (가운데 x): 52 — 서류(1080p 기준 x 600 부터) 왼쪽 빈 바닥. 방 그림보다 밝게(어둡게 덮지 않고) 그린다
+    직원 자리 (가운데 x): 52 — 상자(1080p 기준 x 580~1340) 왼쪽 빈 바닥. 방 그림보다 밝게(어둡게 덮지 않고) 그린다
   장비 아이콘 · 시험 횟수 +1 · 28×24 · 1 · drawIconTest()  · S04. 시료(레미콘 원기둥) + 노란 더하기 배지
   장비 아이콘 · AI 분석기    · 28×24 · 1 · drawIconAi()    · S04. 서류 목록이 뜬 모니터, 한 줄이 노랗게 + 돋보기
   장비 아이콘 · 낙하 시험대  · 28×24 · 1 · drawIconDrop()  · S04. 기둥 둘 + 낙하실 색 가로보 + 추 + 안전모 시료
   장비 아이콘 · 내열 토치    · 28×24 · 1 · drawIconHeat()  · S04. 내열실 색 가스통 + 토치 + 불꽃
-    아이콘 잠김·준비 중은 그림을 바꾸지 않고 UI 쪽에서 흐리게 한다 (CSS filter). 아이콘은 1080p 기준 168×144 (도트 1 = 6px)
+    아이콘은 1080p 기준 112×96 (도트 1 = 4px, 장비 칸 안). 잠김·준비 중은 그림을 바꾸지 않고 UI 쪽에서 흐리게 한다 (CSS filter)
 
   ── UI (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다, R01 과 같다) ──
-  독립 화면은 오른쪽 위 일차·일시정지가 없다 (Screens 2.1). 화면마다 서류 모양을 달리했다 (초기안):
-  화면  · 모양                                         · 자리      · 폭 × 높이 (상태마다 가장 큰 것)
-  S02 아침 브리핑 · 어두운 판 (아티팩트 판정 결과 칸). 안에 가상 신문(기울임 −1.2°) + 계약 취소 + 정책 카드 · 가운데 · 1640 × 1031, 사고 없으면 1200 × 435
-  S03 하루 정산   · 정산서 (머리띠가 검은 서류, 합계 아래 두 줄)            · 가운데    · 1520 × 990
-  S04 상점        · 장비 카탈로그 (카드 넷, 아이콘 칸 160 높이)              · 가운데    · 1720 × 993
-  S05 인사위원회  · 공문 (문서번호·가운데 제목·두 줄 밑줄·표·"끝."·붉은 직인) · 왼쪽 600, 위아래 가운데 · 1200 × 981 · 직원은 그 왼쪽
-  S06 엔딩        · 근무 결과 (금색 안쪽 테두리·명패·직급 사다리)            · 왼쪽 600, 위아래 가운데 · 1200 × 925 · 직원은 그 왼쪽
-  버튼 높이 84~112, 본문 32~36px, 작은 글자 22~28px (R01 과 같은 크기 단계). 토스트는 위 가운데 (top 40)
+  A4 세로 상자 (다섯 화면 공통) · 가운데 · 760×1024 (종이 약 708×944, 세로:가로 ≈ 1.35)
+    상자   · 갈색 #4a3426, 안쪽 테두리 #7a5531 6px, 네 귀퉁이 금색 못 12×12 (#d4a72c), 바깥 6px 선 + 딱딱한 그림자 12px
+    제목 패 · 상자 위 가운데, 위 끝에 걸침 · 밝은 나무색 #cf9d62, Do Hyeon 40
+    종이   · --paper, 4px 선. 머리(고정) · 가운데(.scroll, 길면 아래로 넘겨 읽기 + 갈색 스크롤 막대) · 아래(.foot, 버튼 고정) 세 부분.
+             가운데는 갈색 칸 띠(#7a5531, 글자 --paper)로 나눈다. 넘김이 생기는 상태: S02 사고 있음(약 270), S03 전부(230~410). 나머지는 한 장에 들어간다
+    빨간·파란·주황 알림 띠 · 종이 폭 · 사고·모자람(빨강), 보유(파랑), 준비 중(주황)
+  화면별 칸 (위에서 아래로): S02 오늘의 새 함정 / 사고 소식(가상 신문·계약 취소 칸·실제로는) · S03 평가 / 처리 내역 / 수입·지출 ·
+           S04 장비 칸 넷 / 고른 장비 (아래 고정 줄에 구입 · 다음 날 버튼 둘) ·
+           S05 공문(문서번호·제목 두 줄 밑줄·사유 표·근무 기록·"끝."·직인) · S06 최종 직급(명패·직급 사다리) / 근무 기록
+  본문 26~28px, 작은 글자 20~22px, 버튼 높이 84 (R01 보다 한 단계 작다 — 세로 상자에 다 들어가게)
 
-  새로 만든 색 (아티팩트·R01 에 없던 것): 신문 종이 #e9e3d2 · 신문 단 나눔 줄 #b3a888
-  나머지는 아티팩트 CSS 변수·캔버스 색과 R01 이 더한 색이다 (낙하실 #3fa39a/#6cc7bd, 내열실 #d8662f/#f08a50, 화분 잎 #4f9a5a/#79c27a,
-  명패 금색 테두리 #d4a72c = 아티팩트 안전모 챙 색, 상자 #c28f55·#cf9d62·#a9733f·#7a5531 = 아티팩트 목재 보관함 색).
-  값(금액·점수·건수)은 예시다. 규칙·가격은 GameDesign 3.4~3.8 (직급 기준은 T-013 값). 낙하 시험대·내열 토치 가격은 정해지지 않아 예시 300,000원.
+  새로 만든 색 (아티팩트·R01 에 없던 것): 신문 종이 #e9e3d2 · 신문 단 나눔 줄 #b3a888 · 제목 패 밝은 줄 #e0b47a
+  상자 색은 아티팩트 색이다 (#4a3426 직원 머리, #7a5531·#cf9d62 목재 보관함, #d4a72c 안전모 챙).
+  값(금액·점수·건수)은 예시다. 규칙·가격은 GameDesign 3.4~3.8 (직급 기준은 T-013 값, 낙하·내열 가격은 10/29 브레인 초기값 300,000원).
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
-  /* Layout: a dimmed 320x180 room scaled by whole pixels behind one 1920x1080 UI frame scaled with it; each day screen is one paper of its own kind, design-sheet tool at the bottom outside the frame */
+  /* Layout: a dimmed 320x180 room scaled by whole pixels behind one 1920x1080 UI frame; every day screen is one portrait A4 box (title plaque, brown frame, paper split by brown section bars); design-sheet tool at the bottom outside the frame */
   :root {
     --bg: #141821;
     --panel: #1b1f28;
@@ -55,9 +58,12 @@
     --pass: #3d7dff;
     --fail: #ff5543;
     --warn: #f0a020;
-    --lab-press: #d99f0c;
     --lab-drop: #3fa39a;
     --lab-heat: #d8662f;
+    --box: #4a3426;
+    --box-edge: #7a5531;
+    --plaque: #cf9d62;
+    --plaque-hi: #e0b47a;
     --gold: #d4a72c;
     --news: #e9e3d2;
     --news-line: #b3a888;
@@ -75,258 +81,223 @@
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   button { font-family: var(--font-body); }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 
   /* ---------- UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
   .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; }
   .scr { position: absolute; inset: 0; }
-  .scr > * { position: absolute; pointer-events: auto; }
-  .mid { left: 50%; top: 50%; transform: translate(-50%, -50%); }
-  .beside { left: 600px; top: 50%; transform: translateY(-50%); }
 
-  /* ---------- 공통: 아티팩트 서류 (R01 펼침 창과 같은 크기 단계) ---------- */
-  .sheet {
-    background: var(--paper); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
-    padding: 36px 46px 40px; display: grid; gap: 20px; font-size: 36px; line-height: 1.45; box-sizing: border-box;
+  /* ---------- A4 세로 상자 (다섯 화면 공통) ---------- */
+  .box {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto;
+    width: 760px; height: 1024px; box-sizing: border-box; padding: 54px 20px 20px; display: flex;
+    background:
+      linear-gradient(var(--gold), var(--gold)) left 14px top 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 14px top 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) left 14px bottom 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 14px bottom 14px / 12px 12px no-repeat,
+      var(--box);
+    border: 6px solid var(--line); box-shadow: inset 0 0 0 6px var(--box-edge), 12px 12px 0 var(--line);
   }
-  .sheet h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 68px; line-height: 1; letter-spacing: 0.02em; }
-  .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 6px solid var(--paper-ink); }
-  .kicker { display: block; margin-bottom: 10px; font-size: 27px; font-weight: 700; letter-spacing: 0.08em; color: var(--paper-muted); }
-  .count {
-    font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 8px 16px 6px; white-space: nowrap;
-    background: var(--panel); color: var(--accent); border: 3px solid var(--line);
+  .plaque {
+    position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 1;
+    padding: 12px 44px 9px; white-space: nowrap; font-family: var(--font-display); font-size: 40px; line-height: 1; letter-spacing: 0.04em;
+    background: var(--plaque); color: var(--ink); border: 5px solid var(--line); box-shadow: inset 0 4px 0 var(--plaque-hi), inset 0 -4px 0 var(--box-edge), 0 6px 0 var(--line);
   }
-  .docno { font-family: var(--font-data); font-size: 26px; color: var(--paper-muted); white-space: nowrap; }
-  .fine { margin: 0; font-size: 26px; color: var(--paper-muted); }
+  .paper {
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+    padding: 20px 24px 22px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
+    font-size: 27px; line-height: 1.4;
+  }
+  /* 종이 = 머리(고정) · 가운데(아래로 넘겨 읽기) · 아래(버튼, 고정). 가운데가 길면 갈색 스크롤 막대가 생긴다 */
+  .scroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
+    margin: 0 -24px; padding: 2px 24px 6px; scrollbar-width: auto; scrollbar-color: var(--box-edge) color-mix(in srgb, var(--rule) 55%, var(--paper));
+  }
+  .scroll > * { flex: none; }
+  .foot { flex: none; display: grid; gap: 10px; padding-top: 12px; border-top: 4px solid var(--paper-ink); }
+  .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+  .foot-row .sheet-btn { font-size: 30px; white-space: nowrap; }
+  .secbar {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 -24px; padding: 7px 24px 6px;
+    background: var(--box-edge); color: var(--paper); border-block: 4px solid var(--line);
+    font-size: 23px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2;
+  }
+  .secbar small { font-size: 21px; font-weight: 500; letter-spacing: 0; color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .head h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 72px; line-height: 0.95; }
+  .head-meta { display: grid; justify-items: end; gap: 6px; text-align: right; }
+  .kicker { font-size: 22px; font-weight: 700; letter-spacing: 0.06em; color: var(--paper-muted); }
+  .docno { font-family: var(--font-data); font-size: 21px; color: var(--paper-muted); white-space: nowrap; }
+  .fine { margin: 0; font-size: 21px; color: var(--paper-muted); }
   .sheet-btn {
-    height: 104px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
-    font-size: 40px; font-weight: 700; box-shadow: 0 8px 0 var(--line); cursor: pointer;
+    width: 100%; height: 84px; flex: none; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    font-size: 34px; font-weight: 700; box-shadow: 0 7px 0 var(--line); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px;
   }
-  .sheet-btn:hover { background: var(--accent); color: var(--accent-ink); }
-  .sheet-btn:active { transform: translateY(8px); box-shadow: none; }
+  .sheet-btn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+  .sheet-btn:active:not(:disabled) { transform: translateY(7px); box-shadow: none; }
+  .sheet-btn:disabled { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
   .up { color: var(--pass); }
   .down { color: var(--fail); }
   .dots { font-family: var(--font-data); letter-spacing: 0.06em; white-space: nowrap; }
   .dots i { font-style: normal; color: var(--fail); }
   .dots s { text-decoration: none; opacity: 0.45; }
-
-  .policy {
-    margin: 0; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
-    padding: 16px 24px 18px; font-size: 30px; line-height: 1.5;
-  }
-  .policy b { display: block; font-size: 25px; color: var(--paper-muted); letter-spacing: 0.06em; margin-bottom: 2px; }
-
-  .total { display: grid; gap: 16px; padding: 22px 26px 24px; background: var(--panel); color: var(--panel-ink); border: 5px solid var(--line); }
-  .total h2 { margin: 0; font-size: 26px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; }
-  .bar { position: relative; height: 28px; background: var(--panel-2); border: 4px solid var(--line); }
-  .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
-  .bar-text { margin: 10px 0 0; font-size: 28px; color: var(--muted); }
-  .bar-text b { color: var(--panel-ink); }
-
-  .record { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 4px solid var(--paper-ink); }
-  .record div { display: grid; gap: 4px; padding: 12px 18px 14px; min-width: 0; }
-  .record div + div { border-left: 4px dotted var(--rule); }
-  .record span { font-size: 25px; color: var(--paper-muted); white-space: nowrap; }
-  .record b { font-family: var(--font-data); font-weight: 400; font-size: 46px; line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .record b small { margin-left: 4px; font-family: var(--font-body); font-size: 24px; color: var(--paper-muted); }
-  .record .fee b { font-size: 38px; }
-
-  /* ---------- 가상 신문 (S02, S03 사고): 서류와 다른 종이·두 줄 제호 밑줄·단 나눔 ---------- */
-  .news {
-    position: relative; background: var(--news); color: var(--paper-ink); border: 4px solid var(--line); box-shadow: 8px 8px 0 var(--line);
-    padding: 20px 30px 24px; transform: rotate(-1.2deg); display: grid; gap: 10px; align-content: start;
-  }
-  .news-mast {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-    padding-bottom: 8px; margin-bottom: 12px; border-bottom: 3px solid var(--paper-ink); box-shadow: 0 5px 0 var(--news), 0 8px 0 var(--paper-ink);
-  }
-  .mast { font-family: var(--font-display); font-size: 44px; line-height: 1; letter-spacing: 0.08em; }
-  .mast-meta { font-family: var(--font-data); font-size: 22px; color: var(--paper-muted); white-space: nowrap; }
-  .news-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 68px; line-height: 1.05; letter-spacing: -0.01em; }
-  .news-sub { margin: 0; font-size: 29px; font-weight: 700; line-height: 1.35; padding-bottom: 10px; border-bottom: 2px solid var(--news-line); }
-  .news-body { margin: 0; font-size: 24px; line-height: 1.55; columns: 2; column-gap: 28px; column-rule: 2px solid var(--news-line); }
-  .news-fine { margin: 0; font-size: 21px; color: var(--paper-muted); }
-
-  /* ---------- S02 아침 브리핑: 아티팩트 판정 결과 칸 (어두운 판) ---------- */
-  .brief {
-    width: 1640px; box-sizing: border-box; background: var(--panel); color: var(--panel-ink);
-    border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
-    padding: 28px 44px 36px; display: grid; gap: 22px; font-size: 34px; line-height: 1.45;
-  }
-  .brief.is-calm { width: 1200px; }
-  .brief-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 6px solid var(--panel-2); }
-  .brief-head > div { display: flex; align-items: baseline; gap: 22px; }
-  .brief-head .kicker { order: 2; margin: 0; color: var(--muted); }
-  .day-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 96px; line-height: 0.95; color: var(--accent); }
-  .news-count { font-family: var(--font-display); font-size: 40px; line-height: 1; padding: 10px 18px 8px; color: var(--fail); border: 4px solid currentColor; white-space: nowrap; }
-  .brief-news { display: grid; grid-template-columns: minmax(0, 1fr) 500px; gap: 40px; align-items: start; padding: 4px 0 6px; }
-  .cancel { display: grid; gap: 10px; }
-  .res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 6px; }
-  .res-title { font-family: var(--font-display); font-size: 66px; line-height: 1.05; color: var(--fail); }
-  .res-delta { font-family: var(--font-data); font-size: 48px; color: var(--fail); white-space: nowrap; }
-  .crows { margin: 0; display: grid; }
-  .crows div { display: grid; grid-template-columns: 4.3em minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 11px 0; border-bottom: 3px dotted #3a4250; }
-  .crows dt { color: var(--muted); font-size: 27px; }
-  .crows dd { margin: 0; min-width: 0; font-weight: 700; }
-  .crows small { display: block; font-size: 24px; font-weight: 400; color: var(--muted); }
-  .brief-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; }
-  .today { display: grid; gap: 10px; min-width: 0; }
-  .today-line { margin: 0; display: flex; align-items: baseline; gap: 18px; font-size: 34px; line-height: 1.4; }
-  .today-line b { font-weight: 700; }
-  .is-calm .today-line { display: grid; gap: 14px; justify-items: start; font-size: 40px; }
-  .nr-tag { flex: none; font-size: 26px; font-weight: 700; line-height: 1.2; padding: 6px 14px; border: 4px solid var(--accent); color: var(--accent); white-space: nowrap; }
-  .nr-tag.is-fail { border-color: var(--fail); color: var(--fail); }
-  .stats { margin: 0; font-family: var(--font-data); font-size: 27px; color: var(--muted); }
-  .go {
-    height: 112px; padding: 0 56px; font-weight: 700; font-size: 42px; white-space: nowrap; cursor: pointer;
-    background: var(--panel-ink); color: var(--panel); border: 5px solid var(--line); box-shadow: 0 8px 0 var(--line);
-  }
-  .go:hover { background: var(--accent); color: var(--accent-ink); }
-  .go:active { transform: translateY(8px); box-shadow: none; }
-
-  /* ---------- S03 하루 정산: 머리띠가 검은 정산서 ---------- */
-  .ledger { width: 1520px; padding-top: 0; gap: 18px; }
-  .ledger-head { margin: 0 -46px; padding: 20px 46px 18px; display: flex; align-items: center; gap: 24px; background: var(--paper-ink); color: var(--paper); }
-  .ledger-head h1 { flex: 1 1 auto; }
-  .ledger-head .count { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
-  .ledger-head .docno { color: var(--rule); }
-  .news-strip {
-    display: flex; align-items: center; gap: 22px; padding: 8px 22px 8px 16px; background: var(--news); color: var(--paper-ink);
-    border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); transform: rotate(-0.5deg);
-  }
-  .news-strip .tag { flex: none; }
-  .news-strip p { margin: 0; min-width: 0; font-size: 28px; line-height: 1.3; white-space: nowrap; }
-  .news-strip p b { font-family: var(--font-display); font-weight: 400; font-size: 40px; margin-right: 16px; }
-  .ledger-body { display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: 44px; align-items: start; }
-  .ledger-main, .ledger-side { display: grid; gap: 20px; min-width: 0; }
-  .sec { margin: 0; font-size: 26px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.08em; }
-  .lines { list-style: none; margin: -6px 0 0; padding: 0; display: grid; }
-  .lines li { display: grid; grid-template-columns: 1.1em minmax(0, 1fr) auto 3em; gap: 18px; align-items: center; padding: 7px 0; border-bottom: 4px dotted var(--rule); font-size: 32px; line-height: 1.3; }
-  .ln-no { font-family: var(--font-data); font-size: 28px; color: var(--paper-muted); }
-  .ln-what { min-width: 0; font-weight: 500; }
-  .ln-what small { display: block; font-size: 23px; line-height: 1.25; font-weight: 400; color: var(--paper-muted); }
-  .tag { font-family: var(--font-display); font-size: 30px; line-height: 1; padding: 8px 12px 6px; border: 4px solid currentColor; white-space: nowrap; }
+  .dots small { margin-left: 4px; font-family: var(--font-body); font-size: 0.62em; font-weight: 700; letter-spacing: 0; color: var(--fail); }
+  .eff, .rule-line, .news-sub, .alert, .policy, .notice-body, .empty { text-wrap: pretty; }
+  .alert { margin: 0; padding: 9px 16px 8px; font-size: 24px; font-weight: 700; line-height: 1.35; border: 4px solid currentColor; }
+  .alert.fail { color: var(--fail); background: color-mix(in srgb, var(--fail) 10%, var(--paper)); }
+  .alert.pass { color: var(--pass); background: color-mix(in srgb, var(--pass) 9%, var(--paper)); }
+  .alert.warn { color: color-mix(in srgb, var(--warn) 70%, var(--paper-ink)); background: color-mix(in srgb, var(--warn) 16%, var(--paper)); }
+  .alert b { font-family: var(--font-display); font-weight: 400; font-size: 30px; margin-right: 10px; }
+  .policy { margin: 0; padding: 12px 18px 14px; font-size: 23px; line-height: 1.5; border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--rule) 35%, var(--paper)); }
+  .policy b { display: block; font-size: 21px; color: var(--paper-muted); letter-spacing: 0.06em; margin-bottom: 2px; }
+  .cells { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border: 4px solid var(--paper-ink); }
+  .cells div { display: grid; gap: 2px; align-content: start; padding: 9px 14px 10px; min-width: 0; }
+  .cells div:nth-child(even) { border-left: 4px dotted var(--rule); }
+  .cells div:nth-child(n + 3) { border-top: 4px dotted var(--rule); }
+  .cells dt { font-size: 21px; color: var(--paper-muted); }
+  .cells dd { margin: 0; font-weight: 700; font-size: 27px; line-height: 1.3; }
+  .cells dd small { display: block; font-size: 20px; font-weight: 400; color: var(--paper-muted); }
+  .record .num { font-family: var(--font-data); font-weight: 400; font-size: 40px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .record .num small { display: inline; margin-left: 4px; font-family: var(--font-body); font-size: 21px; }
+  .tag { font-family: var(--font-display); font-size: 25px; line-height: 1; padding: 6px 10px 4px; border: 4px solid currentColor; white-space: nowrap; }
   .tag.pass { color: var(--pass); }
   .tag.warn { color: var(--warn); }
   .tag.fail { color: var(--fail); }
-  .ln-pts { font-family: var(--font-data); font-size: 34px; text-align: right; }
-  .money { margin: -6px 0 0; display: grid; }
-  .money div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
-  .money dt { font-size: 30px; color: var(--paper-muted); }
-  .money dd { margin: 0; font-family: var(--font-data); font-size: 34px; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .money .sum { border-top: 5px solid var(--paper-ink); border-bottom: 10px double var(--paper-ink); margin-top: 4px; }
-  .money .sum dt { color: var(--paper-ink); font-weight: 700; }
-  .money .sum dd { font-size: 44px; }
-  .money.hold { margin: 0; }
-  .money.hold div { padding: 0 2px; border-bottom: 0; }
-  .evals { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
-  .evals div { display: grid; gap: 4px; }
-  .evals span { font-size: 26px; color: var(--muted); }
-  .evals b { font-family: var(--font-data); font-weight: 400; font-size: 58px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .evals b small { margin-left: 6px; font-family: var(--font-body); font-size: 26px; color: var(--muted); }
-  .evals b.down { color: var(--fail); }
-  .evals b.rank { font-family: var(--font-display); font-size: 58px; color: var(--panel-ink); }
-  .evals b.dots { font-size: 46px; color: var(--panel-ink); }
-  .ledger-side .sheet-btn { width: 100%; }
 
-  /* ---------- S04 상점: 장비 카탈로그 ---------- */
-  .catalog { width: 1720px; gap: 22px; padding-top: 32px; padding-bottom: 36px; }
-  .catalog .kicker b { font-family: var(--font-display); font-weight: 400; font-size: 30px; letter-spacing: 0.02em; color: var(--paper-ink); }
-  .wallet { display: grid; justify-items: end; gap: 6px; padding: 14px 24px 16px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); }
-  .wallet span { font-size: 24px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
-  .wallet b { font-family: var(--font-data); font-weight: 400; font-size: 64px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; }
-  .item { position: relative; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 12px; padding: 16px 18px 20px; border: 4px solid var(--paper-ink); background: var(--paper); min-width: 0; }
-  .tile { position: relative; height: 160px; display: grid; place-items: center; background: var(--panel-2); border: 4px solid var(--line); }
-  .tile canvas { width: 168px; height: 144px; image-rendering: pixelated; }
-  .item h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1.05; }
-  .eff { margin: 0; font-size: 28px; line-height: 1.4; }
-  .meta { margin: 0; font-size: 25px; font-weight: 700; color: var(--paper-muted); }
-  .price { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 4px dotted var(--rule); }
-  .price b { font-family: var(--font-data); font-weight: 400; font-size: 40px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .price small { font-size: 22px; line-height: 1.25; color: var(--paper-muted); text-align: right; white-space: pre-line; }
-  .buy {
-    height: 84px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink); box-shadow: 0 7px 0 var(--line);
-    font-size: 34px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap;
+  /* ---------- 가상 신문 (S02): 상자 종이와 다른 누런 종이·제호 두 줄 밑줄·두 단 본문, 테이프로 붙인 오림 ---------- */
+  .news {
+    position: relative; margin: 8px 6px 2px; background: var(--news); color: var(--paper-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    padding: 14px 22px 16px; transform: rotate(-1deg); display: grid; gap: 6px;
   }
-  .buy:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
-  .buy:active:not(:disabled) { transform: translateY(7px); box-shadow: none; }
-  .buy:disabled { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
-  .item.is-poor .buy { font-size: 28px; color: var(--fail); }
-  .item.is-owned .buy { background: transparent; color: var(--pass); border-color: var(--pass); }
-  .item.is-poor .tile canvas { filter: grayscale(0.6) brightness(0.75); }
-  .item.is-soon { background: color-mix(in srgb, var(--rule) 45%, var(--paper)); }
-  .item.is-soon .tile canvas { filter: grayscale(1) brightness(0.5); }
-  .item.is-soon h3, .item.is-soon .eff { color: var(--paper-muted); }
-  .lock { position: relative; display: inline-block; width: 24px; height: 18px; margin-top: 10px; background: currentColor; }
-  .lock::before { content: ""; position: absolute; left: 4px; top: -13px; width: 16px; height: 15px; border: 4px solid currentColor; border-bottom: 0; box-sizing: border-box; }
-  .own-stamp {
-    position: absolute; right: 12px; bottom: 10px; font-family: var(--font-display); font-size: 38px; line-height: 1; padding: 8px 12px 5px;
-    color: var(--pass); border: 5px solid currentColor; transform: rotate(-8deg); background: color-mix(in srgb, var(--pass) 12%, var(--paper));
+  .news::before, .news::after { content: ""; position: absolute; top: -18px; width: 64px; height: 24px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .news::before { left: -14px; transform: rotate(-24deg); }
+  .news::after { right: -14px; transform: rotate(24deg); }
+  .news-mast { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 3px solid var(--paper-ink); box-shadow: 0 4px 0 var(--news), 0 7px 0 var(--paper-ink); }
+  .mast { font-family: var(--font-display); font-size: 34px; line-height: 1; letter-spacing: 0.08em; }
+  .mast-meta { font-family: var(--font-data); font-size: 18px; color: var(--paper-muted); white-space: nowrap; }
+  .news-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 50px; line-height: 1.05; }
+  .news-sub { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.35; padding-bottom: 6px; border-bottom: 2px solid var(--news-line); }
+  .news-body { margin: 0; font-size: 20px; line-height: 1.5; columns: 2; column-gap: 22px; column-rule: 2px solid var(--news-line); }
+
+  /* ---------- S02 아침 브리핑 ---------- */
+  .rule-line { margin: 0; font-size: 27px; line-height: 1.45; }
+  .rule-line b { font-family: var(--font-display); font-weight: 400; font-size: 36px; margin-right: 10px; }
+  .empty { margin: 0; font-size: 25px; color: var(--paper-muted); }
+
+  /* ---------- S03 하루 정산 ---------- */
+  .lines { list-style: none; margin: -6px 0 0; padding: 0; display: grid; }
+  .lines li { display: grid; grid-template-columns: 1em minmax(0, 1fr) auto 2.4em; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 4px dotted var(--rule); font-size: 26px; line-height: 1.25; }
+  .ln-no { font-family: var(--font-data); font-size: 23px; color: var(--paper-muted); }
+  .ln-what { min-width: 0; font-weight: 500; }
+  .ln-what small { display: block; font-size: 20px; font-weight: 400; color: var(--paper-muted); }
+  .ln-pts { font-family: var(--font-data); font-size: 28px; text-align: right; }
+  .money { margin: -6px 0 0; display: grid; }
+  .money div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 4px dotted var(--rule); }
+  .money dt { font-size: 25px; color: var(--paper-muted); }
+  .money dd { margin: 0; font-family: var(--font-data); font-size: 29px; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .money .sum { border-top: 4px solid var(--paper-ink); border-bottom: 8px double var(--paper-ink); }
+  .money .sum dt { color: var(--paper-ink); font-weight: 700; }
+  .money .sum dd { font-size: 36px; }
+  .money .hold { border-bottom: 0; }
+  .total { display: grid; gap: 10px; padding: 14px 18px 16px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); }
+  .evals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .evals div { display: grid; gap: 2px; min-width: 0; }
+  .evals span { font-size: 20px; color: var(--muted); }
+  .evals b { font-family: var(--font-data); font-weight: 400; font-size: 42px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .evals b small { margin-left: 4px; font-family: var(--font-body); font-size: 20px; color: var(--muted); }
+  .evals b.down { color: var(--fail); }
+  .evals b.rank { font-family: var(--font-display); font-size: 42px; color: var(--panel-ink); }
+  .evals b.dots { font-size: 30px; color: var(--panel-ink); padding-top: 6px; }
+  .bar { position: relative; height: 20px; background: var(--panel-2); border: 4px solid var(--line); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  .bar-text { margin: 6px 0 0; font-size: 21px; color: var(--muted); }
+  .bar-text b { color: var(--panel-ink); }
+
+  /* ---------- S04 상점: 장비 칸 넷 + 고른 장비 ---------- */
+  .wallet { display: grid; justify-items: end; gap: 4px; padding: 10px 18px 12px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line); }
+  .wallet span { font-size: 19px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+  .wallet b { font-family: var(--font-data); font-weight: 400; font-size: 46px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .shop-who { display: grid; gap: 4px; }
+  .shop-who b { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1; }
+  .slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .slot {
+    position: relative; display: grid; gap: 6px; padding: 0 0 8px; cursor: pointer; text-align: center; color: var(--paper-ink);
+    background: var(--paper); border: 4px solid var(--paper-ink); box-shadow: 0 5px 0 var(--paper-ink);
   }
-  .soon-stamp {
-    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); font-family: var(--font-display); font-size: 40px; line-height: 1;
-    padding: 9px 16px 6px; background: var(--warn); color: var(--accent-ink); border: 4px solid var(--line); white-space: nowrap;
+  .slot:hover { border-color: var(--box-edge); }
+  .slot.is-sel { border-color: var(--line); box-shadow: 0 0 0 4px var(--accent), 0 5px 0 4px var(--line); }
+  .slot .tile { height: 112px; display: grid; place-items: center; background: var(--panel-2); border-bottom: 4px solid var(--line); }
+  .slot canvas { width: 112px; height: 96px; image-rendering: pixelated; }
+  .slot .nm { font-family: var(--font-display); font-size: 23px; line-height: 1.1; padding: 0 4px; }
+  .slot .pr { font-family: var(--font-data); font-size: 21px; color: var(--paper-muted); }
+  .slot.is-poor canvas { filter: grayscale(0.6) brightness(0.75); }
+  .slot.is-poor .pr { color: var(--fail); }
+  .slot.is-soon { background: color-mix(in srgb, var(--rule) 45%, var(--paper)); }
+  .slot.is-soon canvas { filter: grayscale(1) brightness(0.5); }
+  .stamp {
+    position: absolute; left: 50%; top: 54px; transform: translate(-50%, -50%) rotate(-10deg); white-space: nowrap;
+    font-family: var(--font-display); font-size: 28px; line-height: 1; padding: 6px 10px 4px; border: 4px solid currentColor;
   }
-  .lab-tag {
-    position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 4px 10px;
-    font-family: var(--font-display); font-size: 30px; line-height: 1; white-space: nowrap; color: var(--ink); border: 4px solid var(--line);
-  }
-  .lab-tag i { width: 14px; height: 22px; border: 3px solid var(--ink); background: var(--rule); box-sizing: border-box; }
-  .cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-  .cat-foot .sheet-btn { height: 96px; padding: 0 48px; white-space: nowrap; }
+  .stamp.own { color: var(--pass); background: color-mix(in srgb, var(--pass) 14%, var(--paper)); }
+  .stamp.soon { color: var(--accent-ink); background: var(--warn); border-color: var(--line); }
+  .lock { position: relative; display: inline-block; width: 20px; height: 15px; margin-top: 9px; background: currentColor; }
+  .lock::before { content: ""; position: absolute; left: 3px; top: -11px; width: 14px; height: 13px; border: 4px solid currentColor; border-bottom: 0; box-sizing: border-box; }
+  .detail { display: grid; gap: 8px; }
+  .detail-head { display: flex; align-items: center; gap: 14px; }
+  .detail-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 46px; line-height: 1; }
+  .lab-tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 3px 8px; font-family: var(--font-display); font-size: 26px; line-height: 1; white-space: nowrap; color: var(--ink); border: 4px solid var(--line); }
+  .lab-tag i { width: 12px; height: 19px; border: 3px solid var(--ink); background: var(--rule); box-sizing: border-box; }
+  .eff { margin: 0; font-size: 26px; line-height: 1.45; }
+  .specs { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 24px; font-weight: 700; color: var(--pass); }
+  .specs li::before { content: "· "; }
 
   /* ---------- S05 인사위원회: 공문 ---------- */
-  .notice { width: 1200px; gap: 16px; padding: 34px 56px 38px; }
-  .org { margin: 0; text-align: center; font-family: var(--font-data); font-size: 26px; letter-spacing: 0.06em; color: var(--paper-muted); }
+  .org { margin: 0; text-align: center; font-family: var(--font-data); font-size: 21px; letter-spacing: 0.06em; color: var(--paper-muted); }
   .notice-title {
-    text-align: center; padding-bottom: 18px; margin-bottom: 10px !important;
-    border-bottom: 5px solid var(--paper-ink); box-shadow: 0 6px 0 var(--paper), 0 10px 0 var(--paper-ink);
+    margin: 0 0 6px; text-align: center; font-family: var(--font-display); font-weight: 400; font-size: 48px; line-height: 1.1;
+    padding-bottom: 12px; border-bottom: 4px solid var(--paper-ink); box-shadow: 0 5px 0 var(--paper), 0 8px 0 var(--paper-ink);
   }
-  .notice-meta { margin: 0; display: flex; gap: 12px 48px; flex-wrap: wrap; font-size: 30px; }
-  .notice-meta div { display: flex; gap: 16px; }
+  .notice-meta { margin: 0; display: flex; gap: 6px 32px; flex-wrap: wrap; font-size: 24px; }
+  .notice-meta div { display: flex; gap: 12px; }
   .notice-meta dt { color: var(--paper-muted); }
   .notice-meta dd { margin: 0; font-weight: 700; }
-  .notice-body { margin: 0; font-size: 32px; }
-  .notice-box { width: 100%; border-collapse: collapse; color: inherit; font-family: inherit; font-size: 34px; line-height: 1.35; }
-  .notice-box th { width: 4.4em; padding: 14px 20px; text-align: left; font-size: 30px; font-weight: 700; color: var(--paper-muted); border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--paper-ink) 7%, var(--paper)); }
-  .notice-box td { padding: 14px 22px; font-weight: 700; border: 4px solid var(--paper-ink); }
-  .notice-box td small { display: block; font-size: 25px; font-weight: 400; color: var(--paper-muted); }
-  .notice-box .dismiss { font-family: var(--font-display); font-weight: 400; font-size: 64px; line-height: 1; color: var(--fail); }
-  .notice-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px 0 6px; }
-  .end { margin: 0; font-size: 32px; }
-  .sign { position: relative; padding-right: 128px; font-family: var(--font-display); font-size: 42px; line-height: 1; }
+  .notice-body { margin: 0; font-size: 25px; line-height: 1.45; }
+  .notice-box { width: 100%; border-collapse: collapse; color: inherit; font-family: inherit; font-size: 27px; line-height: 1.3; }
+  .notice-box th { width: 3.6em; padding: 10px 14px; text-align: left; font-size: 23px; font-weight: 700; color: var(--paper-muted); border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--paper-ink) 7%, var(--paper)); }
+  .notice-box td { padding: 10px 16px; font-weight: 700; border: 4px solid var(--paper-ink); }
+  .notice-box td small { display: block; font-size: 20px; font-weight: 400; color: var(--paper-muted); }
+  .notice-box .dismiss { font-family: var(--font-display); font-weight: 400; font-size: 52px; line-height: 1; color: var(--fail); }
+  .notice-foot { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 2px 0; }
+  .end { margin: 0; font-size: 26px; }
+  .sign { position: relative; padding-right: 104px; font-family: var(--font-display); font-size: 32px; line-height: 1; }
   .seal {
-    position: absolute; right: 0; top: 50%; width: 104px; height: 104px; box-sizing: border-box; transform: translateY(-50%) rotate(-6deg);
-    display: grid; place-items: center; text-align: center; font-size: 30px; line-height: 1.05; color: var(--fail);
-    border: 5px solid currentColor; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 8px currentColor; opacity: 0.9;
+    position: absolute; right: 0; top: 50%; width: 86px; height: 86px; box-sizing: border-box; transform: translateY(-50%) rotate(-6deg);
+    display: grid; place-items: center; text-align: center; font-size: 25px; line-height: 1.05; color: var(--fail);
+    border: 5px solid currentColor; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 7px currentColor; opacity: 0.9;
   }
 
-  /* ---------- S06 엔딩: 금색 안쪽 테두리의 근무 결과 + 명패 ---------- */
-  .award { width: 1200px; gap: 22px; padding: 52px 66px 50px; outline: 5px solid var(--gold); outline-offset: -24px; }
-  .award-head { text-align: center; }
-  .award-head .kicker { margin-bottom: 8px; }
-  .plate-wrap { display: grid; justify-items: center; gap: 12px; padding-bottom: 26px; }
-  .plate-label { font-size: 27px; font-weight: 700; letter-spacing: 0.08em; color: var(--paper-muted); }
+  /* ---------- S06 엔딩: 명패 + 직급 사다리 ---------- */
+  .award-head { text-align: center; display: grid; gap: 6px; }
+  .award-head h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 56px; line-height: 1; }
   .nameplate {
-    position: relative; min-width: 520px; box-sizing: border-box; padding: 22px 60px 14px; text-align: center;
-    font-family: var(--font-display); font-size: 128px; line-height: 1; color: var(--accent);
-    background: var(--panel); border: 5px solid var(--line); border-top: 10px solid var(--gold); box-shadow: 8px 8px 0 var(--line);
+    position: relative; align-self: center; min-width: 440px; box-sizing: border-box; margin: 6px 0 24px; padding: 18px 50px 12px; text-align: center;
+    font-family: var(--font-display); font-size: 112px; line-height: 1; color: var(--accent);
+    background: var(--panel); border: 5px solid var(--line); border-top: 10px solid var(--gold); box-shadow: 7px 7px 0 var(--line);
   }
-  .nameplate::after { content: ""; position: absolute; left: -22px; right: -22px; bottom: -30px; height: 14px; background: #8a6640; border: 5px solid var(--line); }
-  .ladder { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 0; }
+  .nameplate::after { content: ""; position: absolute; left: -20px; right: -20px; bottom: -26px; height: 12px; background: #8a6640; border: 5px solid var(--line); }
+  .ladder { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; }
   .ladder li { display: flex; align-items: center; }
-  .ladder li + li::before { content: ""; width: 28px; height: 5px; background: var(--rule); }
+  .ladder li + li::before { content: ""; width: 16px; height: 5px; background: var(--rule); }
   .ladder li.past + li::before, .ladder li.now::before { background: var(--paper-ink); }
-  .ladder span { font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 10px 14px 7px; border: 4px solid var(--paper-ink); white-space: nowrap; }
-  .ladder .now span { font-size: 42px; background: var(--accent); color: var(--accent-ink); border-color: var(--line); box-shadow: 5px 5px 0 var(--line); }
+  .ladder span { font-family: var(--font-display); font-size: 27px; line-height: 1; padding: 8px 10px 6px; border: 4px solid var(--paper-ink); white-space: nowrap; }
+  .ladder .now span { font-size: 33px; background: var(--accent); color: var(--accent-ink); border-color: var(--line); box-shadow: 4px 4px 0 var(--line); }
   .ladder .future span { border-style: dashed; border-color: var(--rule); color: var(--paper-muted); }
-  .next-note { margin: -4px 0 0; text-align: center; font-size: 30px; color: var(--paper-muted); }
+  .next-note { margin: 0; text-align: center; font-size: 24px; color: var(--paper-muted); }
   .next-note b { color: var(--paper-ink); }
 
   /* ---------- 토스트 (아티팩트 모양, 움직임 없이 잠깐 뜬다) ---------- */
   .toast {
-    left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+    position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; pointer-events: none;
     background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
     padding: 14px 36px 12px; font-family: var(--font-display); font-size: 44px; white-space: nowrap;
   }
@@ -371,53 +342,54 @@
 <div class="frame" id="frame">
   <!-- S02 아침 브리핑 -->
   <section class="scr" id="s02" aria-label="S02 아침 브리핑" hidden>
-    <article class="brief mid" id="brief">
-      <header class="brief-head">
-        <div><span class="kicker">아침 브리핑</span><h1 class="day-title" id="bDay">3일차</h1></div>
-        <span class="news-count" id="bCount">사고 소식 1건</span>
-      </header>
-      <div class="brief-news" id="bNews">
-        <article class="news" aria-label="가상 신문 기사">
-          <header class="news-mast"><span class="mast">검수일보</span><span class="mast-meta">가상 기사 · 기관·업체는 가상입니다</span></header>
-          <h2 class="news-title" id="nTitle"></h2>
-          <p class="news-sub" id="nSub"></p>
-          <p class="news-body" id="nBody"></p>
-        </article>
-        <section class="cancel" aria-label="계약 취소 내역">
-          <div class="res-head"><span class="res-title">계약 취소</span><span class="res-delta" id="cDelta">−25점</span></div>
-          <dl class="crows" id="cRows"></dl>
-        </section>
-      </div>
-      <p class="policy" id="bPolicy"><b>실제로는 · 품질점검 확대</b>문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.</p>
-      <footer class="brief-foot">
-        <div class="today">
-          <p class="today-line"><span class="nr-tag" id="bTag">오늘의 새 함정</span><span id="bRule"></span></p>
-          <p class="stats" id="bStats"></p>
+    <article class="box">
+      <span class="plaque">아침 브리핑</span>
+      <div class="paper">
+        <header class="head">
+          <h1 id="bDay">3일차</h1>
+          <div class="head-meta"><span class="kicker">오늘 할 일</span><span class="docno" id="bStats"></span></div>
+        </header>
+        <div class="scroll">
+          <div class="secbar" id="bTag">오늘의 새 함정</div>
+          <p class="rule-line" id="bRule"></p>
+          <div class="secbar"><span>사고 소식</span><small id="bCount"></small></div>
+          <p class="empty" id="bEmpty">어제 승인한 납품에서는 사고가 없었어요</p>
+          <article class="news" id="bNews" aria-label="가상 신문 기사">
+            <header class="news-mast"><span class="mast">검수일보</span><span class="mast-meta">가상 기사 · 기관·업체는 가상입니다</span></header>
+            <h2 class="news-title" id="nTitle"></h2>
+            <p class="news-sub" id="nSub"></p>
+            <p class="news-body" id="nBody"></p>
+          </article>
+          <dl class="cells" id="cRows"></dl>
+          <p class="policy" id="bPolicy"><b>실제로는 · 품질점검 확대</b>문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.</p>
         </div>
-        <button class="go" id="bGo" type="button">업무 시작</button>
-      </footer>
+        <div class="foot"><button class="sheet-btn" id="bGo" type="button">업무 시작</button></div>
+      </div>
     </article>
   </section>
 
   <!-- S03 하루 정산 -->
   <section class="scr" id="s03" aria-label="S03 하루 정산" hidden>
-    <article class="sheet ledger mid" id="ledger">
-      <header class="ledger-head">
-        <h1>하루 정산</h1><span class="count" id="lDay">3일차</span><span class="docno" id="lNo">No. ST-2026-03</span>
-      </header>
-      <div class="news-strip" id="lNews"><span class="tag fail">납품 뒤 사고</span><p id="lNewsText"></p></div>
-      <div class="ledger-body">
-        <div class="ledger-main">
-          <section><h2 class="sec">처리 내역</h2><ol class="lines" id="lLines"></ol></section>
-          <section><h2 class="sec">수입 · 지출</h2><dl class="money" id="lMoney"></dl></section>
-        </div>
-        <div class="ledger-side">
-          <section class="total" aria-labelledby="lEvalTitle">
-            <h2 id="lEvalTitle">평가</h2>
+    <article class="box">
+      <span class="plaque">하루 정산</span>
+      <div class="paper">
+        <header class="head">
+          <h1 id="lDay">3일차</h1>
+          <div class="head-meta"><span class="kicker">하루 정산서</span><span class="docno" id="lNo">No. ST-2026-03</span></div>
+        </header>
+        <div class="scroll">
+          <p class="alert fail" id="lNews"></p>
+          <div class="secbar">평가</div>
+          <section class="total" aria-label="평가">
             <div class="evals" id="lEvals"></div>
             <div><div class="bar" aria-hidden="true"><div class="fill" id="lFill"></div></div><p class="bar-text" id="lBarText"></p></div>
           </section>
-          <dl class="money hold"><div><dt>보유 수수료</dt><dd id="lHold"></dd></div></dl>
+          <div class="secbar"><span>처리 내역</span><small id="lCount"></small></div>
+          <ol class="lines" id="lLines"></ol>
+          <div class="secbar">수입 · 지출</div>
+          <dl class="money" id="lMoney"></dl>
+        </div>
+        <div class="foot">
           <p class="fine">수수료 요율은 게임 값이에요 (실제 요율 아님)</p>
           <button class="sheet-btn" id="lNext" type="button">상점으로</button>
         </div>
@@ -427,52 +399,79 @@
 
   <!-- S04 상점 -->
   <section class="scr" id="s04" aria-label="S04 상점" hidden>
-    <article class="sheet catalog mid" id="catalog">
-      <header class="sheet-head">
-        <div><span class="kicker" id="sKicker">3일차 정산 뒤 · 상점</span><h1>장비 카탈로그</h1></div>
-        <div class="wallet"><span>보유 수수료</span><b id="sFee">452,400원</b></div>
-      </header>
-      <div class="items" id="sItems"></div>
-      <footer class="cat-foot">
-        <p class="fine">사지 않고 넘어가도 돼요 · 장비 가격은 게임 값이에요</p>
-        <button class="sheet-btn" id="sNext" type="button">다음 날 · 4일차 시작</button>
-      </footer>
+    <article class="box">
+      <span class="plaque">장비 상점</span>
+      <div class="paper">
+        <header class="head">
+          <div class="shop-who"><span class="kicker" id="sKicker">3일차 정산 뒤</span><b id="sRank">서기관 78점</b></div>
+          <div class="wallet"><span>보유 수수료</span><b id="sFee">452,400원</b></div>
+        </header>
+        <div class="scroll">
+          <div class="secbar"><span>장비</span><small>칸을 누르면 아래에 설명이 나와요</small></div>
+          <div class="slots" id="sSlots"></div>
+          <div class="secbar">고른 장비</div>
+          <section class="detail" aria-live="polite">
+            <div class="detail-head"><h2 id="dName"></h2><span class="lab-tag" id="dLab" hidden><i></i><span></span></span></div>
+            <p class="eff" id="dEff"></p>
+            <ul class="specs" id="dSpecs"></ul>
+            <p class="alert" id="dState" hidden></p>
+          </section>
+        </div>
+        <div class="foot">
+          <p class="fine">사지 않고 넘어가도 돼요 · 장비 가격은 게임 값이에요</p>
+          <div class="foot-row">
+            <button class="sheet-btn" id="dBuy" type="button">구입</button>
+            <button class="sheet-btn" id="sNext" type="button">다음 날 · 4일차 시작</button>
+          </div>
+        </div>
+      </div>
     </article>
   </section>
 
   <!-- S05 인사위원회 -->
   <section class="scr" id="s05" aria-label="S05 인사위원회" hidden>
-    <article class="sheet notice beside" id="notice">
-      <p class="org" id="wNo">문서번호 인사-2026-05</p>
-      <h1 class="notice-title">인사위원회 회부 결과 통지</h1>
-      <dl class="notice-meta">
-        <div><dt>수신</dt><dd id="wTo">검수 담당 주무관</dd></div>
-        <div><dt>회부</dt><dd id="wWhen">3일차 · 판정 직후</dd></div>
-      </dl>
-      <p class="notice-body">1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.</p>
-      <table class="notice-box">
-        <tr><th>사유</th><td id="wWhy"></td></tr>
-        <tr><th>결과</th><td class="dismiss">권고사직</td></tr>
-      </table>
-      <p class="notice-body">2. 근무 기록</p>
-      <div class="record" id="wRecord"></div>
-      <footer class="notice-foot">
-        <p class="end">끝.</p>
-        <div class="sign">인사위원회 위원장<span class="seal" aria-hidden="true">인사위<br>원회인</span></div>
-      </footer>
-      <button class="sheet-btn" id="wAgain" type="button">다시 하기</button>
+    <article class="box">
+      <span class="plaque">인사위원회</span>
+      <div class="paper">
+        <p class="org" id="wNo">문서번호 인사-2026-05</p>
+        <h1 class="notice-title">인사위원회 회부 결과 통지</h1>
+        <div class="scroll">
+          <dl class="notice-meta">
+            <div><dt>수신</dt><dd id="wTo">검수 담당 주무관</dd></div>
+            <div><dt>회부</dt><dd id="wWhen">3일차 · 판정 직후</dd></div>
+          </dl>
+          <p class="notice-body">1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.</p>
+          <table class="notice-box">
+            <tr><th>사유</th><td id="wWhy"></td></tr>
+            <tr><th>결과</th><td class="dismiss">권고사직</td></tr>
+          </table>
+          <p class="notice-body">2. 근무 기록</p>
+          <dl class="cells record" id="wRecord"></dl>
+          <footer class="notice-foot">
+            <p class="end">끝.</p>
+            <div class="sign">인사위원회 위원장<span class="seal" aria-hidden="true">인사위<br>원회인</span></div>
+          </footer>
+        </div>
+        <div class="foot"><button class="sheet-btn" id="wAgain" type="button">다시 하기</button></div>
+      </div>
     </article>
   </section>
 
   <!-- S06 엔딩 -->
   <section class="scr" id="s06" aria-label="S06 엔딩" hidden>
-    <article class="sheet award beside" id="award">
-      <header class="award-head"><span class="kicker">5일 근무를 마쳤어요</span><h1>근무 결과</h1></header>
-      <div class="plate-wrap"><span class="plate-label">최종 직급</span><div class="nameplate" id="aRank">서기관</div></div>
-      <ol class="ladder" id="aLadder" aria-label="직급 단계"></ol>
-      <p class="next-note" id="aNext"></p>
-      <div class="record" id="aRecord"></div>
-      <button class="sheet-btn" id="aAgain" type="button">다시 하기</button>
+    <article class="box">
+      <span class="plaque">근무 결과</span>
+      <div class="paper">
+        <header class="award-head"><span class="kicker">5일 근무를 마쳤어요</span><h1>최종 직급</h1></header>
+        <div class="scroll">
+          <div class="nameplate" id="aRank">서기관</div>
+          <ol class="ladder" id="aLadder" aria-label="직급 단계"></ol>
+          <p class="next-note" id="aNext"></p>
+          <div class="secbar">근무 기록</div>
+          <dl class="cells record" id="aRecord"></dl>
+        </div>
+        <div class="foot"><button class="sheet-btn" id="aAgain" type="button">다시 하기</button></div>
+      </div>
     </article>
   </section>
 
@@ -662,12 +661,10 @@ const MINUS = '−';
 const won = (n) => `${Math.abs(n).toLocaleString('ko-KR')}원`;
 const signed = (n, unit) => `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(n).toLocaleString('ko-KR')}${unit}`;
 
-const POLICY_ACCIDENT = '문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.';
-
 // 사고 소식 (헤드라인은 게임의 ProcurementRules 문구를 큰 제목 · 작은 제목으로 나눈 것)
 const NEWS = {
   road: {
-    title: '새로 깐 도로 곳곳 균열', sub: '○○시 도로관리사업소 · 납품 레미콘(가람레미콘) 강도 미달 확인',
+    title: '새로 깐 도로 곳곳 균열', sub: '○○시 도로관리사업소 · 납품 레미콘(가람레미콘) 강도 미달',
     body: '어제 시험 없이 승인한 레미콘이 합격기준(압축강도 24 MPa)에 못 미친 것으로 드러났다. 수요기관은 계약을 취소하고 전량 교체를 요구했다.',
     what: '2일차 · 레미콘', vendor: '가람레미콘', back: 15, claw: 124200,
   },
@@ -682,7 +679,7 @@ const NEWS = {
     what: '4일차 · 목재 교구 보관함', vendor: '숲결목공', back: 15, claw: 82800,
   },
   road2: {
-    title: '새로 깐 도로 곳곳 균열', sub: '○○시 도로관리사업소 · 납품 레미콘(미르레미콘) 강도 미달 확인',
+    title: '새로 깐 도로 곳곳 균열', sub: '○○시 도로관리사업소 · 납품 레미콘(미르레미콘) 강도 미달',
     body: '어제 시험 없이 승인한 레미콘이 합격기준(압축강도 24 MPa)에 못 미친 것으로 드러났다. 수요기관은 계약을 취소하고 전량 교체를 요구했다.',
     what: '3일차 · 레미콘', vendor: '미르레미콘', back: 15, claw: 119600,
   },
@@ -693,9 +690,9 @@ const RULE_DAY = {
   5: ['마지막 날', '종합', '지금까지 나온 함정이 모두 섞여 나와요'],
 };
 const BRIEFS = {
-  calm: { day: 4, news: [], warns0: 1, stats: '오늘 요청서 3건 · 시험 2회' },
-  one: { day: 3, news: ['road'], warns0: 0, stats: '오늘 요청서 3건 · 시험 2회' },
-  two: { day: 5, news: ['block', 'crate'], warns0: 0, stats: '오늘 요청서 4건 · 시험 3회 · AI 분석 2회' },
+  calm: { day: 4, news: [], warns0: 1, stats: '요청서 3건 · 시험 2회' },
+  one: { day: 3, news: ['road'], warns0: 0, stats: '요청서 3건 · 시험 2회' },
+  two: { day: 5, news: ['block', 'crate'], warns0: 0, stats: '요청서 4건 · 시험 3회 · AI 분석 2회' },
   out: { day: 4, news: ['road2'], warns0: 2, out: true },
 };
 
@@ -722,7 +719,7 @@ const LEDGERS = {
     next: '엔딩 보기', go: ['s06', 'gukjang'],
   },
   fired: {
-    day: 5, news: ['교실 교구 보관함 선반 내려앉아', '든솔가구 · 시험 없이 승인한 계약 취소 · 경고 +1'],
+    day: 5, news: ['납품 뒤 사고', '교실 교구 보관함 선반 내려앉아 · 든솔가구, 시험 없이 승인한 계약 취소 · 경고 +1'],
     lines: [
       ['레미콘 · 동해산업', '너무 싼 입찰가', 'audit', -10],
       ['보도블록 · 한결건자재', '최저가', 'pass', 15],
@@ -734,19 +731,20 @@ const LEDGERS = {
   },
 };
 
-// 상점: 시험 횟수 +1 은 200,000원부터 살 때마다 +100,000원, AI 분석기 250,000원 (GameDesign 3.7). 낙하·내열 가격은 ⚠ 예시
+// 상점: 시험 횟수 +1 은 200,000원부터 살 때마다 +100,000원, AI 분석기 250,000원, 낙하·내열 각 300,000원 (GameDesign 3.7)
 const TEST_BASE = 200000, TEST_STEP = 100000, AI_PRICE = 250000;
 const ITEMS = [
-  { key: 'test', name: '시험 횟수 +1', eff: '하루 시험 횟수가 1회 늘어요. 여러 번 살 수 있어요', draw: drawIconTest },
-  { key: 'ai', name: 'AI 분석기', eff: '업체 서류에서 수상한 칸을 하루 2회 표시해요', meta: '한 번 사면 매일 써요', price: AI_PRICE, draw: drawIconAi },
-  { key: 'drop', name: '낙하 시험대', eff: '낙하실에서 낙하·충격 시험을 할 수 있어요', lab: ['낙하실', 'var(--lab-drop)'], price: 300000, draw: drawIconDrop },
-  { key: 'heat', name: '내열 토치', eff: '내열실에서 내열·화재 시험을 할 수 있어요', lab: ['내열실', 'var(--lab-heat)'], price: 300000, draw: drawIconHeat },
+  { key: 'test', name: '시험 횟수 +1', eff: '하루 시험 횟수가 1회 늘어요. 여러 번 살 수 있어요.', draw: drawIconTest },
+  { key: 'ai', name: 'AI 분석기', eff: '업체 서류에서 수상한 칸 하나를 노랗게 표시하고 이유를 붙여요.', price: AI_PRICE, draw: drawIconAi },
+  { key: 'drop', name: '낙하 시험대', eff: '낙하실에서 낙하·충격 시험을 할 수 있어요. 안전모 같은 품목을 시험해요.', lab: ['낙하실', 'var(--lab-drop)'], price: 300000, draw: drawIconDrop },
+  { key: 'heat', name: '내열 토치', eff: '내열실에서 내열·화재 시험을 할 수 있어요. 방화복 같은 품목을 시험해요.', lab: ['내열실', 'var(--lab-heat)'], price: 300000, draw: drawIconHeat },
 ];
 const SHOPS = {
-  buy: { day: 3, score: 78, fee: 452400, tests: 2, ai: false, drop: 'soon', heat: 'soon' },
-  poor: { day: 1, score: 18, fee: 92000, tests: 2, ai: false, drop: 'soon', heat: 'soon' },
-  owned: { day: 3, score: 74, fee: 341600, tests: 3, ai: true, drop: 'soon', heat: 'soon' },
-  labs: { day: 3, score: 81, fee: 362400, tests: 3, ai: true, drop: 'ready', heat: 'owned' },
+  buy: { day: 3, score: 78, fee: 452400, tests: 2, ai: false, drop: 'soon', heat: 'soon', sel: 'test' },
+  poor: { day: 1, score: 18, fee: 92000, tests: 2, ai: false, drop: 'soon', heat: 'soon', sel: 'ai' },
+  owned: { day: 3, score: 74, fee: 341600, tests: 3, ai: true, drop: 'soon', heat: 'soon', sel: 'ai' },
+  soon: { day: 3, score: 78, fee: 452400, tests: 2, ai: false, drop: 'soon', heat: 'soon', sel: 'drop' },
+  labs: { day: 3, score: 81, fee: 362400, tests: 3, ai: true, drop: 'ready', heat: 'owned', sel: 'drop' },
 };
 
 // 인사위원회 · 엔딩 기록: [처리, 계약, 불량 적발, 누적 수수료]
@@ -767,7 +765,7 @@ let shop = { ...SHOPS[S.s04] };
 const SCREENS = [
   { id: 's02', name: 'S02 아침 브리핑', states: [['calm', '사고 없음'], ['one', '사고 1건'], ['two', '사고 2건'], ['out', '사고로 경고 3회']] },
   { id: 's03', name: 'S03 하루 정산', states: [['day3', '1~4일차 → 상점'], ['day5', '5일차 → 엔딩'], ['fired', '5일차 사고로 경고 3회 → 인사위원회']] },
-  { id: 's04', name: 'S04 상점', states: [['buy', '살 수 있음'], ['poor', '돈 모자람'], ['owned', '이미 보유'], ['labs', '낙하·내열 열림 (가격 예시)']] },
+  { id: 's04', name: 'S04 상점', states: [['buy', '살 수 있음'], ['poor', '돈 모자람'], ['owned', '이미 보유'], ['soon', '낙하·내열 준비 중'], ['labs', '낙하·내열 열림']] },
   { id: 's05', name: 'S05 인사위원회', states: [['audit', '감사 지적으로'], ['accident', '사고로'], ['mixed', '섞여서']] },
   { id: 's06', name: 'S06 엔딩', states: [['samu', '사무관'], ['seogi', '서기관'], ['gukjang', '국장']] },
 ];
@@ -775,11 +773,12 @@ const SCREENS = [
 const ui = {
   frame: $('#frame'), toast: $('#toast'),
   scr: Object.fromEntries(SCREENS.map((s) => [s.id, $(`#${s.id}`)])),
-  brief: $('#brief'), bDay: $('#bDay'), bCount: $('#bCount'), bNews: $('#bNews'), nTitle: $('#nTitle'), nSub: $('#nSub'), nBody: $('#nBody'),
-  cDelta: $('#cDelta'), cRows: $('#cRows'), bPolicy: $('#bPolicy'), bTag: $('#bTag'), bRule: $('#bRule'), bStats: $('#bStats'), bGo: $('#bGo'),
-  lDay: $('#lDay'), lNo: $('#lNo'), lNews: $('#lNews'), lNewsText: $('#lNewsText'), lLines: $('#lLines'), lMoney: $('#lMoney'), lEvals: $('#lEvals'),
-  lFill: $('#lFill'), lBarText: $('#lBarText'), lHold: $('#lHold'), lNext: $('#lNext'),
-  sKicker: $('#sKicker'), sFee: $('#sFee'), sItems: $('#sItems'), sNext: $('#sNext'),
+  bDay: $('#bDay'), bStats: $('#bStats'), bCount: $('#bCount'), bEmpty: $('#bEmpty'), bNews: $('#bNews'), nTitle: $('#nTitle'), nSub: $('#nSub'), nBody: $('#nBody'),
+  cRows: $('#cRows'), bPolicy: $('#bPolicy'), bTag: $('#bTag'), bRule: $('#bRule'), bGo: $('#bGo'),
+  lDay: $('#lDay'), lNo: $('#lNo'), lNews: $('#lNews'), lCount: $('#lCount'), lLines: $('#lLines'), lMoney: $('#lMoney'), lEvals: $('#lEvals'),
+  lFill: $('#lFill'), lBarText: $('#lBarText'), lNext: $('#lNext'),
+  sKicker: $('#sKicker'), sRank: $('#sRank'), sFee: $('#sFee'), sSlots: $('#sSlots'), sNext: $('#sNext'),
+  dName: $('#dName'), dLab: $('#dLab'), dEff: $('#dEff'), dSpecs: $('#dSpecs'), dState: $('#dState'), dBuy: $('#dBuy'),
   wNo: $('#wNo'), wTo: $('#wTo'), wWhen: $('#wWhen'), wWhy: $('#wWhy'), wRecord: $('#wRecord'),
   aRank: $('#aRank'), aLadder: $('#aLadder'), aNext: $('#aNext'), aRecord: $('#aRecord'),
   tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), screens: $('#screens'), states: $('#states'),
@@ -790,56 +789,46 @@ function withSmall(tag, cls, main, small) { const e = el(tag, cls, main); if (sm
 function dots(n, plus, tag = 'span') {
   const span = el(tag, 'dots');
   for (let i = 0; i < 3; i++) span.append(i < n ? el('i', null, '●') : el('s', null, '○'));
-  if (plus) span.append(document.createTextNode(` (+${plus})`));
+  if (plus) span.append(el('small', null, ` +${plus}`));
   return span;
 }
-function row(dt, dd) { const d = el('div'); d.append(el('dt', null, dt), dd); return d; }
+function cell(dt, dd) { const d = el('div'); d.append(el('dt', null, dt), dd); return d; }
 
 /* ---------- S02 아침 브리핑 ---------- */
 function renderS02() {
   const b = BRIEFS[S.s02];
   const n = b.news.length, page = clamp(S.page, 0, Math.max(0, n - 1)), last = page >= n - 1;
-  ui.brief.classList.toggle('is-calm', n === 0);
   ui.bDay.textContent = `${b.day}일차`;
-  ui.bCount.hidden = n === 0;
-  ui.bCount.textContent = n > 1 ? `사고 소식 ${page + 1}/${n}` : '사고 소식 1건';
-  ui.bNews.hidden = n === 0;
+  ui.bStats.textContent = b.out ? '업무를 시작하지 못해요' : b.stats;
+  ui.bCount.textContent = n > 1 ? `${page + 1}/${n}건` : n ? '1건' : '없음';
+  ui.bEmpty.hidden = n > 0;
+  for (const e of [ui.bNews, ui.cRows]) e.hidden = n === 0;
   ui.bPolicy.hidden = !(n && last);
   if (n) {
     const N = NEWS[b.news[page]], pts = N.back + 10, warns = b.warns0 + page + 1;
     ui.nTitle.textContent = N.title; ui.nSub.textContent = N.sub; ui.nBody.textContent = N.body;
-    ui.cDelta.textContent = signed(-pts, '점');
+    const warnDd = el('dd'); warnDd.append(dots(warns, 1));
     ui.cRows.replaceChildren(
-      row('대상', withSmall('dd', null, N.what, `${N.vendor} · 시험 없이 승인한 계약`)),
-      row('평가 점수', withSmall('dd', 'down', signed(-pts, '점'), `받은 +${N.back}점 되돌림 · ${MINUS}10점`)),
-      row('수수료', el('dd', 'down', `${MINUS}${won(N.claw)} 회수`)),
-      row('경고', (() => { const d = el('dd'); d.append(dots(warns, 1)); return d; })()),
+      cell('계약 취소', withSmall('dd', null, N.what, `${N.vendor} · 시험 없이 승인한 계약`)),
+      cell('평가 점수', withSmall('dd', 'down', signed(-pts, '점'), `받은 +${N.back}점 되돌림 · ${MINUS}10점`)),
+      cell('수수료', withSmall('dd', 'down', `${MINUS}${won(N.claw)}`, '받은 수수료 회수')),
+      cell('경고', warnDd),
     );
   }
-  ui.bTag.classList.remove('is-fail');
-  ui.bStats.hidden = false;
-  ui.bTag.hidden = false;
-  if (n && !last) {
-    ui.bTag.hidden = true;
-    ui.bRule.textContent = `사고 소식이 ${n - page - 1}건 더 있어요`;
-    ui.bStats.hidden = true;
-    ui.bGo.textContent = '다음 소식';
-  } else if (b.out) {
-    ui.bTag.textContent = '경고 3회'; ui.bTag.classList.add('is-fail');
-    ui.bRule.textContent = '오늘 업무를 시작하지 못하고 인사위원회로 가요';
-    ui.bStats.hidden = true;
-    ui.bGo.textContent = '인사위원회로';
+  // 맨 위 칸은 오늘 할 일 (Screens S02 순서: 일차 → 새 규칙 → 사고 소식). 경고 3회면 그 자리에 인사위원회 회부
+  if (b.out) {
+    ui.bTag.textContent = '경고 3회';
+    ui.bRule.replaceChildren(el('b', null, '인사위원회 회부'), document.createTextNode('오늘 업무를 시작하지 못하고 인사위원회로 가요'));
   } else {
     const [tag, name, text] = RULE_DAY[b.day];
     ui.bTag.textContent = tag;
-    ui.bRule.replaceChildren(el('b', null, name), document.createTextNode(` ${MINUS} ${text}`));
-    ui.bStats.textContent = b.stats;
-    ui.bGo.textContent = '업무 시작';
+    ui.bRule.replaceChildren(el('b', null, name), document.createTextNode(text));
   }
+  ui.bGo.textContent = n && !last ? `다음 소식 (${page + 1}/${n})` : b.out ? '인사위원회로' : '업무 시작';
 }
 ui.bGo.addEventListener('click', () => {
   const b = BRIEFS[S.s02], n = b.news.length;
-  if (n && S.page < n - 1) { S.page++; update(); }
+  if (n && S.page < n - 1) { S.page++; update(); scrollTop(); }
   else if (b.out) go('s05', 'accident');
   else toast('R01 사무실로 (사무실 시안)');
 });
@@ -850,7 +839,8 @@ function renderS03() {
   ui.lDay.textContent = `${L.day}일차`;
   ui.lNo.textContent = `No. ST-2026-0${L.day}`;
   ui.lNews.hidden = !L.news;
-  if (L.news) ui.lNewsText.replaceChildren(el('b', null, L.news[0]), document.createTextNode(L.news[1]));
+  if (L.news) ui.lNews.replaceChildren(el('b', null, L.news[0]), document.createTextNode(L.news[1]));
+  ui.lCount.textContent = `${L.lines.length}건`;
   ui.lLines.replaceChildren(...L.lines.map(([what, note, v, pts], i) => {
     const li = el('li');
     li.append(el('span', 'ln-no', String(i + 1)), withSmall('span', 'ln-what', what, note));
@@ -858,19 +848,19 @@ function renderS03() {
     return li;
   }));
   const sum = L.fee - L.retender - L.claw;
-  const m = (dt, val, cls, rowCls) => { const d = row(dt, el('dd', cls, val)); if (rowCls) d.className = rowCls; return d; };
+  const m = (dt, val, cls, rowCls) => { const d = cell(dt, el('dd', cls, val)); if (rowCls) d.className = rowCls; return d; };
   ui.lMoney.replaceChildren(
     m('계약 수수료', `+${won(L.fee)}`, 'up'),
     m('재공고 비용', L.retender ? `${MINUS}${won(L.retender)}` : '0원', L.retender ? 'down' : ''),
     m('사고 회수', L.claw ? `${MINUS}${won(L.claw)}` : '0원', L.claw ? 'down' : ''),
     m('합계', `${sum >= 0 ? '+' : MINUS}${won(sum)}`, sum >= 0 ? 'up' : 'down', 'sum'),
+    m('보유 수수료', won(L.hold), '', 'hold'),
   );
-  ui.lHold.textContent = won(L.hold);
   const ri = rankAt(L.total), next = RANKS[ri + 1];
-  const cell = (label, b) => { const d = el('div'); d.append(el('span', null, label), b); return d; };
+  const ev = (label, b) => { const d = el('div'); d.append(el('span', null, label), b); return d; };
   const num = (v) => { const b = el('b', null, v); b.append(el('small', null, '점')); return b; };
   const todayB = num(signed(L.today, '')); if (L.today < 0) todayB.classList.add('down');
-  ui.lEvals.replaceChildren(cell('오늘', todayB), cell('누적', num(String(L.total))), cell('경고', dots(L.warns, L.warnsToday, 'b')), cell('직급', el('b', 'rank', RANKS[ri][0])));
+  ui.lEvals.replaceChildren(ev('오늘', todayB), ev('누적', num(String(L.total))), ev('경고', dots(L.warns, L.warnsToday, 'b')), ev('직급', el('b', 'rank', RANKS[ri][0])));
   const f = next ? clamp((L.total - RANKS[ri][1]) / (next[1] - RANKS[ri][1]), 0, 1) : 1;
   ui.lFill.style.width = `${Math.round(f * 50) * 2}%`;
   ui.lBarText.replaceChildren(...(next ? [document.createTextNode(`${next[0]}까지 `), el('b', null, `${next[1] - L.total}점`)] : [el('b', null, '가장 높은 직급이에요')]));
@@ -878,8 +868,9 @@ function renderS03() {
 }
 ui.lNext.addEventListener('click', () => go(...LEDGERS[S.s03].go));
 
-/* ---------- S04 상점 ---------- */
+/* ---------- S04 상점: 장비 칸 넷 + 고른 장비 ---------- */
 const testPrice = () => TEST_BASE + (shop.tests - 2) * TEST_STEP;
+const priceOf = (it) => (it.key === 'test' ? testPrice() : it.price);
 function itemState(it) {
   if (it.key === 'test') return shop.fee >= testPrice() ? 'buy' : 'poor';
   if (it.key === 'ai') return shop.ai ? 'owned' : shop.fee >= AI_PRICE ? 'buy' : 'poor';
@@ -895,53 +886,60 @@ function buildIcons() {
     icons[it.key] = c;
   }
 }
+function specsOf(it) {
+  if (it.key === 'test') return [`하루 시험 ${shop.tests}회 → ${shop.tests + 1}회`, `살 때마다 +${won(TEST_STEP)}`];
+  if (it.key === 'ai') return ['하루 2회 쓸 수 있어요', '한 번 사면 매일 써요'];
+  return [`${it.lab[0]} 장비가 열려요`, '한 번 사면 계속 써요'];
+}
 function renderS04() {
   const ri = rankAt(shop.score);
-  ui.sKicker.replaceChildren(document.createTextNode(`${shop.day}일차 정산 뒤 · 상점 · `), el('b', null, RANKS[ri][0]), document.createTextNode(` ${shop.score}점`));
+  ui.sKicker.textContent = `${shop.day}일차 정산 뒤`;
+  ui.sRank.textContent = `${RANKS[ri][0]} ${shop.score}점`;
   ui.sFee.textContent = won(shop.fee);
   ui.sNext.textContent = `다음 날 · ${shop.day + 1}일차 시작`;
-  ui.sItems.replaceChildren(...ITEMS.map((it) => {
-    const st = itemState(it), price = it.key === 'test' ? testPrice() : it.price;
-    const card = el('article', `item is-${st}`);
-    const tile = el('div', 'tile');
-    tile.append(icons[it.key]);
-    if (it.lab) {
-      const tag = el('span', 'lab-tag'); tag.style.background = it.lab[1];
-      tag.append(el('i'), document.createTextNode(it.lab[0])); tile.append(tag);
-    }
-    if (st === 'owned') tile.append(el('span', 'own-stamp', '보유'));
-    if (st === 'soon') tile.append(el('span', 'soon-stamp', '준비 중'));
-    const meta = it.key === 'test' ? `지금 하루 ${shop.tests}회` : it.meta || (st === 'soon' ? '시험을 만드는 중이에요' : `${it.lab[0]} 장비`);
-    const priceRow = el('div', 'price');
-    priceRow.append(el('b', null, st === 'soon' || st === 'owned' ? '—' : won(price)));
-    if (it.key === 'test') priceRow.append(el('small', null, `살 때마다\n+${won(TEST_STEP)}`));
-    const btn = el('button', 'buy'); btn.type = 'button';
-    if (st === 'buy') { btn.textContent = '구입'; btn.addEventListener('click', () => buy(it, price)); }
-    else {
-      btn.disabled = true;
-      if (st === 'poor') btn.append(el('i', 'lock'), document.createTextNode(`${won(price - shop.fee)} 모자라요`));
-      else btn.textContent = st === 'owned' ? '보유 중' : '준비 중';
-    }
-    card.append(tile, el('h3', null, it.name), el('p', 'eff', it.eff), el('p', 'meta', meta), priceRow, btn);
-    return card;
+  ui.sSlots.replaceChildren(...ITEMS.map((it) => {
+    const st = itemState(it);
+    const slot = el('button', `slot is-${st}${shop.sel === it.key ? ' is-sel' : ''}`);
+    slot.type = 'button'; slot.setAttribute('aria-pressed', String(shop.sel === it.key));
+    const tile = el('span', 'tile'); tile.append(icons[it.key]);
+    slot.append(tile, el('span', 'nm', it.name), el('span', 'pr', st === 'soon' ? '준비 중' : st === 'owned' ? '보유' : won(priceOf(it))));
+    if (st === 'owned') slot.append(el('span', 'stamp own', '보유'));
+    if (st === 'soon') slot.append(el('span', 'stamp soon', '준비 중'));
+    slot.addEventListener('click', () => { shop.sel = it.key; update(); });
+    return slot;
   }));
+
+  const it = ITEMS.find((x) => x.key === shop.sel), st = itemState(it), price = priceOf(it);
+  ui.dName.textContent = it.name;
+  ui.dLab.hidden = !it.lab;
+  if (it.lab) { ui.dLab.style.background = it.lab[1]; ui.dLab.lastChild.textContent = it.lab[0]; }
+  ui.dEff.textContent = it.eff;
+  ui.dSpecs.replaceChildren(...specsOf(it).map((s) => el('li', null, s)));
+  const notes = {
+    poor: ['fail', `가격 ${won(price)} · 보유 수수료가 ${won(price - shop.fee)} 모자라요`],
+    owned: ['pass', '이미 들인 장비예요'],
+    soon: ['warn', '준비 중 · 이 시험은 아직 만드는 중이에요'],
+  };
+  ui.dState.hidden = st === 'buy';
+  if (notes[st]) { ui.dState.className = `alert ${notes[st][0]}`; ui.dState.textContent = notes[st][1]; }
+  ui.dBuy.disabled = st !== 'buy';
+  ui.dBuy.replaceChildren(...(st === 'poor' ? [el('i', 'lock'), document.createTextNode('구입')] : [document.createTextNode(st === 'owned' ? '보유 중' : st === 'soon' ? '준비 중' : `구입 · ${won(price)}`)]));
 }
-function buy(it, price) {
-  shop.fee -= price;
+ui.dBuy.addEventListener('click', () => {
+  const it = ITEMS.find((x) => x.key === shop.sel);
+  if (itemState(it) !== 'buy') return;
+  shop.fee -= priceOf(it);
   if (it.key === 'test') { shop.tests++; toast(`하루 시험 횟수가 ${shop.tests}회가 됐어요`); }
   else if (it.key === 'ai') { shop.ai = true; toast('AI 분석기를 들였어요'); }
   else { shop[it.key] = 'owned'; toast(`${it.name}를 들였어요`); }
   update();
-}
+});
 ui.sNext.addEventListener('click', () => go('s02', 'calm'));
 
 /* ---------- S05 인사위원회 · S06 엔딩 ---------- */
 function record(node, [done, contracts, caught, fee]) {
-  const cell = (label, v, unit, cls) => { const d = el('div', cls); const b = el('b', null, v); b.append(el('small', null, unit)); d.append(el('span', null, label), b); return d; };
-  node.replaceChildren(
-    cell('처리', String(done), '건'), cell('계약', String(contracts), '건'), cell('불량 적발', String(caught), '건'),
-    cell('누적 수수료', fee.toLocaleString('ko-KR'), '원', 'fee'),
-  );
+  const c = (label, v, unit) => { const dd = el('dd', 'num', v); dd.append(el('small', null, unit)); return cell(label, dd); };
+  node.replaceChildren(c('처리', String(done), '건'), c('계약', String(contracts), '건'), c('불량 적발', String(caught), '건'), c('누적 수수료', fee.toLocaleString('ko-KR'), '원'));
 }
 function renderS05() {
   const C = COMMITTEES[S.s05];
@@ -981,7 +979,10 @@ function go(screen, state) {
   if (screen === 's04' && state) shop = { ...SHOPS[state] };
   ui.toast.hidden = true;
   update();
+  scrollTop();
 }
+// 화면·상태를 바꾸면 종이 가운데를 맨 위로 (장비 칸을 누르거나 살 때는 그대로)
+function scrollTop() { const sc = ui.scr[S.screen].querySelector('.scroll'); if (sc) sc.scrollTop = 0; }
 function buildTool() {
   ui.screens.replaceChildren(...SCREENS.map((sc, i) => {
     const btn = el('button', 'seg scene');
