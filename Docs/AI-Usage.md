@@ -18,3 +18,4 @@
 | 2026-10-28 | 개발 | Claude (Claude Code) | 압착실 이동 시제품: Figma 화면을 옮긴 씬, A·D 이동과 [E] 표시 스크립트, 씬을 만드는 에디터 메뉴 | `Game/Assets/Scenes/LabRoomProto.unity`, `Game/Assets/Scripts/PressLab/Proto/`, `Game/Assets/Scripts/Editor/LabRoomProtoSceneBuilder.cs` |
 | 2026-10-29 | 개발 | Claude (Claude Code) | 사무실·요청서 결과 HTML 시안 | `Prototypes/screens/R01_office.html` |
 | 2026-10-29 | 개발 | Claude (Claude Code) | 압착실(R02) 걷는 방: 클릭 이동·상호작용 표시·직원 말풍선, 클립보드(P02)·압착 제어반(T01)·판정 카드 UI, 2D 시험실 도트 그림(프레스·직원)을 방에 놓는 코드, 문·클립보드 도트 그림, 씬을 만드는 에디터 메뉴, 화면 용어를 쉬운 말로 바꿈 | `Game/Assets/Scripts/PressLab/Room/`, `Game/Assets/Scripts/PressLab/View/`, `Game/Assets/Scripts/Editor/LabRoomProtoSceneBuilder.cs`, `Game/Assets/Scenes/LabRoomProto.unity` |
+| 2026-10-29 | 개발 | Claude (Claude Code) | 하루 앞뒤 화면 HTML 시안 | `Prototypes/screens/S02-S06_day.html` |
