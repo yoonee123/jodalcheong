@@ -176,6 +176,13 @@ namespace Jodal.PressLab
 
         public static string RankName(int score) => Ranks[RankIndex(score)].Name;
 
+        // 지금 직급의 기준 점수와 다음 직급 (가장 높으면 이름 null). 요청서 결과(P04)의 "다음 직급까지"에 쓴다
+        public static (int Min, string NextName, int NextMin) RankSpan(int score)
+        {
+            var i = RankIndex(score);
+            return i + 1 < Ranks.Length ? (Ranks[i].Min, Ranks[i + 1].Name, Ranks[i + 1].Min) : (Ranks[i].Min, null, Ranks[i].Min);
+        }
+
         public static string Won(long n) => n.ToString("N0", CultureInfo.InvariantCulture) + "원";
 
         public static string FormatPerf(float kn, SampleSpec s) =>

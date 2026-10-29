@@ -6,14 +6,11 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // 압착실 화면의 글자와 창. 1920×1080 기준으로 짜고 Pixel Perfect Camera 가 그리는 영역(PixelCamera.ViewRect)에 맞춘다.
-    // 왼쪽 위 안내 문구(Screens 2.2), 오른쪽 위 일차·일시정지(2.1, 일시정지는 모양만), 물건 위 상호작용 표시와 직원 말풍선(2.3),
-    // P02 클립보드 창, T01 압착 제어반, 시험 도장과 판정 카드(정식 판정 창 P03 은 11/05 — 그때까지 임시), 알림.
-    // 모양은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)의 서류·제어반·도장을 따른다.
+    // 압착실에만 있는 창: P02 클립보드, T01 압착 제어반, 시험 도장. 공통 글자(안내 문구·일차·표시·말풍선)와 판정 창(P03)은 RoomUI 가 맡고,
+    // 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다. 모양은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)의 서류·제어반·도장을 따른다.
+    [RequireComponent(typeof(RoomUI))]
     public sealed class PressRoomUI : MonoBehaviour
     {
-        public const float RefW = 1920, RefH = 1080;
-        public const float Px = RefH / PixelLayer.ScreenH;     // 도트 1개 = 6px (1080p)
         const float Margin = 40, ConsoleW = 620;
         static readonly Vector2 StampAt = new Vector2(396, 90);    // 프레스 가운데 (화면 가운데 기준, 방 도트 (226, 75))
 
@@ -23,33 +20,16 @@ namespace Jodal.PressLab.Room
             "입찰가가 예정가격의 84.2%보다 낮음", "생산 방식이 유통 (직접생산 미확인)", "중대재해 이력 있음", "다른 업체와 같은 컴퓨터로 입찰 (담합)",
         };
 
-        [SerializeField] Font font;     // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
-
-        public event Action<Vector2> RoomDown, RoomDrag;    // 방을 누른 자리 (방 도트 좌표)
-        public event Action RoomUp;
         public event Action<int> PickVendor;
-        public event Action ApprovePressed, ClosePressed, QuitPressed, NextPressed;
+        public event Action ApprovePressed, ClosePressed, QuitPressed;
         public event Action<bool> HoldChanged;              // 가압 버튼을 누르고 있는지
 
-        CanvasScaler scaler;
-        RectTransform frame;
-        bool showKeys;
-        RoomTouch touch;
-
-        Text guide, day;
-        RectTransform prompt, bubble;
-        Text promptText, bubbleText;
-        float bubbleT;
+        RoomUI hud;
 
         RectTransform stamp;
         CanvasGroup stampGroup;
         Image stampRing;
         Text stampWord, stampCap;
-
-        RectTransform verdict;
-        CanvasGroup verdictGroup;
-        Text verdictItem, verdictWarn, verdictTitle, verdictDelta, verdictNext, policyLabel, policyText;
-        Text[] verdictLines;
 
         RectTransform console;
         CanvasGroup consoleGroup;
@@ -68,9 +48,7 @@ namespace Jodal.PressLab.Room
         Card[] cards;
         Button approve;
 
-        CanvasGroup toastGroup;
-        Text toastText;
-        Coroutine stampRoutine, verdictRoutine, consoleRoutine, clipRoutine, toastRoutine;
+        Coroutine stampRoutine, consoleRoutine, clipRoutine;
 
         sealed class Card
         {
@@ -85,189 +63,26 @@ namespace Jodal.PressLab.Room
 
         public bool ClipboardOpen => clipRoot.activeSelf;
         public bool ConsoleOpen => console.gameObject.activeSelf;
-        public bool VerdictOpen => verdict.gameObject.activeSelf;
         public bool HoldDown => hold.IsDown;
-        public string Guide => guide.text;
-        public string Bubble => bubble.gameObject.activeSelf ? bubbleText.text : null;
-        public string Prompt => prompt.gameObject.activeSelf ? promptText.text : null;
 
         void Awake()
         {
-            if (font != null) UiKit.FontOverride = font;
-            showKeys = !Application.isMobilePlatform;
-
-            var go = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            go.layer = 5;
-            go.transform.SetParent(transform, false);
-            var canvas = go.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 10;
-            scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-
-            frame = UiKit.Node("Frame", go.transform);
-            UiKit.Anchor(frame, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(RefW, RefH));
-
-            // 그리는 순서 = 겹치는 순서. 방 누르기 판이 맨 아래, 클립보드 창과 알림이 맨 위
-            BuildTouch();
-            BuildCorner();
-            BuildPrompt();
-            BuildBubble();
+            hud = GetComponent<RoomUI>();
+            hud.Build();
             BuildStamp();
-            BuildVerdict();
             BuildConsole();
             BuildClipboard();
-            BuildToast();
-            FitToView();
         }
 
-        void Update()
-        {
-            FitToView();
-            if (bubbleT > 0)
-            {
-                bubbleT -= Time.unscaledDeltaTime;
-                if (bubbleT <= 0) bubble.gameObject.SetActive(false);
-            }
-        }
+        string Key(string k) => hud.Key(k);
 
-        // 방이 그려지는 정수배 영역에 글자 틀을 맞춘다 (LabUI.FitToView 와 같다)
-        void FitToView()
-        {
-            var view = PixelCamera.ViewRect(Screen.width, Screen.height);
-            var scale = Mathf.Max(0.01f, view.height / RefH);
-            scaler.scaleFactor = scale;
-            frame.anchoredPosition = (view.center - new Vector2(Screen.width, Screen.height) / 2) / scale;
-        }
-
-        // 화면 픽셀 → 방 도트 (왼쪽 위 원점, 아래로 +y)
-        public static Vector2 ToDot(Vector2 screen)
-        {
-            var view = PixelCamera.ViewRect(Screen.width, Screen.height);
-            return new Vector2((screen.x - view.x) / view.width * PixelLayer.ScreenW, (view.yMax - screen.y) / view.height * PixelLayer.ScreenH);
-        }
-
-        static Vector2 DotPos(float x, float y) => new Vector2(x * Px, -y * Px);
-
-        // ---------- 방 누르기 ----------
-
-        void BuildTouch()
-        {
-            var img = UiKit.Box("Room Touch", frame, new Color(0, 0, 0, 0), raycast: true);
-            UiKit.Stretch(img.rectTransform);
-            touch = img.gameObject.AddComponent<RoomTouch>();
-            touch.Down += p => RoomDown?.Invoke(ToDot(p));
-            touch.Drag += p => RoomDrag?.Invoke(ToDot(p));
-            touch.Up += () => RoomUp?.Invoke();
-        }
-
-        public void ReleaseHold()
-        {
-            hold.Release();
-            touch.Release();
-        }
-
-        // ---------- 왼쪽 위 안내 문구, 오른쪽 위 일차·일시정지 ----------
-
-        void BuildCorner()
-        {
-            // Figma 좌표 ×2. 글자 크기도 Figma 글자 크기의 2배다.
-            guide = UiKit.Label(frame, "", 32, Color.white, name: "Guide");
-            guide.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.HardShadow(guide, 0, 3);
-            TopLeft(guide.rectTransform, 48, 45, 900, 40);
-
-            day = UiKit.Label(frame, "1일차", 40, Color.white, TextAnchor.UpperRight, name: "Day");
-            UiKit.HardShadow(day, 0, 3);
-            UiKit.Anchor(day.rectTransform, new Vector2(0, 1), new Vector2(1, 1), new Vector2(1844, -8), new Vector2(200, 48));
-
-            // 일시정지는 모양만 (P05 는 11/16)
-            var pause = UiKit.Plate("Pause", frame, UiKit.Panel, 4, 0);
-            TopLeft(pause.rectTransform, 1866, 6, 44, 44);
-            TopLeft(UiKit.Box("Bar L", pause, UiKit.PanelInk).rectTransform, 13, 9, 6, 26);
-            TopLeft(UiKit.Box("Bar R", pause, UiKit.PanelInk).rectTransform, 25, 9, 6, 26);
-        }
-
-        public void SetGuide(string text)
-        {
-            if (guide.text != text) guide.text = text;
-        }
-
-        public void SetDay(int n)
-        {
-            var t = $"{n}일차";
-            if (day.text != t) day.text = t;
-        }
-
-        // ---------- 물건 위 상호작용 표시 ----------
-
-        void BuildPrompt()
-        {
-            var img = UiKit.Plate("Prompt", frame, UiKit.Accent, 4, 0);
-            UiKit.HardShadow(img, 0, 5);
-            prompt = img.rectTransform;
-            UiKit.Anchor(prompt, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(18, 18, 8, 10));
-            UiKit.FitBoth(img);
-            promptText = UiKit.Label(img, "", 26, UiKit.AccentInk, bold: true);
-            img.gameObject.SetActive(false);
-        }
-
-        // (x, y): 표시의 아래 가운데 (방 도트)
-        public void ShowPrompt(string label, float x, float y)
-        {
-            var t = label + Key("E", "#6b5a1e");
-            if (promptText.text != t) promptText.text = t;
-            prompt.anchoredPosition = DotPos(x, y);
-            prompt.gameObject.SetActive(true);
-        }
-
-        public void HidePrompt() => prompt.gameObject.SetActive(false);
-
-        // ---------- 직원 말풍선 ----------
-
-        void BuildBubble()
-        {
-            var img = UiKit.Plate("Bubble", frame, UiKit.Paper, 4, 0);
-            UiKit.HardShadow(img, 0, 5);
-            bubble = img.rectTransform;
-            UiKit.Anchor(bubble, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(22, 22, 10, 12));
-            UiKit.FitBoth(img);
-            bubbleText = UiKit.Label(img, "", 26, UiKit.PaperInk, bold: true);
-
-            // 꼬리: 아래 가운데에 위가 트인 작은 칸. 몸통 아래 테두리를 덮어 이어져 보이게 한다
-            var tail = UiKit.Box("Tail", img, UiKit.Edge);
-            tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            UiKit.Anchor(tail.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, 4), new Vector2(20, 16));
-            var fill = UiKit.Box("Fill", tail, UiKit.Paper);
-            UiKit.Stretch(fill.rectTransform);
-            fill.rectTransform.offsetMin = new Vector2(4, 4);
-            fill.rectTransform.offsetMax = new Vector2(-4, 0);
-            img.gameObject.SetActive(false);
-        }
-
-        public void Say(string text, float seconds = 2.4f)
-        {
-            bubbleText.text = text;
-            bubble.gameObject.SetActive(true);
-            bubbleT = seconds;
-        }
-
-        public void HideBubble()
-        {
-            bubbleT = 0;
-            bubble.gameObject.SetActive(false);
-        }
-
-        // (x, y): 꼬리 끝 (방 도트). 말풍선은 직원 머리 위를 따라다닌다
-        public void PlaceBubble(float x, float y) => bubble.anchoredPosition = DotPos(x, y) + new Vector2(0, 12);
+        public void ReleaseHold() => hold.Release();
 
         // ---------- 시험 도장 (LabUI 와 같은 모양·움직임) ----------
 
         void BuildStamp()
         {
-            stamp = UiKit.Node("Stamp", frame);
+            stamp = UiKit.Node("Stamp", hud.Slot(RoomUI.Layer.Room));
             UiKit.Anchor(stamp, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), StampAt, new Vector2(460, 210));
             stampGroup = stamp.gameObject.AddComponent<CanvasGroup>();
             stampGroup.blocksRaycasts = false;
@@ -304,23 +119,23 @@ namespace Jodal.PressLab.Room
         IEnumerator StampRoutine()
         {
             // 크게 기울어져 나타나 줄어들며 찍힌다 (계단식, ArtDirection 3.4)
-            yield return Tween(0.24f, t =>
+            yield return UiKit.Tween(0.24f, t =>
             {
-                var s = Steps(t, 5);
+                var s = UiKit.Steps(t, 5);
                 stamp.localScale = Vector3.one * Mathf.Lerp(2.3f, 1, s);
                 stamp.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(16, 8, s));
                 stampGroup.alpha = s;
             });
-            yield return Wait(1.7f - 0.24f);
+            yield return UiKit.Wait(1.7f - 0.24f);
             yield return HideStampRoutine();
         }
 
         IEnumerator HideStampRoutine()
         {
             var a0 = stampGroup.alpha;
-            yield return Tween(0.3f, t =>
+            yield return UiKit.Tween(0.3f, t =>
             {
-                var s = Steps(t, 3);
+                var s = UiKit.Steps(t, 3);
                 stamp.localScale = Vector3.one * Mathf.Lerp(1, 0.92f, s);
                 stampGroup.alpha = Mathf.Lerp(a0, 0, s);
             });
@@ -332,75 +147,11 @@ namespace Jodal.PressLab.Room
             if (stamp.gameObject.activeSelf) Restart(ref stampRoutine, HideStampRoutine());
         }
 
-        // ---------- 판정 카드 (P03 전까지 임시: LabUI 판정 카드와 같은 내용) ----------
-
-        // 방을 가리지 않게 왼쪽 위 안내 문구 아래, 클립보드·문 위에 둔다. 판정 뒤에도 방을 걸어 다닐 수 있다
-        void BuildVerdict()
-        {
-            var img = UiKit.Plate("Verdict", frame, UiKit.Panel, UiKit.Border, 10, raycast: true);
-            verdict = img.rectTransform;
-            UiKit.Anchor(verdict, new Vector2(0, 1), new Vector2(0, 1), new Vector2(Margin, -96), new Vector2(1000, 0));
-            UiKit.VStack(img, 10, new RectOffset(28, 28, 18, 22));
-            UiKit.FitHeight(img);
-            verdictGroup = img.gameObject.AddComponent<CanvasGroup>();
-
-            var top = UiKit.Node("Kicker", verdict);
-            UiKit.HStack(top, 12, null, TextAnchor.LowerLeft);
-            verdictItem = UiKit.Label(top, "", 22, UiKit.PanelMuted);
-            UiKit.Spacer(top);
-            verdictWarn = UiKit.Label(top, "", 22, UiKit.PanelInk, TextAnchor.LowerRight, mono: true);
-
-            var head = UiKit.Node("Head", verdict);
-            UiKit.HStack(head, 16, null, TextAnchor.MiddleLeft);
-            verdictTitle = UiKit.Label(head, "", 50, UiKit.Pass, bold: true);
-            verdictDelta = UiKit.Label(head, "", 38, UiKit.PanelInk, bold: true, mono: true);
-            UiKit.Spacer(head);
-            var next = UiKit.Button(head, "다음 요청서", 28, UiKit.PanelInk, UiKit.Panel, 76, out verdictNext);
-            UiKit.Size(next, prefW: 340, prefH: 76, minW: 340, minH: 76);
-            next.onClick.AddListener(() => NextPressed?.Invoke());
-
-            var lines = UiKit.Node("Lines", verdict);
-            UiKit.VStack(lines, 4);
-            verdictLines = new Text[5];
-            for (var i = 0; i < verdictLines.Length; i++) verdictLines[i] = UiKit.Label(lines, "", 24, UiKit.PanelInk);
-
-            var policy = UiKit.Plate("Policy", verdict, UiKit.Paper, 4, 0);
-            UiKit.VStack(policy, 4, new RectOffset(20, 20, 12, 14));
-            policyLabel = UiKit.Label(policy, "", 19, UiKit.PaperMuted, bold: true);
-            policyText = UiKit.Label(policy, "", 22, UiKit.PaperInk);
-            img.gameObject.SetActive(false);
-        }
-
-        // item: "레미콘 시료 · 가람레미콘 (가상)", warnings: 지금 경고 수, nextLabel: 다음 버튼 글자
-        public void ShowVerdict(Verdict v, string item, int warnings, string nextLabel)
-        {
-            verdictItem.text = item;
-            verdictWarn.text = "경고 " + Warn(warnings) + (v.Warning ? "  (+1)" : "");
-            verdictWarn.color = v.Warning ? UiKit.Fail : UiKit.PanelInk;
-            verdictTitle.text = v.Title;
-            verdictTitle.color = v.Tone == Tone.Pass ? UiKit.Pass : v.Tone == Tone.Fail ? UiKit.Fail : UiKit.Warn;
-            verdictDelta.text = (v.Delta >= 0 ? "+" : "") + v.Delta + "점";
-            for (var i = 0; i < verdictLines.Length; i++)
-            {
-                var on = i < v.Lines.Count;
-                verdictLines[i].gameObject.SetActive(on);
-                if (on) verdictLines[i].text = "• " + v.Lines[i];
-            }
-            policyLabel.text = v.PolicyLabel;
-            policyText.text = v.PolicyText;
-            verdictNext.text = nextLabel + Key("Enter");
-            verdict.gameObject.SetActive(true);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(verdict);
-            Restart(ref verdictRoutine, SlideIn(verdict, verdictGroup, new Vector2(Margin, -96), 1));
-        }
-
-        public void HideVerdict() => verdict.gameObject.SetActive(false);
-
         // ---------- T01 압착 제어반 (왼쪽 아래, LabUI 제어반과 같은 모양) ----------
 
         void BuildConsole()
         {
-            var img = UiKit.Plate("Console", frame, UiKit.Panel, UiKit.Border, 10, raycast: true);
+            var img = UiKit.Plate("Console", hud.Slot(RoomUI.Layer.Panel), UiKit.Panel, UiKit.Border, 10, raycast: true);
             console = img.rectTransform;
             UiKit.Anchor(console, Vector2.zero, Vector2.zero, new Vector2(Margin, Margin), new Vector2(ConsoleW, 0));
             UiKit.VStack(img, 12, new RectOffset(28, 28, 20, 26));
@@ -511,7 +262,7 @@ namespace Jodal.PressLab.Room
         void BuildClipboard()
         {
             // 뒤의 방은 어둡게 하고 누르지 못하게 막는다 (Screens 5장)
-            var dim = UiKit.Box("Clipboard", frame, UiKit.Dim, raycast: true);
+            var dim = UiKit.Box("Clipboard", hud.Slot(RoomUI.Layer.Window), UiKit.Dim, raycast: true);
             UiKit.Stretch(dim.rectTransform);
             clipRoot = dim.gameObject;
             clipGroup = clipRoot.AddComponent<CanvasGroup>();
@@ -639,11 +390,12 @@ namespace Jodal.PressLab.Room
 
         public void OpenClipboard()
         {
+            hud.ReleaseTouch();
             clipRoot.SetActive(true);
             LayoutRebuilder.ForceRebuildLayoutImmediate(clipWin);
-            Restart(ref clipRoutine, Tween(0.28f, t =>
+            Restart(ref clipRoutine, UiKit.Tween(0.28f, t =>
             {
-                var s = Steps(t, 4);
+                var s = UiKit.Steps(t, 4);
                 clipWin.anchoredPosition = new Vector2(0, 18 * (1 - s));
                 clipGroup.alpha = Mathf.Lerp(0.3f, 1, s);
             }));
@@ -690,54 +442,14 @@ namespace Jodal.PressLab.Room
             approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
         }
 
-        // ---------- 알림 ----------
-
-        void BuildToast()
-        {
-            var img = UiKit.Plate("Toast", frame, UiKit.Accent, UiKit.Border, 8);
-            var rt = img.rectTransform;
-            UiKit.Anchor(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(40, 40, 16, 18));
-            UiKit.FitBoth(img);
-            toastText = UiKit.Label(img, "", 36, UiKit.AccentInk, bold: true);
-            toastGroup = img.gameObject.AddComponent<CanvasGroup>();
-            toastGroup.blocksRaycasts = false;
-            img.gameObject.SetActive(false);
-        }
-
-        public void Toast(string msg)
-        {
-            toastText.text = msg;
-            toastGroup.gameObject.SetActive(true);
-            Restart(ref toastRoutine, ToastRoutine());
-        }
-
-        IEnumerator ToastRoutine()
-        {
-            var rt = (RectTransform)toastGroup.transform;
-            yield return Tween(2.6f, t =>
-            {
-                var a = t < 0.1f ? t / 0.1f : t < 0.82f ? 1 : 1 - (t - 0.82f) / 0.18f;
-                toastGroup.alpha = Steps(a, 4);
-                var y = t < 0.1f ? Mathf.Lerp(14, 0, t / 0.1f) : t < 0.82f ? 0 : Mathf.Lerp(0, 8, (t - 0.82f) / 0.18f);
-                rt.anchoredPosition = new Vector2(0, -120 + Mathf.Round(y / 4) * 4);
-            });
-            toastGroup.gameObject.SetActive(false);
-        }
-
         // ---------- 공통 ----------
 
         static string Warn(int n) => new string('●', Mathf.Min(3, n)) + new string('○', Mathf.Max(0, 3 - n));
 
-        string Key(string k, string color = "#8a93a0") => showKeys ? $"  <size=18><color={color}>{k}</color></size>" : "";
-
-        static void TopLeft(RectTransform rt, float x, float y, float w, float h) =>
-            UiKit.Anchor(rt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -y), new Vector2(w, h));
-
         // 창이 위(dir 1) 또는 아래(dir −1)에서 계단식으로 미끄러져 들어온다 (LabUI.ShowDock 과 같다)
-        IEnumerator SlideIn(RectTransform rt, CanvasGroup group, Vector2 home, int dir) => Tween(0.24f, t =>
+        static IEnumerator SlideIn(RectTransform rt, CanvasGroup group, Vector2 home, int dir) => UiKit.Tween(0.24f, t =>
         {
-            var s = Steps(t, 4);
+            var s = UiKit.Steps(t, 4);
             rt.anchoredPosition = home + new Vector2(0, dir * 16 * (1 - s));
             group.alpha = Mathf.Lerp(0.4f, 1, s);
         });
@@ -747,23 +459,5 @@ namespace Jodal.PressLab.Room
             if (slot != null) StopCoroutine(slot);
             slot = StartCoroutine(routine);
         }
-
-        static IEnumerator Tween(float duration, Action<float> step)
-        {
-            for (var t = 0f; t < duration; t += Time.unscaledDeltaTime)
-            {
-                step(t / duration);
-                yield return null;
-            }
-            step(1);
-        }
-
-        static IEnumerator Wait(float seconds)
-        {
-            for (var t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
-        }
-
-        // CSS steps(n, end) 처럼 계단식으로 움직인다
-        static float Steps(float t, int n) => t >= 1 ? 1 : Mathf.Floor(Mathf.Clamp01(t) * n) / n;
     }
 }
