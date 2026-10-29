@@ -15,7 +15,7 @@ namespace Jodal.PressLab.EditorTools
     {
         const string ScenePath = "Assets/Scenes/LabRoomProto.unity";
         const string MaterialPath = "Assets/Materials/PixelUnlit.mat";
-        const string FontFolder = "Assets/Art/Fonts";       // UI 글꼴 (TmonMonsori). 아직 없으면 OS 글꼴로 돈다
+        const string FontFolder = "Assets/Art/Fonts", FontName = "TmonMonsori";     // UI 글꼴. 아직 없으면 OS 글꼴로 돈다
         static readonly Color Letterbox = new Color(20 / 255f, 24 / 255f, 33 / 255f);
 
         [MenuItem("Tools/조달 검수/시제품: 압착실 이동 씬 다시 만들기")]
@@ -84,14 +84,16 @@ namespace Jodal.PressLab.EditorTools
             return go.AddComponent<PixelCamera>();
         }
 
-        // Art/Fonts 안의 TmonMonsori 글꼴 (글꼴 PR 이 머지되면 씬을 다시 만들기만 하면 연결된다)
+        // Art/Fonts 안에서 파일 이름에 TmonMonsori 가 든 글꼴만 쓴다. 디자이너가 다른 글꼴을 시험 삼아 넣어도 바뀌지 않게 이름으로 좁힌다
+        // (글꼴 파일이 들어오면 씬을 다시 만들기만 하면 연결된다)
         static Font FindFont()
         {
             if (!AssetDatabase.IsValidFolder(FontFolder)) return null;
             foreach (var guid in AssetDatabase.FindAssets("t:Font", new[] { FontFolder }))
             {
                 var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (path.ToLowerInvariant().Contains("monsori")) return AssetDatabase.LoadAssetAtPath<Font>(path);
+                if (System.IO.Path.GetFileName(path).IndexOf(FontName, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return AssetDatabase.LoadAssetAtPath<Font>(path);
             }
             return null;
         }
