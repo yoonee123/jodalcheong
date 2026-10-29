@@ -1,0 +1,535 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Jodal.PressLab.Room
+{
+    // R02 압착실 (T-032). 배치는 Figma 압착실 화면(파일 1UDk6dTBqeYUvAtZYgyNLe, 프레임 31:63 "R02-lab-press 1"),
+    // 그림체는 아티팩트 "조달 압축시험실 2D" (PressBay2D·Worker2D·UiKit). 직원을 걸려 클립보드(P02)에서 업체를 고르고,
+    // 프레스(T01)로 시험하거나 시험 없이 승인하면 바로 판정한다. 업체·판정 규칙(Rules)·일차와 점수(Career)·압착 시험(PressTest)은 2D 시험실 것을 그대로 쓴다.
+    // 사무실·요청서 창·정식 판정 창(P03)·하루 정산은 아직 없어서, 1일차 요청서 2건을 이 방에서 차례로 처리하고 끝나면(또는 경고 3회면) 처음부터 다시 한다.
+    // 좌표는 Figma 960×540 을 3으로 나눈 도트(320×180, 왼쪽 위 원점, 아래로 +y, 1유닛 = 1도트).
+    public sealed class PressRoom : MonoBehaviour
+    {
+        public enum Phase { Walk, Clipboard, Test, Done }
+        public enum Spot { None, Door, Clipboard, Press }
+
+        const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
+
+        // Figma 상자 (도트)
+        public const int FloorY = 134;                                      // 바닥 선 (Figma y 402)
+        static readonly RectInt Door = new RectInt(14, 90, 24, 44);         // 사무실 문
+        static readonly RectInt Board = new RectInt(86, 87, 16, 22);        // 클립보드 (벽)
+        static readonly RectInt PressArea = new RectInt(156, 18, 116, 116); // 레버와 프레스: 누르면 시험하러 간다
+
+        // 프레스·직원 그림은 2D 시험실 좌표로 그린다. 그 오브젝트를 이만큼 옮겨 Figma 자리에 놓는다 (크라운 x 208→184, 바닥 144→134)
+        public static readonly Vector2Int BayOffset = new Vector2Int(-24, -10);
+        public const int LeverX = 188;      // 레버 축 (시험실 좌표). Figma 레버 상자 x 160~164 에 맞춘다
+
+        // 직원이 서는 자리 (발 가운데 x). 프레스 자리는 2D 시험실에서 직원과 레버 사이 거리(18)를 그대로 둔다
+        const float DoorX = 26, BoardX = 94;
+        static readonly float PressX = Worker2D.X - (PressBay2D.DefaultLeverX - LeverX) + BayOffset.x;  // 146
+        const float StartX = 84;            // Figma 직원 상자 x 74~94
+        const float MinX = 12, MaxX = 150;  // 프레스 앞까지만 걷는다
+
+        // 걷기·가까이 (초기값)
+        const float WalkSpeed = 72;         // 도트/초. 문에서 프레스 앞까지 2초쯤 (GameDesign 3.9 "걸음은 빠르게")
+        const float Reach = 18;             // 서는 자리에서 이만큼 안이면 물건 위에 표시가 뜨고 E 로 연다
+        const float Pad = 4;                // 물건을 누르는 판정을 손가락 크기로 넓힌다 (도트)
+        const float BubbleY = FloorY - 40;  // 말풍선 꼬리 끝 (직원 머리 위)
+        static readonly int[] Lamps = { 120, 190, 260 };    // 천장 조명: 왼쪽 위 안내 문구·오른쪽 위 일차 글자·프레스 실린더를 피한다
+
+        // 방 그림 색 (아티팩트 팔레트)
+        static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
+
+        [SerializeField] Material material;     // Sprite-Unlit-Default 기반 (Assets/Materials/PixelUnlit.mat)
+        [SerializeField] PressTest test;
+        [SerializeField] Worker2D worker;
+        [SerializeField] PressRoomUI ui;
+        [SerializeField] int seed;              // 0 이면 판마다 다르게
+
+        System.Random rng;
+        Career career;
+        Round round;
+        SampleSpec spec;
+        Phase phase;
+        bool locked;                // 첫 시험을 시작해 업체를 바꿀 수 없다 (GameDesign 3.2)
+        bool atPress;               // 직원이 레버 앞에 서 있다 (판정 뒤에도 걷기 전까지는 계속 눌러 부숴 볼 수 있다)
+        float foot = StartX;
+        float? goal;
+        Spot pending;
+        bool faceLeft, walking;
+        bool keyHeld, pointerHeld, buttonHeld;
+
+        public Phase CurrentPhase => phase;
+        public Career Career => career;
+        public Round CurrentRound => round;
+        public PressTest Test => test;
+        public PressRoomUI UI => ui;
+        public float FootX => foot;
+        public bool Walking => walking;
+        public bool Locked => locked;
+
+        void Awake()
+        {
+            rng = seed != 0 ? new System.Random(seed) : new System.Random();
+            BuildRoom();
+
+            ui.RoomDown += OnRoomDown;
+            ui.RoomDrag += OnRoomDrag;
+            ui.RoomUp += () => pointerHeld = false;
+            ui.HoldChanged += down => buttonHeld = down;
+            ui.PickVendor += ChooseVendor;
+            ui.ApprovePressed += ApproveWithoutTest;
+            ui.ClosePressed += CloseClipboard;
+            ui.QuitPressed += Quit;
+            ui.NextPressed += Next;
+
+            test.SampleReady += () => ui.SetStatus("가압 버튼을 누르고 있으면 직원이 레버를 당겨 시료를 누릅니다");
+            test.FirstContact += () => ui.SetStatus($"가압 중이에요. {Rules.FormatLoad(spec.R, spec)}까지 버티면 합격");
+            test.Passing += OnPass;
+            test.Broke += OnBreak;
+        }
+
+        void Start() => NewCareer();
+
+        void OnApplicationFocus(bool focus)
+        {
+            if (focus) return;
+            keyHeld = pointerHeld = buttonHeld = false;
+            ui.ReleaseHold();
+            test.SetHeld(false);
+        }
+
+        // ---------- 방 그림: 물건마다 층을 따로 둔다 (디자이너 그림이 오면 층 단위로 스프라이트로 바꾼다) ----------
+
+        void BuildRoom()
+        {
+            var room = PixelLayer.Create("Room", transform, 0, 0, W, H, 0, material);
+            PressBay2D.PaintRoom(room, FloorY, Lamps);
+            room.Apply();
+
+            var door = PixelLayer.Create("Office Door", transform, Door.x - 2, Door.y - 2, Door.width + 4, Door.height + 2, 1, material);
+            PaintDoor(door);
+            door.Apply();
+
+            var board = PixelLayer.Create("Clipboard", transform, Board.x - 1, Board.y - 2, Board.width + 2, Board.height + 3, 1, material);
+            PaintClipboard(board);
+            board.Apply();
+        }
+
+        // 사무실 문: 문틀, 문짝 두 칸, 작은 창, 손잡이, 바닥 그림자 (아티팩트 벽·금속 색)
+        static void PaintDoor(PixelLayer g)
+        {
+            var r = Door;
+            g.OR(r.x - 1, r.y - 1, r.width + 2, r.height + 1, C(0x3d475a));                // 문틀
+            g.R(r.x, r.y, r.width, r.height, C(0x4b5567));                                  // 문짝
+            g.R(r.x, r.y, r.width, 1, C(0x5a6578));
+            g.OR(r.x + 6, r.y + 5, r.width - 12, 8, C(0x9fc4dc));                           // 창
+            g.R(r.x + 7, r.y + 6, 3, 2, C(0xd9ecf5));
+            g.OR(r.x + 4, r.y + 18, r.width - 8, 9, C(0x435064));                           // 아래 판넬
+            g.OR(r.x + 4, r.y + 30, r.width - 8, 10, C(0x435064));
+            g.OR(r.x + r.width - 6, r.y + 22, 3, 2, C(0xd99f0c));                           // 손잡이
+            g.R(r.x - 1, r.y + r.height, r.width + 2, 1, C(0x000000, 0.35f));
+        }
+
+        // 클립보드: 나무 판, 금속 집게, 꽂힌 서류 (아티팩트 팔레트·시험 기록표 색)
+        static void PaintClipboard(PixelLayer g)
+        {
+            var r = Board;
+            g.OR(r.x, r.y, r.width, r.height, C(0x8a6640));
+            g.R(r.x, r.y, r.width, 1, C(0xa57d4f));
+            g.R(r.x + 2, r.y + 3, r.width - 4, r.height - 5, C(0xe9edf0));                 // 서류
+            for (var i = 0; i < 4; i++) g.R(r.x + 4, r.y + 7 + i * 3, r.width - 8, 1, C(0x9aa5b1));
+            g.R(r.x + 4, r.y + 7, 5, 1, C(0x3d7dff)); g.R(r.x + 4, r.y + 10, 7, 1, C(0x3d7dff));
+            g.OR(r.x + 5, r.y - 1, r.width - 10, 3, C(0xc9d1d9));                           // 집게
+            g.R(r.x + 6, r.y - 1, r.width - 12, 1, C(0xeef2f5));
+        }
+
+        // ---------- 요청서 ----------
+
+        public void NewCareer()
+        {
+            career = new Career(rng);
+            career.StartDay(1);
+            NextRequest();
+        }
+
+        void NextRequest()
+        {
+            round = career.NextRound();
+            spec = round.Spec;
+            locked = false;
+            ReleaseAll();
+            test.Clear();
+            test.Mood = null;
+            test.StopCheer();
+            ui.HideVerdict();
+            ui.HideStamp();
+            ui.HideConsole();
+            ui.CloseClipboard();
+            phase = Phase.Walk;
+        }
+
+        // 판정 카드의 다음: 다음 요청서. 1일차가 끝났거나 경고 3회면 처음부터 다시 (하루 정산·인사위원회 화면은 아직 없다)
+        public void Next()
+        {
+            if (phase != Phase.Done) return;
+            if (career.Dismissed || career.DayDone)
+            {
+                ui.Toast(career.Dismissed ? "경고 3회 · 처음부터 다시 해요" : "1일차 요청서 끝 · 처음부터 다시 해요");
+                NewCareer();
+            }
+            else NextRequest();
+        }
+
+        string NextLabel() => career.Dismissed || career.DayDone ? "처음부터 다시" : "다음 요청서";
+
+        // ---------- 클립보드 (P02) ----------
+
+        void OpenClipboard()
+        {
+            phase = Phase.Clipboard;
+            ui.HideBubble();
+            FillClipboard();
+            ui.OpenClipboard();
+        }
+
+        public void CloseClipboard()
+        {
+            if (phase != Phase.Clipboard) return;
+            ui.CloseClipboard();
+            phase = Phase.Walk;
+        }
+
+        void FillClipboard() => ui.FillClipboard(round, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
+            career.Day, career.TestsLeft, career.TestsPerDay, career.Warnings);
+
+        // 고른 업체는 첫 시험을 시작하기 전까지 바꿀 수 있다
+        public void ChooseVendor(int i)
+        {
+            if (phase != Phase.Clipboard || locked || i < 0 || i >= round.Vendors.Count) return;
+            round.Chosen = round.Vendors[i];
+            FillClipboard();
+        }
+
+        public void ApproveWithoutTest()
+        {
+            if (phase != Phase.Clipboard || round.Chosen == null) return;
+            ui.CloseClipboard();
+            round.Tested = false;
+            ShowVerdict(Rules.Judge(round, false, false), false);
+        }
+
+        // ---------- 압착 시험 (T01) ----------
+
+        void StartTest()
+        {
+            if (!career.UseTest()) return;      // 시작할 때 1 줄고, 그만둬도 돌아오지 않는다
+            locked = true;
+            round.Tested = true;
+            ReleaseAll();
+            foot = PressX;
+            faceLeft = false;
+            atPress = true;
+            test.Begin(spec, round.Chosen.Breaking);
+            phase = Phase.Test;
+            ui.HideBubble();
+            ui.ShowConsole($"{spec.Name} · {spec.Size} · 합격기준 {spec.Criterion}", career.TestsLeft, career.TestsPerDay);
+            ui.SetStatus("시료를 올리는 중");
+        }
+
+        // 결과 전에만 그만둔다. 시험 기록은 남지 않고 업체도 그대로 잠긴다
+        public void Quit()
+        {
+            if (phase != Phase.Test || test.Passed || test.Current == PressTest.State.Broken) return;
+            ReleaseAll();
+            test.Clear();
+            ui.HideConsole();
+            phase = Phase.Walk;
+            ui.Say("시험을 그만뒀어요. 횟수는 돌아오지 않아요");
+        }
+
+        void OnPass()
+        {
+            if (phase != Phase.Test) return;
+            ui.ShowStamp(true, $"기준 {Rules.FormatLoad(spec.R, spec)} 도달");
+            ui.SetStatus("기준 하중을 버텨서 합격이에요. 계속 누르면 부서질 때까지 눌러 볼 수 있어요");
+            ShowVerdict(Rules.Judge(round, true, true), true);
+        }
+
+        void OnBreak()
+        {
+            var breaking = test.Load;
+            if (phase == Phase.Test && !test.Passed)
+            {
+                ui.SetStatus($"파괴 하중 {Rules.FormatLoad(breaking, spec)}, 기준 미달이라 불합격이에요");
+                StartCoroutine(FailLater(round, breaking));
+            }
+            else if (test.Passed)
+                ui.SetStatus($"파괴 하중 {Rules.FormatLoad(breaking, spec)}, 기준의 {Mathf.RoundToInt(breaking / spec.R * 100)}%까지 버텼어요");
+        }
+
+        // 조각이 흩어지는 걸 잠깐 보여 준 뒤 불합격 도장과 판정
+        IEnumerator FailLater(Round r, float breaking)
+        {
+            for (var t = 0f; t < 0.38f; t += Time.unscaledDeltaTime) yield return null;
+            if (phase != Phase.Test || round != r) yield break;
+            ui.ShowStamp(false, $"파괴 {Rules.FormatLoad(breaking, spec)} < 기준");
+            ShowVerdict(Rules.Judge(round, true, false), true);
+        }
+
+        // ---------- 판정 (P03 전까지 임시: 2D 시험실의 결과 카드) ----------
+
+        void ShowVerdict(Verdict v, bool tested)
+        {
+            career.Apply(round, v);
+            phase = Phase.Done;
+            var stillPressing = tested && test.Passed && test.Current != PressTest.State.Broken;
+            if (!stillPressing) { ReleaseAll(); ui.HideConsole(); }
+            test.Mood = v.Tone == Tone.Fail ? WorkerPose.Sad : stillPressing ? (WorkerPose?)null : WorkerPose.Joy;
+            if (v.Tone != Tone.Fail) test.Cheer(1.2f);
+            else test.StopCheer();
+            ui.ShowVerdict(v, $"{spec.Name} · {round.Chosen.Name} (가상)", career.Warnings, NextLabel());
+        }
+
+        // ---------- 걷기와 물건 ----------
+
+        static float StandX(Spot s) => s == Spot.Door ? DoorX : s == Spot.Clipboard ? BoardX : s == Spot.Press ? PressX : 0;
+
+        static Spot HitTest(Vector2 dot)
+        {
+            if (Inside(Door, dot)) return Spot.Door;
+            if (Inside(Board, dot)) return Spot.Clipboard;
+            if (Inside(PressArea, dot)) return Spot.Press;
+            return Spot.None;
+        }
+
+        static bool Inside(RectInt r, Vector2 p) =>
+            p.x >= r.xMin - Pad && p.x <= r.xMax + Pad && p.y >= r.yMin - Pad && p.y <= r.yMax + Pad;
+
+        // 서는 자리에 가장 가까운 물건 (Reach 안일 때만)
+        Spot Nearby()
+        {
+            var best = Spot.None;
+            var bestD = Reach;
+            foreach (var s in new[] { Spot.Door, Spot.Clipboard, Spot.Press })
+            {
+                var d = Mathf.Abs(foot - StandX(s));
+                if (d <= bestD) { best = s; bestD = d; }
+            }
+            return best;
+        }
+
+        bool Free => phase == Phase.Walk || phase == Phase.Done;
+
+        // 바닥을 누르면 그 자리로, 물건을 누르면 그 물건까지 걸어가서 바로 연다 (시험 중에는 방을 누르는 것도 가압)
+        void OnRoomDown(Vector2 dot)
+        {
+            if (phase == Phase.Test) { pointerHeld = true; return; }
+            if (!Free) return;
+            var s = HitTest(dot);
+            if (s != Spot.None) GoTo(s);
+            else WalkTo(dot.x);
+        }
+
+        void OnRoomDrag(Vector2 dot)
+        {
+            if (Free && pending == Spot.None && goal.HasValue) goal = Mathf.Clamp(dot.x, MinX, MaxX);
+        }
+
+        public void WalkTo(float x)
+        {
+            pending = Spot.None;
+            goal = Mathf.Clamp(x, MinX, MaxX);
+        }
+
+        public void GoTo(Spot s)
+        {
+            pending = s;
+            goal = StandX(s);
+        }
+
+        void Arrive()
+        {
+            var s = pending;
+            pending = Spot.None;
+            if (s != Spot.None) Use(s);
+        }
+
+        // 물건과 상호작용한다. 지금 할 수 없으면 직원이 말풍선으로 이유를 말한다 (Screens 2.3, 문구는 초기안)
+        void Use(Spot s)
+        {
+            switch (s)
+            {
+                case Spot.Door:
+                    ui.Say("사무실은 아직 준비 중이에요");
+                    break;
+                case Spot.Clipboard:
+                    if (phase == Phase.Done) ui.Say("이 요청서는 끝났어요");
+                    else OpenClipboard();
+                    break;
+                case Spot.Press:
+                    if (phase == Phase.Done) ui.Say("이 요청서는 끝났어요");
+                    else if (round.Chosen == null) ui.Say("먼저 업체를 골라야 해요");
+                    else if (career.TestsLeft <= 0) ui.Say("오늘 시험 횟수를 다 썼어요");
+                    else StartTest();
+                    break;
+            }
+        }
+
+        void Walk(float dt)
+        {
+            var dir = 0;
+            var kb = Keyboard.current;
+            if (Free && kb != null)
+            {
+                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) dir--;
+                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) dir++;
+            }
+
+            // 입력에 바로 반응한다: 가속·감속 없이 같은 속도로 걷고, 떼거나 닿으면 그 자리에 선다
+            var moved = false;
+            if (dir != 0)
+            {
+                goal = null;
+                pending = Spot.None;
+                var next = Mathf.Clamp(foot + dir * WalkSpeed * dt, MinX, MaxX);
+                moved = next != foot;
+                foot = next;
+                faceLeft = dir < 0;
+            }
+            else if (goal.HasValue && Free)
+            {
+                var d = goal.Value - foot;
+                var step = WalkSpeed * dt;
+                if (Mathf.Abs(d) <= step)
+                {
+                    moved = d != 0;
+                    foot = goal.Value;
+                    goal = null;
+                    Arrive();
+                }
+                else
+                {
+                    foot += Mathf.Sign(d) * step;
+                    faceLeft = d < 0;
+                    moved = true;
+                }
+            }
+            else goal = null;
+
+            if (moved && atPress && phase != Phase.Test) LeavePress();
+            if (moved && test.Mood == WorkerPose.Joy) test.Mood = null;     // 팔을 든 채 걷지 않게
+            walking = moved && phase != Phase.Test;
+            worker.FootX = foot - BayOffset.x;
+            worker.FaceLeft = faceLeft && phase != Phase.Test;
+            worker.Walking = walking;
+        }
+
+        // 레버 앞을 떠나면 더는 누를 수 없다 (판정 뒤 부숴 보기는 거기서 끝)
+        void LeavePress()
+        {
+            atPress = false;
+            ReleaseAll();
+            test.Mood = null;
+            if (phase == Phase.Done) ui.HideConsole();
+        }
+
+        void ReleaseAll()
+        {
+            keyHeld = pointerHeld = buttonHeld = false;
+            ui.ReleaseHold();
+            test.SetHeld(false);
+        }
+
+        bool CanPress => phase == Phase.Test || (phase == Phase.Done && atPress && ui.ConsoleOpen);
+
+        // 테스트·디버그용: 키보드나 버튼 없이 가압을 켜고 끈다
+        public void SetHolding(bool on) => keyHeld = on;
+
+        // 테스트·디버그용: 서 있는 자리에서 바로 그 물건을 쓴다 (걷지 않고)
+        public void UseNow(Spot s)
+        {
+            if (!Free) return;
+            foot = StandX(s);
+            goal = null;
+            pending = Spot.None;
+            Use(s);
+        }
+
+        // ---------- 매 프레임 ----------
+
+        void Update()
+        {
+            ReadKeyboard();
+            Walk(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
+            test.SetHeld((keyHeld || pointerHeld || buttonHeld) && CanPress);
+            UpdateHud();
+        }
+
+        void ReadKeyboard()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.spaceKey.wasReleasedThisFrame) keyHeld = false;
+            var space = kb.spaceKey.wasPressedThisFrame;
+            var use = kb.eKey.wasPressedThisFrame;
+            var esc = kb.escapeKey.wasPressedThisFrame;
+            var enter = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
+
+            switch (phase)
+            {
+                case Phase.Clipboard:
+                    if (esc || use) CloseClipboard();
+                    else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChooseVendor(0);
+                    else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
+                    else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
+                    else if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) ApproveWithoutTest();
+                    break;
+
+                case Phase.Test:
+                    if (space) keyHeld = true;
+                    if (esc) Quit();
+                    break;
+
+                default:
+                    if (space && CanPress) keyHeld = true;
+                    else if (use || space)
+                    {
+                        var s = Nearby();
+                        if (s != Spot.None) GoTo(s);
+                    }
+                    if (enter && phase == Phase.Done) Next();
+                    break;
+            }
+        }
+
+        void UpdateHud()
+        {
+            ui.SetDay(career.Day);
+            ui.SetGuide(phase == Phase.Done ? "다음 요청서를 받으세요"
+                : phase == Phase.Test ? "누르고 있으면 가압돼요"
+                : round.Chosen == null ? "클립보드에서 업체를 고르세요!"
+                : "시험하거나 시험 없이 승인하세요");
+
+            // 표시는 지금 할 수 있는 물건에만 띄운다: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 클립보드·프레스에 띄우지 않는다
+            var near = Free && ui.Bubble == null && !ui.ConsoleOpen ? Nearby() : Spot.None;
+            if (phase == Phase.Done && near != Spot.Door) near = Spot.None;
+            if (near == Spot.Door) ui.ShowPrompt("사무실로", Door.center.x, Door.yMin - 4);
+            else if (near == Spot.Clipboard) ui.ShowPrompt("업체 고르기", Board.center.x, Board.yMin - 5);
+            else if (near == Spot.Press) ui.ShowPrompt("시험하기", LeverX + BayOffset.x - 3, 98);
+            else ui.HidePrompt();
+            ui.PlaceBubble(foot, BubbleY);
+
+            if (!ui.ConsoleOpen || spec == null) return;
+            var load = test.Load;
+            var sub = spec.ShowMpa
+                ? $"{load / Rules.KnPerMpa:F1} MPa · 기준 {spec.R / Rules.KnPerMpa:F1} MPa"
+                : $"기준 {spec.R:F1} kN";
+            ui.SetReadout(load, Mathf.Clamp01(load / (1.5f * spec.R)), "kN", sub, test.Passed);
+            var holdable = test.Current == PressTest.State.Ready || test.Current == PressTest.State.Contact;
+            ui.SetConsole(holdable && CanPress, test.Holding, phase == Phase.Test && !test.Passed && test.Current != PressTest.State.Broken);
+        }
+    }
+}

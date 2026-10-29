@@ -6,12 +6,14 @@ namespace Jodal.PressLab
     // 2D 압착시험장 화면: 배경, 유압 프레스(램·압력계·레버), 시료, 파편, 입자, 섬광.
     // 모두 시제품(Prototypes/press-test-lab-2d.html)의 코드 도트를 옮긴 임시 그림이다. 좌표는 PixelLayer 와 같다 (320×180, 왼쪽 위 원점).
     // 시제품보다 시험장을 오른쪽(+50)·아래(+10)로 옮겼다: 왼쪽에 서류·제어반 UI 가 놓이기 때문이다.
+    // 걷는 압착실(Room/PressRoom)은 벽·바닥을 따로 그리고(backdrop 끔) 이 오브젝트를 통째로 옮겨 프레스를 Figma 자리에 놓는다.
     public sealed class PressBay2D : MonoBehaviour
     {
         public const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
         public const int FloorY = 144, PlatenTop = 132, RamRest = 50, RamH = 8, PressX = 250;
         public const int PlatenLeft = 222, PlatenRight = 278;
-        const int LeverX = 200, LeverY = 132, LeverLen = 18;
+        public const int DefaultLeverX = 200;
+        const int LeverY = 132, LeverLen = 18;
         const int DialX = 282, DialY = 39;
 
         // 시료 겉모습 (시제품 값)
@@ -60,8 +62,10 @@ namespace Jodal.PressLab
         }
 
         [SerializeField] Material material;     // Sprite-Unlit-Default 기반. 입자도 같이 쓴다
+        [SerializeField] bool backdrop = true;  // 끄면 벽·바닥·소품은 그리지 않고 프레스만 그린다
+        [SerializeField] int leverX = DefaultLeverX;    // 레버 축 x. 받침과 프레스로 가는 호스도 따라간다
 
-        PixelLayer bg, ramLayer, dialLayer, leverLayer, sampleLayer;
+        PixelLayer bg, frameLayer, ramLayer, dialLayer, leverLayer, sampleLayer;
         Sample sample;
         readonly List<Frag> frags = new List<Frag>();
         readonly Stack<Frag> pool = new Stack<Frag>();
@@ -76,7 +80,7 @@ namespace Jodal.PressLab
         public bool HasSample => sample != null;
         public float SampleHeight => sample == null ? 0 : sample.L.H * sample.Sy;
         public bool SamplePopped => sample != null && sample.Pop >= 1;
-        public Vector2Int Knob { get; private set; } = new Vector2Int(194, 115);
+        public Vector2Int Knob { get; private set; } = new Vector2Int(DefaultLeverX - 6, 115);
         public int FragmentCount => frags.Count;
 
         void Awake() => Build();
@@ -89,25 +93,36 @@ namespace Jodal.PressLab
             tex.SetPixel(0, 0, Color.white);
             tex.Apply();
             white = Sprite.Create(tex, new Rect(0, 0, 1, 1), new Vector2(0, 1), 1, 0, SpriteMeshType.FullRect);
+            Knob = new Vector2Int(leverX - 6, 115);
 
-            bg = PixelLayer.Create("Background", transform, 0, 0, W, H, 0, material);
-            PaintBackground(bg);
-            bg.Apply();
+            if (backdrop)
+            {
+                bg = PixelLayer.Create("Background", transform, 0, 0, W, H, 0, material);
+                PaintRoom(bg, FloorY);
+                PaintProps(bg);
+                bg.Apply();
+            }
+            // 프레스 틀은 벽과 다른 층에 그린다 (디자이너 그림이 오면 층 단위로 스프라이트로 바꾼다)
+            var fx = Mathf.Min(leverX - 7, 200);
+            frameLayer = PixelLayer.Create("Press Frame", transform, fx, 17, 305 - fx, FloorY + 8 - 17, 1, material);
+            PaintPress(frameLayer);
+            frameLayer.Apply();
             sampleLayer = PixelLayer.Create("Sample", transform, PressX - 32, PlatenTop - 44, 64, 46, 10, material);
             fragRoot = new GameObject("Fragments").transform;
             fragRoot.SetParent(transform, false);
             ramLayer = PixelLayer.Create("Ram", transform, PlatenLeft, 44, 58, 98, 12, material);
             dialLayer = PixelLayer.Create("Dial Needle", transform, DialX - 6, DialY - 6, 13, 13, 13, material);
-            leverLayer = PixelLayer.Create("Lever", transform, 186, 108, 26, 28, 13, material);
+            leverLayer = PixelLayer.Create("Lever", transform, leverX - 14, 108, 26, 28, 13, material);
 
             dust = MakeParticles("Dust", -6f, 2.2f, grow: true, collide: false);
             sparks = MakeParticles("Sparks", 320f, 0.5f, grow: false, collide: true);
             chips = MakeParticles("Chips", 320f, 0.35f, grow: false, collide: true);
 
+            // 섬광은 화면 전체를 덮는다. 이 오브젝트를 옮겨 놓아도 화면 끝이 비지 않게 사방으로 한 화면씩 더 넓힌다
             flash = new GameObject("Flash").AddComponent<SpriteRenderer>();
             flash.transform.SetParent(transform, false);
-            flash.transform.localPosition = new Vector3(0, H, 0);
-            flash.transform.localScale = new Vector3(W, H, 1);
+            flash.transform.localPosition = new Vector3(-W, 2 * H, 0);
+            flash.transform.localScale = new Vector3(3 * W, 3 * H, 1);
             flash.sprite = white;
             flash.sharedMaterial = material;
             flash.sortingOrder = 30;
@@ -127,19 +142,26 @@ namespace Jodal.PressLab
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
 
-        static void PaintBackground(PixelLayer g)
+        static readonly int[] Lamps = { 90, 196, 296 };
+
+        // 시험장 벽과 바닥: 천장 조명, 벽 판넬, 아래쪽 띠, 바닥 줄눈. floorY 는 바닥 선 (이 시험실은 FloorY, 압착실은 Figma 바닥), lamps 는 조명 가운데 x
+        public static void PaintRoom(PixelLayer g, int floorY, int[] lamps = null)
+        {
+            g.R(0, 0, W, floorY, C(0x273041));
+            g.R(0, 0, W, 4, C(0x1b2130));
+            foreach (var lx in lamps ?? Lamps) { g.R(lx - 14, 4, 28, 3, C(0x3d475a)); g.R(lx - 12, 7, 24, 2, C(0xf1efd2)); }
+            for (var x = 0; x < W; x += 32) { g.R(x, 9, 1, floorY - 31, C(0x212938)); g.R(x + 1, 9, 1, floorY - 31, C(0x303b50)); }
+            g.R(0, 64, W, 1, C(0x212938)); g.R(0, 65, W, 1, C(0x303b50));
+            g.R(0, floorY - 22, W, 22, C(0x1f2633)); g.R(0, floorY - 22, W, 2, C(0x3a4559));
+            g.R(0, floorY, W, H - floorY, C(0x3a4250)); g.R(0, floorY, W, 2, C(0x4b5567));
+            for (var x = 14; x < W; x += 28) g.R(x, floorY + 2, 1, H - floorY - 2, C(0x333a47));
+            g.R(0, floorY + 24, W, 1, C(0x333a47));
+        }
+
+        // 이 시험실에만 있는 벽 소품과 여분 시료
+        static void PaintProps(PixelLayer g)
         {
             var ink = PixelLayer.Ink;
-            g.R(0, 0, W, FloorY, C(0x273041));
-            g.R(0, 0, W, 4, C(0x1b2130));
-            foreach (var lx in new[] { 90, 196, 296 }) { g.R(lx - 14, 4, 28, 3, C(0x3d475a)); g.R(lx - 12, 7, 24, 2, C(0xf1efd2)); }
-            for (var x = 0; x < W; x += 32) { g.R(x, 9, 1, 113, C(0x212938)); g.R(x + 1, 9, 1, 113, C(0x303b50)); }
-            g.R(0, 64, W, 1, C(0x212938)); g.R(0, 65, W, 1, C(0x303b50));
-            g.R(0, 122, W, 22, C(0x1f2633)); g.R(0, 122, W, 2, C(0x3a4559));
-            g.R(0, FloorY, W, H - FloorY, C(0x3a4250)); g.R(0, FloorY, W, 2, C(0x4b5567));
-            for (var x = 14; x < W; x += 28) g.R(x, FloorY + 2, 1, H - FloorY - 2, C(0x333a47));
-            g.R(0, 168, W, 1, C(0x333a47));
-            for (var x = 200; x < 300; x += 8) { g.R(x, FloorY + 4, 4, 3, C(0xe9b51a)); g.R(x + 4, FloorY + 4, 4, 3, C(0x16181c)); }
 
             // 벽의 경고 표지와 시험 기록표
             const int sx = 166, sy = 70;
@@ -156,6 +178,13 @@ namespace Jodal.PressLab
             g.OR(117, 120, 10, 17, C(0xc4c6c3)); g.R(118, 121, 2, 15, C(0xd7d9d6)); g.R(124, 121, 2, 15, C(0xa9aca7));
             g.OR(131, 120, 10, 17, C(0xc4c6c3)); g.R(132, 121, 2, 15, C(0xd7d9d6)); g.R(138, 121, 2, 15, C(0xa9aca7));
             g.OR(143, 131, 12, 6, C(0xd08566)); g.R(143, 131, 12, 1, C(0xe3a383));
+        }
+
+        // 프레스 틀(움직이지 않는 부분): 바닥 경고선, 기둥, 바닥판, 가압판, 크라운, 실린더, 압력계 판, 레버 받침과 호스
+        void PaintPress(PixelLayer g)
+        {
+            var ink = PixelLayer.Ink;
+            for (var x = 200; x < 300; x += 8) { g.R(x, FloorY + 4, 4, 3, C(0xe9b51a)); g.R(x + 4, FloorY + 4, 4, 3, C(0x16181c)); }
 
             // 프레스 틀: 기둥, 바닥판, 가압판, 크라운, 실린더
             g.OR(216, 40, 6, 92, C(0xc9d1d9)); g.R(217, 40, 1, 92, C(0xeef2f5)); g.R(220, 40, 1, 92, C(0x9aa5b1));
@@ -168,9 +197,10 @@ namespace Jodal.PressLab
             for (var x = 212; x < 288; x += 10) g.R(x, 36, 1, 1, C(0xa8770a));
             g.Disc(DialX, DialY, 5, ink); g.Disc(DialX, DialY, 4, C(0xeef1f2));
 
-            // 레버 받침과 프레스로 들어가는 호스
-            g.OR(194, 132, 13, FloorY - 132, C(0x3a4250)); g.R(194, 132, 13, 1, C(0x5a6578));
-            g.R(207, 138, 2, 2, C(0x15181d));
+            // 레버 받침과 프레스로 들어가는 호스 (레버가 왼쪽으로 가면 호스가 길어진다)
+            var lx = leverX - 6;
+            g.OR(lx, 132, 13, FloorY - 132, C(0x3a4250)); g.R(lx, 132, 13, 1, C(0x5a6578));
+            g.R(lx + 13, 138, Mathf.Max(2, 209 - (lx + 13)), 2, C(0x15181d));
         }
 
         // ---------- 매 프레임 그리기 ----------
@@ -194,8 +224,8 @@ namespace Jodal.PressLab
 
             leverLayer.Clear();
             var ang = (-20 + 32 * lever) * Mathf.Deg2Rad;
-            float kx = LeverX + Mathf.Sin(ang) * LeverLen, ky = LeverY - Mathf.Cos(ang) * LeverLen;
-            leverLayer.Thick(LeverX, LeverY, kx, ky, 4, PixelLayer.Ink); leverLayer.Thick(LeverX, LeverY, kx, ky, 2, C(0x8d99a6));
+            float kx = leverX + Mathf.Sin(ang) * LeverLen, ky = LeverY - Mathf.Cos(ang) * LeverLen;
+            leverLayer.Thick(leverX, LeverY, kx, ky, 4, PixelLayer.Ink); leverLayer.Thick(leverX, LeverY, kx, ky, 2, C(0x8d99a6));
             var knob = new Vector2Int(Mathf.FloorToInt(kx + 0.5f), Mathf.FloorToInt(ky + 0.5f));
             Knob = knob;
             leverLayer.OR(knob.x - 3, knob.y - 3, 6, 6, C(0xe24b4a)); leverLayer.R(knob.x - 2, knob.y - 3, 2, 1, C(0xf09595));
@@ -446,7 +476,7 @@ namespace Jodal.PressLab
             {
                 var plane = new GameObject("Floor Plane").transform;
                 plane.SetParent(go.transform, false);
-                plane.position = new Vector3(0, H - (FloorY + 12), 0);
+                plane.localPosition = new Vector3(0, H - (FloorY + 12), 0);
                 var col = ps.collision;
                 col.enabled = true;
                 col.type = ParticleSystemCollisionType.Planes;
@@ -466,11 +496,12 @@ namespace Jodal.PressLab
             return ps;
         }
 
+        // 입자는 월드 공간에서 돈다. 이 오브젝트를 옮겨 놓아도 시료 자리에서 나오게 좌표를 월드로 바꿔 낸다
         static void Emit(ParticleSystem ps, float x, float y, float vx, float vy, float life, Vector2 size, Color32 c)
         {
             var e = new ParticleSystem.EmitParams
             {
-                position = new Vector3(x, H - y, 0),
+                position = ps.transform.TransformPoint(new Vector3(x, H - y, 0)),
                 velocity = new Vector3(vx, -vy, 0),
                 startLifetime = life,
                 startSize3D = new Vector3(size.x, size.y, 1),

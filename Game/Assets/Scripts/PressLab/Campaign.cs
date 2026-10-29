@@ -20,6 +20,9 @@ namespace Jodal.PressLab
     {
         public const int AiUsesPerDay = 2;      // AI 분석기 하루 사용 횟수 (초기값)
 
+        // 함정(Issue 순서: 하한율·브로커·중대재해·담합)이 처음 나오는 일차 (GameDesign 3.2). 클립보드 체크리스트는 그날까지 나온 것만 보인다
+        public static readonly int[] IssueDay = { 1, 2, 3, 4 };
+
         public static readonly DayPlan[] Days =
         {
             new DayPlan
