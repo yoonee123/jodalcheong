@@ -16,6 +16,12 @@ namespace Jodal.PressLab
 
         public WorkerPose Pose { get; private set; }
 
+        // 걷는 방(Room/PressRoom)에서 쓴다: 발 가운데 x(부모 좌표), 걷는 중인지, 왼쪽을 보는지.
+        // 그대로 두면 시험실 자리(X)에 서서 오른쪽(레버)을 본다. 그림은 늘 X 자리에 그리고 층을 옮기거나 뒤집는다.
+        public float FootX { get; set; } = X;
+        public bool Walking { get; set; }
+        public bool FaceLeft { get; set; }
+
         public void Build(Material material)
         {
             if (layer != null) return;
@@ -30,15 +36,21 @@ namespace Jodal.PressLab
             Pose = pose;
             clock += realDt;
             var t = clock;
+            var foot = Mathf.FloorToInt(FootX + 0.5f);
+            transform.localPosition = new Vector3(FaceLeft ? foot + X : foot - X, 0, 0);
+            transform.localScale = new Vector3(FaceLeft ? -1 : 1, 1, 1);
+            knob.x -= foot - X;     // 손잡이는 부모 좌표라 그림 좌표로 바꾼다
             var eff = pose == WorkerPose.Push3 ? 3 : pose == WorkerPose.Push2 ? 2 : pose == WorkerPose.Push1 ? 1 : 0;
+            // 걷기: 두 박자로 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
+            var stride = Walking && eff == 0 ? (Mathf.FloorToInt(t * 8) % 2 == 0 ? 1 : -1) : 0;
             float goalLean = eff == 3 ? 4 : eff == 2 ? 3 : eff == 1 ? 2 : 0;
             if (pose == WorkerPose.Flinch) goalLean = -3;
             lean = Mathf.Lerp(lean, goalLean, 1 - Mathf.Exp(-realDt * 18));
             var ln = Mathf.FloorToInt(lean + 0.5f);
 
             var jit = eff == 3 && holding && motion > 0.5f ? (Random.value < 0.5f ? -1 : 0) : 0;
-            var bob = pose == WorkerPose.Joy ? -(Mathf.FloorToInt(t * 6) % 2) : 0;
-            var breath = pose == WorkerPose.Idle || pose == WorkerPose.Sad ? Mathf.FloorToInt(t * 1.6f) % 2 : 0;
+            var bob = pose == WorkerPose.Joy ? -(Mathf.FloorToInt(t * 6) % 2) : stride > 0 ? -1 : 0;
+            var breath = stride == 0 && (pose == WorkerPose.Idle || pose == WorkerPose.Sad) ? Mathf.FloorToInt(t * 1.6f) % 2 : 0;
             var sad = pose == WorkerPose.Sad ? 1 : 0;
             var wx = X + jit;
             var by = FloorY - 19 + breath + bob + sad;
@@ -49,7 +61,7 @@ namespace Jodal.PressLab
             g.Clear();
 
             g.R(wx - 9, FloorY, 18, 2, C(0x000000, 0.35f));
-            int backLegX = wx - 6 - (eff >= 2 ? 1 : 0), frontLegX = wx + 1 + (eff >= 2 ? 1 : 0);
+            int backLegX = wx - 6 - (eff >= 2 ? 1 : 0) - stride, frontLegX = wx + 1 + (eff >= 2 ? 1 : 0) + stride;
             var legTop = FloorY - 8 + bob;
             g.OR(backLegX, legTop, 4, FloorY - legTop, C(0x39465a)); g.OR(frontLegX, legTop, 4, FloorY - legTop, C(0x39465a));
             g.R(backLegX - 1, FloorY - 2, 5, 2, C(0x15181d)); g.R(frontLegX, FloorY - 2, 5, 2, C(0x15181d));

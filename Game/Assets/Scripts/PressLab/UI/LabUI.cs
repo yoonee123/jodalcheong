@@ -271,7 +271,7 @@ namespace Jodal.PressLab.UI
             h.childForceExpandWidth = true;
             h.childForceExpandHeight = true;
             cards = new Card[3];
-            string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "투찰 단말" };
+            string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
             bool[] mono = { true, true, false, false, true, true };
             for (var i = 0; i < 3; i++)
             {
@@ -295,7 +295,7 @@ namespace Jodal.PressLab.UI
                     card.Rows[k] = r.gameObject.AddComponent<Image>();
                     card.Rows[k].color = Color.clear;
                     card.Rows[k].raycastTarget = false;
-                    UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 96, minW: 96);
+                    UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 120, minW: 120);
                     card.Values[k] = UiKit.Label(r, "", 23, UiKit.PaperInk, mono: mono[k]);
                     UiKit.Size(card.Values[k], flexW: 1, prefW: 0);
                 }

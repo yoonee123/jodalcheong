@@ -20,6 +20,9 @@ namespace Jodal.PressLab
     {
         public const int AiUsesPerDay = 2;      // AI 분석기 하루 사용 횟수 (초기값)
 
+        // 함정(Issue 순서: 하한율·브로커·중대재해·담합)이 처음 나오는 일차 (GameDesign 3.2). 클립보드 체크리스트는 그날까지 나온 것만 보인다
+        public static readonly int[] IssueDay = { 1, 2, 3, 4 };
+
         public static readonly DayPlan[] Days =
         {
             new DayPlan
@@ -28,7 +31,7 @@ namespace Jodal.PressLab
                 Intro = new[]
                 {
                     "구매요청서의 합격기준을 읽고, 입찰 업체 3곳 중 규칙에 맞는 최저가 업체를 고르세요.",
-                    "새 함정 · 낙찰하한율: 예정가격의 84.2% 미만으로 써낸 업체는 낙찰받을 수 없어요.",
+                    "새 함정 · 너무 싼 입찰가: 예정가격의 84.2%보다 낮게 써낸 업체는 낙찰받을 수 없어요.",
                     "고른 업체의 물품은 유압 프레스로 시험해요. 버튼을 누르고 있으면 가압돼요.",
                     "시험은 하루 2회까지 할 수 있어요. 남은 횟수는 다음 날로 넘어가지 않아요.",
                 },
@@ -75,7 +78,7 @@ namespace Jodal.PressLab
                 Day = 4, Title = "담합", Requests = 3,
                 Intro = new[]
                 {
-                    "새 함정 · 담합: 투찰 단말이 같고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요.",
+                    "새 함정 · 담합: 같은 컴퓨터로 입찰하고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요.",
                 },
                 Roles = new[]
                 {
