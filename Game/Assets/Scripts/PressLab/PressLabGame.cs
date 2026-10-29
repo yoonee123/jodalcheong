@@ -104,7 +104,7 @@ namespace Jodal.PressLab
         {
             foreach (var a in accidents)
                 s.News("가상 기사 · 기관·업체는 가상입니다", a.Headline,
-                    $"시험 없이 승인한 계약 취소: 평가 −{a.Points}점 · 조달수수료 −{Rules.Won(a.Clawback)} 회수 · 경고 +1");
+                    $"시험 없이 승인한 계약 취소: 평가 −{a.Points}점 · 수수료 −{Rules.Won(a.Clawback)} 회수 · 경고 +1");
             s.Policy(Rules.AccidentPolicyLabel, Rules.AccidentPolicy);
         }
 
@@ -286,7 +286,7 @@ namespace Jodal.PressLab
             s.Row("처리한 요청서", $"{d.Requests}건");
             s.Row("  계약 · 반려 · 감사 지적", $"{d.Contracts} · {d.Caught} · {d.Audits}");
             if (d.Untested > 0 && !career.LastDay) s.Row("  시험 없이 승인", $"{d.Untested}건 (결과는 내일 아침)");
-            s.Row("조달수수료 수입", "+" + Rules.Won(d.Income), color: UiKit.PassInk);
+            s.Row("수수료 수입", "+" + Rules.Won(d.Income), color: UiKit.PassInk);
             if (d.ReTender > 0) s.Row("재공고 비용", "−" + Rules.Won(d.ReTender), color: UiKit.FailInk);
             if (d.Clawback > 0) s.Row("사고로 회수된 수수료", "−" + Rules.Won(d.Clawback), color: UiKit.FailInk);
             var delta = career.Score - d.ScoreStart;
@@ -294,8 +294,8 @@ namespace Jodal.PressLab
             s.Row("경고", Warn(career.Warnings) + (career.Warnings > d.WarnStart ? $"  (+{career.Warnings - d.WarnStart})" : ""));
             s.Rule(3);
             s.Row("직급", career.Rank, strong: true);
-            s.Row("보유 조달수수료", Rules.Won(career.Fee), strong: true);
-            s.Para("조달수수료 요율은 게임 값이에요 (실제 요율 아님)", 19, UiKit.PaperMuted);
+            s.Row("보유 수수료", Rules.Won(career.Fee), strong: true);
+            s.Para("수수료 요율은 게임 값이에요 (실제 요율 아님)", 19, UiKit.PaperMuted);
             if (career.Dismissed) s.AddButton("인사위원회로", AfterSettlement, primary: true);
             else if (career.LastDay) s.AddButton("엔딩 보기", AfterSettlement, primary: true);
             else s.AddButton("상점으로", AfterSettlement, primary: true);
@@ -319,7 +319,7 @@ namespace Jodal.PressLab
             var s = ui.OpenSheet(1180);
             s.Kicker($"{career.Day}일차 정산 뒤 · 상점");
             s.Title("장비 구입", UiKit.PaperInk);
-            s.Row("보유 조달수수료", Rules.Won(career.Fee), strong: true);
+            s.Row("보유 수수료", Rules.Won(career.Fee), strong: true);
             s.Rule(3);
             s.Item("시험 횟수 +1", $"하루 시험 횟수가 1회 늘어요 (지금 하루 {career.TestsPerDay}회). 여러 번 살 수 있어요",
                 Rules.Won(career.TestPrice), "구입", career.Fee >= career.TestPrice, () => Buy(ShopItem.ExtraTest));
@@ -393,7 +393,7 @@ namespace Jodal.PressLab
             s.Row("납품 뒤 사고", $"{career.Accidents}건");
             s.Row("평가 점수", $"{career.Score}점");
             s.Row("장비", $"하루 시험 {career.TestsPerDay}회" + (career.AiOwned ? " · AI 분석기" : ""));
-            s.Row("누적 조달수수료", Rules.Won(career.Fee), strong: true);
+            s.Row("누적 수수료", Rules.Won(career.Fee), strong: true);
         }
 
         public void Restart()

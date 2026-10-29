@@ -20,7 +20,7 @@ namespace Jodal.PressLab.Room
         // 함정 체크리스트 (Issue 순서). 그날까지 나온 것만 보인다 (Campaign.IssueDay)
         static readonly string[] TrapChecks =
         {
-            "입찰가가 예정가격의 84.2% 미만", "생산 방식이 유통 (직접생산 미확인)", "중대재해 이력 있음", "다른 업체와 같은 투찰 단말 (담합)",
+            "입찰가가 예정가격의 84.2%보다 낮음", "생산 방식이 유통 (직접생산 미확인)", "중대재해 이력 있음", "다른 업체와 같은 컴퓨터로 입찰 (담합)",
         };
 
         [SerializeField] Font font;     // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
@@ -371,7 +371,7 @@ namespace Jodal.PressLab.Room
             img.gameObject.SetActive(false);
         }
 
-        // item: "레미콘 공시체 · 가람레미콘 (가상)", warnings: 지금 경고 수, nextLabel: 다음 버튼 글자
+        // item: "레미콘 시료 · 가람레미콘 (가상)", warnings: 지금 경고 수, nextLabel: 다음 버튼 글자
         public void ShowVerdict(Verdict v, string item, int warnings, string nextLabel)
         {
             verdictItem.text = item;
@@ -586,7 +586,7 @@ namespace Jodal.PressLab.Room
             h.childForceExpandWidth = true;
             h.childForceExpandHeight = true;
             cards = new Card[3];
-            string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "투찰 단말" };
+            string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
             bool[] mono = { true, true, false, false, true, true };
             for (var i = 0; i < 3; i++)
             {
@@ -607,7 +607,7 @@ namespace Jodal.PressLab.Room
                     if (k > 0) UiKit.Line(paper, UiKit.Rule, 2);
                     var r = UiKit.Node("Row", paper);
                     UiKit.HStack(r, 8, new RectOffset(4, 4, 6, 6), TextAnchor.UpperLeft);
-                    UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 96, minW: 96);
+                    UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 120, minW: 120);
                     card.Values[k] = UiKit.Label(r, "", 23, UiKit.PaperInk, mono: mono[k]);
                     UiKit.Size(card.Values[k], flexW: 1, prefW: 0);
                 }

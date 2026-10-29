@@ -98,9 +98,9 @@ namespace Jodal.PressLab
             Qty = "300㎥",
             Budget = 27_600_000,
             Agency = "○○시 도로관리사업소",
-            Name = "레미콘 공시체",
-            Size = "Ø100×200 mm",
-            Test = "공시체 압축강도 시험 (KS F 2405)",
+            Name = "레미콘 시료",
+            Size = "지름 10 · 높이 20 cm",
+            Test = "시료 압축강도 시험 (KS F 2405)",
             R = 24 * KnPerMpa,
             ShowMpa = true,
             Criterion = "압축강도 24 MPa 이상",
@@ -111,12 +111,12 @@ namespace Jodal.PressLab
         public static readonly SampleSpec Block = new SampleSpec
         {
             Key = "block",
-            Buy = "보도블록 · 200×100×60 mm",
+            Buy = "보도블록 · 가로 20 · 세로 10 · 높이 6 cm",
             Qty = "1,500㎡",
             Budget = 39_000_000,
             Agency = "○○구청 공원녹지과",
             Name = "보도블록",
-            Size = "200×100×60 mm",
+            Size = "가로 20 · 세로 10 · 높이 6 cm",
             Test = "압축 파괴하중 시험",
             R = 90,
             ShowMpa = false,
@@ -133,7 +133,7 @@ namespace Jodal.PressLab
             Budget = 18_400_000,
             Agency = "○○교육지원청",
             Name = "목재 교구 보관함",
-            Size = "1300×1000×950 mm",
+            Size = "가로 130 · 세로 100 · 높이 95 cm",
             Test = "적재 압축하중 시험",
             R = 12,
             ShowMpa = false,
@@ -144,14 +144,14 @@ namespace Jodal.PressLab
 
         public static readonly SampleSpec[] Catalog = { Concrete, Block, Crate };
 
-        public static readonly string[] IssueNames = { "낙찰하한율 미만", "직접생산 미확인", "중대재해 이력", "담합 의심" };
+        public static readonly string[] IssueNames = { "너무 싼 입찰가", "직접생산 미확인", "중대재해 이력", "담합 의심" };
 
         static readonly string[] IssuePolicy =
         {
-            "너무 싸게 써낸 업체는 품질이 부실할 위험이 커서 낙찰받을 수 없어요. 물품 분야 낙찰하한율은 예정가격의 84.2%예요.",
+            "너무 싸게 써낸 업체는 품질이 부실할 위험이 커서 낙찰받을 수 없어요. 실제로는 이 선을 '낙찰하한율'이라고 해요. 물품 분야는 예정가격의 84.2%예요.",
             "직접 만든다고 입찰해 놓고 남의 제품을 사다 납품하는 건 불공정 조달행위예요. 조달청은 입찰브로커를 막으려고 공급확약서 제출과 입찰보증금 같은 제도를 추진해요.",
             "조달청 2026년 업무계획에 따라 중대재해가 난 기업은 적격심사에서 감점되고 나라장터 쇼핑몰 등록에서도 배제돼요. 쇼핑몰 등록업체가 제조·납품·설치 과정에서 사망 사고를 내면 즉시 판매중지돼요.",
-            "같은 단말에서 거의 같은 금액으로 입찰한 업체들은 서로 짰을 가능성이 커요. 조달청은 입찰 데이터를 통계로 분석해 담합 징후를 찾아내요.",
+            "같은 컴퓨터에서 거의 같은 금액으로 입찰한 업체들은 서로 짰을 가능성이 커요. 조달청은 입찰 데이터를 통계로 분석해 담합 징후를 찾아내요.",
         };
         const string PassPolicy = "조달청은 납품 전에 품질을 점검해요. 2026년 업무계획에서는 품질점검 대상을 단가계약 물품 전체(1,570개 품명)로 넓히기로 했어요.";
         const string FailPolicy = "업체가 서류에 적은 성능과 실제 성능은 다를 수 있어요. 그래서 납품 전 검사가 중요해요.";
@@ -234,7 +234,7 @@ namespace Jodal.PressLab
                                    : $"{v.Name} 물품을 시험 없이 승인했어요 (+10). 실제 품질은 납품 뒤에 드러나요");
                 if (best == v) { r.Delta += 5; r.Lines.Add("적격 업체 중 최저가를 골라 예산을 아꼈어요 (+5)"); }
                 else if (best != null) r.Lines.Add($"더 싼 적격 업체가 있었어요: {best.Name} ({Won(best.Bid)})");
-                r.Lines.Add($"조달수수료 수입 +{Won(r.Fee)}");
+                r.Lines.Add($"수수료 수입 +{Won(r.Fee)}");
                 r.PolicyLabel = "실제로는";
                 r.PolicyText = tested ? PassPolicy : FailPolicy;
             }
@@ -252,10 +252,10 @@ namespace Jodal.PressLab
                 {
                     switch (issue)
                     {
-                        case Issue.Lowball: list.Add(new Finding(i, 0, "예정가격의 84.2% 미만")); break;
+                        case Issue.Lowball: list.Add(new Finding(i, 0, "예정가격의 84.2%보다 낮음")); break;
                         case Issue.Broker: list.Add(new Finding(i, 2, "직접생산 확인 안 됨")); break;
                         case Issue.Accident: list.Add(new Finding(i, 3, "중대재해 이력")); break;
-                        case Issue.Collude: list.Add(new Finding(i, 5, "같은 단말에서 투찰")); break;
+                        case Issue.Collude: list.Add(new Finding(i, 5, "같은 컴퓨터로 입찰")); break;
                     }
                 }
             }
