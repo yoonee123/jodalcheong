@@ -1,0 +1,1095 @@
+<title>하루 앞뒤 화면 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩 — 디자인 시안 (임시 그림, 2026-10-29)
+  요청서: Docs/Design/Briefs/2026-10-29_DayScreens.md · 그림체 기준: Prototypes/press-test-lab-2d.html (아티팩트 "조달 압축시험실 2D")
+  앞 묶음 시안: Prototypes/screens/R01_office.html — 색 변수·서류 모양·버튼·크기 방식을 그것과 같게 맞췄다.
+  디자이너 그림이 오면 그 그림이 우선한다. 게임 진행은 없고, 아래 "시안 보기" 도구로 화면과 상태만 바꿔 본다.
+
+  ── 도트 그림 (왼쪽 위 원점, 아래로 +y. OR() 의 외곽선 1도트는 상자 바깥에 붙는다) ─────────────────
+  이름                 · 크기 (도트)           · 상태 수 · 그리기 함수 · 쓰는 화면
+  방 배경 (어둡게 깔림) · 320×180              · 1       · drawRoomBg()       · 모든 화면. 압착실·사무실과 같은 벽·바닥 틀, 소품 없음. 그 위에 --bg 70% 를 덮는다
+  직원 · 짐 상자        · 약 24×36 (발 134, 가운데 x) · 1  · drawWorkerBox(x)   · S05. 아티팩트 직원의 좌절 얼굴, 상자 22×9 를 허리에 든다 (화분·명패가 두 팔 사이로 삐져나옴)
+  직원 · 기쁨           · 약 26×50 (발 134, 말풍선 포함) · 1 · drawWorkerJoy(x) · S06. 아티팩트 직원의 joy 자세(만세 + 음표 말풍선) 그대로, 멈춘 한 장
+    직원 자리 (가운데 x): 52 — 서류(1080p 기준 x 600 부터) 왼쪽 빈 바닥. 방 그림보다 밝게(어둡게 덮지 않고) 그린다
+  장비 아이콘 · 시험 횟수 +1 · 28×24 · 1 · drawIconTest()  · S04. 시료(레미콘 원기둥) + 노란 더하기 배지
+  장비 아이콘 · AI 분석기    · 28×24 · 1 · drawIconAi()    · S04. 서류 목록이 뜬 모니터, 한 줄이 노랗게 + 돋보기
+  장비 아이콘 · 낙하 시험대  · 28×24 · 1 · drawIconDrop()  · S04. 기둥 둘 + 낙하실 색 가로보 + 추 + 안전모 시료
+  장비 아이콘 · 내열 토치    · 28×24 · 1 · drawIconHeat()  · S04. 내열실 색 가스통 + 토치 + 불꽃
+    아이콘 잠김·준비 중은 그림을 바꾸지 않고 UI 쪽에서 흐리게 한다 (CSS filter). 아이콘은 1080p 기준 168×144 (도트 1 = 6px)
+
+  ── UI (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다, R01 과 같다) ──
+  독립 화면은 오른쪽 위 일차·일시정지가 없다 (Screens 2.1). 화면마다 서류 모양을 달리했다 (초기안):
+  화면  · 모양                                         · 자리      · 폭 × 높이 (상태마다 가장 큰 것)
+  S02 아침 브리핑 · 어두운 판 (아티팩트 판정 결과 칸). 안에 가상 신문(기울임 −1.2°) + 계약 취소 + 정책 카드 · 가운데 · 1640 × 1031, 사고 없으면 1200 × 435
+  S03 하루 정산   · 정산서 (머리띠가 검은 서류, 합계 아래 두 줄)            · 가운데    · 1520 × 990
+  S04 상점        · 장비 카탈로그 (카드 넷, 아이콘 칸 160 높이)              · 가운데    · 1720 × 993
+  S05 인사위원회  · 공문 (문서번호·가운데 제목·두 줄 밑줄·표·"끝."·붉은 직인) · 왼쪽 600, 위아래 가운데 · 1200 × 981 · 직원은 그 왼쪽
+  S06 엔딩        · 근무 결과 (금색 안쪽 테두리·명패·직급 사다리)            · 왼쪽 600, 위아래 가운데 · 1200 × 925 · 직원은 그 왼쪽
+  버튼 높이 84~112, 본문 32~36px, 작은 글자 22~28px (R01 과 같은 크기 단계). 토스트는 위 가운데 (top 40)
+
+  새로 만든 색 (아티팩트·R01 에 없던 것): 신문 종이 #e9e3d2 · 신문 단 나눔 줄 #b3a888
+  나머지는 아티팩트 CSS 변수·캔버스 색과 R01 이 더한 색이다 (낙하실 #3fa39a/#6cc7bd, 내열실 #d8662f/#f08a50, 화분 잎 #4f9a5a/#79c27a,
+  명패 금색 테두리 #d4a72c = 아티팩트 안전모 챙 색, 상자 #c28f55·#cf9d62·#a9733f·#7a5531 = 아티팩트 목재 보관함 색).
+  값(금액·점수·건수)은 예시다. 규칙·가격은 GameDesign 3.4~3.8 (직급 기준은 T-013 값). 낙하 시험대·내열 토치 가격은 정해지지 않아 예시 300,000원.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  /* Layout: a dimmed 320x180 room scaled by whole pixels behind one 1920x1080 UI frame scaled with it; each day screen is one paper of its own kind, design-sheet tool at the bottom outside the frame */
+  :root {
+    --bg: #141821;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --ink: #11141a;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --paper: #edf1f3;
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --pass: #3d7dff;
+    --fail: #ff5543;
+    --warn: #f0a020;
+    --lab-press: #d99f0c;
+    --lab-drop: #3fa39a;
+    --lab-heat: #d8662f;
+    --gold: #d4a72c;
+    --news: #e9e3d2;
+    --news-line: #b3a888;
+    --font-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
+    font-family: var(--font-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { font-family: var(--font-body); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+  /* ---------- UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
+  .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; }
+  .scr { position: absolute; inset: 0; }
+  .scr > * { position: absolute; pointer-events: auto; }
+  .mid { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .beside { left: 600px; top: 50%; transform: translateY(-50%); }
+
+  /* ---------- 공통: 아티팩트 서류 (R01 펼침 창과 같은 크기 단계) ---------- */
+  .sheet {
+    background: var(--paper); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
+    padding: 36px 46px 40px; display: grid; gap: 20px; font-size: 36px; line-height: 1.45; box-sizing: border-box;
+  }
+  .sheet h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 68px; line-height: 1; letter-spacing: 0.02em; }
+  .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 6px solid var(--paper-ink); }
+  .kicker { display: block; margin-bottom: 10px; font-size: 27px; font-weight: 700; letter-spacing: 0.08em; color: var(--paper-muted); }
+  .count {
+    font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 8px 16px 6px; white-space: nowrap;
+    background: var(--panel); color: var(--accent); border: 3px solid var(--line);
+  }
+  .docno { font-family: var(--font-data); font-size: 26px; color: var(--paper-muted); white-space: nowrap; }
+  .fine { margin: 0; font-size: 26px; color: var(--paper-muted); }
+  .sheet-btn {
+    height: 104px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    font-size: 40px; font-weight: 700; box-shadow: 0 8px 0 var(--line); cursor: pointer;
+  }
+  .sheet-btn:hover { background: var(--accent); color: var(--accent-ink); }
+  .sheet-btn:active { transform: translateY(8px); box-shadow: none; }
+  .up { color: var(--pass); }
+  .down { color: var(--fail); }
+  .dots { font-family: var(--font-data); letter-spacing: 0.06em; white-space: nowrap; }
+  .dots i { font-style: normal; color: var(--fail); }
+  .dots s { text-decoration: none; opacity: 0.45; }
+
+  .policy {
+    margin: 0; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
+    padding: 16px 24px 18px; font-size: 30px; line-height: 1.5;
+  }
+  .policy b { display: block; font-size: 25px; color: var(--paper-muted); letter-spacing: 0.06em; margin-bottom: 2px; }
+
+  .total { display: grid; gap: 16px; padding: 22px 26px 24px; background: var(--panel); color: var(--panel-ink); border: 5px solid var(--line); }
+  .total h2 { margin: 0; font-size: 26px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; }
+  .bar { position: relative; height: 28px; background: var(--panel-2); border: 4px solid var(--line); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+  .bar-text { margin: 10px 0 0; font-size: 28px; color: var(--muted); }
+  .bar-text b { color: var(--panel-ink); }
+
+  .record { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 4px solid var(--paper-ink); }
+  .record div { display: grid; gap: 4px; padding: 12px 18px 14px; min-width: 0; }
+  .record div + div { border-left: 4px dotted var(--rule); }
+  .record span { font-size: 25px; color: var(--paper-muted); white-space: nowrap; }
+  .record b { font-family: var(--font-data); font-weight: 400; font-size: 46px; line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .record b small { margin-left: 4px; font-family: var(--font-body); font-size: 24px; color: var(--paper-muted); }
+  .record .fee b { font-size: 38px; }
+
+  /* ---------- 가상 신문 (S02, S03 사고): 서류와 다른 종이·두 줄 제호 밑줄·단 나눔 ---------- */
+  .news {
+    position: relative; background: var(--news); color: var(--paper-ink); border: 4px solid var(--line); box-shadow: 8px 8px 0 var(--line);
+    padding: 20px 30px 24px; transform: rotate(-1.2deg); display: grid; gap: 10px; align-content: start;
+  }
+  .news-mast {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+    padding-bottom: 8px; margin-bottom: 12px; border-bottom: 3px solid var(--paper-ink); box-shadow: 0 5px 0 var(--news), 0 8px 0 var(--paper-ink);
+  }
+  .mast { font-family: var(--font-display); font-size: 44px; line-height: 1; letter-spacing: 0.08em; }
+  .mast-meta { font-family: var(--font-data); font-size: 22px; color: var(--paper-muted); white-space: nowrap; }
+  .news-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 68px; line-height: 1.05; letter-spacing: -0.01em; }
+  .news-sub { margin: 0; font-size: 29px; font-weight: 700; line-height: 1.35; padding-bottom: 10px; border-bottom: 2px solid var(--news-line); }
+  .news-body { margin: 0; font-size: 24px; line-height: 1.55; columns: 2; column-gap: 28px; column-rule: 2px solid var(--news-line); }
+  .news-fine { margin: 0; font-size: 21px; color: var(--paper-muted); }
+
+  /* ---------- S02 아침 브리핑: 아티팩트 판정 결과 칸 (어두운 판) ---------- */
+  .brief {
+    width: 1640px; box-sizing: border-box; background: var(--panel); color: var(--panel-ink);
+    border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
+    padding: 28px 44px 36px; display: grid; gap: 22px; font-size: 34px; line-height: 1.45;
+  }
+  .brief.is-calm { width: 1200px; }
+  .brief-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 6px solid var(--panel-2); }
+  .brief-head > div { display: flex; align-items: baseline; gap: 22px; }
+  .brief-head .kicker { order: 2; margin: 0; color: var(--muted); }
+  .day-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 96px; line-height: 0.95; color: var(--accent); }
+  .news-count { font-family: var(--font-display); font-size: 40px; line-height: 1; padding: 10px 18px 8px; color: var(--fail); border: 4px solid currentColor; white-space: nowrap; }
+  .brief-news { display: grid; grid-template-columns: minmax(0, 1fr) 500px; gap: 40px; align-items: start; padding: 4px 0 6px; }
+  .cancel { display: grid; gap: 10px; }
+  .res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 6px; }
+  .res-title { font-family: var(--font-display); font-size: 66px; line-height: 1.05; color: var(--fail); }
+  .res-delta { font-family: var(--font-data); font-size: 48px; color: var(--fail); white-space: nowrap; }
+  .crows { margin: 0; display: grid; }
+  .crows div { display: grid; grid-template-columns: 4.3em minmax(0, 1fr); gap: 16px; align-items: baseline; padding: 11px 0; border-bottom: 3px dotted #3a4250; }
+  .crows dt { color: var(--muted); font-size: 27px; }
+  .crows dd { margin: 0; min-width: 0; font-weight: 700; }
+  .crows small { display: block; font-size: 24px; font-weight: 400; color: var(--muted); }
+  .brief-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: center; }
+  .today { display: grid; gap: 10px; min-width: 0; }
+  .today-line { margin: 0; display: flex; align-items: baseline; gap: 18px; font-size: 34px; line-height: 1.4; }
+  .today-line b { font-weight: 700; }
+  .is-calm .today-line { display: grid; gap: 14px; justify-items: start; font-size: 40px; }
+  .nr-tag { flex: none; font-size: 26px; font-weight: 700; line-height: 1.2; padding: 6px 14px; border: 4px solid var(--accent); color: var(--accent); white-space: nowrap; }
+  .nr-tag.is-fail { border-color: var(--fail); color: var(--fail); }
+  .stats { margin: 0; font-family: var(--font-data); font-size: 27px; color: var(--muted); }
+  .go {
+    height: 112px; padding: 0 56px; font-weight: 700; font-size: 42px; white-space: nowrap; cursor: pointer;
+    background: var(--panel-ink); color: var(--panel); border: 5px solid var(--line); box-shadow: 0 8px 0 var(--line);
+  }
+  .go:hover { background: var(--accent); color: var(--accent-ink); }
+  .go:active { transform: translateY(8px); box-shadow: none; }
+
+  /* ---------- S03 하루 정산: 머리띠가 검은 정산서 ---------- */
+  .ledger { width: 1520px; padding-top: 0; gap: 18px; }
+  .ledger-head { margin: 0 -46px; padding: 20px 46px 18px; display: flex; align-items: center; gap: 24px; background: var(--paper-ink); color: var(--paper); }
+  .ledger-head h1 { flex: 1 1 auto; }
+  .ledger-head .count { background: var(--paper); color: var(--paper-ink); border-color: var(--paper); }
+  .ledger-head .docno { color: var(--rule); }
+  .news-strip {
+    display: flex; align-items: center; gap: 22px; padding: 8px 22px 8px 16px; background: var(--news); color: var(--paper-ink);
+    border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); transform: rotate(-0.5deg);
+  }
+  .news-strip .tag { flex: none; }
+  .news-strip p { margin: 0; min-width: 0; font-size: 28px; line-height: 1.3; white-space: nowrap; }
+  .news-strip p b { font-family: var(--font-display); font-weight: 400; font-size: 40px; margin-right: 16px; }
+  .ledger-body { display: grid; grid-template-columns: minmax(0, 1fr) 540px; gap: 44px; align-items: start; }
+  .ledger-main, .ledger-side { display: grid; gap: 20px; min-width: 0; }
+  .sec { margin: 0; font-size: 26px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.08em; }
+  .lines { list-style: none; margin: -6px 0 0; padding: 0; display: grid; }
+  .lines li { display: grid; grid-template-columns: 1.1em minmax(0, 1fr) auto 3em; gap: 18px; align-items: center; padding: 7px 0; border-bottom: 4px dotted var(--rule); font-size: 32px; line-height: 1.3; }
+  .ln-no { font-family: var(--font-data); font-size: 28px; color: var(--paper-muted); }
+  .ln-what { min-width: 0; font-weight: 500; }
+  .ln-what small { display: block; font-size: 23px; line-height: 1.25; font-weight: 400; color: var(--paper-muted); }
+  .tag { font-family: var(--font-display); font-size: 30px; line-height: 1; padding: 8px 12px 6px; border: 4px solid currentColor; white-space: nowrap; }
+  .tag.pass { color: var(--pass); }
+  .tag.warn { color: var(--warn); }
+  .tag.fail { color: var(--fail); }
+  .ln-pts { font-family: var(--font-data); font-size: 34px; text-align: right; }
+  .money { margin: -6px 0 0; display: grid; }
+  .money div { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
+  .money dt { font-size: 30px; color: var(--paper-muted); }
+  .money dd { margin: 0; font-family: var(--font-data); font-size: 34px; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .money .sum { border-top: 5px solid var(--paper-ink); border-bottom: 10px double var(--paper-ink); margin-top: 4px; }
+  .money .sum dt { color: var(--paper-ink); font-weight: 700; }
+  .money .sum dd { font-size: 44px; }
+  .money.hold { margin: 0; }
+  .money.hold div { padding: 0 2px; border-bottom: 0; }
+  .evals { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; }
+  .evals div { display: grid; gap: 4px; }
+  .evals span { font-size: 26px; color: var(--muted); }
+  .evals b { font-family: var(--font-data); font-weight: 400; font-size: 58px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .evals b small { margin-left: 6px; font-family: var(--font-body); font-size: 26px; color: var(--muted); }
+  .evals b.down { color: var(--fail); }
+  .evals b.rank { font-family: var(--font-display); font-size: 58px; color: var(--panel-ink); }
+  .evals b.dots { font-size: 46px; color: var(--panel-ink); }
+  .ledger-side .sheet-btn { width: 100%; }
+
+  /* ---------- S04 상점: 장비 카탈로그 ---------- */
+  .catalog { width: 1720px; gap: 22px; padding-top: 32px; padding-bottom: 36px; }
+  .catalog .kicker b { font-family: var(--font-display); font-weight: 400; font-size: 30px; letter-spacing: 0.02em; color: var(--paper-ink); }
+  .wallet { display: grid; justify-items: end; gap: 6px; padding: 14px 24px 16px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); }
+  .wallet span { font-size: 24px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); }
+  .wallet b { font-family: var(--font-data); font-weight: 400; font-size: 64px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; }
+  .item { position: relative; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 12px; padding: 16px 18px 20px; border: 4px solid var(--paper-ink); background: var(--paper); min-width: 0; }
+  .tile { position: relative; height: 160px; display: grid; place-items: center; background: var(--panel-2); border: 4px solid var(--line); }
+  .tile canvas { width: 168px; height: 144px; image-rendering: pixelated; }
+  .item h3 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1.05; }
+  .eff { margin: 0; font-size: 28px; line-height: 1.4; }
+  .meta { margin: 0; font-size: 25px; font-weight: 700; color: var(--paper-muted); }
+  .price { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 4px dotted var(--rule); }
+  .price b { font-family: var(--font-data); font-weight: 400; font-size: 40px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .price small { font-size: 22px; line-height: 1.25; color: var(--paper-muted); text-align: right; white-space: pre-line; }
+  .buy {
+    height: 84px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink); box-shadow: 0 7px 0 var(--line);
+    font-size: 34px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap;
+  }
+  .buy:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+  .buy:active:not(:disabled) { transform: translateY(7px); box-shadow: none; }
+  .buy:disabled { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
+  .item.is-poor .buy { font-size: 28px; color: var(--fail); }
+  .item.is-owned .buy { background: transparent; color: var(--pass); border-color: var(--pass); }
+  .item.is-poor .tile canvas { filter: grayscale(0.6) brightness(0.75); }
+  .item.is-soon { background: color-mix(in srgb, var(--rule) 45%, var(--paper)); }
+  .item.is-soon .tile canvas { filter: grayscale(1) brightness(0.5); }
+  .item.is-soon h3, .item.is-soon .eff { color: var(--paper-muted); }
+  .lock { position: relative; display: inline-block; width: 24px; height: 18px; margin-top: 10px; background: currentColor; }
+  .lock::before { content: ""; position: absolute; left: 4px; top: -13px; width: 16px; height: 15px; border: 4px solid currentColor; border-bottom: 0; box-sizing: border-box; }
+  .own-stamp {
+    position: absolute; right: 12px; bottom: 10px; font-family: var(--font-display); font-size: 38px; line-height: 1; padding: 8px 12px 5px;
+    color: var(--pass); border: 5px solid currentColor; transform: rotate(-8deg); background: color-mix(in srgb, var(--pass) 12%, var(--paper));
+  }
+  .soon-stamp {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); font-family: var(--font-display); font-size: 40px; line-height: 1;
+    padding: 9px 16px 6px; background: var(--warn); color: var(--accent-ink); border: 4px solid var(--line); white-space: nowrap;
+  }
+  .lab-tag {
+    position: absolute; left: 10px; top: 10px; display: inline-flex; align-items: center; gap: 10px; padding: 6px 14px 4px 10px;
+    font-family: var(--font-display); font-size: 30px; line-height: 1; white-space: nowrap; color: var(--ink); border: 4px solid var(--line);
+  }
+  .lab-tag i { width: 14px; height: 22px; border: 3px solid var(--ink); background: var(--rule); box-sizing: border-box; }
+  .cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .cat-foot .sheet-btn { height: 96px; padding: 0 48px; white-space: nowrap; }
+
+  /* ---------- S05 인사위원회: 공문 ---------- */
+  .notice { width: 1200px; gap: 16px; padding: 34px 56px 38px; }
+  .org { margin: 0; text-align: center; font-family: var(--font-data); font-size: 26px; letter-spacing: 0.06em; color: var(--paper-muted); }
+  .notice-title {
+    text-align: center; padding-bottom: 18px; margin-bottom: 10px !important;
+    border-bottom: 5px solid var(--paper-ink); box-shadow: 0 6px 0 var(--paper), 0 10px 0 var(--paper-ink);
+  }
+  .notice-meta { margin: 0; display: flex; gap: 12px 48px; flex-wrap: wrap; font-size: 30px; }
+  .notice-meta div { display: flex; gap: 16px; }
+  .notice-meta dt { color: var(--paper-muted); }
+  .notice-meta dd { margin: 0; font-weight: 700; }
+  .notice-body { margin: 0; font-size: 32px; }
+  .notice-box { width: 100%; border-collapse: collapse; color: inherit; font-family: inherit; font-size: 34px; line-height: 1.35; }
+  .notice-box th { width: 4.4em; padding: 14px 20px; text-align: left; font-size: 30px; font-weight: 700; color: var(--paper-muted); border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--paper-ink) 7%, var(--paper)); }
+  .notice-box td { padding: 14px 22px; font-weight: 700; border: 4px solid var(--paper-ink); }
+  .notice-box td small { display: block; font-size: 25px; font-weight: 400; color: var(--paper-muted); }
+  .notice-box .dismiss { font-family: var(--font-display); font-weight: 400; font-size: 64px; line-height: 1; color: var(--fail); }
+  .notice-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 4px 0 6px; }
+  .end { margin: 0; font-size: 32px; }
+  .sign { position: relative; padding-right: 128px; font-family: var(--font-display); font-size: 42px; line-height: 1; }
+  .seal {
+    position: absolute; right: 0; top: 50%; width: 104px; height: 104px; box-sizing: border-box; transform: translateY(-50%) rotate(-6deg);
+    display: grid; place-items: center; text-align: center; font-size: 30px; line-height: 1.05; color: var(--fail);
+    border: 5px solid currentColor; box-shadow: inset 0 0 0 4px var(--paper), inset 0 0 0 8px currentColor; opacity: 0.9;
+  }
+
+  /* ---------- S06 엔딩: 금색 안쪽 테두리의 근무 결과 + 명패 ---------- */
+  .award { width: 1200px; gap: 22px; padding: 52px 66px 50px; outline: 5px solid var(--gold); outline-offset: -24px; }
+  .award-head { text-align: center; }
+  .award-head .kicker { margin-bottom: 8px; }
+  .plate-wrap { display: grid; justify-items: center; gap: 12px; padding-bottom: 26px; }
+  .plate-label { font-size: 27px; font-weight: 700; letter-spacing: 0.08em; color: var(--paper-muted); }
+  .nameplate {
+    position: relative; min-width: 520px; box-sizing: border-box; padding: 22px 60px 14px; text-align: center;
+    font-family: var(--font-display); font-size: 128px; line-height: 1; color: var(--accent);
+    background: var(--panel); border: 5px solid var(--line); border-top: 10px solid var(--gold); box-shadow: 8px 8px 0 var(--line);
+  }
+  .nameplate::after { content: ""; position: absolute; left: -22px; right: -22px; bottom: -30px; height: 14px; background: #8a6640; border: 5px solid var(--line); }
+  .ladder { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; gap: 0; }
+  .ladder li { display: flex; align-items: center; }
+  .ladder li + li::before { content: ""; width: 28px; height: 5px; background: var(--rule); }
+  .ladder li.past + li::before, .ladder li.now::before { background: var(--paper-ink); }
+  .ladder span { font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 10px 14px 7px; border: 4px solid var(--paper-ink); white-space: nowrap; }
+  .ladder .now span { font-size: 42px; background: var(--accent); color: var(--accent-ink); border-color: var(--line); box-shadow: 5px 5px 0 var(--line); }
+  .ladder .future span { border-style: dashed; border-color: var(--rule); color: var(--paper-muted); }
+  .next-note { margin: -4px 0 0; text-align: center; font-size: 30px; color: var(--paper-muted); }
+  .next-note b { color: var(--paper-ink); }
+
+  /* ---------- 토스트 (아티팩트 모양, 움직임 없이 잠깐 뜬다) ---------- */
+  .toast {
+    left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+    background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    padding: 14px 36px 12px; font-family: var(--font-display); font-size: 44px; white-space: nowrap;
+  }
+
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다, R01 과 같다) ---------- */
+  .tool {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; pointer-events: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  .tool-box {
+    pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-size: 12px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
+  }
+  .tool.is-collapsed { justify-content: flex-start; }
+  .tool.is-collapsed .tool-box { width: auto; }
+  .tool.is-collapsed .tool-body { display: none; }
+  .tool-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+  .tool-head h2 { margin: 0; font-family: var(--font-data); font-size: 13px; font-weight: 400; color: var(--accent); }
+  .tool-head h2 small { margin-left: 8px; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
+  .tool-body { display: grid; gap: 8px; }
+  .scenes, .groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .scenes { padding-bottom: 8px; border-bottom: 2px dotted var(--panel-2); gap: 6px; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .grp > span { margin-right: 2px; color: var(--muted); white-space: nowrap; }
+  .seg {
+    font-size: 12px; font-weight: 500; line-height: 1.2; padding: 4px 8px; cursor: pointer; white-space: nowrap;
+    background: var(--panel-2); color: var(--panel-ink); border: 2px solid var(--line);
+  }
+  .seg:hover { border-color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .scene { font-weight: 700; }
+  .scene kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .scene[aria-pressed="true"] kbd { color: var(--accent-ink); }
+
+  @media (hover: none) { .scene kbd { display: none; } }
+</style>
+
+<canvas id="stage" aria-label="어둡게 깔린 도트 사무실 방, 화면에 따라 짐 상자를 든 직원이나 만세 하는 직원이 서 있다"></canvas>
+
+<div class="frame" id="frame">
+  <!-- S02 아침 브리핑 -->
+  <section class="scr" id="s02" aria-label="S02 아침 브리핑" hidden>
+    <article class="brief mid" id="brief">
+      <header class="brief-head">
+        <div><span class="kicker">아침 브리핑</span><h1 class="day-title" id="bDay">3일차</h1></div>
+        <span class="news-count" id="bCount">사고 소식 1건</span>
+      </header>
+      <div class="brief-news" id="bNews">
+        <article class="news" aria-label="가상 신문 기사">
+          <header class="news-mast"><span class="mast">검수일보</span><span class="mast-meta">가상 기사 · 기관·업체는 가상입니다</span></header>
+          <h2 class="news-title" id="nTitle"></h2>
+          <p class="news-sub" id="nSub"></p>
+          <p class="news-body" id="nBody"></p>
+        </article>
+        <section class="cancel" aria-label="계약 취소 내역">
+          <div class="res-head"><span class="res-title">계약 취소</span><span class="res-delta" id="cDelta">−25점</span></div>
+          <dl class="crows" id="cRows"></dl>
+        </section>
+      </div>
+      <p class="policy" id="bPolicy"><b>실제로는 · 품질점검 확대</b>문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.</p>
+      <footer class="brief-foot">
+        <div class="today">
+          <p class="today-line"><span class="nr-tag" id="bTag">오늘의 새 함정</span><span id="bRule"></span></p>
+          <p class="stats" id="bStats"></p>
+        </div>
+        <button class="go" id="bGo" type="button">업무 시작</button>
+      </footer>
+    </article>
+  </section>
+
+  <!-- S03 하루 정산 -->
+  <section class="scr" id="s03" aria-label="S03 하루 정산" hidden>
+    <article class="sheet ledger mid" id="ledger">
+      <header class="ledger-head">
+        <h1>하루 정산</h1><span class="count" id="lDay">3일차</span><span class="docno" id="lNo">No. ST-2026-03</span>
+      </header>
+      <div class="news-strip" id="lNews"><span class="tag fail">납품 뒤 사고</span><p id="lNewsText"></p></div>
+      <div class="ledger-body">
+        <div class="ledger-main">
+          <section><h2 class="sec">처리 내역</h2><ol class="lines" id="lLines"></ol></section>
+          <section><h2 class="sec">수입 · 지출</h2><dl class="money" id="lMoney"></dl></section>
+        </div>
+        <div class="ledger-side">
+          <section class="total" aria-labelledby="lEvalTitle">
+            <h2 id="lEvalTitle">평가</h2>
+            <div class="evals" id="lEvals"></div>
+            <div><div class="bar" aria-hidden="true"><div class="fill" id="lFill"></div></div><p class="bar-text" id="lBarText"></p></div>
+          </section>
+          <dl class="money hold"><div><dt>보유 수수료</dt><dd id="lHold"></dd></div></dl>
+          <p class="fine">수수료 요율은 게임 값이에요 (실제 요율 아님)</p>
+          <button class="sheet-btn" id="lNext" type="button">상점으로</button>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <!-- S04 상점 -->
+  <section class="scr" id="s04" aria-label="S04 상점" hidden>
+    <article class="sheet catalog mid" id="catalog">
+      <header class="sheet-head">
+        <div><span class="kicker" id="sKicker">3일차 정산 뒤 · 상점</span><h1>장비 카탈로그</h1></div>
+        <div class="wallet"><span>보유 수수료</span><b id="sFee">452,400원</b></div>
+      </header>
+      <div class="items" id="sItems"></div>
+      <footer class="cat-foot">
+        <p class="fine">사지 않고 넘어가도 돼요 · 장비 가격은 게임 값이에요</p>
+        <button class="sheet-btn" id="sNext" type="button">다음 날 · 4일차 시작</button>
+      </footer>
+    </article>
+  </section>
+
+  <!-- S05 인사위원회 -->
+  <section class="scr" id="s05" aria-label="S05 인사위원회" hidden>
+    <article class="sheet notice beside" id="notice">
+      <p class="org" id="wNo">문서번호 인사-2026-05</p>
+      <h1 class="notice-title">인사위원회 회부 결과 통지</h1>
+      <dl class="notice-meta">
+        <div><dt>수신</dt><dd id="wTo">검수 담당 주무관</dd></div>
+        <div><dt>회부</dt><dd id="wWhen">3일차 · 판정 직후</dd></div>
+      </dl>
+      <p class="notice-body">1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.</p>
+      <table class="notice-box">
+        <tr><th>사유</th><td id="wWhy"></td></tr>
+        <tr><th>결과</th><td class="dismiss">권고사직</td></tr>
+      </table>
+      <p class="notice-body">2. 근무 기록</p>
+      <div class="record" id="wRecord"></div>
+      <footer class="notice-foot">
+        <p class="end">끝.</p>
+        <div class="sign">인사위원회 위원장<span class="seal" aria-hidden="true">인사위<br>원회인</span></div>
+      </footer>
+      <button class="sheet-btn" id="wAgain" type="button">다시 하기</button>
+    </article>
+  </section>
+
+  <!-- S06 엔딩 -->
+  <section class="scr" id="s06" aria-label="S06 엔딩" hidden>
+    <article class="sheet award beside" id="award">
+      <header class="award-head"><span class="kicker">5일 근무를 마쳤어요</span><h1>근무 결과</h1></header>
+      <div class="plate-wrap"><span class="plate-label">최종 직급</span><div class="nameplate" id="aRank">서기관</div></div>
+      <ol class="ladder" id="aLadder" aria-label="직급 단계"></ol>
+      <p class="next-note" id="aNext"></p>
+      <div class="record" id="aRecord"></div>
+      <button class="sheet-btn" id="aAgain" type="button">다시 하기</button>
+    </article>
+  </section>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<aside class="tool" id="tool" aria-label="시안 보기 도구">
+  <div class="tool-box" id="toolBox">
+    <div class="tool-head">
+      <h2>시안 보기<small>화면과 상태를 바꿔 보는 도구 (게임 조작 아님) · 숫자키 1~5 화면</small></h2>
+      <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
+    </div>
+    <div class="tool-body">
+      <div class="scenes" id="screens"></div>
+      <div class="groups" id="states"></div>
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
+const W = 320, H = 180;
+const INK = '#11141a';
+const ACC = '#f2c94c';
+const FLOOR_Y = 134;
+const REF = 6; // UI 틀: 1080p 기준에서 도트 1 = 6px
+const DIM = 'rgba(20,24,33,0.7)'; // --bg 70% (R01 펼침 창 뒤와 같다)
+const WORKER_X = 52;
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const bgCanvas = makeCanvas(W, H), sprCanvas = makeCanvas(W, H), edgeCanvas = makeCanvas(1, H);
+const sprCtx = sprCanvas.getContext('2d');
+let g = sprCtx;
+
+function R(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function OR(x, y, w, h, c) { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c); }
+function thick(x0, y0, x1, y1, t, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy; const o = Math.floor(t / 2);
+  g.fillStyle = c;
+  for (let guard = 0; guard < 400; guard++) {
+    g.fillRect(x0 - o, y0 - o, t, t);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+function disc(cx, cy, r, c) { g.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1); } }
+
+/* ---------- 방 배경: 압착실·사무실과 같은 벽·바닥 틀, 소품 없이 (위에 --bg 70% 를 덮는다) ---------- */
+function drawRoomBg() {
+  g = bgCanvas.getContext('2d');
+  R(0, 0, W, FLOOR_Y, '#273041');
+  R(0, 0, W, 4, '#1b2130');
+  for (const lx of [64, 172, 276]) { R(lx - 14, 4, 28, 3, '#3d475a'); R(lx - 12, 7, 24, 2, '#f1efd2'); }
+  for (let x = 0; x < W; x += 32) { R(x, 9, 1, 103, '#212938'); R(x + 1, 9, 1, 103, '#303b50'); }
+  R(0, 54, W, 1, '#212938'); R(0, 55, W, 1, '#303b50');
+  R(0, 112, W, 22, '#1f2633'); R(0, 112, W, 2, '#3a4559');
+  R(0, FLOOR_Y, W, H - FLOOR_Y, '#3a4250'); R(0, FLOOR_Y, W, 2, '#4b5567');
+  for (let x = 14; x < W; x += 28) R(x, FLOOR_Y + 2, 1, H - FLOOR_Y - 2, '#333a47');
+  R(0, 158, W, 1, '#333a47');
+  edgeCanvas.getContext('2d').drawImage(bgCanvas, 2, 0, 1, H, 0, 0, 1, H);
+  g = sprCtx;
+}
+
+/* ---------- 직원: 아티팩트의 도트 직원. 얼굴은 아티팩트 face() 의 sad·joy 그대로 ---------- */
+function workerLegs(WX, shadowW) {
+  R(WX - shadowW / 2, FLOOR_Y, shadowW, 2, 'rgba(0,0,0,0.35)');
+  const backLegX = WX - 6, frontLegX = WX + 1, legTop = FLOOR_Y - 8;
+  OR(backLegX, legTop, 4, FLOOR_Y - legTop, '#39465a'); OR(frontLegX, legTop, 4, FLOOR_Y - legTop, '#39465a');
+  R(backLegX - 1, FLOOR_Y - 2, 5, 2, '#15181d'); R(frontLegX, FLOOR_Y - 2, 5, 2, '#15181d');
+}
+function workerBodyHead(bx, by, hx, hy) {
+  OR(bx, by, 12, 11, '#f4f6f8'); R(bx + 5, by, 2, 7, '#2f6fb5'); R(bx + 5, by + 7, 2, 1, '#244f86'); R(bx + 1, by + 4, 2, 3, '#3d7dff'); R(bx, by + 9, 12, 1, '#2b3240');
+  OR(hx, hy, 16, 13, '#f6d3b3');
+  R(hx, hy, 16, 3, '#4a3426'); R(hx, hy + 3, 2, 4, '#4a3426'); R(hx + 14, hy + 3, 2, 4, '#4a3426');
+}
+function workerHelmet(hx, hy) {
+  OR(hx, hy - 4, 16, 4, '#f2c94c'); R(hx + 3, hy - 3, 4, 1, '#fbe29a'); R(hx + 7, hy - 4, 2, 4, '#e2b33a'); OR(hx - 2, hy, 20, 1, '#d4a72c');
+}
+
+// S05: 짐 상자를 허리에 들고 선 모습 (좌절 얼굴). 걷는 동작은 없다
+function drawWorkerBox(WX) {
+  const by = FLOOR_Y - 19 + 1, bx = WX - 6, hx = bx - 2, hy = by - 13 + 1;
+  workerLegs(WX, 26);
+  workerBodyHead(bx, by, hx, hy);
+  const ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;   // face 'sad'
+  for (const ex of [ex1, ex2]) R(ex, ey + 1, 2, 1, INK);
+  R(hx + 3, hy + 4, 2, 1, INK); R(hx + 11, hy + 4, 2, 1, INK);
+  R(hx + 6, hy + 11, 1, 1, INK); R(hx + 7, hy + 10, 2, 1, INK); R(hx + 9, hy + 11, 1, 1, INK);
+  R(hx + 2, hy + 3, 12, 2, 'rgba(90,120,200,0.35)');
+  R(hx + 2, hy + 9, 2, 1, '#f2a39a'); R(hx + 12, hy + 9, 2, 1, '#f2a39a');
+  workerHelmet(hx, hy);
+  R(hx + 17, hy + 4, 1, 2, '#7cc4de');   // 땀 한 방울
+
+  // 상자 (아티팩트 목재 보관함 색) 22×9 와 삐져나온 짐: 화분 · 명패. 짐은 두 팔 사이(상자 가운데)에만 둔다
+  const kx = bx - 5, ky = by + 6, kw = 22, kh = 9;
+  const leaves = [[kx + 6, ky - 4], [kx + 9, ky - 5], [kx + 11, ky - 3]];
+  for (const [lx, ly] of leaves) thick(kx + 9, ky + 1, lx, ly, 4, INK);
+  leaves.forEach(([lx, ly], i) => thick(kx + 9, ky + 1, lx, ly, 2, i === 1 ? '#79c27a' : '#4f9a5a'));
+  OR(kx + 12, ky - 3, 5, 3, '#1b1f28'); R(kx + 13, ky - 2, 3, 1, ACC);
+  OR(kx, ky, kw, kh, '#c28f55');
+  R(kx, ky, kw, 2, '#a9733f'); R(kx, ky + 2, kw, 1, '#cf9d62');
+  R(kx + 9, ky + 3, 4, kh - 3, '#cf9d62');
+  R(kx + 14, ky + 4, 6, 3, '#edf1f3'); R(kx + 15, ky + 5, 4, 1, '#9aa5b1');
+
+  // 팔은 상자 위로: 양손이 상자 옆을 잡는다
+  const sh1 = { x: bx + 2, y: by + 2 }, sh2 = { x: bx + 10, y: by + 2 };
+  const h1 = { x: kx, y: ky + 4 }, h2 = { x: kx + kw - 1, y: ky + 4 };
+  thick(sh1.x, sh1.y, h1.x, h1.y, 4, INK); thick(sh1.x, sh1.y, h1.x, h1.y, 2, '#dfe4e8');
+  thick(sh2.x, sh2.y, h2.x, h2.y, 4, INK); thick(sh2.x, sh2.y, h2.x, h2.y, 2, '#f4f6f8');
+  OR(h1.x - 1, h1.y - 1, 3, 3, '#f6d3b3'); OR(h2.x - 1, h2.y - 1, 3, 3, '#f6d3b3');
+}
+
+// S06: 기쁨 자세 (아티팩트 pose 'joy' 의 한 장 + 음표 말풍선)
+function drawWorkerJoy(WX) {
+  const by = FLOOR_Y - 19, bx = WX - 6, hx = bx - 2, hy = by - 13;
+  workerLegs(WX, 18);
+  const sh1 = { x: bx + 2, y: by + 2 }, sh2 = { x: bx + 10, y: by + 2 };
+  const h1 = { x: bx - 3, y: by - 7 }, h2 = { x: bx + 15, y: by - 7 };
+  thick(sh1.x, sh1.y, h1.x, h1.y, 4, INK); thick(sh1.x, sh1.y, h1.x, h1.y, 2, '#dfe4e8');
+  workerBodyHead(bx, by, hx, hy);
+  const ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;   // face 'joy'
+  for (const ex of [ex1, ex2]) { R(ex, ey + 1, 1, 1, INK); R(ex + 1, ey, 1, 1, INK); R(ex + 2, ey + 1, 1, 1, INK); }
+  R(hx + 6, hy + 9, 4, 2, '#9c3f36'); R(hx + 7, hy + 9, 2, 1, '#ffffff');
+  R(hx + 2, hy + 9, 2, 1, '#f2a39a'); R(hx + 12, hy + 9, 2, 1, '#f2a39a');
+  workerHelmet(hx, hy);
+  thick(sh2.x, sh2.y, h2.x, h2.y, 4, INK); thick(sh2.x, sh2.y, h2.x, h2.y, 2, '#f4f6f8');
+  OR(h1.x - 1, h1.y - 1, 3, 3, '#f6d3b3'); OR(h2.x - 1, h2.y - 1, 3, 3, '#f6d3b3');
+  const x = hx + 13, y = hy - 16;   // 음표 말풍선 (아티팩트 bubble 'note')
+  OR(x, y, 9, 9, '#ffffff');
+  R(x + 2, y + 9, 3, 1, '#ffffff'); R(x + 1, y + 9, 1, 1, INK); R(x + 5, y + 9, 1, 1, INK); R(x + 2, y + 10, 3, 1, INK);
+  R(x + 5, y + 1, 1, 5, INK); R(x + 6, y + 1, 2, 1, INK); R(x + 3, y + 5, 3, 2, INK);
+}
+
+/* ---------- 장비 아이콘 (28×24, 아이콘마다 제 캔버스) ---------- */
+const ICON = { w: 28, h: 24 };
+function plusBadge(x, y) { OR(x, y, 7, 7, ACC); R(x + 3, y + 1, 1, 5, INK); R(x + 1, y + 3, 5, 1, INK); }
+
+function drawIconTest() {                     // 시료 하나 더: 레미콘 시료 원기둥 + 더하기 배지
+  OR(4, 21, 18, 2, '#9aa5b1'); R(4, 21, 18, 1, '#cfd6dc');
+  OR(8, 5, 10, 16, '#c4c6c3'); R(9, 5, 8, 2, '#dcdedb'); R(9, 7, 2, 14, '#d7d9d6'); R(15, 7, 2, 14, '#a9aca7');
+  for (const [px, py] of [[12, 9], [14, 13], [11, 16], [13, 18], [12, 12]]) R(px, py, 1, 1, '#9fa39d');
+  plusBadge(19, 1);
+}
+function drawIconAi() {                       // 업체 서류 목록이 뜬 모니터, 한 줄이 노랗게 + 돋보기
+  OR(2, 2, 19, 14, '#353d45'); R(4, 4, 15, 10, '#1f2633');
+  R(5, 5, 9, 1, '#7cc4de'); R(5, 7, 12, 1, '#7cc4de');
+  R(4, 9, 15, 2, 'rgba(242,201,76,0.35)'); R(5, 9, 11, 1, ACC);
+  R(5, 12, 7, 1, '#7cc4de');
+  R(10, 16, 3, 3, '#353d45'); R(7, 19, 9, 1, INK);
+  thick(21, 16, 26, 21, 4, INK); thick(21, 16, 26, 21, 2, '#5a6578');
+  disc(19, 14, 5, INK); disc(19, 14, 4, '#9aa5b1'); disc(19, 14, 3, '#7cc4de'); R(17, 12, 2, 1, '#eef1f2');
+  R(16, 14, 6, 1, ACC);
+}
+function drawIconDrop() {                     // 낙하 시험대: 기둥 둘 + 낙하실 색 가로보 + 추 + 안전모 시료
+  OR(2, 21, 24, 2, '#2e343e'); for (let x = 3; x < 26; x += 4) R(x, 22, 2, 1, '#e9b51a');
+  OR(4, 4, 2, 17, '#c9d1d9'); OR(22, 4, 2, 17, '#c9d1d9'); R(4, 4, 1, 17, '#eef2f5'); R(22, 4, 1, 17, '#eef2f5');
+  OR(2, 2, 24, 3, '#3fa39a'); R(2, 2, 24, 1, '#6cc7bd');
+  R(13, 5, 2, 4, '#9aa5b1');
+  OR(10, 9, 8, 5, '#353d45'); R(10, 9, 8, 1, '#5a6578');
+  R(8, 15, 1, 2, '#6cc7bd'); R(19, 15, 1, 2, '#6cc7bd');
+  R(11, 16, 6, 1, INK); R(10, 17, 8, 1, INK); R(9, 18, 10, 3, INK);
+  R(11, 17, 6, 1, '#f2c94c'); R(10, 18, 8, 2, '#f2c94c'); R(12, 17, 2, 1, '#fbe29a'); R(8, 20, 12, 1, '#d4a72c');
+}
+function drawIconHeat() {                     // 내열 토치: 내열실 색 가스통 + 토치 + 불꽃
+  OR(3, 10, 8, 12, '#d8662f'); R(3, 10, 8, 1, '#f08a50'); R(4, 11, 1, 10, '#f08a50'); R(3, 15, 8, 2, '#edf1f3');
+  OR(5, 7, 4, 3, '#9aa5b1');
+  thick(9, 8, 13, 13, 1, '#353d45');
+  thick(12, 18, 19, 11, 4, INK); thick(12, 18, 19, 11, 2, '#9aa5b1');
+  OR(19, 9, 3, 3, '#5a6578');
+  disc(24, 6, 3, '#f08a50'); disc(24, 6, 2, '#ffd36b'); R(24, 6, 1, 1, '#fff1b8');
+  R(25, 1, 1, 2, '#f08a50'); R(22, 2, 1, 1, '#ffd36b');
+}
+
+/* ---------- 값: 모두 예시. 규칙·가격은 GameDesign 3.4~3.8, 직급 기준은 T-013 (3.6) ---------- */
+const RANKS = [['주무관', 0], ['사무관', 30], ['서기관', 70], ['부이사관', 115], ['국장', 160]];
+const rankAt = (score) => RANKS.reduce((acc, r, i) => (score >= r[1] ? i : acc), 0);
+const MINUS = '−';
+const won = (n) => `${Math.abs(n).toLocaleString('ko-KR')}원`;
+const signed = (n, unit) => `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(n).toLocaleString('ko-KR')}${unit}`;
+
+const POLICY_ACCIDENT = '문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.';
+
+// 사고 소식 (헤드라인은 게임의 ProcurementRules 문구를 큰 제목 · 작은 제목으로 나눈 것)
+const NEWS = {
+  road: {
+    title: '새로 깐 도로 곳곳 균열', sub: '○○시 도로관리사업소 · 납품 레미콘(가람레미콘) 강도 미달 확인',
+    body: '어제 시험 없이 승인한 레미콘이 합격기준(압축강도 24 MPa)에 못 미친 것으로 드러났다. 수요기관은 계약을 취소하고 전량 교체를 요구했다.',
+    what: '2일차 · 레미콘', vendor: '가람레미콘', back: 15, claw: 124200,
+  },
+  block: {
+    title: '공원 보도블록 곳곳 깨져', sub: '○○구청 공원녹지과 · 납품업체(다온블록) 제품 강도 미달',
+    body: '어제 시험 없이 승인한 보도블록이 합격기준(파괴하중 90 kN)에 못 미친 것으로 드러났다. 깨진 블록은 전량 교체한다.',
+    what: '4일차 · 보도블록', vendor: '다온블록', back: 10, claw: 171600,
+  },
+  crate: {
+    title: '교실 교구 보관함 선반 내려앉아', sub: '○○교육지원청 · 납품업체(숲결목공) 적재하중 미달',
+    body: '어제 시험 없이 승인한 목재 교구 보관함이 합격기준(적재하중 12 kN)에 못 미친 것으로 드러났다. 다친 사람은 없었다.',
+    what: '4일차 · 목재 교구 보관함', vendor: '숲결목공', back: 15, claw: 82800,
+  },
+  road2: {
+    title: '새로 깐 도로 곳곳 균열', sub: '○○시 도로관리사업소 · 납품 레미콘(미르레미콘) 강도 미달 확인',
+    body: '어제 시험 없이 승인한 레미콘이 합격기준(압축강도 24 MPa)에 못 미친 것으로 드러났다. 수요기관은 계약을 취소하고 전량 교체를 요구했다.',
+    what: '3일차 · 레미콘', vendor: '미르레미콘', back: 15, claw: 119600,
+  },
+};
+const RULE_DAY = {
+  3: ['오늘의 새 함정', '중대재해 이력', '가격과 성능이 좋아 보여도 중대재해를 낸 업체는 고를 수 없어요'],
+  4: ['오늘의 새 함정', '담합', '같은 컴퓨터로 입찰하고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요'],
+  5: ['마지막 날', '종합', '지금까지 나온 함정이 모두 섞여 나와요'],
+};
+const BRIEFS = {
+  calm: { day: 4, news: [], warns0: 1, stats: '오늘 요청서 3건 · 시험 2회' },
+  one: { day: 3, news: ['road'], warns0: 0, stats: '오늘 요청서 3건 · 시험 2회' },
+  two: { day: 5, news: ['block', 'crate'], warns0: 0, stats: '오늘 요청서 4건 · 시험 3회 · AI 분석 2회' },
+  out: { day: 4, news: ['road2'], warns0: 2, out: true },
+};
+
+// 하루 정산: [품목 · 업체, 메모, 판정, 점수]
+const TAGS = { pass: ['계약 체결', 'pass'], reject: ['납품 반려', 'warn'], audit: ['감사 지적', 'fail'], cancel: ['계약 취소', 'fail'] };
+const LEDGERS = {
+  day3: {
+    day: 3, lines: [
+      ['레미콘 · 가람레미콘', '최저가', 'pass', 15],
+      ['보도블록 · 다온블록', '시험 안 함 · 결과는 내일 아침', 'pass', 15],
+      ['목재 교구 보관함 · 숲결목공', '중대재해 이력', 'audit', -10],
+    ],
+    fee: 295800, retender: 92000, claw: 0, hold: 452400, today: 20, total: 78, warns: 1, warnsToday: 1,
+    next: '상점으로', go: ['s04', 'buy'],
+  },
+  day5: {
+    day: 5, lines: [
+      ['레미콘 · 미르레미콘', '최저가', 'pass', 15],
+      ['보도블록 · 솔빛블록', '불량 적발', 'reject', 3],
+      ['목재 교구 보관함 · 바른목재', '더 싼 적격 업체가 있었음', 'pass', 10],
+      ['레미콘 · 한빛콘크리트', '최저가', 'pass', 15],
+    ],
+    fee: 333900, retender: 0, claw: 0, hold: 1048600, today: 43, total: 168, warns: 1, warnsToday: 0,
+    next: '엔딩 보기', go: ['s06', 'gukjang'],
+  },
+  fired: {
+    day: 5, news: ['교실 교구 보관함 선반 내려앉아', '든솔가구 · 시험 없이 승인한 계약 취소 · 경고 +1'],
+    lines: [
+      ['레미콘 · 동해산업', '너무 싼 입찰가', 'audit', -10],
+      ['보도블록 · 한결건자재', '최저가', 'pass', 15],
+      ['목재 교구 보관함 · 든솔가구', '시험 안 함 · 납품 뒤 사고', 'cancel', -10],
+      ['레미콘 · 누리건자재', '불량 적발', 'reject', 3],
+    ],
+    fee: 247600, retender: 138000, claw: 81800, hold: 286400, today: -2, total: 61, warns: 3, warnsToday: 2,
+    next: '인사위원회로', go: ['s05', 'mixed'],
+  },
+};
+
+// 상점: 시험 횟수 +1 은 200,000원부터 살 때마다 +100,000원, AI 분석기 250,000원 (GameDesign 3.7). 낙하·내열 가격은 ⚠ 예시
+const TEST_BASE = 200000, TEST_STEP = 100000, AI_PRICE = 250000;
+const ITEMS = [
+  { key: 'test', name: '시험 횟수 +1', eff: '하루 시험 횟수가 1회 늘어요. 여러 번 살 수 있어요', draw: drawIconTest },
+  { key: 'ai', name: 'AI 분석기', eff: '업체 서류에서 수상한 칸을 하루 2회 표시해요', meta: '한 번 사면 매일 써요', price: AI_PRICE, draw: drawIconAi },
+  { key: 'drop', name: '낙하 시험대', eff: '낙하실에서 낙하·충격 시험을 할 수 있어요', lab: ['낙하실', 'var(--lab-drop)'], price: 300000, draw: drawIconDrop },
+  { key: 'heat', name: '내열 토치', eff: '내열실에서 내열·화재 시험을 할 수 있어요', lab: ['내열실', 'var(--lab-heat)'], price: 300000, draw: drawIconHeat },
+];
+const SHOPS = {
+  buy: { day: 3, score: 78, fee: 452400, tests: 2, ai: false, drop: 'soon', heat: 'soon' },
+  poor: { day: 1, score: 18, fee: 92000, tests: 2, ai: false, drop: 'soon', heat: 'soon' },
+  owned: { day: 3, score: 74, fee: 341600, tests: 3, ai: true, drop: 'soon', heat: 'soon' },
+  labs: { day: 3, score: 81, fee: 362400, tests: 3, ai: true, drop: 'ready', heat: 'owned' },
+};
+
+// 인사위원회 · 엔딩 기록: [처리, 계약, 불량 적발, 누적 수수료]
+const COMMITTEES = {
+  audit: { day: 3, rank: '주무관', when: '3일차 · 판정 직후', why: ['감사 지적 3건', '경고 3회 · 함정 업체를 세 번 골랐어요'], rec: [7, 3, 1, 154600] },
+  accident: { day: 4, rank: '사무관', when: '4일차 아침 · 사고 소식', why: ['납품 뒤 사고 3건', '경고 3회 · 시험 없이 승인한 불량이 세 번 드러났어요'], rec: [8, 5, 0, 96800] },
+  mixed: { day: 5, rank: '사무관', when: '5일차 · 하루 정산', why: ['감사 지적 2건 · 납품 뒤 사고 1건', '경고 3회'], rec: [15, 9, 2, 286400] },
+};
+const ENDINGS = {
+  samu: { score: 52, rec: [15, 8, 1, 418200] },
+  seogi: { score: 104, rec: [15, 11, 2, 763400] },
+  gukjang: { score: 168, rec: [15, 12, 3, 1048600] },
+};
+
+/* ---------- 시안 상태 ---------- */
+const S = { screen: 's02', s02: 'one', page: 0, s03: 'day3', s04: 'buy', s05: 'mixed', s06: 'seogi' };
+let shop = { ...SHOPS[S.s04] };
+const SCREENS = [
+  { id: 's02', name: 'S02 아침 브리핑', states: [['calm', '사고 없음'], ['one', '사고 1건'], ['two', '사고 2건'], ['out', '사고로 경고 3회']] },
+  { id: 's03', name: 'S03 하루 정산', states: [['day3', '1~4일차 → 상점'], ['day5', '5일차 → 엔딩'], ['fired', '5일차 사고로 경고 3회 → 인사위원회']] },
+  { id: 's04', name: 'S04 상점', states: [['buy', '살 수 있음'], ['poor', '돈 모자람'], ['owned', '이미 보유'], ['labs', '낙하·내열 열림 (가격 예시)']] },
+  { id: 's05', name: 'S05 인사위원회', states: [['audit', '감사 지적으로'], ['accident', '사고로'], ['mixed', '섞여서']] },
+  { id: 's06', name: 'S06 엔딩', states: [['samu', '사무관'], ['seogi', '서기관'], ['gukjang', '국장']] },
+];
+
+const ui = {
+  frame: $('#frame'), toast: $('#toast'),
+  scr: Object.fromEntries(SCREENS.map((s) => [s.id, $(`#${s.id}`)])),
+  brief: $('#brief'), bDay: $('#bDay'), bCount: $('#bCount'), bNews: $('#bNews'), nTitle: $('#nTitle'), nSub: $('#nSub'), nBody: $('#nBody'),
+  cDelta: $('#cDelta'), cRows: $('#cRows'), bPolicy: $('#bPolicy'), bTag: $('#bTag'), bRule: $('#bRule'), bStats: $('#bStats'), bGo: $('#bGo'),
+  lDay: $('#lDay'), lNo: $('#lNo'), lNews: $('#lNews'), lNewsText: $('#lNewsText'), lLines: $('#lLines'), lMoney: $('#lMoney'), lEvals: $('#lEvals'),
+  lFill: $('#lFill'), lBarText: $('#lBarText'), lHold: $('#lHold'), lNext: $('#lNext'),
+  sKicker: $('#sKicker'), sFee: $('#sFee'), sItems: $('#sItems'), sNext: $('#sNext'),
+  wNo: $('#wNo'), wTo: $('#wTo'), wWhen: $('#wWhen'), wWhy: $('#wWhy'), wRecord: $('#wRecord'),
+  aRank: $('#aRank'), aLadder: $('#aLadder'), aNext: $('#aNext'), aRecord: $('#aRecord'),
+  tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), screens: $('#screens'), states: $('#states'),
+};
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function withSmall(tag, cls, main, small) { const e = el(tag, cls, main); if (small) e.append(el('small', null, small)); return e; }
+function dots(n, plus, tag = 'span') {
+  const span = el(tag, 'dots');
+  for (let i = 0; i < 3; i++) span.append(i < n ? el('i', null, '●') : el('s', null, '○'));
+  if (plus) span.append(document.createTextNode(` (+${plus})`));
+  return span;
+}
+function row(dt, dd) { const d = el('div'); d.append(el('dt', null, dt), dd); return d; }
+
+/* ---------- S02 아침 브리핑 ---------- */
+function renderS02() {
+  const b = BRIEFS[S.s02];
+  const n = b.news.length, page = clamp(S.page, 0, Math.max(0, n - 1)), last = page >= n - 1;
+  ui.brief.classList.toggle('is-calm', n === 0);
+  ui.bDay.textContent = `${b.day}일차`;
+  ui.bCount.hidden = n === 0;
+  ui.bCount.textContent = n > 1 ? `사고 소식 ${page + 1}/${n}` : '사고 소식 1건';
+  ui.bNews.hidden = n === 0;
+  ui.bPolicy.hidden = !(n && last);
+  if (n) {
+    const N = NEWS[b.news[page]], pts = N.back + 10, warns = b.warns0 + page + 1;
+    ui.nTitle.textContent = N.title; ui.nSub.textContent = N.sub; ui.nBody.textContent = N.body;
+    ui.cDelta.textContent = signed(-pts, '점');
+    ui.cRows.replaceChildren(
+      row('대상', withSmall('dd', null, N.what, `${N.vendor} · 시험 없이 승인한 계약`)),
+      row('평가 점수', withSmall('dd', 'down', signed(-pts, '점'), `받은 +${N.back}점 되돌림 · ${MINUS}10점`)),
+      row('수수료', el('dd', 'down', `${MINUS}${won(N.claw)} 회수`)),
+      row('경고', (() => { const d = el('dd'); d.append(dots(warns, 1)); return d; })()),
+    );
+  }
+  ui.bTag.classList.remove('is-fail');
+  ui.bStats.hidden = false;
+  ui.bTag.hidden = false;
+  if (n && !last) {
+    ui.bTag.hidden = true;
+    ui.bRule.textContent = `사고 소식이 ${n - page - 1}건 더 있어요`;
+    ui.bStats.hidden = true;
+    ui.bGo.textContent = '다음 소식';
+  } else if (b.out) {
+    ui.bTag.textContent = '경고 3회'; ui.bTag.classList.add('is-fail');
+    ui.bRule.textContent = '오늘 업무를 시작하지 못하고 인사위원회로 가요';
+    ui.bStats.hidden = true;
+    ui.bGo.textContent = '인사위원회로';
+  } else {
+    const [tag, name, text] = RULE_DAY[b.day];
+    ui.bTag.textContent = tag;
+    ui.bRule.replaceChildren(el('b', null, name), document.createTextNode(` ${MINUS} ${text}`));
+    ui.bStats.textContent = b.stats;
+    ui.bGo.textContent = '업무 시작';
+  }
+}
+ui.bGo.addEventListener('click', () => {
+  const b = BRIEFS[S.s02], n = b.news.length;
+  if (n && S.page < n - 1) { S.page++; update(); }
+  else if (b.out) go('s05', 'accident');
+  else toast('R01 사무실로 (사무실 시안)');
+});
+
+/* ---------- S03 하루 정산 ---------- */
+function renderS03() {
+  const L = LEDGERS[S.s03];
+  ui.lDay.textContent = `${L.day}일차`;
+  ui.lNo.textContent = `No. ST-2026-0${L.day}`;
+  ui.lNews.hidden = !L.news;
+  if (L.news) ui.lNewsText.replaceChildren(el('b', null, L.news[0]), document.createTextNode(L.news[1]));
+  ui.lLines.replaceChildren(...L.lines.map(([what, note, v, pts], i) => {
+    const li = el('li');
+    li.append(el('span', 'ln-no', String(i + 1)), withSmall('span', 'ln-what', what, note));
+    li.append(el('span', `tag ${TAGS[v][1]}`, TAGS[v][0]), el('b', `ln-pts ${pts >= 0 ? 'up' : 'down'}`, signed(pts, '')));
+    return li;
+  }));
+  const sum = L.fee - L.retender - L.claw;
+  const m = (dt, val, cls, rowCls) => { const d = row(dt, el('dd', cls, val)); if (rowCls) d.className = rowCls; return d; };
+  ui.lMoney.replaceChildren(
+    m('계약 수수료', `+${won(L.fee)}`, 'up'),
+    m('재공고 비용', L.retender ? `${MINUS}${won(L.retender)}` : '0원', L.retender ? 'down' : ''),
+    m('사고 회수', L.claw ? `${MINUS}${won(L.claw)}` : '0원', L.claw ? 'down' : ''),
+    m('합계', `${sum >= 0 ? '+' : MINUS}${won(sum)}`, sum >= 0 ? 'up' : 'down', 'sum'),
+  );
+  ui.lHold.textContent = won(L.hold);
+  const ri = rankAt(L.total), next = RANKS[ri + 1];
+  const cell = (label, b) => { const d = el('div'); d.append(el('span', null, label), b); return d; };
+  const num = (v) => { const b = el('b', null, v); b.append(el('small', null, '점')); return b; };
+  const todayB = num(signed(L.today, '')); if (L.today < 0) todayB.classList.add('down');
+  ui.lEvals.replaceChildren(cell('오늘', todayB), cell('누적', num(String(L.total))), cell('경고', dots(L.warns, L.warnsToday, 'b')), cell('직급', el('b', 'rank', RANKS[ri][0])));
+  const f = next ? clamp((L.total - RANKS[ri][1]) / (next[1] - RANKS[ri][1]), 0, 1) : 1;
+  ui.lFill.style.width = `${Math.round(f * 50) * 2}%`;
+  ui.lBarText.replaceChildren(...(next ? [document.createTextNode(`${next[0]}까지 `), el('b', null, `${next[1] - L.total}점`)] : [el('b', null, '가장 높은 직급이에요')]));
+  ui.lNext.textContent = L.next;
+}
+ui.lNext.addEventListener('click', () => go(...LEDGERS[S.s03].go));
+
+/* ---------- S04 상점 ---------- */
+const testPrice = () => TEST_BASE + (shop.tests - 2) * TEST_STEP;
+function itemState(it) {
+  if (it.key === 'test') return shop.fee >= testPrice() ? 'buy' : 'poor';
+  if (it.key === 'ai') return shop.ai ? 'owned' : shop.fee >= AI_PRICE ? 'buy' : 'poor';
+  const st = shop[it.key];
+  return st === 'soon' || st === 'owned' ? st : shop.fee >= it.price ? 'buy' : 'poor';
+}
+const icons = {};
+function buildIcons() {
+  for (const it of ITEMS) {
+    const c = makeCanvas(ICON.w, ICON.h);
+    c.setAttribute('aria-hidden', 'true');
+    g = c.getContext('2d'); it.draw(); g = sprCtx;
+    icons[it.key] = c;
+  }
+}
+function renderS04() {
+  const ri = rankAt(shop.score);
+  ui.sKicker.replaceChildren(document.createTextNode(`${shop.day}일차 정산 뒤 · 상점 · `), el('b', null, RANKS[ri][0]), document.createTextNode(` ${shop.score}점`));
+  ui.sFee.textContent = won(shop.fee);
+  ui.sNext.textContent = `다음 날 · ${shop.day + 1}일차 시작`;
+  ui.sItems.replaceChildren(...ITEMS.map((it) => {
+    const st = itemState(it), price = it.key === 'test' ? testPrice() : it.price;
+    const card = el('article', `item is-${st}`);
+    const tile = el('div', 'tile');
+    tile.append(icons[it.key]);
+    if (it.lab) {
+      const tag = el('span', 'lab-tag'); tag.style.background = it.lab[1];
+      tag.append(el('i'), document.createTextNode(it.lab[0])); tile.append(tag);
+    }
+    if (st === 'owned') tile.append(el('span', 'own-stamp', '보유'));
+    if (st === 'soon') tile.append(el('span', 'soon-stamp', '준비 중'));
+    const meta = it.key === 'test' ? `지금 하루 ${shop.tests}회` : it.meta || (st === 'soon' ? '시험을 만드는 중이에요' : `${it.lab[0]} 장비`);
+    const priceRow = el('div', 'price');
+    priceRow.append(el('b', null, st === 'soon' || st === 'owned' ? '—' : won(price)));
+    if (it.key === 'test') priceRow.append(el('small', null, `살 때마다\n+${won(TEST_STEP)}`));
+    const btn = el('button', 'buy'); btn.type = 'button';
+    if (st === 'buy') { btn.textContent = '구입'; btn.addEventListener('click', () => buy(it, price)); }
+    else {
+      btn.disabled = true;
+      if (st === 'poor') btn.append(el('i', 'lock'), document.createTextNode(`${won(price - shop.fee)} 모자라요`));
+      else btn.textContent = st === 'owned' ? '보유 중' : '준비 중';
+    }
+    card.append(tile, el('h3', null, it.name), el('p', 'eff', it.eff), el('p', 'meta', meta), priceRow, btn);
+    return card;
+  }));
+}
+function buy(it, price) {
+  shop.fee -= price;
+  if (it.key === 'test') { shop.tests++; toast(`하루 시험 횟수가 ${shop.tests}회가 됐어요`); }
+  else if (it.key === 'ai') { shop.ai = true; toast('AI 분석기를 들였어요'); }
+  else { shop[it.key] = 'owned'; toast(`${it.name}를 들였어요`); }
+  update();
+}
+ui.sNext.addEventListener('click', () => go('s02', 'calm'));
+
+/* ---------- S05 인사위원회 · S06 엔딩 ---------- */
+function record(node, [done, contracts, caught, fee]) {
+  const cell = (label, v, unit, cls) => { const d = el('div', cls); const b = el('b', null, v); b.append(el('small', null, unit)); d.append(el('span', null, label), b); return d; };
+  node.replaceChildren(
+    cell('처리', String(done), '건'), cell('계약', String(contracts), '건'), cell('불량 적발', String(caught), '건'),
+    cell('누적 수수료', fee.toLocaleString('ko-KR'), '원', 'fee'),
+  );
+}
+function renderS05() {
+  const C = COMMITTEES[S.s05];
+  ui.wNo.textContent = `문서번호 인사-2026-0${C.day}`;
+  ui.wTo.textContent = `검수 담당 ${C.rank}`;
+  ui.wWhen.textContent = C.when;
+  ui.wWhy.replaceChildren(document.createTextNode(C.why[0]), el('small', null, C.why[1]));
+  record(ui.wRecord, C.rec);
+}
+function renderS06() {
+  const E = ENDINGS[S.s06], ri = rankAt(E.score), next = RANKS[ri + 1];
+  ui.aRank.textContent = RANKS[ri][0];
+  ui.aLadder.replaceChildren(...RANKS.map(([name], i) => {
+    const li = el('li', i < ri ? 'past' : i === ri ? 'now' : 'future');
+    li.append(el('span', null, name));
+    return li;
+  }));
+  ui.aNext.replaceChildren(...(next
+    ? [document.createTextNode(`평가 점수 ${E.score}점 · ${next[0]}까지 `), el('b', null, `${next[1] - E.score}점`), document.createTextNode(' 남았어요')]
+    : [document.createTextNode(`평가 점수 ${E.score}점 · `), el('b', null, '가장 높은 직급이에요')]));
+  record(ui.aRecord, E.rec);
+}
+for (const b of [$('#wAgain'), $('#aAgain')]) b.addEventListener('click', () => toast('S01 타이틀로 (다음 묶음)'));
+
+/* ---------- 토스트 ---------- */
+let toastTimer = 0;
+function toast(msg) {
+  ui.toast.textContent = msg; ui.toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2400);
+}
+
+/* ---------- 시안 보기 도구 ---------- */
+function go(screen, state) {
+  S.screen = screen;
+  if (state) S[screen] = state;
+  if (screen === 's02') S.page = 0;
+  if (screen === 's04' && state) shop = { ...SHOPS[state] };
+  ui.toast.hidden = true;
+  update();
+}
+function buildTool() {
+  ui.screens.replaceChildren(...SCREENS.map((sc, i) => {
+    const btn = el('button', 'seg scene');
+    btn.type = 'button'; btn.dataset.screen = sc.id;
+    btn.append(el('kbd', null, String(i + 1)), document.createTextNode(sc.name));
+    btn.addEventListener('click', () => go(sc.id));
+    return btn;
+  }));
+}
+function refreshTool() {
+  for (const btn of ui.screens.querySelectorAll('.scene')) btn.setAttribute('aria-pressed', String(btn.dataset.screen === S.screen));
+  const sc = SCREENS.find((s) => s.id === S.screen);
+  const grp = el('div', 'grp');
+  grp.append(el('span', null, '상태'));
+  for (const [val, text] of sc.states) {
+    const btn = el('button', 'seg', text);
+    btn.type = 'button'; btn.setAttribute('aria-pressed', String(S[sc.id] === val));
+    btn.addEventListener('click', () => go(sc.id, val));
+    grp.append(btn);
+  }
+  const groups = [grp];
+  if (S.screen === 's02' && BRIEFS[S.s02].news.length > 1) {
+    const pg = el('div', 'grp');
+    pg.append(el('span', null, '넘기기'));
+    BRIEFS[S.s02].news.forEach((_, i) => {
+      const btn = el('button', 'seg', `소식 ${i + 1}/${BRIEFS[S.s02].news.length}`);
+      btn.type = 'button'; btn.setAttribute('aria-pressed', String(S.page === i));
+      btn.addEventListener('click', () => { S.page = i; update(); });
+      pg.append(btn);
+    });
+    groups.push(pg);
+  }
+  ui.states.replaceChildren(...groups);
+}
+function update() {
+  for (const sc of SCREENS) ui.scr[sc.id].hidden = sc.id !== S.screen;
+  ({ s02: renderS02, s03: renderS03, s04: renderS04, s05: renderS05, s06: renderS06 })[S.screen]();
+  refreshTool();
+  render();
+}
+
+// 접기·펼치기를 누르면 그 선택을 따르고, 그 전에는 낮은 화면(폰 가로 등, 높이 600 미만)에서 접어 둔다
+let toolPinned = null;
+function syncTool() {
+  const c = toolPinned ?? window.innerHeight < 600;
+  ui.tool.classList.toggle('is-collapsed', c);
+  ui.toolToggle.textContent = c ? '펼치기' : '접기';
+  ui.toolToggle.setAttribute('aria-expanded', String(!c));
+}
+ui.toolToggle.addEventListener('click', () => { toolPinned = !ui.tool.classList.contains('is-collapsed'); layout(); });
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const n = Number(e.key);
+  if (n >= 1 && n <= SCREENS.length) go(SCREENS[n - 1].id);
+});
+
+/* ---------- 배치: 방은 정수배로 키우고, UI 틀은 같은 배율(÷6)로 맞춘다 (R01 과 같다) ---------- */
+const view = { x: 0, y: 0, s: 1 };
+function layout() {
+  syncTool();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = window.innerWidth, Hc = window.innerHeight;
+  canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
+  const freeH = ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
+  let s = Math.min(Wc / W, freeH / H) * dpr;
+  if (s >= 2) s = Math.floor(s);
+  view.s = s;
+  view.x = Math.floor((canvas.width - W * s) / 2);
+  view.y = Math.floor((freeH * dpr - H * s) / 2);
+  ui.frame.style.transform = `translate(${view.x / dpr}px, ${view.y / dpr}px) scale(${s / dpr / REF})`;
+  render();
+}
+window.addEventListener('resize', layout);
+if ('ResizeObserver' in window) new ResizeObserver(() => layout()).observe(ui.toolBox);
+
+/* ---------- Render: 방 → 어둡게 → 직원 (움직임이 없어 상태가 바뀔 때만 그린다) ---------- */
+function render() {
+  g = sprCtx;
+  g.clearRect(0, 0, W, H);
+  if (S.screen === 's05') drawWorkerBox(WORKER_X);
+  else if (S.screen === 's06') drawWorkerJoy(WORKER_X);
+
+  ctx.imageSmoothingEnabled = false;
+  // 방 바깥: 천장 색, 양옆은 배경 끝줄을 늘리고, 아래는 바닥 색 (R01 과 같다)
+  const right = view.x + W * view.s, bottom = view.y + H * view.s;
+  ctx.fillStyle = '#1b2130'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(edgeCanvas, 0, 0, 1, H, 0, view.y, view.x, H * view.s);
+  ctx.drawImage(edgeCanvas, 0, 0, 1, H, right, view.y, canvas.width - right, H * view.s);
+  ctx.fillStyle = '#3a4250'; ctx.fillRect(0, bottom, canvas.width, canvas.height - bottom);
+  ctx.drawImage(bgCanvas, view.x, view.y, W * view.s, H * view.s);
+  ctx.fillStyle = DIM; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(sprCanvas, view.x, view.y, W * view.s, H * view.s);
+}
+
+/* ---------- Boot ---------- */
+function start(data) {
+  if (data && typeof data === 'object') for (const k of Object.keys(S)) if (k in data) S[k] = data[k];
+  shop = { ...SHOPS[S.s04] };
+  drawRoomBg();
+  buildIcons();
+  buildTool();
+  layout();
+  update();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+}
+window.claude?.hot?.snapshot?.(() => ({ ...S }));
+window.__day = { S, go, update, screens: SCREENS.map((s) => s.id) };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+})();
+</script>
