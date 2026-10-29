@@ -2,6 +2,8 @@
 
 「2026 조달청 AI 게임·콘텐츠 공모전」 AI 게임 부문 출품작 저장소다. 개발자와 디자이너 두 사람이 이 저장소를 함께 쓰고, 둘 다 Claude Code 를 쓴다. 이 파일은 두 사람의 Claude 가 함께 따르는 규칙이다.
 
+**개발 PC 의 세션은 맨 아래 "하네스 바인딩" 장도 따른다** (2026-10-29 부터 `.claude/guard.json`). 디자이너 Mac 에는 하네스가 없고, 디자이너는 그 장을 따르지 않는다.
+
 - 사용자에게는 한국어로 답한다.
 - **세션을 시작하면 `git config user.email` 로 사용자의 역할(개발/디자인)을 확인하고, `Docs/PRD.md` 5장의 자기 역할 범위 안에서만 일한다.** 역할·범위·요구사항·일정의 정본이 PRD 다.
 - 작업 보드: `Docs/Tasks.md` — 작업을 잡으면 상태를 바꾸고, 범위 밖 일은 직접 하지 않고 상대 담당으로 줄을 추가한다.
@@ -45,7 +47,8 @@
 
 ## Git
 
-- 작업을 시작하기 전에 `git pull --rebase`, 끝나면 바로 커밋·푸시한다. 변경을 오래 쥐고 있지 않는다.
+- **디자이너**: 작업을 시작하기 전에 `git pull --rebase`, 끝나면 바로 `main` 에 커밋·푸시한다. 변경을 오래 쥐고 있지 않는다.
+- **개발(이 PC)**: `main` 에 직접 커밋·푸시하지 않는다(훅이 막는다). 브랜치에서 작업하고 PR 로 올린다. 자세한 것은 "하네스 바인딩" 장.
 - 커밋 메시지 첫 줄은 `[Feat]`·`[Fix]`·`[Refactor]`·`[Docs]`·`[Design]` 중 하나와 한글 요약. 그림·연출은 `[Design]`.
 - 큰 원본 파일(PSD·영상 등)은 `.gitattributes` 에 따라 Git LFS 로 올라간다. 100MB 가 넘는 파일은 GitHub 가 거부한다.
 - 푸시가 거부되면 강제 푸시하지 않는다. `git pull --rebase` 뒤 다시 푸시하고, 충돌이 나면 상대 변경을 지우지 말고 사용자에게 알린다.
@@ -55,3 +58,87 @@
 - 재미(조작·판단·긴장)를 먼저 설계한다. 감성을 자극하는 카피나 감동 연출로 점수를 노리지 않는다.
 - 조달청 정책은 설명문이 아니라 게임 규칙으로 녹인다. 근거는 `Docs/References/` 의 2026년 업무계획이다.
 - 게임 속 수치·업체명·규격은 실제 값을 확인하기 전까지 예시 값임을 표시한다.
+
+---
+
+## 하네스 바인딩 (개발 PC, 2026-10-29 부터)
+
+세션 운영 규칙(역할·워크플로·Git·훅)의 정본은 사용자 홈 `~/.claude/CLAUDE.md` 다(정본은 하네스 저장소 `home/CLAUDE.md` — `github.com/yoonee123/claude-harness`, 로컬 `C:/Unity/Workspace/claude-harness`). 이 장에는 **그 규약이 이 프로젝트에서 가리키는 값**만 적는다. 규칙을 고치려면 하네스 저장소를, 경로·이름·담당을 고치려면 이 장을 고친다.
+
+**디자이너는 이 장을 따르지 않는다** (2026-10-29 사용자 결정). 디자이너 Mac 에는 하네스가 없고, 디자이너는 지금처럼 `main` 에 직접 올린다. 이 장은 개발 PC 의 세션(브레인·S2·S3·통합)만 따른다.
+
+### H1. 저장소
+
+- `github.com/yoonee123/jodalcheong` (**비공개**), 기본 브랜치 `main`, 소유자 정서윤(`yoonee123`). 협업자 `SY-L0315`(디자인, write)
+- 룰셋·브랜치 보호 없음 → 머지에 `--admin` 을 붙이지 않는다
+- gh CLI 계정 `yoonee123` 로그인됨
+- 메인 작업 트리 `C:/Unity/Workspace/jodalcheong` 은 **통합 세션과 Unity 에디터의 것**이다. 브레인은 `EnterWorktree` 워크트리에서 문서를 고친다
+
+### H2. 담당 폴더
+
+| 폴더 | 누가 바꾸나 |
+|---|---|
+| `Game/Assets/Scripts/` (`Editor/` 포함) | 명세나 통합 지시서를 받은 S2·통합 |
+| `Game/Assets/Scenes/`, 씬·프리팹·인스펙터 연결 | 통합 (에디터·MCP 로, 또는 씬을 만드는 에디터 메뉴로) |
+| `Game/Packages/`, `Game/ProjectSettings/` | 통합 지시서에 적힌 경우의 통합(에디터로), 또는 사용자 |
+| `Game/Assets/Art/`, `Art/Source/`, `Docs/Art/` | **디자이너.** 개발 쪽은 임포트 설정·`.meta`·폴더 정리만(에디터로, PRD 5.3) |
+| `Docs/`(위 디자인 문서 제외), `CLAUDE.md`, `Prototypes/` | 브레인 (`Docs/Reviews/` 는 S2·S3·통합도) |
+| `Docs/Tasks.md`·`AI-Usage.md`·`Credits.md` | 개발 쪽 줄은 브레인(통합·S2 는 지시받은 줄만), 디자인 쪽 줄은 디자이너 |
+
+### H3. 역할별 편집 허용 경로
+
+| 역할 | 편집 가능 | 강제 |
+|---|---|---|
+| 브레인 | `Docs/`(디자인 문서 제외), `CLAUDE.md`, `Prototypes/` | 규약 |
+| S2 | 명세 `## 2. 편집 허용 경로` 목록 + `Docs/Reviews/` | 규약 |
+| S3 | `Docs/Reviews/` | 규약 |
+| 통합 | 통합 지시서의 `## 편집 허용` 목록 + 씬(에디터로) | 규약 |
+
+**기계가 막는 것** (역할과 무관): 디자이너 폴더·`Docs/References/`·씬·프리팹·`.meta` 의 텍스트 편집 — 개발 역할 로컬 설정(`Docs/Setup/claude-settings.dev.json` → `.claude/settings.local.json`). 파괴적 git 등 — `~/.claude/settings.json`. `main` 커밋·푸시와 `merge_deny` 경로가 섞인 PR 머지 — 훅 `git_guard.py`. 명세가 있는 작업의 검증 전 머지 — 훅 `task_guard.py`. 개발 역할 로컬 설정은 git 에 올라가지 않아 **워크트리에는 없다** — 워크트리 세션(S2·브레인)은 디자이너 폴더 금지를 규약으로 지킨다.
+
+### H4. Claude 머지 허용 범위 (홈 규약 6장 보충)
+
+- 채팅에서 사용자가 "머지" 라고 승인한 뒤: `gh pr merge <번호> --merge --delete-branch` (**`--admin` 없음**)
+- `Docs/`·`CLAUDE.md`·`Prototypes/` 만 바꾸는 `docs/*` PR(브랜치·제목에 작업 id 없음)은 승인 없이 즉시 머지할 수 있다
+- `.claude/`·`.gitignore`·`Game/Packages/`·`Game/ProjectSettings/`·`Game/Assets/Art/`·`Art/Source/`·`Docs/Art/` 가 섞인 PR 은 **사용자가 직접 머지**한다(`.claude/guard.json` 의 `merge_deny`)
+- 디자이너가 `main` 에 직접 올린 커밋과 PR 이 부딪치면 디자이너 변경을 지우지 않고 사용자에게 알린다
+
+### H5. 문서 어디를 읽나
+
+**진행 상태 문서 = `Docs/Tasks.md`**(작업 보드 — 무엇이 끝났고 무엇이 남았는지)와 **`Docs/Schedule.md`**(일정). 개발 쪽 줄은 브레인만 고친다(홈 규약 1장·4장 6단계). 브레인 인계서(`Docs/Handoff/`)는 세션 표와 다음 할 일만 적는다.
+
+| 알고 싶은 것 | 문서 |
+|---|---|
+| 역할·범위·요구사항·일정 | `Docs/PRD.md` |
+| 게임 규칙·시스템·수치 | `Docs/Design/GameDesign.md` |
+| 화면 목록·화면별 스토리·순서도 | `Docs/Design/Screens.md` |
+| 디자이너에게 요청한 그림 | `Docs/Design/ArtRequests.md` |
+| 아트 방향·손맛 연출 (디자인 담당) | `Docs/Art/ArtDirection.md` |
+| 작업 보드·일정 | `Docs/Tasks.md`, `Docs/Schedule.md` |
+| 공모 요강·업무계획 요약 | `Docs/Contest.md` |
+| 작업 명세 (S2 입력, H6 의 큰 작업만) | `Docs/Specs/` |
+| 통합 지시 (통합 세션 입력) | `Docs/Integration/` |
+| 검증·구현·통합 보고 | `Docs/Reviews/` |
+| 브레인 세션 인계 | `Docs/Handoff/` (최신 파일부터) |
+| 하네스 사용법·설계 | 하네스 저장소 `Docs/Harness/Harness_Guide.md`, `Harness_Thin.md` |
+
+### H6. 작업 id 와 가벼운 운영 (2026-10-29 사용자 결정)
+
+- 작업 id 는 **작업 보드 번호 `T-<번호>`** 를 그대로 쓴다. 새 작업은 `Docs/Tasks.md` 맨 아래에 다음 번호로 더한다
+- **명세(`Docs/Specs/T-<번호>_<주제>.md`, front matter)는 S3 검증을 거칠 작업에만 쓴다.** 명세가 있는 작업은 훅 `task_guard.py` 가 검증(VERIFIED) 전 머지를 막는다
+- **명세 없는 작업**(작은 기능·시제품·문서·설정)은 S3 없이 간다. 통합이 컴파일·Play Mode·콘솔을 확인하고 사용자 승인으로 머지한다. 홈 규약 4장 "단계 건너뛰기 금지"에 대한 이 저장소의 예외다 — 마감(11/22)과 2인 규모 때문에 사용자가 정했다. 어느 작업에 명세를 쓸지는 브레인이 정하고 사용자에게 알린다
+- Jira 는 쓰지 않는다 → 홈 규약 4장 5단계(Jira 반영)는 "해당 없음"
+
+### H7. 검증 도구
+
+- 에디터 연결: MCP for Unity (이 폴더 전용 `UnityMCP`, `http://127.0.0.1:8080/mcp`). 자동 시작이 꺼져 있어 Unity 를 켜면 `Window > MCP for Unity` 에서 Start Server 를 눌러야 하고, 서버가 뜬 뒤 연 세션에서만 도구가 보인다
+- 워크트리에는 에디터가 없다. 배치모드 컴파일: `"C:/Program Files/Unity/Hub/Editor/6000.0.66f2/Editor/Unity.exe" -batchmode -quit -nographics -projectPath <워크트리>/Game -logFile <로그>` 뒤 로그에서 `error CS` 검색 (첫 실행은 임포트에 수 분)
+- 조작감·화면은 워크트리에서 볼 수 없다 → 통합이 메인 트리 Play Mode 에서 본다
+- **2층 도구**(홈 규약 4장 E): 에디터 Play Mode(MCP), 자동 플레이(`Game/Assets/Scripts/PressLab/Dev/AutoPilot.cs`), `ScreenCapture.CaptureScreenshot` (MCP 스크린샷은 Play 중 오류). Play 시험용 `runInBackground` 는 끝나면 되돌린다
+- 씬은 텍스트로 고치지 않고 `Tools > 조달 검수 > …` 에디터 메뉴로 다시 만든다
+
+### H8. 의도 확인을 앞당기는 값 (홈 규약 4장)
+
+- **기준 그림(A)**: 사용자가 그리는 Figma 화면설계서 (`https://www.figma.com/design/1UDk6dTBqeYUvAtZYgyNLe`)와 `Docs/Design/Screens.md`. 화면이 바뀌는 작업의 합격 기준은 "이 Figma 화면과 같게"
+- **미리보기(B)**: 통합이 그 브랜치를 메인 트리 에디터에 띄워 사용자가 짧게 플레이한다
+- **즉석 조정 대상(D)**: 스타일 값(색·크기·여백·위치), 화면 문구, 명세의 **⚠ 확인 필요** 수치, 인스펙터 값·씬 배치. 규칙 값(⚠ 아닌 것)·로직·새 파일은 안 된다

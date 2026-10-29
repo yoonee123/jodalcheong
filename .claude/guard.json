@@ -1,0 +1,8 @@
+{
+  "main": "main",
+  "merge_deny": [
+    ".claude/", ".gitignore",
+    "Game/Packages/", "Game/ProjectSettings/",
+    "Game/Assets/Art/", "Art/Source/", "Docs/Art/"
+  ]
+}
