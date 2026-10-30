@@ -1,0 +1,33 @@
+name,html,shot,state,preset,screen,label
+R01_idle,R01_office.html,R01,idle,,R01 사무실,요청서 기다림 (대기)
+R01_fax-ring,R01_office.html,R01,fax-ring,,R01 사무실,팩스 울림
+R01_to-press,R01_office.html,R01,to-press,,R01 사무실,압착실로 (상호작용 표시)
+R01_wrong-door,R01_office.html,R01,wrong-door,,R01 사무실,다른 문을 누름 (직원 말풍선)
+P01_concrete,P01-P04_popups.html,P01,concrete,,P01 구매요청서,레미콘
+P02_before-pick,P01-P04_popups.html,P02,before-pick,,P02 업체 선정서,업체 고르기 전
+P02_after-pick,P01-P04_popups.html,P02,after-pick,,P02 업체 선정서,업체 고른 뒤
+P02_ai-used,P01-P04_popups.html,P02,ai-used,,P02 업체 선정서,AI 분석기 쓴 뒤
+P03_pass-tested,P01-P04_popups.html,P03,pass-tested,,P03 판정서,계약 체결 (시험 합격)
+P03_reject,P01-P04_popups.html,P03,reject,,P03 판정서,납품 반려
+P03_audit,P01-P04_popups.html,P03,audit,,P03 판정서,감사 지적
+P04_pass,P01-P04_popups.html,P04,pass,,P04 요청서 결과,보통 (계약 체결)
+P04_last-of-day,P01-P04_popups.html,P04,last-of-day,,P04 요청서 결과,그날 마지막 (하루 정산으로)
+S02_good-news,S02-S06_day.html,S02,good-news,,S02 아침 브리핑,사고 소식 없음 (좋은 소식)
+S02_accident-1,S02-S06_day.html,S02,accident-1,,S02 아침 브리핑,사고 소식 있음 (1건)
+S03_to-shop,S02-S06_day.html,S03,to-shop,,S03 하루 정산,상점으로
+S04_can-buy,S02-S06_day.html,S04,can-buy,,S04 상점,살 수 있음
+S05_mixed,S02-S06_day.html,S05,mixed,,S05 인사위원회,사유가 섞임
+S06_seogigwan,S02-S06_day.html,S06,seogigwan,,S06 엔딩,서기관
+R03_after-pick,R03-R04_labs.html,R03,after-pick,,R03 낙하실,덮개 없음 (업체 고른 뒤)
+R03_cover,R03-R04_labs.html,R03,cover,,R03 낙하실,덮개 있음 (장비 사기 전)
+T02_testing,R03-R04_labs.html,T02,testing,,T02 낙하 시험,시험 중
+T02_result,R03-R04_labs.html,T02,result,,T02 낙하 시험,합격 (판정 뒤)
+T02_result-break,R03-R04_labs.html,T02,result-break,,T02 낙하 시험,미달 · 깨짐 (판정 뒤)
+R04_after-pick,R03-R04_labs.html,R04,after-pick,,R04 내열실,덮개 없음 (업체 고른 뒤)
+R04_cover,R03-R04_labs.html,R04,cover,,R04 내열실,덮개 있음 (장비 사기 전)
+T03_testing,R03-R04_labs.html,T03,testing,,T03 내열 시험,시험 중
+T03_result,R03-R04_labs.html,T03,result,,T03 내열 시험,합격 (판정 뒤)
+T03_result-burn,R03-R04_labs.html,T03,result-burn,,T03 내열 시험,미달 · 타고 녹음 (판정 뒤)
+T01_testing,T01_press_pump.html,,,t01:testing,T01 압착 시험,시험 중
+T01_result-pass,T01_press_pump.html,,,t01:result-pass,T01 압착 시험,합격 (판정 뒤)
+T01_result-fail,T01_press_pump.html,,,t01:result-fail,T01 압착 시험,미달 (판정 뒤)
