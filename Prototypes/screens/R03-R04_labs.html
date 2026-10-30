@@ -7,6 +7,8 @@
   방 틀은 지금 게임의 압착실(Game/Assets/Scripts/PressLab/Room/PressRoom.cs, View/PressBay2D.cs)과 같다: 바닥 y 134, 벽 가로줄 y 64,
   천장 조명 x 120·190·260, 사무실 문 14,90 · 클립보드 86,87, 장비는 x 172 오른쪽. 머리 위 [E] 는 게임(Room/RoomUI.cs)의 흰 3×5 도트 글자 그대로.
   디자이너 그림이 오면 그 그림이 우선한다. 걷기는 없고, 아래 "시안 보기" 도구로 장면을 바꾼다. 낙하·내열 손동작은 "시험 중" 장면에서 직접 해 볼 수 있다.
+  2판 (10/30 사용자 피드백 1회차): 방을 직접 끄는 조작을 빼고, 압착 "누르고 있으면 가압"처럼 제어반 버튼으로 조종한다
+  (낙하 ▲올리기·▼내리기·놓기, 내열 ▲▼ 겨누기·누르는 동안 불꽃). 그림과 시스템(맞춤·슬로모션·게이지)은 그대로.
 
   ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y. OR() 의 외곽선 1도트는 상자 바깥에 붙는다) ──────────────
   이름                    · x,y          · w×h       · 상태                              · 그리기 함수
@@ -40,18 +42,22 @@
   거치대                  · 받침 200,128 44×6 · 기둥 220,78 4×50 · 걸이 206,76 32×2 · 1        · drawHeatStand()
   방화복 (시료)            · 몸통 207,80 30×38 (어깨 3줄 비스듬히) · 소매 201,83 / 237,83 6×29 · 3 멀쩡 · 그을음 · 탐(구멍·녹은 방울·연기) · drawJacket() + drawSoot()
   표시 구역               · 211,86       · 18×12     · 2 보통(흰 점선) · 대는 중(노랑)        · drawZone(on)   판정 여유 둘레 2도트
+  조준 표시               · 겨눈 자리(불꽃 끝이 닿을 곳) · 노란 십자 3×3 + 검정 외곽 · 시험 중에만 · drawAimMark(p)
   가스통                  · 150,100 10×34 · 밸브 152,96 6×4 · 2 토치 걸림 · 직원이 듦          · drawGasTank(withTorch)
   토치                    · 손잡이 3 + 관 13 = 16도트, 직원 앞손에서 겨눈 방향으로              · drawTorch(x, y, angle)
-  불꽃                    · 노즐에서 손가락 쪽으로 최대 40도트, 끝에 튀는 불                    · drawFlame()
+  불꽃                    · 노즐에서 겨눈 자리까지 31도트, 끝에 튀는 불                         · drawFlame()
 
   직원 연기 (입력은 즉시, 직원은 뒤따른다 — 루트 CLAUDE.md)
-  낙하: 줄을 잡고 선다 → 끌어 올리는 높이만큼 줄을 당겨 손이 가슴까지 내려오고 몸이 뒤로 젖혀진다(힘주기 1·2·3) → 놓으면 두 손이 벌어지고 → 충돌에 움찔("!")
-  내열: 토치를 들고 손가락 쪽으로 겨눈다(팔은 16/초로 따라옴). 구역에 대면 힘주기 2, 게이지 60% 부터 땀. 타면 움찔("!")
+  낙하: 줄을 잡고 선다 → 올리는 높이만큼 줄을 당겨 손이 가슴까지 내려오고 몸이 뒤로 젖혀진다(힘주기 1·2·3) → 놓으면 두 손이 벌어지고 → 충돌에 움찔("!")
+  내열: 토치를 들고 겨눈 자리로 팔을 든다(팔은 16/초로 따라옴, 조준 표시는 바로). 구역에 대면 힘주기 2, 게이지 60% 부터 땀. 타면 움찔("!")
   판정 뒤: 기쁨(만세 + 음표) — 계약 체결·납품 반려 모두 (아티팩트와 같다)
 
   ── 좌표·크기 표: UI (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다, R01 과 같다) ──
   안내 문구 · 48,36 Do Hyeon 44 · 일차·일시정지 · 오른쪽 위 24 · 말풍선 · 직원 위 아래 끝 93×6 = 558
-  시험 제어반 · 왼쪽 아래 여백 40 · 폭 620 (게임 압착 제어반과 같은 자리·크기) · 머리(시험 이름·남은 시험) · 품목·합격기준 · 큰 숫자(높이 cm / 시간 초) · 막대 · 상태 한 줄 · 손동작 안내판 + 그만두기
+  시험 제어반 · 왼쪽 아래 여백 40 · 폭 620 (게임 압착 제어반과 같은 자리·크기) · 머리(시험 이름·남은 시험) · 품목·합격기준 · 큰 숫자(높이 cm / 시간 초) · 막대 · 상태 한 줄
+    · 조종 버튼 위 줄: ▲·▼ 두 칸 (높이 132, 누르고 있기) · 아래 줄: 큰 버튼 (높이 132, 압착 "누르고 있으면 가압"과 같은 노란 줄무늬) + 그만두기 190×132
+    · 버튼 높이 132 = 압착 버튼과 같고, 폰 가로(배율 2)에서 44px — 손가락 최소 크기
+    · 낙하 ▲올리기 ▼내리기 [놓기] (맞춤이면 큰 버튼 둘레가 실험실 색) · 내열 ▲위로 ▼아래로 [누르는 동안 불꽃]
   시험 도장 · 장비 가운데 (226,72) → 1356,432 · 합격 파랑 / 불합격 빨강 (아티팩트 도장)
   클립보드 문구 카드 (P02 4번 초기안) · 가운데 · 폭 980
 
@@ -59,9 +65,10 @@
   낙하 (DROP)
   높이 눈금            · 1도트 = 2.5 cm, 0~150 cm (60도트). 막대 끝 = 규격의 1.5배 (압착 막대와 같은 비율)
   규격 높이 ⚠          · 100 cm (40도트) — 예시 값
-  끌기 감도            · 손가락 1도트 = 추 1도트. 방 어디를 눌러 끌어도 된다 (잡은 자리에서 위아래로 움직인 만큼)
-  맞춤(딸깍)           · 규격 ±3도트(±7.5 cm) 안에 들면 규격 높이에 붙고 눈금이 노랗게, 진동 8ms
-  풀림                 · 손가락이 규격에서 ±6도트(±15 cm) 밖으로 나가야 떨어진다
+  올리기·내리기         · 누르고 있는 동안 40도트/초 (100 cm/초). 방을 끄는 조작은 없다 (2판)
+  맞춤(딸깍)           · 규격 ±3도트(±7.5 cm) 안에 들면 규격 높이에 붙고 눈금이 노랗게, 진동 8ms, 놓기 둘레가 실험실 색
+  맞춤 멈춤            · 붙으면 0.35초 동안 올리기를 누르고 있어도 멈춘다 (버튼에서 손 뗄 틈)
+  풀림                 · 멈춤 뒤에도 계속 누르면 규격에서 ±6도트(±15 cm) 밖으로 나가 떨어진다 → 붙은 뒤 약 0.5초
   추 쉬는 높이          · 6도트 (15 cm). 시험이 아닐 때·다시 하기 뒤 여기로
   떨어짐               · 가속 900 도트/s² (아티팩트 램 내려찍기와 같다) → 100 cm 에서 약 0.30초
   충돌 직전 슬로모션    · 남은 6도트에서 0.3배속 (규격 높이에서 놓았을 때만)
@@ -71,19 +78,21 @@
   진동                 · 멀쩡 15ms · 금 15·20·30 · 깨짐 20·30·70
   다시 하기 ⚠ 초기안    · 규격 밖에서 놓으면 추가 떨어져 "툭" 하고 판정 없이 다시 (시험 횟수는 그대로). 낮으면 "높이가 모자라요", 높으면 "너무 높아요"
   직원 손 따라오기      · 14/초 (아티팩트 레버와 같다) · 놓은 뒤 손 벌림 0.25초 · 움찔 0.7초
-  키보드 (보조)         · ↑↓ 로 높이, Space·Enter 로 놓기 (↑ 40도트/초)
+  키보드 (보조)         · ↑↓(W·S) 누르고 있기 = 올리기·내리기, Space·Enter = 놓기, Esc = 그만두기
 
   내열 (HEAT)
   기준 시간 ⚠          · 5.0초 — 예시 값
   표시 구역            · 18×12도트 (방화복 가슴), 판정 여유 둘레 2도트
-  불꽃 길이            · 노즐에서 최대 40도트 (어깨에서 노즐까지 20도트)
-  겨누기 범위          · 어깨 기준 위 70° ~ 아래 40°, 팔은 16/초로 따라온다 (불꽃 끝은 손가락 자리에 바로)
+  겨누기 (▲▼)          · 누르고 있는 동안 60°/초. 시작 각도 아래 10°, 범위 위 70° ~ 아래 40°. 구역 가운데는 위 30° 쯤 (구역 안 각도 폭 약 20°)
+  불꽃 길이            · 노즐에서 31도트 (어깨에서 노즐까지 20도트) — 불꽃 끝은 방화복 높이의 호를 그린다
+  조준 표시            · 겨눈 자리에 노란 십자, ▲▼ 에 바로 따라온다. 직원 팔·토치는 16/초로 뒤따른다
   게이지               · 불꽃 끝이 구역 안일 때만 실제 시간으로 찬다. 밖이거나 손을 떼면 멈춘다 (줄지 않는다)
   그을음               · 불꽃이 닿은 자리 반지름 3도트, 초당 0.9 쌓임 (구역 밖 옷에도)
   미달이 타는 때 ⚠      · 기준 시간의 40~70% 사이 무작위
   탐                   · 구멍이 0.5초에 반지름 6도트까지, 가장자리 불씨 1.5초, 옷 위 작은 불 1.2초, 녹은 방울 1초, 연기 2.5초
   흔들림 · 섬광 · 진동  · 탐 0.6 · 0.3 · 15·25·40ms, 합격은 흔들림 없음
-  키보드 (보조)         · 방향키로 겨누고 Space 를 누르고 있으면 불꽃 (겨누기 50도트/초)
+  불꽃 버튼            · 누르고 있는 동안 분사, 떼면 노즐에 작은 불씨만
+  키보드 (보조)         · ↑↓(W·S) 누르고 있기 = 겨누기, Space 누르고 있기 = 불꽃, Esc = 그만두기
 
   공통: 시험 도장 = 합격은 바로(내열)·충돌 0.38초 뒤(낙하), 불합격은 0.38초 뒤 · 판정 창(P03)은 그리지 않는다(0.8초에 알림만) · 1.6초에 제어반을 닫고 사무실 문이 빛난다(게임 값)
 
@@ -201,14 +210,29 @@
   .console.is-fail .value { color: var(--fail); }
   .console.is-fail .fill { background: var(--fail); }
   .status { margin: 0; min-height: 68px; font-size: 24px; line-height: 1.4; text-wrap: pretty; }
+  /* 조종 버튼: 위 줄은 누르고 있는 ▲▼, 아래 줄은 압착 "누르고 있으면 가압"과 같은 꼴·크기의 큰 버튼 + 그만두기 */
+  .pad { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .controls { display: flex; gap: 14px; }
-  .howto {
-    flex: 1 1 auto; min-width: 0; height: 104px; box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 22px;
-    border: 4px dashed var(--muted); color: var(--panel-ink); font-size: 26px; font-weight: 700; line-height: 1.25;
+  .ctl, .act {
+    display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; white-space: nowrap;
+    touch-action: none; -webkit-touch-callout: none; border: 5px solid var(--line); font-family: var(--font-body); font-weight: 700;
   }
-  .howto svg { flex: none; width: 54px; height: 54px; color: var(--lab); shape-rendering: crispEdges; }
+  .ctl { height: 132px; background: var(--panel-2); color: var(--panel-ink); box-shadow: 0 6px 0 var(--line); font-size: 30px; }
+  .ctl svg { flex: none; width: 36px; height: 36px; color: var(--lab); shape-rendering: crispEdges; }
+  .ctl.is-down { transform: translateY(5px); box-shadow: 0 1px 0 var(--line); background: color-mix(in srgb, var(--lab) 30%, var(--panel-2)); }
+  .ctl:disabled { cursor: default; color: color-mix(in srgb, var(--panel-ink) 35%, transparent); box-shadow: none; transform: translateY(6px); }
+  .ctl:disabled svg { color: inherit; }
+  .act {
+    flex: 1 1 auto; min-width: 0; height: 132px; font-size: 30px; color: var(--accent-ink);
+    background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 14px, transparent 14px 28px) bottom / 100% 14px no-repeat, var(--accent);
+    box-shadow: 0 8px 0 var(--line);
+  }
+  .act.is-down { transform: translateY(6px); box-shadow: 0 2px 0 var(--line); filter: brightness(0.93); }
+  .act.is-ready { box-shadow: 0 8px 0 var(--line), 0 0 0 6px var(--lab); }
+  .act:disabled { cursor: default; filter: grayscale(0.8) brightness(0.7); }
+  .ctl kbd, .act kbd { font-family: var(--font-data); font-size: 20px; font-weight: 400; padding: 1px 7px; border: 3px solid currentColor; }
   .quit {
-    flex: none; width: 190px; height: 104px; background: var(--panel-2); color: var(--panel-ink); border: 4px solid var(--line);
+    flex: none; width: 190px; height: 132px; background: var(--panel-2); color: var(--panel-ink); border: 4px solid var(--line);
     box-shadow: 0 6px 0 var(--line); font-size: 26px; font-weight: 700; cursor: pointer;
   }
   .quit:disabled { background: var(--panel); color: color-mix(in srgb, var(--panel-ink) 35%, transparent); box-shadow: none; transform: translateY(6px); cursor: default; }
@@ -316,7 +340,7 @@
   .scene[aria-pressed="true"] kbd { color: var(--accent-ink); }
   .seg.go { border-color: var(--accent); color: var(--accent); }
 
-  @media (hover: none) { .scene kbd, .quit kbd { display: none; } }
+  @media (hover: none) { .scene kbd, .quit kbd, .ctl kbd, .act kbd { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     .sheet.in, .console.in { animation: none; }
     .stamp.show, .stamp.show.hide { animation-duration: 0.01s; }
@@ -340,8 +364,12 @@
     </div>
     <div class="bar" aria-hidden="true"><div class="band" id="cBand"></div><div class="fill" id="cFill"></div><div class="tick" id="cTick"><span id="cTickText"></span></div></div>
     <p class="status" id="cStatus" aria-live="polite"></p>
+    <div class="pad">
+      <button class="ctl" id="cUp" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"></svg><span id="cUpText">올리기</span><kbd>↑</kbd></button>
+      <button class="ctl" id="cDown" type="button"><svg viewBox="0 0 9 9" aria-hidden="true"></svg><span id="cDownText">내리기</span><kbd>↓</kbd></button>
+    </div>
     <div class="controls">
-      <div class="howto"><svg id="cIcon" viewBox="0 0 9 9" aria-hidden="true"></svg><span id="cHow"></span></div>
+      <button class="act" id="cAct" type="button"><span id="cActText">놓기</span><kbd id="cActKey">Space</kbd></button>
       <button class="quit" id="cQuit" type="button">그만두기<kbd>Esc</kbd></button>
     </div>
   </section>
@@ -376,7 +404,7 @@
 <aside class="tool" id="tool" aria-label="시안 보기 도구">
   <div class="tool-box" id="toolBox">
     <div class="tool-head">
-      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~6 · "시험 중"에서 방을 끌어 직접 해 보기</small></h2>
+      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~6 · "시험 중"에서 제어반 버튼으로 직접 해 보기</small></h2>
       <div class="tool-btns">
         <button class="seg go" id="toolRetry" type="button">시험 다시</button>
         <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
@@ -461,20 +489,20 @@ const LAB = {
     key: 'drop', name: '낙하실', c: '#3fa39a', hi: '#6cc7bd', lo: '#2c7a73', css: 'var(--lab-drop)', day: 3,
     title: '낙하 시험', equip: '낙하 시험대', item: '안전모 · 합격기준 100 cm에서 떨어뜨려 깨짐·금 없음 (예시)',
     testX: 162, area: { x: 172, y: 8, w: 92, h: 126 },
-    guide: '추를 끌어 올렸다 놓으세요', howto: '추를 위로 끌어 눈금에 맞추고 손 떼기',
+    guide: '추를 올려 규격 높이에서 놓으세요', ctl: ['올리기', '내리기', '놓기'],
     buy: '상점에서 낙하 시험대를 사야 쓸 수 있어요',
     what: '떨어지는 물건에 부딪혀도 깨지거나 금이 가지 않는지(충격)를 확인해요.',
-    hand: '업체를 고른 뒤 시험대 앞에서 추를 위로 끌어 규격 높이 눈금에 맞추고 손을 떼면 추가 떨어져요. 규격 높이가 아닌 곳에서 놓으면 다시 해요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 제어반의 올리기를 누르고 있어 추를 규격 높이 눈금에 맞추고 놓기를 누르면 추가 떨어져요. 규격 높이가 아닌 곳에서 놓으면 다시 해요.',
     before: '아직 장비가 천으로 덮여 있어요. 상점에서 낙하 시험대를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
   },
   heat: {
     key: 'heat', name: '내열실', c: '#d8662f', hi: '#f08a50', lo: '#a84a1f', css: 'var(--lab-heat)', day: 4,
     title: '내열 시험', equip: '내열 토치', item: '방화복 · 합격기준 불꽃 5초에 타거나 녹지 않음 (예시)',
     testX: 172, area: { x: 148, y: 58, w: 98, h: 76 },
-    guide: '불꽃을 표시 구역에 대세요', howto: '토치 불꽃을 끌어 표시 구역에 대고 있기',
+    guide: '토치를 겨눠 표시 구역에 불꽃을 대세요', ctl: ['위로', '아래로', '누르는 동안 불꽃'],
     buy: '상점에서 내열 토치를 사야 쓸 수 있어요',
     what: '불에 닿아도 타거나 녹지 않는지(내열)를 확인해요.',
-    hand: '업체를 고른 뒤 시험대 앞에서 토치 불꽃을 끌어 옷의 표시 구역에 대고 있으면 시간이 차요. 구역 밖으로 나가거나 손을 떼면 멈춰요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 제어반의 ▲▼로 토치를 옷의 표시 구역에 겨누고 불꽃을 누르고 있으면 시간이 차요. 구역을 벗어나거나 손을 떼면 멈춰요.',
     before: '아직 장비가 천으로 덮여 있어요. 상점에서 내열 토치를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
   },
 };
@@ -486,12 +514,12 @@ const KEY_BOTTOM = FLOOR_Y - 41; // 머리 위 [E]·말풍선 아래 끝 (게임
 
 // 손동작 초기값 (맨 위 주석의 표와 같다)
 const DROP = {
-  cx: 226, top: 100, max: 60, cm: 2.5, spec: 40, rest: 6, snapIn: 3, snapOut: 6, gain: 1,
-  g: 900, preSlow: 6, preScale: 0.3, keyRate: 40, follow: 14, ropeLen: 160,
+  cx: 226, top: 100, max: 60, cm: 2.5, spec: 40, rest: 6, snapIn: 3, snapOut: 6, rate: 40, dwell: 0.35,
+  g: 900, preSlow: 6, preScale: 0.3, follow: 14, ropeLen: 160,
 };
 const HEAT = {
-  zone: { x: 211, y: 86, w: 18, h: 12 }, pad: 2, need: 5.0, reach: 20, flameMax: 40,
-  aimMin: -70, aimMax: 40, restAng: 24, follow: 16, keyRate: 50,
+  zone: { x: 211, y: 86, w: 18, h: 12 }, pad: 2, need: 5.0, reach: 20, flameLen: 31,
+  aimMin: -70, aimMax: 40, startAng: 10, restAng: 24, aimRate: 60, follow: 16,
   failMin: 0.4, failMax: 0.7, holeR: 6, holeTime: 0.5, sootR: 3, sootRate: 0.9,
 };
 
@@ -793,6 +821,12 @@ function drawZone(on) {
     R(Math.min(cx, cx + sx * 3), cy, 4, 1, INK); R(cx, Math.min(cy, cy + sy * 3), 1, 4, INK);
   }
 }
+// 조준 표시: 지금 겨눈 자리(불꽃 끝이 닿을 곳)에 작은 노란 십자. ▲▼ 에 바로 따라온다
+function drawAimMark(p) {
+  const x = Math.round(p.x), y = Math.round(p.y);
+  R(x - 2, y - 1, 5, 3, INK); R(x - 1, y - 2, 3, 5, INK);
+  R(x - 1, y, 3, 1, ACC); R(x, y - 1, 1, 3, ACC);
+}
 // 가스 호스: 두 점 사이를 처지게 이은 선
 function hose(x0, y0, x1, y1, sag) {
   const mx = (x0 + x1) / 2, my = Math.max(y0, y1) + sag;
@@ -1020,11 +1054,11 @@ function drawParts() {
 /* ---------- 시험 상태 ---------- */
 let D, J;
 function freshDrop() {
-  return { phase: 'idle', h: DROP.rest, raw: DROP.rest, grabY: 0, h0: 0, cap: false, valid: false, vel: 0, pre: false, pop: 0,
-    helmet: 'ok', squash: 0, crackT: 0, cracks: [], pull: 0, relT: 0, bAmp: 0, bDur: 0, bt: 0, next: 'done', dropH: 0, bigHit: false, keyDir: 0, capFlash: 0 };
+  return { phase: 'idle', h: DROP.rest, raw: DROP.rest, cap: false, dwell: 0, valid: false, vel: 0, pre: false, pop: 0,
+    helmet: 'ok', squash: 0, crackT: 0, cracks: [], pull: 0, relT: 0, bAmp: 0, bDur: 0, bt: 0, next: 'done', dropH: 0, bigHit: false, capFlash: 0 };
 }
 function freshHeat() {
-  return { phase: 'idle', pop: 0, aiming: false, keyFire: false, keys: { x: 0, y: 0 }, target: { x: 214, y: 128 }, ang: HEAT.restAng * Math.PI / 180,
+  return { phase: 'idle', pop: 0, aimAng: HEAT.startAng, aimTip: null, ang: HEAT.restAng * Math.PI / 180,
     time: 0, failAt: HEAT.need * rand(HEAT.failMin, HEAT.failMax), tip: null, inZone: false, lit: false,
     soot: new Float32Array(SG.w * SG.h), hole: null, holeR: 0, burnT: -1, emberT: 0, flameT: 0 };
 }
@@ -1094,25 +1128,25 @@ function hitTest(p) {
 const ui = {
   frame: $('#frame'), guide: $('#guide'), bubble: $('#bubble'), day: $('#day'), toast: $('#toast'), dim: $('#dim'),
   console: $('#console'), cTitle: $('#cTitle'), cCount: $('#cCount'), cItem: $('#cItem'), cLabel: $('#cLabel'), cValue: $('#cValue'), cUnit: $('#cUnit'), cSub: $('#cSub'),
-  cBand: $('#cBand'), cFill: $('#cFill'), cTick: $('#cTick'), cTickText: $('#cTickText'), cStatus: $('#cStatus'), cIcon: $('#cIcon'), cHow: $('#cHow'), cQuit: $('#cQuit'),
+  cBand: $('#cBand'), cFill: $('#cFill'), cTick: $('#cTick'), cTickText: $('#cTickText'), cStatus: $('#cStatus'), cQuit: $('#cQuit'),
+  cUp: $('#cUp'), cDown: $('#cDown'), cAct: $('#cAct'), cUpText: $('#cUpText'), cDownText: $('#cDownText'), cActText: $('#cActText'), cActKey: $('#cActKey'),
   stamp: $('#stamp'), stampWord: $('#stampWord'), stampCap: $('#stampCap'),
   clip: $('#clip'), clipTag: $('#clipTag'), clipEq: $('#clipEq'), clipWhat: $('#clipWhat'), clipHand: $('#clipHand'), clipBuy: $('#clipBuy'),
   tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), toolRetry: $('#toolRetry'), scenes: $('#scenes'), groups: $('#groups'),
 };
-// 손동작 안내판 그림 (9×9 도트): 낙하 = 위 화살표 + 추, 내열 = 불꽃
-const ICONS = {
-  drop: ['....#....', '...###...', '..#####..', '....#....', '....#....', '.#######.', '.#######.', '.#######.', '...###...'],
-  heat: ['....#....', '....##...', '...###...', '..####.#.', '..######.', '.#######.', '.###.###.', '.##...##.', '..#####..'],
-};
-function setIcon(key) {
+// 제어반 버튼 화살표 (9×9 도트)
+const ARROW_UP = ['....#....', '...###...', '..#####..', '.#######.', '#########', '...###...', '...###...', '...###...', '...###...'];
+function setIcon(svg, rows) {
   const ns = 'http://www.w3.org/2000/svg';
-  ui.cIcon.replaceChildren(...ICONS[key].flatMap((row, y) => [...row].map((ch, x) => {
+  svg.replaceChildren(...rows.flatMap((row, y) => [...row].map((ch, x) => {
     if (ch !== '#') return null;
     const r = document.createElementNS(ns, 'rect');
     r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 1); r.setAttribute('height', 1); r.setAttribute('fill', 'currentColor');
     return r;
   }).filter(Boolean)));
 }
+setIcon(ui.cUp.querySelector('svg'), ARROW_UP);
+setIcon(ui.cDown.querySelector('svg'), [...ARROW_UP].reverse());
 const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
 function pin(node, xDot, topDot) {
   node.style.left = '0px';
@@ -1159,9 +1193,9 @@ function openConsole() {
   ui.cTitle.textContent = L.title;
   ui.cCount.textContent = '남은 시험 1/2회';
   ui.cItem.textContent = L.item;
-  ui.cHow.textContent = L.howto;
-  setIcon(S.lab);
+  [ui.cUpText.textContent, ui.cDownText.textContent, ui.cActText.textContent] = L.ctl;
   const drop = S.lab === 'drop';
+  ui.cActKey.textContent = 'Space';
   ui.cLabel.textContent = drop ? '높이' : '시간';
   ui.cUnit.textContent = drop ? 'cm' : '초';
   ui.cSub.textContent = drop ? `규격 ${DROP.spec * DROP.cm} cm` : `기준 ${HEAT.need.toFixed(1)}초`;
@@ -1188,6 +1222,16 @@ function updateConsole() {
   }
   const done = S.lab === 'drop' ? D.phase === 'done' || (D.phase === 'bounce' && D.next === 'done') : J.phase === 'done';
   ui.cQuit.disabled = done;
+  // 버튼 상태: 쓸 수 있을 때만 켜고, 누르고 있는 동안 눌린 모양
+  const drop = S.lab === 'drop';
+  const canAim = drop ? D.phase === 'ready' || D.phase === 'drag' : J.phase === 'ready';
+  const canAct = drop ? D.phase === 'drag' && (D.cap || Math.abs(D.h - DROP.rest) >= 1.5) : J.phase === 'ready';
+  ui.cUp.disabled = ui.cDown.disabled = !canAim;
+  ui.cAct.disabled = !canAct;
+  ui.cUp.classList.toggle('is-down', canAim && isHeld('up'));
+  ui.cDown.classList.toggle('is-down', canAim && isHeld('down'));
+  ui.cAct.classList.toggle('is-down', canAct && (drop ? actFlash > 0 : isHeld('fire')));
+  ui.cAct.classList.toggle('is-ready', drop && canAct && D.cap);
 }
 
 let stampTimer = 0;
@@ -1214,7 +1258,7 @@ function resetLab() {
   events = []; frags = []; parts = []; drips = [];
   D = freshDrop(); J = freshHeat();
   hitstop = 0; slowT = -1; timeScale = 1; shake = 0; flashA = 0; flinchT = 0; cheerT = 0; mood = null;
-  sayText = null; pointerId = null;
+  sayText = null; releaseHeld();
   hideStamp(); closeConsole();
 }
 function startTest() {
@@ -1249,21 +1293,21 @@ function useEquip() {
 function dropApply(raw) {
   raw = clamp(raw, 0, DROP.max);
   const d = Math.abs(raw - DROP.spec);
-  if (!D.cap && d <= DROP.snapIn) { D.cap = true; D.capFlash = 0.25; vibrate(8); }
+  // 맞춤(딸깍): 규격에 붙으면 잠깐 멈춘다 — 올리기를 누르고 있어도 손을 뗄 틈이 생긴다
+  if (!D.cap && d <= DROP.snapIn) { D.cap = true; D.capFlash = 0.25; D.dwell = DROP.dwell; raw = DROP.spec; vibrate(8); }
   else if (D.cap && d > DROP.snapOut) D.cap = false;
   D.raw = raw;
   D.h = D.cap ? DROP.spec : raw;
 }
-function dropGrab(y) {
+// 올리기·내리기를 처음 누르면 줄을 당기기 시작한다
+function dropAdjust() {
   if (D.phase !== 'ready') return;
-  D.phase = 'drag'; D.grabY = y; D.h0 = D.h; D.raw = D.h; D.cap = false;
-  setStatus('추를 끌어 올리는 중 · 규격 높이 눈금에 맞추세요');
+  D.phase = 'drag'; D.raw = D.h; D.cap = false;
 }
-function dropMove(y) { if (D.phase === 'drag') dropApply(D.h0 + (D.grabY - y) * DROP.gain); }
+const DROP_READY = '올리기를 누르고 있으면 추가 올라가요. 규격 높이 눈금에서 놓기';
 function dropRelease() {
   if (D.phase !== 'drag') return;
-  D.keyDir = 0;
-  if (!D.cap && Math.abs(D.h - DROP.rest) < 1.5) { D.phase = 'ready'; D.h = DROP.rest; setStatus('추를 위로 끌어 규격 높이 눈금에 맞추고 손을 떼세요'); return; }
+  if (!D.cap && Math.abs(D.h - DROP.rest) < 1.5) { D.phase = 'ready'; D.h = DROP.rest; setStatus(DROP_READY); return; }
   D.valid = D.cap; D.dropH = D.h; D.vel = 0; D.pre = false; D.phase = 'fall'; D.relT = 0.25;
   setStatus(D.valid ? '떨어지는 중' : '떨어지는 중 · 규격 높이가 아니에요');
 }
@@ -1272,7 +1316,7 @@ function dropImpact() {
   if (!D.valid) {
     shake = Math.max(shake, 0.25); puff(DROP.cx, 100, 6, '#d0ccc4', 6); vibrate(8);
     D.phase = 'bounce'; D.bAmp = 2; D.bDur = 0.18; D.bt = 0; D.next = 'rise';
-    setStatus(D.dropH < DROP.spec ? '높이가 모자라요. 규격 높이 눈금까지 끌어 올렸다 놓으세요' : '너무 높아요. 규격 높이 눈금에 맞춰 놓으세요');
+    setStatus(D.dropH < DROP.spec ? '높이가 모자라요. 규격 높이 눈금까지 올려서 놓으세요' : '너무 높아요. 규격 높이 눈금에 맞춰 놓으세요');
     return;
   }
   const o = S.outcome.drop, cm = Math.round(DROP.spec * DROP.cm);
@@ -1302,9 +1346,15 @@ function dropImpact() {
 function updateDrop(dt, realDt) {
   if (D.phase === 'loading') {
     D.pop = Math.min(1, D.pop + realDt / 0.32);
-    if (D.pop >= 1) { D.phase = 'ready'; setStatus('추를 위로 끌어 규격 높이 눈금에 맞추고 손을 떼세요'); }
+    if (D.pop >= 1) { D.phase = 'ready'; setStatus(DROP_READY); }
   }
-  if (D.phase === 'drag' && D.keyDir) dropApply(D.raw + D.keyDir * DROP.keyRate * realDt);
+  // 올리기·내리기: 누르고 있는 동안 추가 움직인다 (추는 바로, 직원 손은 뒤따른다)
+  const dir = (isHeld('up') ? 1 : 0) - (isHeld('down') ? 1 : 0);
+  if (dir && D.phase === 'ready') dropAdjust();
+  if (D.phase === 'drag' && dir) {
+    if (D.dwell > 0) D.dwell = Math.max(0, D.dwell - realDt);
+    else dropApply(D.raw + dir * DROP.rate * realDt);
+  }
   if (D.phase === 'fall') {
     D.vel += DROP.g * dt; D.h -= D.vel * dt;
     if (D.valid && !D.pre && D.h <= DROP.preSlow) D.pre = true;
@@ -1323,24 +1373,24 @@ function updateDrop(dt, realDt) {
   D.relT = Math.max(0, D.relT - realDt);
   D.capFlash = Math.max(0, D.capFlash - realDt);
   if (D.helmet === 'crack') D.crackT = Math.min(1, D.crackT + realDt / 0.15);
-  if (D.phase === 'drag') setStatus(D.cap ? '규격 높이예요. 손을 떼면 떨어져요' : '추를 끌어 올리는 중 · 규격 높이 눈금에 맞추세요');
+  if (D.phase === 'drag') setStatus(D.cap ? '규격 높이예요. 놓기를 누르면 떨어져요' : '규격 높이 눈금에 맞추세요');
 }
 
 // ----- 내열 -----
 const SH = () => ({ x: LAB.heat.testX - 6 + 10, y: FLOOR_Y - 19 + 2 });   // 직원 앞어깨 (시험 자리에서 고정)
-function aimAt(p) {
-  const sh = SH();
-  let ang = Math.atan2(p.y - sh.y, p.x - sh.x) * 180 / Math.PI;
-  ang = clamp(ang, HEAT.aimMin, HEAT.aimMax) * Math.PI / 180;
-  const dist = Math.hypot(p.x - sh.x, p.y - sh.y);
-  const len = HEAT.reach + clamp(dist - HEAT.reach, 0, HEAT.flameMax);
+// 겨눈 각도(도, 위가 −)에서 불꽃 끝: 어깨에서 손·토치(reach) + 불꽃(flameLen). 불꽃 끝은 방화복 높이의 호를 그린다
+function aimAt(deg) {
+  const sh = SH(), ang = clamp(deg, HEAT.aimMin, HEAT.aimMax) * Math.PI / 180, len = HEAT.reach + HEAT.flameLen;
   const tip = { x: sh.x + Math.cos(ang) * len, y: sh.y + Math.sin(ang) * len };
   const z = HEAT.zone, pad = HEAT.pad;
-  const inZone = len > HEAT.reach + 1 && tip.x >= z.x - pad && tip.x <= z.x + z.w + pad && tip.y >= z.y - pad && tip.y <= z.y + z.h + pad;
-  return { ang, tip, inZone, len };
+  const inZone = tip.x >= z.x - pad && tip.x <= z.x + z.w + pad && tip.y >= z.y - pad && tip.y <= z.y + z.h + pad;
+  return { ang, tip, inZone };
 }
+const HEAT_READY = '▲▼로 토치를 겨누고 불꽃을 누르고 있으세요';
+// 표시 구역 가운데를 겨누는 각도 (결과 장면을 미리 돌릴 때 쓴다)
+function zoneAng() { const sh = SH(), z = HEAT.zone; return Math.atan2(z.y + z.h / 2 - sh.y, z.x + z.w / 2 - sh.x) * 180 / Math.PI; }
 function heatPass() {
-  J.phase = 'done'; J.lit = false; J.aiming = false; J.keyFire = false; J.time = HEAT.need;
+  J.phase = 'done'; J.lit = false; J.time = HEAT.need;
   cheerT = 0.9;
   showStamp(true, `${HEAT.need.toFixed(1)}초 버팀 · 그을음만 남았어요`);
   setStatus('기준 시간을 버텨서 합격이에요. 그을음만 남았어요');
@@ -1348,7 +1398,7 @@ function heatPass() {
 }
 function heatIgnite() {
   const z = HEAT.zone, tip = J.tip || { x: z.x + z.w / 2, y: z.y + z.h / 2 };
-  J.phase = 'done'; J.lit = false; J.aiming = false; J.keyFire = false;
+  J.phase = 'done'; J.lit = false;
   J.hole = { x: Math.round(clamp(tip.x, z.x + 4, z.x + z.w - 5)), y: Math.round(clamp(tip.y, z.y + 3, z.y + z.h - 4)) };
   J.burnT = 0; J.emberT = 1.5; J.flameT = 1.2;
   shake = Math.min(1.8, shake + 0.6); flashA = reduceMotion ? 0.12 : 0.3; flinchT = 0.7; vibrate([15, 25, 40]);
@@ -1361,20 +1411,20 @@ function heatIgnite() {
 function updateHeat(dt, realDt) {
   if (J.phase === 'loading') {
     J.pop = Math.min(1, J.pop + realDt / 0.32);
-    if (J.pop >= 1) { J.phase = 'ready'; setStatus('토치 불꽃을 끌어 표시 구역에 대고 있으세요'); }
+    if (J.pop >= 1) { J.phase = 'ready'; setStatus(HEAT_READY); }
   }
-  if (J.keys.x || J.keys.y) {
-    J.target.x = clamp(J.target.x + J.keys.x * HEAT.keyRate * realDt, 0, W);
-    J.target.y = clamp(J.target.y + J.keys.y * HEAT.keyRate * realDt, 0, H);
-  }
-  const firing = J.phase === 'ready' && (J.aiming || J.keyFire);
+  // ▲▼: 누르고 있는 동안 겨눈 각도가 움직인다. 겨눈 자리(조준 표시·불꽃 끝)는 바로, 직원 팔·토치는 뒤따른다
+  const dir = (isHeld('down') ? 1 : 0) - (isHeld('up') ? 1 : 0);
+  if (dir && J.phase === 'ready') J.aimAng = clamp(J.aimAng + dir * HEAT.aimRate * realDt, HEAT.aimMin, HEAT.aimMax);
+  const firing = J.phase === 'ready' && isHeld('fire');
   J.lit = firing;
-  let aT = HEAT.restAng * Math.PI / 180;
+  const a = aimAt(J.aimAng);
+  J.aimTip = a.tip;
+  let aT = J.phase === 'done' ? HEAT.restAng * Math.PI / 180 : a.ang;
   J.tip = null; J.inZone = false;
   if (firing) {
-    const a = aimAt(J.target);
-    aT = a.ang; J.tip = a.tip; J.inZone = a.inZone; J.len = a.len;
-    if (a.len > HEAT.reach + 1 && onJacket(a.tip.x, a.tip.y)) {
+    J.tip = a.tip; J.inZone = a.inZone;
+    if (onJacket(a.tip.x, a.tip.y)) {
       addSoot(a.tip.x, a.tip.y, dt);
       if (Math.random() < dt * 40 * motionK) chips(a.tip.x, a.tip.y, 1, ['#ffd36b', '#fff1b8'], 20, 60);
     }
@@ -1385,7 +1435,7 @@ function updateHeat(dt, realDt) {
     }
   }
   if (J.phase === 'ready') {
-    if (!firing) setStatus(J.time > 0 ? '손을 떼서 멈췄어요. 다시 대면 이어서 차요' : '토치 불꽃을 끌어 표시 구역에 대고 있으세요');
+    if (!firing) setStatus(J.time > 0 ? '손을 떼서 멈췄어요. 다시 누르면 이어서 차요' : HEAT_READY);
     else setStatus(J.inZone ? `가열 중이에요. ${HEAT.need.toFixed(1)}초 버티면 합격` : '불꽃이 표시 구역 밖이라 멈췄어요');
   }
   J.ang += (aT - J.ang) * Math.min(1, realDt * HEAT.follow);
@@ -1416,7 +1466,7 @@ function step(realDt) {
   if (S.lab === 'drop') updateDrop(dt, realDt); else updateHeat(dt, realDt);
   updateFrags(dt);
   updateParts(dt);
-  flinchT = Math.max(0, flinchT - realDt); cheerT = Math.max(0, cheerT - realDt); flashA = Math.max(0, flashA - realDt * 4);
+  flinchT = Math.max(0, flinchT - realDt); cheerT = Math.max(0, cheerT - realDt); flashA = Math.max(0, flashA - realDt * 4); actFlash = Math.max(0, actFlash - realDt);
   shake *= Math.exp(-realDt * 6);
   if (quiet) shake = 0;
 }
@@ -1487,7 +1537,10 @@ function render(t) {
       drawHeatStand();
       drawJacket();
       drawSoot(t);
-      if (S.mode === 'test' && J.phase === 'ready') drawZone(J.lit && J.inZone);
+      if (S.mode === 'test' && J.phase === 'ready') {
+        drawZone(J.lit && J.inZone);
+        if (J.aimTip) drawAimMark(J.aimTip);
+      }
       drawGasTank(S.mode !== 'test');
     }
     drawFrags();
@@ -1527,61 +1580,62 @@ function frame(now) {
   render(clock);
 }
 
-/* ---------- 입력: 마우스와 터치를 같은 포인터 코드로 ---------- */
+/* ---------- 입력: 시험은 제어반 버튼으로 (마우스·터치 같은 포인터 코드, 키보드는 보조) ---------- */
+// 사용자 피드백 1회차 (10/30): 방을 직접 끄는 대신 압착의 "누르고 있으면 가압"처럼 제어반 버튼으로 조종한다
 const view = { x: 0, y: 0, s: 1 };
-let pointerId = null;
+const held = { up: { btn: false, key: false }, down: { btn: false, key: false }, fire: { btn: false, key: false } };
+function isHeld(name) { return held[name].btn || held[name].key; }
+function releaseHeld() { for (const k of Object.keys(held)) held[k].btn = held[k].key = false; }
+let actFlash = 0; // 놓기(한 번 누름)를 눌린 모양으로 잠깐 보여 준다
+function bindHold(node, name) {
+  node.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (node.disabled || S.mode !== 'test') return;
+    try { node.setPointerCapture(e.pointerId); } catch (_) {}
+    held[name].btn = true;
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(ev, () => { held[name].btn = false; });
+  node.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+bindHold(ui.cUp, 'up');
+bindHold(ui.cDown, 'down');
+// 큰 버튼: 낙하는 "놓기"(누르는 순간 바로), 내열은 "누르는 동안 불꽃"(누르고 있기)
+ui.cAct.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (ui.cAct.disabled || S.mode !== 'test') return;
+  if (S.lab === 'drop') { actFlash = 0.12; dropRelease(); return; }
+  try { ui.cAct.setPointerCapture(e.pointerId); } catch (_) {}
+  held.fire.btn = true;
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ui.cAct.addEventListener(ev, () => { held.fire.btn = false; });
+ui.cAct.addEventListener('contextmenu', (e) => e.preventDefault());
+
 function toDot(e) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   return { x: (e.clientX * dpr - view.x) / view.s, y: (e.clientY * dpr - view.y) / view.s };
 }
+// 방을 누르면 물건을 쓴다 (시험 중에는 방을 눌러도 아무 일 없다 — 조종은 제어반에서)
 canvas.addEventListener('pointerdown', (e) => {
-  const p = toDot(e);
-  if (S.mode === 'test') {
-    if (pointerId !== null) return;
-    e.preventDefault();
-    pointerId = e.pointerId;
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-    if (S.lab === 'drop') dropGrab(p.y);
-    else { J.target = p; J.aiming = true; }
-    return;
-  }
-  if (S.sheet !== 'none') return;
-  const hit = hitTest(p);
+  if (S.mode === 'test' || S.sheet !== 'none') return;
+  const hit = hitTest(toDot(e));
   if (hit === 'door') toast(S.mode === 'result' ? '사무실로 (사무실 시안 R01)' : '사무실로 — 판정 뒤에 빛나요');
   else if (hit === 'clip') { if (S.mode === 'result') say(BUBBLES.done()); else { S.sheet = 'clip'; update(); } }
   else if (hit === 'equip') useEquip();
 });
-canvas.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== pointerId) return;
-  const p = toDot(e);
-  if (S.lab === 'drop') dropMove(p.y); else J.target = p;
-});
-function endPointer(e) {
-  if (e.pointerId !== pointerId) return;
-  pointerId = null;
-  if (S.lab === 'drop') dropRelease(); else J.aiming = false;
-}
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, endPointer);
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 ui.cQuit.addEventListener('click', quitTest);
 $('#clipClose').addEventListener('click', () => { S.sheet = 'none'; update(); });
 
-const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+const KEYS = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down' };
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (S.mode === 'test') {
     if (e.key === 'Escape') { quitTest(); return; }
-    if (S.lab === 'drop') {
-      const k = KEYS[e.key];
-      if (k && k[1]) {
-        e.preventDefault();
-        if (D.phase === 'ready') { D.phase = 'drag'; D.raw = D.h; D.cap = false; }
-        if (D.phase === 'drag') D.keyDir = -k[1];
-      } else if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) dropRelease(); }
-    } else {
-      const k = KEYS[e.key];
-      if (k) { e.preventDefault(); if (k[0]) J.keys.x = k[0]; if (k[1]) J.keys.y = k[1]; }
-      else if (e.code === 'Space') { e.preventDefault(); J.keyFire = true; }
+    if (KEYS[e.key]) { e.preventDefault(); held[KEYS[e.key]].key = true; return; }
+    if (e.code === 'Space' || (S.lab === 'drop' && e.key === 'Enter')) {
+      e.preventDefault();
+      if (S.lab === 'drop') { if (!e.repeat && !ui.cAct.disabled) { actFlash = 0.12; dropRelease(); } }
+      else held.fire.key = true;
     }
     return;
   }
@@ -1595,12 +1649,11 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
-  if (S.lab === 'drop') { const k = KEYS[e.key]; if (k && k[1]) D.keyDir = 0; return; }
-  const k = KEYS[e.key];
-  if (k) { if (k[0] && J.keys.x === k[0]) J.keys.x = 0; if (k[1] && J.keys.y === k[1]) J.keys.y = 0; }
-  if (e.code === 'Space') J.keyFire = false;
+  if (KEYS[e.key]) held[KEYS[e.key]].key = false;
+  if (e.code === 'Space') held.fire.key = false;
 });
-window.addEventListener('blur', () => { if (S.lab === 'heat') { J.keyFire = false; J.aiming = false; J.keys = { x: 0, y: 0 }; } else D.keyDir = 0; });
+window.addEventListener('blur', releaseHeld);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseHeld(); });
 
 /* ---------- 시안 보기 도구 ---------- */
 // 결과 장면: 시험을 규격대로 한 번 미리 돌려 그 모습을 만든다 (진동·흔들림 없이)
@@ -1611,13 +1664,13 @@ function makeResult() {
   const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); };
   run(0.4);
   if (S.lab === 'drop') {
-    D.phase = 'drag'; D.h0 = D.h; D.grabY = 0; dropApply(DROP.spec); dropRelease();
+    dropAdjust(); dropApply(DROP.spec); dropRelease();
     run(2.6);
   } else {
-    const z = HEAT.zone;
-    J.target = { x: z.x + z.w / 2 - 2, y: z.y + z.h / 2 }; J.aiming = true;
-    for (let i = 0; i < 600 && J.phase !== 'done'; i++) { J.target = { x: z.x + z.w / 2 - 2 + Math.sin(i / 9) * 4, y: z.y + z.h / 2 + Math.cos(i / 13) * 2 }; step(1 / 60); }
-    J.aiming = false;
+    const base = zoneAng();
+    held.fire.key = true;
+    for (let i = 0; i < 600 && J.phase !== 'done'; i++) { J.aimAng = base + Math.sin(i / 9) * 4; step(1 / 60); }
+    held.fire.key = false;
     run(2.6);
   }
   S.speed = speed;
@@ -1725,8 +1778,9 @@ window.claude?.hot?.snapshot?.(() => ({ lab: S.lab, scene: S.scene, outcome: { .
 window.__labs = {
   S, applyScene, startTest, step, update, view,
   get D() { return D; }, get J() { return J; }, get frags() { return frags.length; },
-  dropTo(h) { if (D.phase === 'ready') { D.phase = 'drag'; D.h0 = D.h; D.grabY = 0; } dropApply(h); }, dropRelease,
-  aim(x, y, on = true) { J.target = { x, y }; J.aiming = on; },
+  dropTo(h) { dropAdjust(); dropApply(h); }, dropRelease, zoneAng,
+  hold(name, on = true) { held[name].key = on; },
+  aim(deg) { J.aimAng = deg; },
   advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); render(clock); },
 };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start);
