@@ -276,7 +276,8 @@ namespace Jodal.PressLab.Room
         {
             var col = UiKit.Node(label, parent);
             UiKit.VStack(col, 2);
-            UiKit.Size(col, prefW: 0, flexW: 1);
+            // 칸 폭은 내용(값 글자) 폭에 남는 폭을 똑같이 더한다 — 넷이 같은 폭이면 직급 "부이사관"이 넘친다 (10/30 브레인 결정)
+            UiKit.Size(col, flexW: 1);
             UiKit.Text(col, label, TextRole.Caption, UiKit.PanelMuted);
             var v = UiKit.Text(col, "", role, UiKit.Accent, align);
             v.horizontalOverflow = HorizontalWrapMode.Overflow;

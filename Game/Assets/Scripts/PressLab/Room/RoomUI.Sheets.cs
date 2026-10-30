@@ -116,9 +116,9 @@ namespace Jodal.PressLab.Room
             var d = verdict = NewDoc("P03 Verdict", Layer.Verdict, "판정서", SheetW, BoxH, false, true);
             verHead = BuildVerdictHead(d);
 
-            // 변화: 실제로 바뀐 평가 점수 · 수수료 · 경고 (한 줄 세 칸)
+            // 변화: 실제로 바뀐 평가 점수 · 수수료(위 두 칸, P04 와 같은 꼴) · 경고(아래 한 줄) — 한 줄 세 칸에는 큰 값 수수료가 들지 않는다 (10/30 브레인 결정)
             Secbar(d.Content, "변화", out _);
-            var cells = Cells(Block(d.Content), new[] { "평가 점수", "수수료", "경고" }, false, 3, true);
+            var cells = Cells(Block(d.Content), new[] { "평가 점수", "수수료", "경고" }, false, 2, true);
             verScore = cells[0];
             verFee = cells[1];
             verWarn = cells[2];

@@ -339,7 +339,8 @@ namespace Jodal.PressLab.Room
         // 칸 이름은 맨 왼쪽 열 대신 줄마다 위에 얇은 이름 띠(종이 색, 이름 띠 역할 Tag) — 띠도 열마다 한 칸이라(이름은 첫 열에만) 세로선이 띠를 지나 위 점선까지 이어진다
         void BuildTable(Component parent)
         {
-            string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
+            // 입찰가 칸은 값에 대비 % 를 붙여 한 줄에 둔다 — 무엇의 % 인지는 이름 띠가 말한다 (10/30 브레인 결정, 사용자 "줄 간격을 같게")
+            string[] keys = { "입찰가 · 예정가격 대비", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
             // 값 칸 역할 (시안 vendorCell 의 mono): 입찰가 · 제시 성능 · 납품 실적 · 입찰한 컴퓨터는 숫자, 생산 방식 · 중대재해는 줄 내용
             TextRole[] roles = { TextRole.Number, TextRole.Number, TextRole.Body, TextRole.Body, TextRole.Number, TextRole.Number };
             var table = UiKit.Plate("Vendors", parent, UiKit.Paper, 4, 0);
@@ -488,8 +489,8 @@ namespace Jodal.PressLab.Room
                 var picked = i == chosen;
                 c.Name.text = v.Name;
                 c.Stamp.SetActive(picked);
-                // 예정가격 대비는 가격 오른쪽에 작은 글자로 (10/30 사용자 확정 — 전에는 아래 줄. 크기는 작은 글 역할)
-                c.Values[0].text = $"{Rules.Won(v.Bid)}  " + UiKit.Sized($"<color={muted}>예정가격의 {v.Rate * 100:F1}%</color>", TextRole.Caption);
+                // 예정가격 대비는 가격 오른쪽에 숫자만 (10/30 사용자 확정 "오른쪽에" · 브레인 결정 "숫자만, 한 줄에" — 이름은 이름 띠 "입찰가 · 예정가격 대비")
+                c.Values[0].text = $"{Rules.Won(v.Bid)}  <color={muted}>{v.Rate * 100:F1}%</color>";
                 c.Values[1].text = Rules.FormatPerf(v.Claim, spec);
                 c.Values[2].text = v.Factory ? "직접생산 (자체 공장)" : "유통 (외부 제품 구매)";
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";
