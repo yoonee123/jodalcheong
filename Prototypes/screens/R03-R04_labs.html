@@ -13,6 +13,10 @@
   낙하는 딸깍·내리기·놓기를 빼고 "누르고 있으면 당기기" 하나 — 직원이 박자에 맞춰 줄을 당겨 세로 게이지가 출렁이며 오르고,
   손을 떼는 순간 그 높이에서 떨어진다. 규격 100 ±3 cm 띠 안에서 떼야 시험이 된다.
   내열은 표시 구역을 빼고 반짝이는 곳 지지기 — 옷에 반짝이는 곳이 하나씩 생기고, 겨눠 1초 지지면 다른 곳으로 옮겨 간다(5곳).
+  4판 (10/30 사용자가 3판 "다른 방법"에서 고름): 낙하는 박자 대신 **팔 떨림** — 당기는 속도는 일정하고 높이 올릴수록 팔이 떨려
+  추·게이지가 위아래로 출렁인다. 떨림이 띠를 지나는 순간 떼야 한다. 내열은 반짝이는 곳 대신 **움직이는 구역 따라가기** —
+  토치가 계속 타고(불꽃 버튼 없음, 손가락 하나로 ▲▼ 만), 위아래로 오가는 구역에 불꽃을 붙여 가스가 떨어지기 전에 5초를 채운다.
+  두 시험 모두 한 시험에 3번까지(GameDesign 3.3 ⚠, 시안 도구에서 "없음"도 고를 수 있다).
 
   ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y. OR() 의 외곽선 1도트는 상자 바깥에 붙는다) ──────────────
   이름                    · x,y          · w×h       · 상태                              · 그리기 함수
@@ -45,17 +49,17 @@
   내열 시험대 (R04)
   거치대                  · 받침 200,128 44×6 · 기둥 220,78 4×50 · 걸이 206,76 32×2 · 1        · drawHeatStand()
   방화복 (시료)            · 몸통 207,80 30×38 (어깨 3줄 비스듬히) · 소매 201,83 / 237,83 6×29 · 3 멀쩡 · 그을음 · 탐(구멍·녹은 방울·연기) · drawJacket() + drawSoot()
-  반짝이는 곳 (3판)        · 불꽃 끝이 닿는 호 위 (겨눈 각도 위 42°~12°, 방화복 가슴~반사띠) · 흰 별빛(빛살 2~3도트, 두 박자) + 둘레 12점 고리
-                           · 고리가 지진 만큼 하얗게 찬다 · 옮겨 가기 1초 전부터 빠르게 깜빡 · 다 지지면 그을린 자국   · drawSpot(s, t)
+  움직이는 표시 구역 (4판)  · 불꽃 끝이 닿는 호 위 (구역 가운데 각도 위 40°~14°, 방화복 가슴~반사띠) · 12×10 상자
+                           · 2 보통(흰 점선 + 검정 모서리) · 불꽃이 듦(흰 실선 + 옅은 흰 칠) — 노랑은 쓰지 않음     · drawZoneBox(p, on)
   조준 표시               · 겨눈 자리(불꽃 끝이 닿을 곳) · 노란 십자 3×3 + 검정 외곽 · 시험 중에만 · drawAimMark(p)
   가스통                  · 150,100 10×34 · 밸브 152,96 6×4 · 2 토치 걸림 · 직원이 듦          · drawGasTank(withTorch)
   토치                    · 손잡이 3 + 관 13 = 16도트, 직원 앞손에서 겨눈 방향으로              · drawTorch(x, y, angle)
   불꽃                    · 노즐에서 겨눈 자리까지 31도트, 끝에 튀는 불                         · drawFlame()
 
   직원 연기 (입력은 즉시, 직원은 뒤따른다 — 루트 CLAUDE.md)
-  낙하: 줄을 잡고 선다 → 당기는 동안 두 손이 박자에 맞춰 번갈아 줄을 당기고(빨라지는 순간 몸이 더 젖혀짐), 높이만큼 손이 가슴까지 내려온다(힘주기 1·2·3)
-        → 손을 떼면 두 손이 벌어지고 → 충돌에 움찔("!")
-  내열: 토치를 들고 겨눈 자리로 팔을 든다(팔은 16/초로 따라옴, 조준 표시는 바로). 반짝이는 곳을 지지면 힘주기 2, 지진 시간 60% 부터 땀. 타면 움찔("!")
+  낙하: 줄을 잡고 선다 → 당기는 동안 높이만큼 손이 가슴까지 내려오고(힘주기 1·2·3), 팔 떨림만큼 손이 위아래로 떨린다
+        (추가 튀어 오르면 손이 내려감, 떨림이 크면 땀·몸 떨림) → 손을 떼면 두 손이 벌어지고 → 충돌에 움찔("!")
+  내열: 토치를 들고 겨눈 자리로 팔을 든다(팔은 16/초로 따라옴, 조준 표시는 바로). 구역 안이면 힘주기 2, 가열 시간 60% 부터 땀. 타면 움찔("!")
   판정 뒤: 기쁨(만세 + 음표) — 계약 체결·납품 반려 모두 (아티팩트와 같다)
 
   ── 좌표·크기 표: UI (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다, R01 과 같다) ──
@@ -65,7 +69,7 @@
     · 버튼 높이 132 = 압착 버튼과 같고, 폰 가로(배율 2)에서 44px — 손가락 최소 크기
     · 낙하 (3판): ▲▼ 줄·가로 막대 없음. 오른쪽에 세로 게이지(폭 64, 높이·상태·버튼 세 줄에 걸침, 0~150 cm, 50 cm 마다 줄,
       규격 띠 97~103 cm 실험실 색, 띠 안이면 띠가 채워짐, 흰 지금 높이 선) + [누르고 있으면 당기기] + 그만두기. 제어반 높이 약 453
-    · 내열: ▲위로 ▼아래로 [누르는 동안 불꽃] + 가로 막대(지진 시간 0~5초). 제어반 높이 약 673
+    · 내열 (4판): ▲위로 ▼아래로 + 그만두기 (불꽃 버튼 없음) + 가로 막대(가열 시간 0~5초). 작은 글자에 기준·남은 가스·시도
   시험 도장 · 장비 가운데 (226,72) → 1356,432 · 합격 파랑 / 불합격 빨강 (아티팩트 도장)
   클립보드 문구 카드 (P02 4번 초기안) · 가운데 · 폭 980
 
@@ -74,8 +78,10 @@
   높이 눈금            · 1도트 = 2.5 cm, 0~150 cm (60도트). 게이지 끝 = 규격의 1.5배 (압착 막대와 같은 비율)
   규격 높이 ⚠          · 100 cm (40도트) — 예시 값
   허용 범위 (3판)       · ±3 cm (97~103 cm, 게이지 띠). 표시 cm(반올림)로 판단. 딸깍·멈춤은 없다
-  당기기 (3판)          · 누르고 있는 동안 오른다. 속도는 0.7초 박자로 출렁인다: 15 cm/초(손 바꿔 잡기) ~ 50 cm/초(당기기), 평균 약 32 cm/초
-                         → 15 cm 에서 100 cm 까지 약 2.5초. 띠를 지나는 시간: 느린 때 약 0.4초, 빠른 때 약 0.12초 — 느린 박자에 떼는 것이 요령
+  당기기 (4판)          · 누르고 있는 동안 일정하게 25 cm/초로 오른다 (3판의 0.7초 박자는 뺐다) → 15 cm 에서 100 cm 까지 약 3.4초
+  팔 떨림 (4판)         · 당긴 높이 30 cm 부터 팔이 떨려 추·게이지가 위아래로 출렁인다. 떨림 폭은 높이에 비례 — 100 cm 에서 ±4 cm, 최대 ±6.5 cm
+                         두 떨림(1.7 Hz 0.65 + 2.9 Hz 0.35)을 섞어 고르지 않게 흔들리고, 시도마다 시작 위치가 다르다
+                         → 100 cm 근처에서 표시 높이가 띠(±3 cm)를 들락날락한다. 떨림이 띠를 지나는 순간을 노려 떼는 것이 요령
   손 떼기 (3판)         · 떼는 순간 그 높이에서 떨어진다 (다음 프레임을 기다리지 않음). 15 cm 에서 1 cm 도 안 올리고 떼면 아무 일 없음
   끝까지 당김           · 150 cm 에서 멈춘다 ("더 올라가지 않아요")
   추 쉬는 높이          · 6도트 (15 cm). 시험이 아닐 때·다시 하기 뒤 여기로
@@ -86,26 +92,28 @@
   흔들림 · 섬광         · 멀쩡 0.5·0.25 · 금 0.8·0.4 · 깨짐 1.4·0.75
   진동                 · 멀쩡 15ms · 금 15·20·30 · 깨짐 20·30·70
   다시 하기 ⚠ 초기안    · 띠 밖에서 떼면 추가 떨어져 "툭" 하고 판정 없이 다시 (시험 횟수는 그대로). "○○ cm에서 놓았어요. 높이가 모자라요/너무 높아요"
-  시도 제한 ⚠ 규칙 안    · 시안 도구에서 고름 (없음 / 3번). 3번이면 세 번 다 띠 밖일 때 이 시험은 실패로 끝나고 방으로 (횟수는 돌아오지 않음)
-  직원 손 따라오기      · 14/초 (아티팩트 레버와 같다) · 당기는 손은 박자에 맞춰 번갈아 · 놓은 뒤 손 벌림 0.25초 · 움찔 0.7초
+  시도 제한 ⚠           · 한 시험에 3번 (GameDesign 3.3, 시안 도구에서 "없음"도 고름). 세 번 다 띠 밖이면 "시험 실패"로 방으로 (횟수는 돌아오지 않음)
+  직원 손 따라오기      · 14/초 (아티팩트 레버와 같다) · 당기는 손이 떨림만큼 떨린다 · 놓은 뒤 손 벌림 0.25초 · 움찔 0.7초
   키보드 (보조)         · Space 누르고 있기 = 당기기, 떼기 = 떨어뜨리기, Esc = 그만두기
 
   내열 (HEAT)
-  기준 시간 ⚠          · 5.0초 = 반짝이는 곳 5곳 × 1.0초 — 예시 값
-  반짝이는 곳 (3판)     · 한 번에 하나. 겨눈 각도 위 42°~12° 사이 무작위, 앞 곳과 8° 이상 떨어진 곳. 맞음 판정 = 반짝이는 곳에서 3.5도트 안 (반지름 2 + 여유 1.5)
-  지지기 (3판)          · 불꽃 끝이 반짝이는 곳에 닿아 있는 동안 1.0초 → 그을린 자국을 남기고 다음 곳이 반짝인다 (불꽃 튐, 진동 10ms)
-  옮겨 감 (3판)         · 불꽃이 닿지 않는 동안 3.0초가 지나면 다른 곳으로 옮겨 가고 지지던 만큼은 사라진다 ("늦었어요"). 마지막 1초는 빠르게 깜빡
-  겨누기 (▲▼, 3판)     · 처음 12°/초에서 0.5초에 걸쳐 45°/초까지 빨라진다 — 짧게 눌러 맞추고, 길게 눌러 멀리 옮긴다. 범위 위 70° ~ 아래 40°, 시작 아래 10°
-                         반짝이는 곳 맞음 폭은 각도로 약 8° (짧게 한 번 누르면 약 1~2°)
+  기준 시간 ⚠          · 5.0초 (구역 안에서 가열한 시간) — 예시 값
+  불꽃 (4판)            · 시험을 시작하면 토치가 계속 탄다. 불꽃 버튼은 없다 — 손가락 하나로 ▲▼ 만 누르면 되게 (폰에서 두 손가락이 필요 없게)
+  움직이는 구역 (4판)   · 구역 가운데 각도가 위 40°~14° 사이를 오간다. 0.5~1.2초마다 새 목표를 고르고, 그쪽으로 40°/초² 로 가속해 최대 18°/초
+                         시작은 위 27°(구역 가운데쯤). 맞음 = 겨눈 각도가 구역 가운데에서 ±4.5° 안 (호 위 약 8도트)
+  가열 · 식음 (4판)     · 구역 안이면 실제 시간으로 차고, 밖이면 초당 0.4초씩 식는다
+  가스 (4판)            · 12초. 시험 중에 계속 준다. 다 쓰기 전에 5초를 못 채우면 그 시도는 실패 → 가스를 채우고 다시 (한 시험에 3번 ⚠, GameDesign 3.3)
+                         세 번 다 실패면 "시험 실패"로 방으로 (횟수는 돌아오지 않음)
+  겨누기 (▲▼)          · 처음 12°/초에서 0.5초에 걸쳐 45°/초까지 빨라진다 — 짧게 눌러 맞추고, 길게 눌러 따라잡는다. 범위 위 70° ~ 아래 40°, 시작 아래 10°
+                         (시작에서 구역까지 약 1초 — 그동안도 가스는 준다)
+  어려움 확인 (모의)     · 버튼으로만 따라가는 모의 사람: 반응 0.12초 늦으면 구역 안 79%·6.6초에 합격, 0.25초 74%·7.3초, 0.37초 61%·10.4초(가스 거의 바닥)
   불꽃 길이            · 노즐에서 31도트 (어깨에서 노즐까지 20도트) — 불꽃 끝은 방화복 높이의 호를 그린다
   조준 표시            · 겨눈 자리에 노란 십자, ▲▼ 에 바로 따라온다. 직원 팔·토치는 16/초로 뒤따른다
-  게이지 (지진 시간)    · 끝낸 곳 × 1초 + 지금 곳에서 지진 만큼. 옮겨 가면 지금 곳 몫이 빠진다
-  그을음               · 불꽃이 닿은 자리 반지름 3도트, 초당 0.9 쌓임 (반짝이는 곳 밖은 0.35배)
-  미달이 타는 때 ⚠      · 지진 시간이 기준의 40~70% (무작위)에 이르면 지금 반짝이는 곳에서 탄다
+  그을음               · 불꽃이 닿은 자리 반지름 3도트, 초당 0.9 쌓임 (구역 밖은 0.5배) — 구역을 따라간 자취가 옷에 남는다
+  미달이 타는 때 ⚠      · 가열 시간이 기준의 40~70% (무작위)에 이르면 불꽃 자리에서 탄다
   탐                   · 구멍이 0.5초에 반지름 6도트까지, 가장자리 불씨 1.5초, 옷 위 작은 불 1.2초, 녹은 방울 1초, 연기 2.5초
-  흔들림 · 섬광 · 진동  · 탐 0.6 · 0.3 · 15·25·40ms, 합격은 흔들림 없음
-  불꽃 버튼            · 누르고 있는 동안 분사, 떼면 노즐에 작은 불씨만
-  키보드 (보조)         · ↑↓(W·S) 누르고 있기 = 겨누기, Space 누르고 있기 = 불꽃, Esc = 그만두기
+  흔들림 · 섬광 · 진동  · 탐 0.6 · 0.3 · 15·25·40ms, 합격은 흔들림 없음 · 가스 떨어짐 0.2 · 8ms
+  키보드 (보조)         · ↑↓(W·S) 누르고 있기 = 겨누기, Esc = 그만두기
 
   공통: 시험 도장 = 합격은 바로(내열)·충돌 0.38초 뒤(낙하), 불합격은 0.38초 뒤 · 판정 창(P03)은 그리지 않는다(0.8초에 알림만) · 1.6초에 제어반을 닫고 안내 "사무실로 돌아가세요"(게임 값)
 
@@ -260,6 +268,7 @@
   .act.is-down { transform: translateY(6px); box-shadow: 0 2px 0 var(--line); filter: brightness(0.93); }
   .act span { min-width: 0; white-space: normal; word-break: keep-all; text-align: center; line-height: 1.2; }
   .console.is-drop .act { font-size: 28px; }   /* 오른쪽 게이지 칸만큼 좁아져 두 줄로 */
+  .console:not(.is-drop) .controls { justify-content: flex-end; }   /* 내열(4회차)은 큰 버튼 없이 그만두기만 */
   .act.is-ready { box-shadow: 0 8px 0 var(--line), 0 0 0 6px var(--lab); }
   .act:disabled { cursor: default; filter: grayscale(0.8) brightness(0.7); }
   .ctl kbd, .act kbd { font-family: var(--font-data); font-size: 20px; font-weight: 400; padding: 1px 7px; border: 3px solid currentColor; }
@@ -519,17 +528,17 @@ const LAB = {
     guide: '규격 높이에서 손을 떼세요', ctl: ['', '', '누르고 있으면 당기기'],
     buy: '상점에서 낙하 시험대를 사야 쓸 수 있어요',
     what: '떨어지는 물건에 부딪혀도 깨지거나 금이 가지 않는지(충격)를 확인해요.',
-    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 당기기 버튼을 누르고 있으면 직원이 줄을 당겨 추가 올라가고, 손을 떼는 순간 떨어져요. 게이지가 규격 높이 띠 안에 있을 때 떼야 해요. 줄을 당기는 박자에 따라 빨라졌다 느려져요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 당기기 버튼을 누르고 있으면 직원이 줄을 당겨 추가 올라가고, 손을 떼는 순간 떨어져요. 게이지가 규격 높이 띠 안에 있을 때 떼야 해요. 높이 올릴수록 팔이 떨려 추가 출렁여요.',
     before: '아직 장비가 천으로 덮여 있어요. 상점에서 낙하 시험대를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
   },
   heat: {
     key: 'heat', name: '내열실', c: '#d8662f', hi: '#f08a50', lo: '#a84a1f', css: 'var(--lab-heat)', day: 4,
     title: '내열 시험', equip: '내열 토치', item: '방화복 · 합격기준 불꽃 5초에 타거나 녹지 않음 (예시)',
     testX: 172, area: { x: 148, y: 58, w: 98, h: 76 },
-    guide: '반짝이는 곳을 겨눠 지지세요', ctl: ['위로', '아래로', '누르는 동안 불꽃'],
+    guide: '움직이는 구역을 불꽃으로 따라가세요', ctl: ['위로', '아래로', ''],
     buy: '상점에서 내열 토치를 사야 쓸 수 있어요',
     what: '불에 닿아도 타거나 녹지 않는지(내열)를 확인해요.',
-    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 옷에 반짝이는 곳이 생기면 ▲▼로 토치를 겨누고 불꽃을 누르고 있어 지져요. 다 지지면 다른 곳이 반짝여요. 반짝이는 곳은 잠시 뒤 옮겨 가니 서둘러요. 다섯 곳을 지지면 끝나요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작하면 토치에 불이 붙어요. 옷의 표시 구역이 위아래로 움직이니 ▲▼로 불꽃을 구역에 붙여 따라가요. 구역 안에서 5초를 채우면 끝나고, 벗어나면 조금씩 식어요. 가스가 떨어지기 전에 채워야 해요.',
     before: '아직 장비가 천으로 덮여 있어요. 상점에서 내열 토치를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
   },
 };
@@ -541,13 +550,15 @@ const KEY_BOTTOM = FLOOR_Y - 41; // 머리 위 [E]·말풍선 아래 끝 (게임
 
 // 손동작 초기값 (맨 위 주석의 표와 같다)
 // 3회차 (10/30 사용자 "너무 쉬워, 손맛은 난이도에서"): 낙하는 당기는 박자를 읽어 좁은 띠에서 손 떼기, 내열은 반짝이는 곳을 겨눠 지지기 반복
+// 4회차 (10/30 사용자가 고름): 낙하는 박자 대신 팔 떨림, 내열은 반짝이는 곳 대신 움직이는 구역 따라가기
 const DROP = {
   cx: 226, top: 100, max: 60, cm: 2.5, spec: 40, rest: 6, tol: 1.2,
-  haulPeak: 20, haulLow: 0.3, haulPeriod: 0.7,
+  haul: 10, tremFrom: 12, tremAmp: 1.6, tremMax: 2.6, tremF1: 1.7, tremF2: 2.9,
   g: 900, preSlow: 6, preScale: 0.3, follow: 14, ropeLen: 160,
 };
 const HEAT = {
-  need: 5.0, spots: 5, spotNeed: 1.0, spotLife: 3.0, spotR: 2, hitPad: 1.5, spotAngMin: -42, spotAngMax: -12, spotJump: 8,
+  need: 5.0, zoneHalf: 4.5, zoneMin: -40, zoneMax: -14, zoneSpeed: 18, zoneAccel: 40, zoneHold: [0.5, 1.2], zoneStart: -27,
+  gas: 12, cool: 0.4,
   reach: 20, flameLen: 31,
   aimMin: -70, aimMax: 40, startAng: 10, restAng: 24, aimSlow: 12, aimFast: 45, aimRamp: 0.5, follow: 16,
   failMin: 0.4, failMax: 0.7, holeR: 6, holeTime: 0.5, sootR: 3, sootRate: 0.9,
@@ -842,17 +853,19 @@ function addSoot(x, y, dt) {
     J.soot[k] = Math.min(1, J.soot[k] + HEAT.sootRate * dt * (1 - d / (r + 1)) * (1 + Math.random() * 0.5));
   }
 }
-// 반짝이는 곳 (3회차, 표시 구역 대신): 흰 별빛이 두 박자로 반짝이고, 둘레 12점 고리가 지진 만큼 하얗게 찬다.
-// 옮겨 가기 1초 전부터 빠르게 깜빡인다
-const RING = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2 - Math.PI / 2; return [Math.round(Math.cos(a) * 5), Math.round(Math.sin(a) * 5)]; });
-function drawSpot(s, t) {
-  if (s.life < 1 && Math.floor(t * 12) % 2) return;
-  const x = s.x, y = s.y, f = Math.floor(t * 6) % 2, arm = 2 + f;
-  const done = Math.floor((s.prog / HEAT.spotNeed) * RING.length);
-  RING.forEach(([dx, dy], i) => R(x + dx, y + dy, 1, 1, i < done ? '#ffffff' : 'rgba(17,20,26,0.55)'));
-  R(x - arm, y, arm * 2 + 1, 1, '#ffffff'); R(x, y - arm, 1, arm * 2 + 1, '#ffffff');
-  R(x - 1, y - 1, 3, 3, '#ffffff'); R(x, y, 1, 1, '#7cc4de');
-  if (!f) for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) R(x + dx, y + dy, 1, 1, '#7cc4de');
+// 움직이는 표시 구역 (4회차): 불꽃 끝이 닿는 호 위의 12×10 상자. 흰 점선 + 검정 모서리, 불꽃이 들면 흰 실선과 옅은 흰 칠
+// (노랑은 쓰지 않는다 — 10/30 "오브젝트 하이라이팅(노란색)은 다 빼")
+function drawZoneBox(p, on) {
+  const x = Math.round(p.x) - 6, y = Math.round(p.y) - 5, w = 12, h = 10;
+  if (on) { g.globalAlpha = 0.2; R(x, y, w, h, '#ffffff'); g.globalAlpha = 1; }
+  if (on) { R(x, y, w, 1, '#ffffff'); R(x, y + h - 1, w, 1, '#ffffff'); R(x, y, 1, h, '#ffffff'); R(x + w - 1, y, 1, h, '#ffffff'); }
+  else {
+    for (let i = 0; i < w; i += 3) { R(x + i, y, 2, 1, '#edf1f3'); R(x + i, y + h - 1, 2, 1, '#edf1f3'); }
+    for (let j = 0; j < h; j += 3) { R(x, y + j, 1, 2, '#edf1f3'); R(x + w - 1, y + j, 1, 2, '#edf1f3'); }
+  }
+  for (const [cx, cy, sx, sy] of [[x - 1, y - 1, 1, 1], [x + w, y - 1, -1, 1], [x - 1, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    R(Math.min(cx, cx + sx * 3), cy, 4, 1, INK); R(cx, Math.min(cy, cy + sy * 3), 1, 4, INK);
+  }
 }
 // 조준 표시: 지금 겨눈 자리(불꽃 끝이 닿을 곳)에 작은 노란 십자. ▲▼ 에 바로 따라온다
 function drawAimMark(p) {
@@ -1087,13 +1100,13 @@ function drawParts() {
 /* ---------- 시험 상태 ---------- */
 let D, J;
 function freshDrop() {
-  return { phase: 'idle', h: DROP.rest, valid: false, vel: 0, pre: false, pop: 0, haulT: 0, tries: 0,
+  return { phase: 'idle', h: DROP.rest, hb: DROP.rest, tremA: 0, tph: 0, valid: false, vel: 0, pre: false, pop: 0, haulT: 0, tries: 0,
     helmet: 'ok', squash: 0, crackT: 0, cracks: [], pull: 0, relT: 0, bAmp: 0, bDur: 0, bt: 0, next: 'done', dropH: 0, bigHit: false };
 }
 function freshHeat() {
   return { phase: 'idle', pop: 0, aimAng: HEAT.startAng, aimHoldT: 0, aimTip: null, ang: HEAT.restAng * Math.PI / 180,
-    time: 0, failAt: HEAT.need * rand(HEAT.failMin, HEAT.failMax), tip: null, onSpot: false, lit: false,
-    spot: null, done: 0, movedT: 0,
+    time: 0, failAt: HEAT.need * rand(HEAT.failMin, HEAT.failMax), tip: null, inZone: false, lit: false,
+    zone: { ang: HEAT.zoneStart, vel: 0, target: HEAT.zoneStart, hold: 0.8 }, gasLeft: HEAT.gas, tries: 0,
     soot: new Float32Array(SG.w * SG.h), hole: null, holeR: 0, burnT: -1, emberT: 0, flameT: 0 };
 }
 D = freshDrop(); J = freshHeat();
@@ -1110,7 +1123,7 @@ function slow(scale, hold, ramp) { slowT = 0; slowScale = scale; slowHold = hold
 /* ---------- 시안 상태 ---------- */
 const S = {
   lab: 'drop', mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', keyE: !matchMedia('(hover: none)').matches,
-  sheet: 'none', outcome: { drop: 'pass', heat: 'pass' }, speed: 1, scene: 'room1', tries: 0,
+  sheet: 'none', outcome: { drop: 'pass', heat: 'pass' }, speed: 1, scene: 'room1', tries: 3,
 };
 const SCENES = [
   { id: 'room0', name: '방 · 업체 고르기 전', set: { mode: 'room', vendor: false, cover: false, spot: 'clip', bubble: 'none', sheet: 'none' } },
@@ -1234,6 +1247,7 @@ function openConsole() {
   // 낙하: 세로 게이지 + 당기기 버튼 하나 (▲▼ 줄·가로 막대 없음). 내열: 가로 막대(지진 시간) + ▲▼ + 불꽃
   ui.console.classList.toggle('is-drop', drop);
   ui.vGauge.hidden = !drop; ui.cBar.hidden = drop; ui.cPad.hidden = drop;
+  ui.cAct.hidden = !drop;   // 내열(4회차)은 토치가 계속 타서 불꽃 버튼이 없다 — ▲▼ 만
   ui.cLabel.textContent = drop ? '높이' : '지진 시간';
   ui.cUnit.textContent = drop ? 'cm' : '초';
   ui.cTickText.textContent = '기준';
@@ -1261,9 +1275,9 @@ function updateConsole() {
     ui.console.classList.toggle('is-on', inBand);
   } else {
     setText(ui.cValue, 'value', J.time.toFixed(1));
-    setText(ui.cSub, 'sub', `기준 ${HEAT.need.toFixed(1)}초 · ${Math.min(J.done, HEAT.spots)}/${HEAT.spots}곳`);
+    setText(ui.cSub, 'sub', `기준 ${HEAT.need.toFixed(1)}초 · 가스 ${Math.ceil(J.gasLeft)}초${S.tries ? ` · 시도 ${Math.min(J.tries + 1, S.tries)}/${S.tries}` : ''}`);
     ui.cFill.style.width = `${Math.round((J.time / HEAT.need) * 50) * 2}%`;
-    ui.console.classList.toggle('is-on', J.lit && J.onSpot && J.phase === 'ready');
+    ui.console.classList.toggle('is-on', J.lit && J.inZone && J.phase === 'ready');
   }
   const done = drop ? D.phase === 'done' || (D.phase === 'bounce' && D.next === 'done') : J.phase === 'done';
   ui.cQuit.disabled = done;
@@ -1332,30 +1346,36 @@ function useEquip() {
   startTest();
 }
 
-// ----- 낙하 (3회차): 당기기 버튼 하나. 누르고 있으면 직원이 줄을 당겨 추가 오르고, 손을 떼는 순간 그 높이에서 떨어진다 -----
+// ----- 낙하 (3회차~): 당기기 버튼 하나. 누르고 있으면 직원이 줄을 당겨 추가 오르고, 손을 떼는 순간 그 높이에서 떨어진다 -----
 // 맞춤(딸깍)·내리기는 없다. 규격 100 cm ±3 cm(게이지 띠) 안에서 떼야 시험이 된다
+// 4회차: 당기는 속도는 일정(25 cm/초)하고, 대신 높이 올릴수록 팔이 떨려 추·게이지가 위아래로 흔들린다 (30 cm 부터, 100 cm 에서 ±4 cm, 최대 ±6.5 cm)
 const DROP_READY = '당기기를 누르고 있으면 추가 올라가요. 규격 높이 띠에서 손을 떼세요';
 const cmOf = (h) => Math.round(h * DROP.cm);
 const SPEC_CM = DROP.spec * DROP.cm, TOL_CM = DROP.tol * DROP.cm;
 const dropInBand = () => Math.abs(cmOf(D.h) - SPEC_CM) <= TOL_CM;
-// 당기는 박자: 손을 바꿔 잡는 동안 느려졌다가(0.3배) 당길 때 빨라진다(1배). 한 박자 0.7초
-function haulSpeed(t) { const k = (1 - Math.cos((2 * Math.PI * t) / DROP.haulPeriod)) / 2; return DROP.haulPeak * (DROP.haulLow + (1 - DROP.haulLow) * k); }
+// 팔 떨림: 떨림 폭은 당긴 높이에 비례하고, 두 떨림(1.7·2.9 Hz)을 섞어 고르지 않게 흔들린다
+const tremAmp = (hb) => Math.min(DROP.tremMax, Math.max(0, (hb - DROP.tremFrom) / (DROP.spec - DROP.tremFrom)) * DROP.tremAmp);
+const tremWave = (t, ph) => 0.65 * Math.sin(2 * Math.PI * DROP.tremF1 * t + ph) + 0.35 * Math.sin(2 * Math.PI * DROP.tremF2 * t + ph * 1.7 + 1.3);
+function startHaul() { D.phase = 'haul'; D.haulT = 0; D.hb = D.h; D.tph = rand(0, Math.PI * 2); }
 function dropRelease() {
   if (D.phase !== 'haul') return;
   if (D.h - DROP.rest < 0.4) { D.phase = 'ready'; D.h = DROP.rest; setStatus(DROP_READY); return; }
   D.valid = dropInBand(); D.dropH = D.h; D.vel = 0; D.pre = false; D.phase = 'fall'; D.relT = 0.25;
   setStatus(`${cmOf(D.h)} cm에서 놓았어요`);
 }
-// 시도 제한(도구에서 고름)을 다 쓰면 이 시험은 실패로 끝나고 방으로 돌아간다 — 규칙이 바뀌는 안이라 시안 도구에만 둔다
-function dropGiveUp() {
-  D.phase = 'done';
-  setStatus(`${S.tries}번 모두 규격 높이에서 놓지 못했어요. 이 시험은 실패예요`);
+// 시도를 다 쓰면 "시험 실패"로 이 시험은 무효가 되고 방으로 돌아간다 (GameDesign 3.3, 한 시험에 3번 ⚠. 도구에서 "없음"도 고를 수 있다)
+function testGiveUp(status, bubbleText) {
+  setStatus(status);
   later(1.4, () => {
     resetLab();
     Object.assign(S, { mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', sheet: 'none', scene: null });
-    say('추를 규격 높이에서 떨어뜨리지 못했어요. 횟수는 돌아오지 않아요');
+    say(bubbleText);
     update();
   });
+}
+function dropGiveUp() {
+  D.phase = 'done';
+  testGiveUp(`${S.tries}번 모두 규격 높이에서 놓지 못했어요. 시험 실패예요`, '시험 실패 — 추를 규격 높이에서 떨어뜨리지 못했어요. 횟수는 돌아오지 않아요');
 }
 function dropImpact() {
   D.h = 0; D.pre = false;
@@ -1398,13 +1418,18 @@ function updateDrop(dt, realDt) {
     D.pop = Math.min(1, D.pop + realDt / 0.32);
     if (D.pop >= 1) { D.phase = 'ready'; setStatus(DROP_READY); }
   }
-  // 당기기: 누르고 있는 동안 박자에 맞춰 추가 오른다 (추·게이지는 바로, 직원 손은 뒤따른다). 떼면 dropRelease
+  // 당기기: 누르고 있는 동안 추가 일정하게 오르고, 팔 떨림이 그 위에 얹힌다 (추·게이지는 바로, 직원 손은 뒤따른다). 떼면 dropRelease
   const pulling = isHeld('fire');
-  if (pulling && D.phase === 'ready') { D.phase = 'haul'; D.haulT = 0; }
+  if (pulling && D.phase === 'ready') startHaul();
   if (D.phase === 'haul') {
     if (!pulling) dropRelease();
-    else { D.haulT += realDt; D.h = Math.min(DROP.max, D.h + haulSpeed(D.haulT) * realDt); }
-  }
+    else {
+      D.haulT += realDt;
+      D.hb = Math.min(DROP.max, D.hb + DROP.haul * realDt);
+      D.tremA = tremAmp(D.hb);
+      D.h = clamp(D.hb + D.tremA * tremWave(D.haulT, D.tph), 0, DROP.max);
+    }
+  } else D.tremA = Math.max(0, D.tremA - realDt * 6);
   if (D.phase === 'fall') {
     D.vel += DROP.g * dt; D.h -= D.vel * dt;
     if (D.valid && !D.pre && D.h <= DROP.preSlow) D.pre = true;
@@ -1422,7 +1447,7 @@ function updateDrop(dt, realDt) {
   D.squash = Math.max(0, D.squash - realDt);
   D.relT = Math.max(0, D.relT - realDt);
   if (D.helmet === 'crack') D.crackT = Math.min(1, D.crackT + realDt / 0.15);
-  if (D.phase === 'haul') setStatus(D.h >= DROP.max ? '더 올라가지 않아요. 손을 떼면 떨어져요' : '당기는 중 · 규격 높이 띠에서 손을 떼세요');
+  if (D.phase === 'haul') setStatus(D.hb >= DROP.max ? '더 올라가지 않아요. 손을 떼면 떨어져요' : D.tremA > 0.6 ? '팔이 떨려요 · 띠를 지나는 순간에 손을 떼세요' : '당기는 중 · 규격 높이 띠에서 손을 떼세요');
 }
 
 // ----- 내열 -----
@@ -1432,27 +1457,35 @@ function aimAt(deg) {
   const sh = SH(), ang = clamp(deg, HEAT.aimMin, HEAT.aimMax) * Math.PI / 180, len = HEAT.reach + HEAT.flameLen;
   return { ang, tip: { x: sh.x + Math.cos(ang) * len, y: sh.y + Math.sin(ang) * len } };
 }
-// ----- 내열 (3회차): 반짝이는 곳 지지기. 옷에 반짝이는 곳이 하나 생기고, 겨눠 불꽃을 1초 대면 지져지고 다른 곳이 반짝인다 -----
-// 반짝이는 곳은 불꽃이 닿지 않는 동안 3초가 지나면 옮겨 가고, 지지던 만큼은 사라진다. 다섯 곳(5초)을 지지면 끝난다
-const HEAT_READY = '반짝이는 곳을 ▲▼로 겨누고 불꽃을 누르고 있으세요';
-function newSpot() {
-  const prev = J.spot ? J.spot.ang : J.aimAng;
-  let ang = rand(HEAT.spotAngMin, HEAT.spotAngMax);
-  for (let i = 0; i < 20 && Math.abs(ang - prev) < HEAT.spotJump; i++) ang = rand(HEAT.spotAngMin, HEAT.spotAngMax);
-  const t = aimAt(ang).tip;
-  J.spot = { ang, x: Math.round(t.x), y: Math.round(t.y), prog: 0, life: HEAT.spotLife };
+// ----- 내열 (4회차): 움직이는 구역 따라가기. 시험을 시작하면 토치가 계속 타고(손가락 하나로 겨누기만), 옷의 표시 구역이
+// 위아래로 오가며 속도를 바꾼다. ▲▼ 로 불꽃을 구역에 붙여 두면 가열 시간이 차고, 벗어나면 조금씩 식는다.
+// 가스(12초)가 떨어지기 전에 5초를 채워야 한다 — 못 채우면 그 시도는 실패 (GameDesign 3.3, 한 시험에 3번 ⚠)
+const HEAT_READY = '불꽃이 구역을 따라가게 ▲▼로 겨누세요';
+const zoneTip = () => aimAt(J.zone.ang).tip;
+function resetZone() { J.zone = { ang: HEAT.zoneStart, vel: 0, target: HEAT.zoneStart, hold: 0.8 }; J.gasLeft = HEAT.gas; J.time = 0; }
+// 구역은 목표 각도를 0.5~1.2초마다 새로 고르고, 그쪽으로 가속(40°/초²)해 최대 18°/초로 움직인다
+function moveZone(dt) {
+  const z = J.zone;
+  z.hold -= dt;
+  if (z.hold <= 0) { z.target = rand(HEAT.zoneMin, HEAT.zoneMax); z.hold = rand(HEAT.zoneHold[0], HEAT.zoneHold[1]); }
+  const want = clamp((z.target - z.ang) * 2.5, -HEAT.zoneSpeed, HEAT.zoneSpeed);
+  z.vel += clamp(want - z.vel, -HEAT.zoneAccel * dt, HEAT.zoneAccel * dt);
+  z.ang = clamp(z.ang + z.vel * dt, HEAT.zoneMin, HEAT.zoneMax);
 }
-const onSpot = (tip) => !!J.spot && Math.hypot(tip.x - J.spot.x, tip.y - J.spot.y) <= HEAT.spotR + HEAT.hitPad;
+function heatGiveUp() {
+  J.phase = 'done'; J.lit = false;
+  testGiveUp(`${S.tries}번 모두 가스가 떨어질 때까지 다 못 데웠어요. 시험 실패예요`, '시험 실패 — 구역을 따라가지 못했어요. 횟수는 돌아오지 않아요');
+}
 function heatPass() {
-  J.phase = 'done'; J.lit = false; J.time = HEAT.need; J.spot = null;
+  J.phase = 'done'; J.lit = false; J.time = HEAT.need;
   cheerT = 0.9;
-  showStamp(true, `${HEAT.spots}곳 지짐 · 그을음만 남았어요`);
-  setStatus(`${HEAT.spots}곳을 지져도 타지 않아서 합격이에요. 그을음만 남았어요`);
+  showStamp(true, `${HEAT.need.toFixed(1)}초 가열 · 그을음만 남았어요`);
+  setStatus('기준 시간을 버텨서 합격이에요. 그을음만 남았어요');
   afterResult();
 }
 function heatIgnite() {
-  const tip = J.spot || J.tip || aimAt(J.aimAng).tip;
-  J.phase = 'done'; J.lit = false; J.spot = null;
+  const tip = J.tip || aimAt(J.aimAng).tip;
+  J.phase = 'done'; J.lit = false;
   J.hole = { x: Math.round(clamp(tip.x, 211, 230)), y: Math.round(clamp(tip.y, 87, 104)) };
   J.burnT = 0; J.emberT = 1.5; J.flameT = 1.2;
   shake = Math.min(1.8, shake + 0.6); flashA = reduceMotion ? 0.12 : 0.3; flinchT = 0.7; vibrate([15, 25, 40]);
@@ -1465,7 +1498,7 @@ function heatIgnite() {
 function updateHeat(dt, realDt) {
   if (J.phase === 'loading') {
     J.pop = Math.min(1, J.pop + realDt / 0.32);
-    if (J.pop >= 1) { J.phase = 'ready'; newSpot(); setStatus(HEAT_READY); }
+    if (J.pop >= 1) { J.phase = 'ready'; resetZone(); setStatus(HEAT_READY); }
   }
   // ▲▼: 누르고 있는 동안 겨눈 각도가 움직인다. 처음엔 느리게(12°/초) 0.5초에 걸쳐 빨라진다(45°/초) — 짧게 눌러 맞춘다
   // 겨눈 자리(조준 표시·불꽃 끝)는 바로, 직원 팔·토치는 뒤따른다
@@ -1475,43 +1508,39 @@ function updateHeat(dt, realDt) {
     const sp = HEAT.aimSlow + (HEAT.aimFast - HEAT.aimSlow) * Math.min(1, J.aimHoldT / HEAT.aimRamp);
     J.aimAng = clamp(J.aimAng + dir * sp * realDt, HEAT.aimMin, HEAT.aimMax);
   } else J.aimHoldT = 0;
-  const firing = J.phase === 'ready' && isHeld('fire');
+  // 시험 중에는 토치가 계속 탄다 — 손가락 하나로 겨누기만 하면 된다 (불꽃 버튼 없음)
+  const firing = J.phase === 'ready';
   J.lit = firing;
   const a = aimAt(J.aimAng);
   J.aimTip = a.tip;
   let aT = J.phase === 'done' ? HEAT.restAng * Math.PI / 180 : a.ang;
-  J.tip = null; J.onSpot = false;
-  if (firing) {
-    J.tip = a.tip; J.onSpot = onSpot(a.tip);
+  J.tip = null; J.inZone = false;
+  if (firing && dt > 0) {
+    moveZone(dt);
+    J.tip = a.tip;
+    J.inZone = Math.abs(J.aimAng - J.zone.ang) <= HEAT.zoneHalf;
     if (onJacket(a.tip.x, a.tip.y)) {
-      addSoot(a.tip.x, a.tip.y, dt * (J.onSpot ? 1 : 0.35));
+      addSoot(a.tip.x, a.tip.y, dt * (J.inZone ? 1 : 0.5));
       if (Math.random() < dt * 40 * motionK) chips(a.tip.x, a.tip.y, 1, ['#ffd36b', '#fff1b8'], 20, 60);
     }
-    if (J.onSpot && dt > 0) {
-      J.spot.prog += dt;
-      J.time = Math.min(HEAT.need, J.done * HEAT.spotNeed + J.spot.prog);
-      if (S.outcome.heat === 'burn' && J.time >= J.failAt) heatIgnite();
-      else if (J.spot.prog >= HEAT.spotNeed) {
-        // 다 지졌다: 자국을 남기고 다른 곳이 반짝인다
-        addSoot(J.spot.x, J.spot.y, 0.6);
-        chips(J.spot.x, J.spot.y, 6, ['#ffd36b', '#fff1b8', '#ffffff'], 30, 80);
-        vibrate(10);
-        J.done++;
-        if (J.done >= HEAT.spots) heatPass(); else newSpot();
-      }
+    // 구역 안이면 가열 시간이 차고, 밖이면 조금씩 식는다(초당 0.4초)
+    J.time = J.inZone ? Math.min(HEAT.need, J.time + dt) : Math.max(0, J.time - HEAT.cool * dt);
+    J.gasLeft = Math.max(0, J.gasLeft - dt);
+    if (J.inZone && S.outcome.heat === 'burn' && J.time >= J.failAt) heatIgnite();
+    else if (J.time >= HEAT.need) heatPass();
+    else if (J.gasLeft <= 0) {
+      // 가스가 떨어졌다: 그 시도는 실패. 시도가 남으면 가스를 채워 다시
+      J.tries++;
+      shake = Math.max(shake, 0.2); vibrate(8);
+      if (S.tries && J.tries >= S.tries) heatGiveUp();
+      else { resetZone(); J.retryT = 1.6; }
     }
   }
-  // 반짝이는 곳은 불꽃이 닿지 않는 동안만 시간이 줄고, 다 되면 옮겨 간다 (지지던 만큼은 사라진다)
-  if (J.phase === 'ready' && J.spot && !J.onSpot) {
-    J.spot.life -= dt;
-    if (J.spot.life <= 0) { J.time = J.done * HEAT.spotNeed; newSpot(); J.movedT = 1.0; }
-  }
-  J.movedT = Math.max(0, J.movedT - realDt);
+  J.retryT = Math.max(0, (J.retryT || 0) - realDt);
   if (J.phase === 'ready') {
-    const n = `${Math.min(J.done + 1, HEAT.spots)}/${HEAT.spots}`;
-    if (J.movedT > 0) setStatus('늦었어요. 반짝이는 곳이 옮겨 갔어요');
-    else if (!firing) setStatus(J.done || J.spot.prog ? `반짝이는 곳 ${n} · 겨누고 불꽃을 누르고 있으세요` : HEAT_READY);
-    else setStatus(J.onSpot ? `지지는 중 · 반짝이는 곳 ${n}` : '반짝이는 곳을 겨누세요');
+    const left = S.tries ? ` (시도 ${J.tries}/${S.tries})` : '';
+    if (J.retryT > 0) setStatus(`가스가 떨어졌어요. 가스를 채우고 다시 해요${left}`);
+    else setStatus(J.inZone ? '구역을 따라가는 중 · 가열 중이에요' : J.time > 0 ? '구역을 놓쳤어요 · 식고 있어요' : HEAT_READY);
   }
   J.ang += (aT - J.ang) * Math.min(1, realDt * HEAT.follow);
   if (J.burnT >= 0) {
@@ -1551,14 +1580,14 @@ function dropWorker(t, WX) {
     if (flinchT > 0) return drawWorker(t, WX, { pose: 'flinch', mark: D.bigHit ? '!' : null });
     const holding = D.phase === 'ready' || D.phase === 'haul' || D.phase === 'rise' || D.phase === 'loading';
     if (holding) {
-      // 당기는 중에는 두 손이 박자에 맞춰 번갈아 줄을 당긴다 (빨라지는 순간 앞손이 내려온다)
+      // 당기는 중에는 팔이 떨린다: 추가 위로 튀면 손이 아래로(줄을 더 당긴 것처럼), 떨림이 크면 땀과 몸 떨림
       const p = D.pull, hauling = D.phase === 'haul', eff = hauling ? (p < 0.34 ? 1 : p < 0.67 ? 2 : 3) : 1;
-      const beat = hauling ? Math.sin((2 * Math.PI * D.haulT) / DROP.haulPeriod) : 0;
+      const shiver = hauling ? D.h - D.hb : 0, jit = hauling && D.tremA > 1 && Math.random() < 0.5 * motionK ? 1 : 0;
       return drawWorker(t, WX, {
-        pose: 'pull', eff, lean: -Math.round(p * 3 + Math.max(0, beat)),
+        pose: 'pull', eff, lean: -Math.round(p * 3) - jit, sweat: D.tremA > 0.8,
         hands: (bx, by) => {
-          const h2 = { x: Math.round(bx + 14 - p * 4), y: Math.round(by - 7 + p * 12 + beat * 2) };
-          return { h2, h1: { x: h2.x - 3, y: Math.round(h2.y + 3 - beat * 4) } };
+          const h2 = { x: Math.round(bx + 14 - p * 4), y: Math.round(by - 7 + p * 12 + shiver) };
+          return { h2, h1: { x: h2.x - 3, y: Math.round(h2.y + 3 - shiver * 0.5) } };
         },
         mid: (h1, h2) => drawRopeHeld(h1, h2),
       });
@@ -1571,7 +1600,7 @@ function dropWorker(t, WX) {
 function heatWorker(t, WX) {
   if (S.mode === 'test') {
     const ang = J.ang;
-    const eff = J.lit ? (J.onSpot ? (J.time / HEAT.need > 0.8 ? 3 : 2) : 1) : 0;
+    const eff = J.lit ? (J.inZone ? (J.time / HEAT.need > 0.8 ? 3 : 2) : 1) : 0;
     let nozzle = null;
     // 호스: 가스통 밸브에서 바닥 쪽으로 처졌다가 토치 손잡이로 (직원 몸 뒤로 지나간다)
     const sh = SH(), hx = Math.round(sh.x + Math.cos(ang) * 7), hy = Math.round(sh.y + Math.sin(ang) * 7);
@@ -1617,7 +1646,7 @@ function render(t) {
       drawJacket();
       drawSoot(t);
       if (S.mode === 'test' && J.phase === 'ready') {
-        if (J.spot) drawSpot(J.spot, t);
+        drawZoneBox(zoneTip(), J.inZone);
         if (J.aimTip) drawAimMark(J.aimTip);
       }
       drawGasTank(S.mode !== 'test');
@@ -1716,7 +1745,7 @@ window.addEventListener('keydown', (e) => {
   if (S.mode === 'test') {
     if (e.key === 'Escape') { quitTest(); return; }
     if (KEYS[e.key] && S.lab === 'heat') { e.preventDefault(); held[KEYS[e.key]].key = true; return; }
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !ui.cAct.disabled) held.fire.key = true; }
+    if (e.code === 'Space') { e.preventDefault(); if (S.lab === 'drop' && !e.repeat && !ui.cAct.disabled) held.fire.key = true; }
     return;
   }
   if (e.repeat) return;
@@ -1747,10 +1776,8 @@ function makeResult() {
     D.phase = 'haul'; D.h = DROP.spec; dropRelease();
     run(2.6);
   } else {
-    // 반짝이는 곳을 차례로 겨눠 지진다 (조금씩 흔들리며)
-    held.fire.key = true;
-    for (let i = 0; i < 900 && J.phase !== 'done'; i++) { if (J.spot) J.aimAng = J.spot.ang + Math.sin(i / 7) * 1.2; step(1 / 60); }
-    held.fire.key = false;
+    // 움직이는 구역을 조금 늦게 따라가며 데운다
+    for (let i = 0; i < 900 && J.phase !== 'done'; i++) { J.aimAng += (J.zone.ang - J.aimAng) * 0.25; step(1 / 60); }
     run(2.6);
   }
   S.speed = speed;
@@ -1758,7 +1785,7 @@ function makeResult() {
   const o = S.outcome[S.lab], pass = o === 'pass';
   const cm = SPEC_CM;
   const cap = S.lab === 'drop' ? `${cm} cm 낙하 · ${{ pass: '멀쩡해요', crack: '금이 갔어요', break: '깨졌어요' }[o]}`
-    : pass ? `${HEAT.spots}곳 지짐 · 그을음만 남았어요` : `${J.time.toFixed(1)}초 · 타서 구멍이 났어요`;
+    : pass ? `${HEAT.need.toFixed(1)}초 가열 · 그을음만 남았어요` : `${J.time.toFixed(1)}초 · 타서 구멍이 났어요`;
   showStamp(pass, cap);
   mood = 'joy'; cheerT = 1.2;
   S.scene = 'result';
@@ -1802,7 +1829,7 @@ function refreshTool() {
     group('말풍선', [['none', '없음'], ['vendor', '업체 먼저'], ['buy', '장비 사기 전'], ['tests', '횟수 다 씀'], ['quit', '그만둠']], (v) => v === S.bubble, (v) => { S.bubble = v; sayText = null; S.scene = matchScene(); update(); }),
     group('머리 위 [E]', [[true, '보임'], [false, '숨김 (터치)']], (v) => v === S.keyE, (v) => { S.keyE = v; update(); }),
     group('속도', [[1, '×1'], [0.25, '×0.25 느리게']], (v) => v === S.speed, (v) => { S.speed = v; update(); }),
-    ...(S.lab === 'drop' ? [group('낙하 시도 제한 (규칙 안)', [[0, '없음'], [3, '3번']], (v) => v === S.tries, (v) => { S.tries = v; update(); })] : []),
+    group('시도 제한 (GameDesign 3.3)', [[3, '3번'], [0, '없음']], (v) => v === S.tries, (v) => { S.tries = v; update(); }),
   );
 }
 function matchScene() {
@@ -1859,7 +1886,7 @@ window.claude?.hot?.snapshot?.(() => ({ lab: S.lab, scene: S.scene, outcome: { .
 window.__labs = {
   S, applyScene, startTest, step, update, view,
   get D() { return D; }, get J() { return J; }, get frags() { return frags.length; },
-  dropTo(h) { if (D.phase === 'ready') { D.phase = 'haul'; D.haulT = 0; } D.h = h; }, dropRelease, haulSpeed,
+  dropTo(h) { if (D.phase === 'ready') startHaul(); D.h = D.hb = h; }, dropRelease, tremAmp,
   hold(name, on = true) { held[name].key = on; },
   aim(deg) { J.aimAng = deg; },
   advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); render(clock); },
