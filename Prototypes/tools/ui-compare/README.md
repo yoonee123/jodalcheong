@@ -54,8 +54,10 @@
 | | S04 상점 | can-buy* · short-money · owned · coming-soon · labs-open |
 | | S05 인사위원회 | audit · accident · mixed* |
 | | S06 엔딩 | samugwan · seogigwan* · gukjang |
+| `R03-R04_labs.html` | R03 낙하실 · R04 내열실 | before-pick · after-pick* · cover · testing · result · clipboard · R03 만 result-crack · result-break · R04 만 result-burn |
+| | T02 낙하 시험 · T03 내열 시험 | R03·R04 의 testing (상태를 빼면 testing) |
 
-R03·R04(실험실)·T01(시험 손동작)은 다음 단계(`docs/ui-compare-2`)에서 찍기 모드를 넣는다.
+`T01_press_pump.html`(압착 시험)은 아직 찍기 모드가 없다. "시험 중"(testing)은 시료를 올린 뒤 조종을 기다리는 첫 모습에서 멈춘다 — 손동작 도중의 모습은 찍기 모드로 만들 수 없으니, 게임도 같은 첫 모습에서 찍어 비교한다.
 
 ## 알아 둘 것
 
