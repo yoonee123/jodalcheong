@@ -173,36 +173,55 @@ namespace Jodal.PressLab.Room
             foreach (var p in plates) p.gameObject.SetActive(on);
         }
 
-        // ---------- 직원 머리 위 [E]: 흰 글자 [E] 만 (10/30 사용자 확정값 — 시안 E 키 배지의 칩·테두리·꼬리는 투명으로 뺐다) ----------
+        // ---------- 직원 머리 위 [E]: 흰 3×5 도트 글자(괄호·E)에 1도트 검정 외곽, 도트 1 = 6px. 상자·테두리 없음 ----------
+        // (10/30 사용자 요청 "흰색 도트 느낌의 [E], 테두리·상자 빼기" + 브레인 승인. 글꼴 없이 그림으로 굽는다)
+
+        // # = 흰 도트. 괄호 2칸, E 3칸, 글자 사이 1칸
+        static readonly string[] KeyDots =
+        {
+            "##.###.##",
+            "#..#....#",
+            "#..##...#",
+            "#..#....#",
+            "##.###.##",
+        };
 
         void BuildPrompt()
         {
-            var img = UiKit.Plate("Prompt", Slot(Layer.Room), Color.clear, 4, 5);
+            var img = UiKit.Box("Prompt", Slot(Layer.Room), Color.white);
+            img.sprite = KeySprite();
             prompt = img.rectTransform;
-            UiKit.Anchor(prompt, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(12, 12, 10, 10));
-            UiKit.FitBoth(img);
-            var key = UiKit.Plate("Key", img, Color.clear, 3, 0);
-            UiKit.Size(key, prefW: 84, prefH: 44, minW: 84, minH: 44);
-            var e = UiKit.Label(key, "[E]", 38, UiKit.PanelInk, TextAnchor.MiddleCenter, bold: true, mono: true);
-            UiKit.Stretch(e.rectTransform);
-
-            // 꼬리 (시안 .marker::before·after: 바깥 36×18, 안 22×11) — 투명
-            var tail = UiKit.Box("Tail", img, Color.clear);
-            tail.sprite = UiKit.Tail;
-            tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            UiKit.Anchor(tail.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, 4), new Vector2(36, 18));
-            var fill = UiKit.Box("Fill", tail, Color.clear);
-            fill.sprite = UiKit.Tail;
-            UiKit.Anchor(fill.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(22, 11));
+            UiKit.Anchor(prompt, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, img.sprite.rect.size * Px);
             img.gameObject.SetActive(false);
         }
 
-        // (x, bottom): 직원 가운데 x 와 칩 몸통 아래 끝 y (방 도트, 말풍선과 같은 자리). 키보드가 없는 기기(터치)에서는 띄우지 않는다
+        // 흰 도트 둘레 여덟 칸에 검정 외곽을 둘러 한 장으로 굽는다 (Point 필터라 키워도 도트가 그대로다)
+        static Sprite KeySprite()
+        {
+            int gw = KeyDots[0].Length, gh = KeyDots.Length, w = gw + 2, h = gh + 2;
+            var px = new Color32[w * h];
+            Color32 ink = UiKit.Ink, white = UiKit.PanelInk;
+            for (var pass = 0; pass < 2; pass++)
+            for (var y = 0; y < gh; y++)
+            for (var x = 0; x < gw; x++)
+            {
+                if (KeyDots[y][x] != '#') continue;
+                if (pass == 1) { px[(h - 2 - y) * w + x + 1] = white; continue; }     // 텍스처는 아래 줄이 0
+                for (var dy = -1; dy <= 1; dy++)
+                for (var dx = -1; dx <= 1; dx++) px[(h - 2 - y - dy) * w + x + 1 + dx] = ink;
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "KeyE" };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0), 100, 0, SpriteMeshType.FullRect);
+        }
+
+        // (x, bottom): 직원 가운데 x 와 [E] 아래 끝 y (방 도트, 말풍선과 같은 자리). 도트 칸에 맞춰 놓는다.
+        // 키보드가 없는 기기(터치)에서는 띄우지 않는다
         public void ShowPrompt(float x, float bottom)
         {
             if (!showKeys) { HidePrompt(); return; }
-            prompt.anchoredPosition = DotPos(x, bottom);
+            prompt.anchoredPosition = DotPos(Mathf.Round(x), bottom);
             prompt.gameObject.SetActive(true);
         }
 
