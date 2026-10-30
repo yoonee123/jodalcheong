@@ -134,7 +134,7 @@ namespace Jodal.PressLab.Room
             verLines = new Text[4];
             for (var i = 0; i < verLines.Length; i++) verLines[i] = UiKit.Label(lines, "", 30, UiKit.PaperInk);
 
-            // 정책 카드 "실제로는" (어두운 칸 — P04 종합 점수 칸과 같은 모양)
+            // 정책 카드 "조달청에서는" (어두운 칸 — P04 종합 점수 칸과 같은 모양)
             var policy = UiKit.Plate("Policy", card, UiKit.Panel, 5, 0);
             UiKit.VStack(policy, 8, new RectOffset(26, 26, 20, 22));
             verPolicyLabel = UiKit.Label(policy, "", 26, UiKit.Accent, bold: true);

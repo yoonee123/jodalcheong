@@ -155,7 +155,7 @@ namespace Jodal.PressLab
         };
         const string PassPolicy = "조달청은 납품 전에 품질을 점검해요. 2026년 업무계획에서는 품질점검 대상을 단가계약 물품 전체(1,570개 품명)로 넓히기로 했어요.";
         const string FailPolicy = "업체가 서류에 적은 성능과 실제 성능은 다를 수 있어요. 그래서 납품 전 검사가 중요해요.";
-        public const string AccidentPolicyLabel = "실제로는 · 품질점검 확대";
+        public const string AccidentPolicyLabel = "조달청에서는 · 품질점검 확대";
         public const string AccidentPolicy = "문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.";
         public const string AiPolicy = "조달청은 공공조달 AI 전환을 추진하고 있어요. 2026년에는 물품가격 조사·검토 같은 업무부터 AI 에이전트를 먼저 도입해요.";
 
@@ -222,7 +222,7 @@ namespace Jodal.PressLab
                 if (tested && !passed) r.Lines.Add("게다가 시료도 합격기준에 못 미쳤어요");
                 if (best != null) r.Lines.Add($"이번 건의 적격 최저가 업체는 {best.Name} ({Won(best.Bid)})였어요");
                 r.Lines.Add($"재공고 비용 −{Won(-r.Fee)}");
-                r.PolicyLabel = "실제로는 · " + IssueNames[(int)iss[0]];
+                r.PolicyLabel = "조달청에서는 · " + IssueNames[(int)iss[0]];
                 r.PolicyText = IssuePolicy[(int)iss[0]];
             }
             else if (tested && !passed)
@@ -230,7 +230,7 @@ namespace Jodal.PressLab
                 r.Title = "납품 반려"; r.Tone = Tone.Warn; r.Delta = 3; r.Caught = true;
                 r.Lines.Add($"{v.Name} 시료가 기준 미달이라 납품을 반려했어요");
                 r.Lines.Add("검사로 불량품을 걸러낸 건 잘한 일이에요 (+3)");
-                r.PolicyLabel = "실제로는";
+                r.PolicyLabel = "조달청에서는";
                 r.PolicyText = FailPolicy;
             }
             else
@@ -242,7 +242,7 @@ namespace Jodal.PressLab
                 if (best == v) { r.Delta += 5; r.Lines.Add("적격 업체 중 최저가를 골라 예산을 아꼈어요 (+5)"); }
                 else if (best != null) r.Lines.Add($"더 싼 적격 업체가 있었어요: {best.Name} ({Won(best.Bid)})");
                 r.Lines.Add($"수수료 수입 +{Won(r.Fee)}");
-                r.PolicyLabel = "실제로는";
+                r.PolicyLabel = "조달청에서는";
                 r.PolicyText = tested ? PassPolicy : FailPolicy;
             }
             return r;

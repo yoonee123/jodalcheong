@@ -99,7 +99,7 @@ namespace Jodal.PressLab
             s.Done();
         }
 
-        // 가상 신문 헤드라인과 계약 취소 내역, 이어서 "실제로는" 카드 (품질점검 확대, 10/26 결정)
+        // 가상 신문 헤드라인과 계약 취소 내역, 이어서 "조달청에서는" 카드 (품질점검 확대, 10/26 결정)
         static void AccidentNews(Sheet s, List<AccidentReport> accidents)
         {
             foreach (var a in accidents)
@@ -328,7 +328,7 @@ namespace Jodal.PressLab
                 !career.AiOwned && career.Fee >= Career.AiPrice, () => Buy(ShopItem.AiAnalyzer));
             s.Item("낙하 시험대", "낙하·충격 시험을 열어요 (안전모 등)", "—", "준비 중", false, null);
             s.Item("내열 토치", "내열·화재 시험을 열어요 (방화복 등)", "—", "준비 중", false, null);
-            if (career.AiOwned) s.Policy("실제로는 · 조달행정 AI", Rules.AiPolicy);
+            if (career.AiOwned) s.Policy("조달청에서는 · 조달행정 AI", Rules.AiPolicy);
             s.AddButton($"{career.Day + 1}일차 시작", LeaveShop, primary: true);
             s.Done();
         }
