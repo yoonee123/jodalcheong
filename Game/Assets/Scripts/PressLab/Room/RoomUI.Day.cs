@@ -135,7 +135,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(mast, 12, null, TextAnchor.LowerLeft);
             UiKit.Title(UiKit.Label(mast, "검수일보", 34, UiKit.PaperInk, bold: true));
             UiKit.Spacer(mast);
-            UiKit.Label(mast, "가상 기사 · 기관·업체는 가상입니다", 18, UiKit.PaperMuted, TextAnchor.LowerRight, mono: true);
+            UiKit.Label(mast, "가상 기사 · 기관·업체는 가상입니다", 18, UiKit.PaperMuted, TextAnchor.LowerRight);
             var rule = UiKit.Node("Rule", paper);
             UiKit.VStack(rule, 4, new RectOffset(0, 0, 0, 2));
             UiKit.Line(rule, UiKit.PaperInk, 3);
@@ -278,7 +278,7 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(col, 2);
             UiKit.Size(col, prefW: 0, flexW: 1);
             UiKit.Label(col, label, 20, UiKit.PanelMuted);
-            var v = UiKit.Label(col, "", size, UiKit.Accent, mono: true);
+            var v = UiKit.Label(col, "", size, UiKit.Accent, bold: true);
             v.horizontalOverflow = HorizontalWrapMode.Overflow;
             return v;
         }
@@ -352,10 +352,10 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(wrap, 0);
             var row = UiKit.Node("Row", wrap);
             UiKit.HStack(row, 12, new RectOffset(0, 0, 6, 6), TextAnchor.MiddleLeft);
-            UiKit.Size(UiKit.Label(row, n, 23, UiKit.PaperMuted, mono: true), prefW: 26, minW: 26);
+            UiKit.Size(UiKit.Label(row, n, 23, UiKit.PaperMuted), prefW: 26, minW: 26);
             UiKit.Size(UiKit.Label(row, what, 26, UiKit.PaperInk), prefW: 0, flexW: 1);
             Tag(row, stamp, tone, 25, 10, 6, 4);
-            var pts = UiKit.Label(row, Signed(points), 28, points >= 0 ? UiKit.Pass : UiKit.Fail, TextAnchor.MiddleRight, mono: true);
+            var pts = UiKit.Label(row, Signed(points), 26, points >= 0 ? UiKit.Pass : UiKit.Fail, TextAnchor.MiddleRight, bold: true);
             UiKit.Size(pts, prefW: 62, minW: 62);
             UiKit.DottedLine(wrap, UiKit.Rule, 4);
         }
@@ -383,7 +383,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(row, 16, new RectOffset(0, 0, 5, 5), TextAnchor.LowerLeft);
             UiKit.Label(row, key, 25, kind == 1 ? UiKit.PaperInk : UiKit.PaperMuted, bold: kind == 1);
             UiKit.Spacer(row);
-            UiKit.Label(row, value, kind == 1 ? 36 : 29, color, TextAnchor.LowerRight, mono: true);
+            UiKit.Label(row, value, kind == 1 ? 34 : 27, color, TextAnchor.LowerRight, bold: true);
             if (kind == 0) UiKit.DottedLine(wrap, UiKit.Rule, 4);
             if (kind != 1) return;
             var dbl = UiKit.Node("Double", wrap);
@@ -499,7 +499,7 @@ namespace Jodal.PressLab.Room
             var m = UiKit.Node("Meta", row);
             UiKit.VStack(m, 35, new RectOffset(0, 0, 0, 19), TextAnchor.LowerRight).childForceExpandWidth = false;
             UiKit.Label(m, kicker, 22, UiKit.PaperMuted, TextAnchor.UpperRight, bold: true);
-            meta = UiKit.Label(m, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight, mono: true);
+            meta = UiKit.Label(m, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight);
             return big;
         }
 
@@ -525,13 +525,13 @@ namespace Jodal.PressLab.Room
         }
 
         // 칸 (시안 .cells): 4px 테두리, 칸 사이 점선, cols 칸씩 줄을 짓는다 (기본 두 칸씩 두 줄, .three 는 한 줄 세 칸).
-        // 값 글자: 보통 굵게 27 · record 큰 숫자 40 (근무 기록) · delta 바뀐 값 숫자 38 (P03·P04 변화). 값 글자를 돌려준다
+        // 값 글자는 모두 본문 글꼴 굵게: 보통 27 · record 큰 숫자 36 (근무 기록) · delta 바뀐 값 30 (P03·P04 변화). 값 글자를 돌려준다.
+        // 문서 화면의 숫자는 고정폭 글꼴을 쓰지 않는다 — 단위·한글이 다른 글꼴로 대신 그려져 크기·높이가 어긋났다 (10/30 3층 사용자 "일관성이 없다")
         internal static Text[] Cells(Component parent, string[] keys, bool record, int cols = 2, bool delta = false)
         {
             var box = UiKit.Plate("Cells", parent, UiKit.Paper, 4, 0);
             UiKit.VStack(box, 0, new RectOffset(4, 4, 4, 4));
             var values = new Text[keys.Length];
-            var num = record || delta;
             for (var r = 0; r * cols < keys.Length; r++)
             {
                 if (r > 0) UiKit.DottedLine(box, UiKit.Rule, 4);
@@ -541,12 +541,11 @@ namespace Jodal.PressLab.Room
                 {
                     var i = r * cols + c;
                     if (c > 0) UiKit.DottedLineV(row, UiKit.Rule, 4);
-                    // 바뀐 값(고정폭 38)은 단위 글자(점·원)가 본문 글꼴로 대신 그려져 위로 솟으므로 이름과 더 띄운다
                     var cell = UiKit.Node(keys[i], row);
-                    UiKit.VStack(cell, delta ? 8 : 2, new RectOffset(14, 14, 9, delta ? 12 : 10));
+                    UiKit.VStack(cell, 2, new RectOffset(14, 14, 9, 10));
                     UiKit.Size(cell, prefW: 0, flexW: 1);
                     UiKit.Label(cell, keys[i], 21, UiKit.PaperMuted);
-                    values[i] = UiKit.Label(cell, "", record ? 40 : delta ? 38 : 27, UiKit.PaperInk, bold: !num, mono: num);
+                    values[i] = UiKit.Label(cell, "", record ? 36 : delta ? 30 : 27, UiKit.PaperInk, bold: true);
                     if (delta) values[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 }
             }

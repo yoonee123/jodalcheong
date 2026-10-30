@@ -27,7 +27,7 @@ namespace Jodal.PressLab.Room
         void BuildCommittee()
         {
             var d = committee = NewDay("S05 Committee", "인사위원회");
-            comNo = UiKit.Label(d.Head, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter, mono: true);
+            comNo = UiKit.Label(d.Head, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter);
             // 제목과 두 줄 밑줄 (시안 .notice-title: 4px 선, 5px 띄고 3px 선)
             var title = UiKit.Node("Title", d.Head);
             UiKit.VStack(title, 0, new RectOffset(0, 0, 0, 4));

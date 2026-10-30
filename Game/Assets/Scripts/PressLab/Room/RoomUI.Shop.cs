@@ -64,7 +64,7 @@ namespace Jodal.PressLab.Room
             var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 5);
             UiKit.VStack(wallet, 4, new RectOffset(22, 22, 14, 16), TextAnchor.UpperRight).childForceExpandWidth = false;
             UiKit.Label(wallet, "보유 수수료", 19, UiKit.PanelMuted, TextAnchor.UpperRight, bold: true);
-            shopFee = UiKit.Label(wallet, "", 46, UiKit.Accent, TextAnchor.UpperRight, mono: true);
+            shopFee = UiKit.Label(wallet, "", 42, UiKit.Accent, TextAnchor.UpperRight, bold: true);
 
             Secbar(d.Content, "장비", out var tip);
             tip.text = "칸을 누르면 아래에 설명이 나와요";
@@ -131,7 +131,7 @@ namespace Jodal.PressLab.Room
             s.Icon = UiKit.Box("Icon", tile, Color.white);
             UiKit.Anchor(s.Icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(112, 96));   // 도트 1 = 4px
             UiKit.Label(s.Plate, GearNames[(int)g], 23, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
-            s.Price = UiKit.Label(s.Plate, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter, mono: true);
+            s.Price = UiKit.Label(s.Plate, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter);
 
             var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 4);
             sel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;

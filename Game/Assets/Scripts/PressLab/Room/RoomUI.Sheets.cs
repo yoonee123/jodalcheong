@@ -70,18 +70,18 @@ namespace Jodal.PressLab.Room
             // 머리: 문서 번호 | 오늘 n/m건
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
-            reqNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted, mono: true);
+            reqNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted);
             UiKit.Spacer(meta);
             reqCount = Count(meta);
 
             Secbar(d.Content, "요청 내용", out _);
-            // 값 글자는 시안(27 · 숫자 30)의 80% (10/30 사용자 확정값 — "내용 글자가 너무 크다")
+            // 값 글자는 시안(27)의 80% (10/30 사용자 확정값 — "내용 글자가 너무 크다"). 수량·예정가격도 같은 본문 글꼴 (숫자만 고정폭이던 것을 맞췄다)
             var cells = Cells(Block(d.Content), new[] { "수요기관", "품명·규격", "수량", "예정가격" }, false);
             reqAgency = cells[0];
             reqItem = cells[1];
-            reqAgency.fontSize = reqItem.fontSize = 22;
-            reqQty = Mono(cells[2], 24);
-            reqBudget = Mono(cells[3], 24);
+            reqQty = cells[2];
+            reqBudget = cells[3];
+            foreach (var c in cells) c.fontSize = 22;
 
             // 합격기준 · ○○실 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
             // 실험실 색 꼬리표와 가상 문구 줄은 뺐다 (10/30 사용자 — 가상 표기는 타이틀 S01 한 줄, GameDesign 3.5)
@@ -123,9 +123,6 @@ namespace Jodal.PressLab.Room
             verScore = cells[0];
             verFee = cells[1];
             verWarn = cells[2];
-            verScore.fontSize = verFee.fontSize = 32;     // 시안 38 — 한 줄 세 칸이라 OS 글꼴의 "−138,000원" 이 칸을 넘어서 줄였다
-            verWarn.font = UiKit.Body;      // 고정폭 글꼴의 ●○ 는 작게 그려져 본문 글꼴로 (S03 경고 칸과 같다)
-            verWarn.fontSize = 32;
 
             // 이유: 판정 줄 중 수수료 줄을 뺀 것 (수수료는 위 변화 칸에 있다)
             Secbar(d.Content, "이유", out _);
@@ -220,7 +217,7 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(side, 26, new RectOffset(0, 6, 0, 0), TextAnchor.UpperRight).childForceExpandWidth = false;
             var meta = UiKit.Node("Meta", side);
             UiKit.VStack(meta, 6, null, TextAnchor.UpperRight).childForceExpandWidth = false;
-            h.DocNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight, mono: true);
+            h.DocNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight);
             h.Count = Count(meta);
             h.Stamp = BuildStamp(side);
             return h;
@@ -241,7 +238,7 @@ namespace Jodal.PressLab.Room
             var wrap = UiKit.Node(key, parent);
             UiKit.VStack(wrap, 0);
             var line = UiKit.Node("Line", wrap);
-            UiKit.HStack(line, 14, new RectOffset(0, 0, 6, 6), TextAnchor.UpperLeft);
+            UiKit.HStack(line, 14, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);     // 작은 이름과 값의 아래 끝(글자 바닥)을 맞춘다
             var k = UiKit.Label(line, key, 22, UiKit.PaperMuted);
             UiKit.Size(k, prefW: 66, minW: 66);
             var value = UiKit.Label(line, "", 28, UiKit.PaperInk, bold: true);
@@ -250,7 +247,7 @@ namespace Jodal.PressLab.Room
             return value;
         }
 
-        // 이유 한 줄: 문장(25) | 줄 끝 점수(고정폭 29), 아래 점선
+        // 이유 한 줄: 문장 | 줄 끝 점수, 아래 점선
         static ReasonRow ReasonLine(Component parent)
         {
             var wrap = UiKit.Node("Reason", parent);
@@ -259,7 +256,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(row, 18, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);
             var text = UiKit.Label(row, "", 25, UiKit.PaperInk);
             UiKit.Size(text, flexW: 1, prefW: 0);
-            var pts = UiKit.Label(row, "", 29, UiKit.PaperInk, TextAnchor.LowerRight, mono: true);
+            var pts = UiKit.Label(row, "", 25, UiKit.PaperInk, TextAnchor.LowerRight, bold: true);     // 문장과 같은 글꼴·크기, 굵게
             UiKit.DottedLine(wrap, UiKit.Rule, 4);
             return new ReasonRow { Root = wrap.gameObject, Text = text, Points = pts };
         }
@@ -270,15 +267,6 @@ namespace Jodal.PressLab.Room
             var chip = UiKit.Plate("Count", parent, UiKit.Panel, 3, 0);
             UiKit.HStack(chip, 0, new RectOffset(14, 14, 2, 12), TextAnchor.MiddleCenter);   // 상하 가운데 (10/30 사용자 확정값 — 시안 위 8·아래 5 는 OS 글꼴에서 아래로 쏠림)
             return UiKit.Label(chip, "", 28, UiKit.Accent, bold: true);
-        }
-
-        // 값 칸을 고정폭 숫자로 (시안 .cells dd.mono)
-        static Text Mono(Text t, int size)
-        {
-            t.font = UiKit.Mono;
-            t.fontStyle = FontStyle.Normal;
-            t.fontSize = size;
-            return t;
         }
 
         // 채운 칸에 테두리 고리를 덮는다 (테두리 색이 검정이 아닐 때)

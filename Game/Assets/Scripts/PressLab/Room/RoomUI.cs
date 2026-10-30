@@ -70,6 +70,8 @@ namespace Jodal.PressLab.Room
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
+            // 1080p 기준 틀을 정수가 아닌 배율(720p 면 0.667)로 줄이므로, 칸 위치가 픽셀 사이에 걸려 글자가 흐려진다 — 픽셀에 맞춘다
+            canvas.pixelPerfect = true;
             scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
