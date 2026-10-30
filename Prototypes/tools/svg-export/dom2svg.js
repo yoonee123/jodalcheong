@@ -6,7 +6,10 @@
      linear-gradient·repeating-linear-gradient 배경(끊긴 색 띠는 사각형·다각형으로, 부드러운 것은 <linearGradient>)
    - 글자: 글자 노드마다 <text> 하나, 줄마다 <tspan x y>. 글꼴에 없는 글자(숫자 글꼴의 한글 등)는 그 글자를 실제로 그린 글꼴의 <tspan>.
      8방향 글자 그림자(외곽)는 뒤에 굵은 선을 두른 같은 글자 한 벌로
-   - 도트 그림: <canvas> → 정수배로 키운 PNG <image> (가장 가까운 픽셀). 캔버스에 걸린 CSS filter 는 그림에 구워 넣는다
+   - 배율(opts.scale, 기본 1): 페이지는 그대로 재고, 쓸 때 좌표·크기·글자 크기·자간·선 굵기·그림자·변환 이동을 모두 배율로 곱한다
+     (겉 크기만 줄이지 않는다 — viewBox 도 배율을 곱한 크기)
+   - 도트 그림: <canvas> → 정수배로 키운 PNG <image> (가장 가까운 픽셀). 출력이 캔버스보다 작으면 같은 색 칸을 도트 1칸으로 되돌린 뒤
+     정수배로 키운다 (6배 방 그림 → 320×180 → 절반 판 3배). 캔버스에 걸린 CSS filter 는 그림에 구워 넣는다
    - 안에 든 <svg>: 계산된 색·선을 속성으로 옮겨 <g> 로
    - 회전·크기 변환은 <g transform="matrix(…)">, 투명도는 <g opacity>, 넘치는 칸은 clip-path
    - ::before·::after 는 잠시 진짜 span 으로 바꿔 그린 뒤 되돌린다
@@ -60,7 +63,8 @@ const SKIP = new Set(['SCRIPT', 'STYLE', 'LINK', 'META', 'TITLE', 'TEMPLATE', 'N
 const n = (v) => { const r = Math.round(v * 100) / 100; return Object.is(r, -0) ? '0' : String(r); };
 // 변환 행렬은 더 자세히 (회전 성분을 소수 둘째 자리로 자르면 원점에서 먼 곳이 몇 px 밀린다)
 const nm = (v, d) => { const k = 10 ** d, r = Math.round(v * k) / k; return Object.is(r, -0) ? '0' : String(r); };
-const matrix = (m) => `matrix(${[m.a, m.b, m.c, m.d].map((v) => nm(v, 6)).join(' ')} ${nm(m.e, 3)} ${nm(m.f, 3)})`;
+// s = 배율: 안쪽 좌표도 배율을 곱해 쓰므로 이동(e, f)만 곱한다
+const matrix = (m, s = 1) => `matrix(${[m.a, m.b, m.c, m.d].map((v) => nm(v, 6)).join(' ')} ${nm(m.e * s, 3)} ${nm(m.f * s, 3)})`;
 const escText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const escAttr = (s) => escText(s).replace(/"/g, '&quot;');
 // 괄호 안은 건너뛰고 나눈다
@@ -219,6 +223,9 @@ function parseRanges(s) {
 
 function run(opts = {}) {
   const W = opts.width || 1920, H = opts.height || 1080;
+  // 배율: W·H 와 잰 값은 페이지 px 그대로 두고, SVG 에 쓰는 길이만 ns() 로 곱한다
+  const S = opts.scale || 1;
+  const ns = (v) => n(v * S);
   const familyMap = opts.familyMap || {};
   const cmaps = opts.cmaps || {};
   const warnings = new Set();
@@ -247,14 +254,14 @@ function run(opts = {}) {
     if (!c || r.w <= 0.01 || r.h <= 0.01) return null;
     if (xformDepth === 0) { r = inter(r, R(-8, -8, W + 16, H + 16)); if (!r) return null; }
     stats.rect++;
-    return { tag: 'rect', attrs: { x: n(r.x), y: n(r.y), width: n(r.w), height: n(r.h), ...paint(c), ...extra } };
+    return { tag: 'rect', attrs: { x: ns(r.x), y: ns(r.y), width: ns(r.w), height: ns(r.h), ...paint(c), ...extra } };
   }
   function rectsNode(rects, c) {
     rects = rects.filter((r) => r.w > 0.01 && r.h > 0.01);
     if (!c || !rects.length) return null;
     if (rects.length === 1) return rectNode(rects[0], c);
     stats.path++;
-    return { tag: 'path', attrs: { d: rects.map((r) => `M${n(r.x)} ${n(r.y)}h${n(r.w)}v${n(r.h)}h${n(-r.w)}Z`).join(''), ...paint(c) } };
+    return { tag: 'path', attrs: { d: rects.map((r) => `M${ns(r.x)} ${ns(r.y)}h${ns(r.w)}v${ns(r.h)}h${ns(-r.w)}Z`).join(''), ...paint(c) } };
   }
   function polyNode(poly, c) {
     poly = dedupe(poly);
@@ -262,7 +269,7 @@ function run(opts = {}) {
     const asRect = polyAsRect(poly);
     if (asRect) return rectNode(asRect, c);
     stats.path++;
-    return { tag: 'path', attrs: { d: 'M' + poly.map((p) => `${n(p.x)} ${n(p.y)}`).join('L') + 'Z', ...paint(c) } };
+    return { tag: 'path', attrs: { d: 'M' + poly.map((p) => `${ns(p.x)} ${ns(p.y)}`).join('L') + 'Z', ...paint(c) } };
   }
   const push = (out, nd) => { if (nd) out.push(nd); };
 
@@ -280,7 +287,7 @@ function run(opts = {}) {
     const full = new DOMMatrix().translate(ox, oy).multiply(m).translate(-ox, -oy);
     xformDepth++;
     return {
-      attr: matrix(full),
+      attr: matrix(full, S),
       restore() { xformDepth--; if (prev) el.style.setProperty('transform', prev, prio); else el.style.removeProperty('transform'); },
     };
   }
@@ -364,7 +371,7 @@ function run(opts = {}) {
       const r = uniRect();
       if (r.w > 0 && r.h > 0) {
         stats.rect++;
-        out.push({ tag: 'rect', attrs: { x: n(r.x), y: n(r.y), width: n(r.w), height: n(r.h), ...paint(bg), ...paint(sd[0].c, 'stroke'), 'stroke-width': n(sd[0].w) } });
+        out.push({ tag: 'rect', attrs: { x: ns(r.x), y: ns(r.y), width: ns(r.w), height: ns(r.h), ...paint(bg), ...paint(sd[0].c, 'stroke'), 'stroke-width': ns(sd[0].w) } });
         return;
       }
     }
@@ -384,7 +391,7 @@ function run(opts = {}) {
       const r = uniRect();
       if (r.w > 0 && r.h > 0) {
         stats.rect++;
-        out.push({ tag: 'rect', attrs: { x: n(r.x), y: n(r.y), width: n(r.w), height: n(r.h), fill: 'none', ...paint(sd[0].c, 'stroke'), 'stroke-width': n(sd[0].w) } });
+        out.push({ tag: 'rect', attrs: { x: ns(r.x), y: ns(r.y), width: ns(r.w), height: ns(r.h), fill: 'none', ...paint(sd[0].c, 'stroke'), 'stroke-width': ns(sd[0].w) } });
         return;
       }
     }
@@ -426,8 +433,8 @@ function run(opts = {}) {
     const gap = k > 1 ? (L - k * dash) / (k - 1) : L;
     stats.line++;
     const [x1, y1, x2, y2] = horiz ? [x, c, x + L, c] : [c, y, c, y + L];
-    return { tag: 'line', attrs: { x1: n(x1), y1: n(y1), x2: n(x2), y2: n(y2), ...paint(s.c, 'stroke'), 'stroke-width': n(w),
-      'stroke-dasharray': `${n(dash)} ${n(Math.max(0.01, gap))}` } };
+    return { tag: 'line', attrs: { x1: ns(x1), y1: ns(y1), x2: ns(x2), y2: ns(y2), ...paint(s.c, 'stroke'), 'stroke-width': ns(w),
+      'stroke-dasharray': `${ns(dash)} ${ns(Math.max(0.01, gap))}` } };
   }
   // 겹친 표(border-collapse)의 칸 테두리: 칸 경계선 가운데에 걸친다
   function paintCollapsed(box, sd, out) {
@@ -533,11 +540,11 @@ function run(opts = {}) {
       const id = `grad-${++defNo}`;
       const p0 = stops[0].p, p1 = stops[stops.length - 1].p, span = Math.max(0.01, p1 - p0);
       defs.push({ tag: 'linearGradient', attrs: { id, gradientUnits: 'userSpaceOnUse', spreadMethod: repeating ? 'repeat' : 'pad',
-        x1: n(start.x + dir.x * (repeating ? p0 : 0)), y1: n(start.y + dir.y * (repeating ? p0 : 0)),
-        x2: n(start.x + dir.x * (repeating ? p1 : L)), y2: n(start.y + dir.y * (repeating ? p1 : L)) },
+        x1: ns(start.x + dir.x * (repeating ? p0 : 0)), y1: ns(start.y + dir.y * (repeating ? p0 : 0)),
+        x2: ns(start.x + dir.x * (repeating ? p1 : L)), y2: ns(start.y + dir.y * (repeating ? p1 : L)) },
         kids: stops.map((s) => ({ tag: 'stop', attrs: { offset: n(repeating ? (s.p - p0) / span : s.p / Math.max(0.01, L)), 'stop-color': s.c ? hex(s.c) : '#000000', 'stop-opacity': s.c ? (s.c.a < 1 ? n(s.c.a) : undefined) : '0' } })) });
       stats.rect++;
-      out.push({ tag: 'rect', attrs: { x: n(tileClip.x), y: n(tileClip.y), width: n(tileClip.w), height: n(tileClip.h), fill: `url(#${id})` } });
+      out.push({ tag: 'rect', attrs: { x: ns(tileClip.x), y: ns(tileClip.y), width: ns(tileClip.w), height: ns(tileClip.h), fill: `url(#${id})` } });
       return;
     }
     // 끊긴 색 띠 → [a, b, 색] 조각
@@ -570,24 +577,53 @@ function run(opts = {}) {
     const rr = parseFloat(cs.borderRightWidth) + parseFloat(cs.paddingRight), bb = parseFloat(cs.borderBottomWidth) + parseFloat(cs.paddingBottom);
     return snap(R(r.left + l, r.top + t, r.width - l - rr, r.height - t - bb));
   }
+  // 캔버스가 b×b 같은 색 칸으로만 이뤄졌으면(정수배로 키워 그린 도트) 칸 하나를 1px 로 줄인 캔버스. 아니면 그대로
+  function dotBase(el) {
+    const w = el.width, h = el.height;
+    const ctx = el.getContext('2d');
+    if (!ctx) return el;
+    const px = new Uint32Array(ctx.getImageData(0, 0, w, h).data.buffer);
+    const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+    const g = gcd(w, h);
+    const uniform = (b) => {
+      for (let y = 0; y < h; y++) {
+        const row = y * w, top = (y - (y % b)) * w;
+        for (let x = 0; x < w; x++) if (px[row + x] !== px[top + x - (x % b)]) return false;
+      }
+      return true;
+    };
+    for (let b = Math.min(g, 24); b >= 2; b--) {
+      if (g % b || !uniform(b)) continue;
+      const base = document.createElement('canvas'); base.width = w / b; base.height = h / b;
+      const bx = base.getContext('2d'), img = bx.createImageData(base.width, base.height);
+      const dst = new Uint32Array(img.data.buffer);
+      for (let y = 0; y < base.height; y++) for (let x = 0; x < base.width; x++) dst[y * base.width + x] = px[y * b * w + x * b];
+      bx.putImageData(img, 0, 0);
+      return base;
+    }
+    return el;
+  }
   function paintCanvas(el, cs, out) {
     if (cs.visibility !== 'visible' || !el.width || !el.height) return;
     const r = contentBox(el, cs);
     if (r.w <= 0 || r.h <= 0) return;
     if (cs.objectFit && cs.objectFit !== 'fill') warn(`canvas object-fit ${cs.objectFit} 는 fill 로 옮겼다`);
-    const kx = r.w / el.width, ky = r.h / el.height;
+    // 출력 크기가 캔버스보다 작으면(배율 < 1) 도트 1칸 = 1px 원본으로 되돌린 뒤 정수배로 키운다 — 흐리게 줄이지 않는다
+    const tw = r.w * S, th = r.h * S;
+    const base = tw < el.width - 0.01 || th < el.height - 0.01 ? dotBase(el) : el;
+    const kx = tw / base.width, ky = th / base.height;
     const k = Math.max(1, Math.round(Math.max(kx, ky)));
-    if (Math.abs(kx - Math.round(kx)) > 0.01 || Math.abs(ky - Math.round(ky)) > 0.01) warn('정수배가 아닌 크기로 그려진 canvas 가 있다 (가까운 정수배 PNG 를 줄여 넣었다)');
+    if (Math.abs(kx - Math.round(kx)) > 0.01 || Math.abs(ky - Math.round(ky)) > 0.01 || kx < 0.99) warn('정수배가 아닌 크기로 그려진 canvas 가 있다 (가까운 정수배 PNG 를 줄여 넣었다)');
     const fs = filterString();
-    let src = el;
+    let src = base;
     if (k !== 1 || fs) {
-      src = document.createElement('canvas'); src.width = el.width * k; src.height = el.height * k;
+      src = document.createElement('canvas'); src.width = base.width * k; src.height = base.height * k;
       const x = src.getContext('2d'); x.imageSmoothingEnabled = false;
       if (fs) x.filter = fs;
-      x.drawImage(el, 0, 0, src.width, src.height);
+      x.drawImage(base, 0, 0, src.width, src.height);
     }
     stats.image++;
-    out.push({ tag: 'image', attrs: { x: n(r.x), y: n(r.y), width: n(r.w), height: n(r.h), preserveAspectRatio: 'none', 'xlink:href': src.toDataURL('image/png') } });
+    out.push({ tag: 'image', attrs: { x: ns(r.x), y: ns(r.y), width: ns(r.w), height: ns(r.h), preserveAspectRatio: 'none', 'xlink:href': src.toDataURL('image/png') } });
   }
 
   // ---------- 안에 든 <svg>: 계산된 칠·선을 속성으로 옮긴다 ----------
@@ -638,7 +674,8 @@ function run(opts = {}) {
     const kids = []; cloneSvgKids(el, kids);
     if (!kids.length) return;
     stats.svg++;
-    out.push({ tag: 'g', attrs: { transform: matrix({ a, b: 0, c: 0, d, e, f }) }, kids });
+    // 안쪽 모양은 그 svg 의 viewBox 단위 그대로 두므로 배율을 크기·이동 모두에 곱한다
+    out.push({ tag: 'g', attrs: { transform: matrix({ a: a * S, b: 0, c: 0, d: d * S, e: e * S, f: f * S }) }, kids });
   }
 
   // ---------- 글자 ----------
@@ -731,15 +768,15 @@ function run(opts = {}) {
       const w = weightOf(fam, weight);
       fontsUsed.add(`${outFam(fam)} ${w}`);
       stats.text++;
-      return { tag: 'text', attrs: { 'font-family': famAttr(outFam(fam)), 'font-size': n(size), 'font-weight': w === '400' ? undefined : w,
-        'font-style': style === 'normal' ? undefined : style, 'letter-spacing': ls ? n(ls) : undefined, ...paint(color), 'xml:space': 'preserve' }, kids };
+      return { tag: 'text', attrs: { 'font-family': famAttr(outFam(fam)), 'font-size': ns(size), 'font-weight': w === '400' ? undefined : w,
+        'font-style': style === 'normal' ? undefined : style, 'letter-spacing': ls ? ns(ls) : undefined, ...paint(color), 'xml:space': 'preserve' }, kids };
     };
     // Figma 는 한 <text> 안의 tspan 글꼴을 첫 글꼴로 합쳐 버린다 → 한 줄에 글꼴이 섞이면 글꼴 조각마다 <text> 를 따로 둔다
     const fam0 = rows[0].runs[0].fam;
     const single = rows.every((r) => r.runs.length === 1 && r.runs[0].fam === fam0);
     const texts = single
-      ? [textNode(fam0, rows.map((r) => ({ tag: 'tspan', attrs: { x: n(r.runs[0].x), y: n(r.base) }, text: r.runs[0].t })))]
-      : rows.flatMap((r) => r.runs.map((run) => textNode(run.fam, [{ tag: 'tspan', attrs: { x: n(run.x), y: n(r.base) }, text: run.t }])));
+      ? [textNode(fam0, rows.map((r) => ({ tag: 'tspan', attrs: { x: ns(r.runs[0].x), y: ns(r.base) }, text: r.runs[0].t })))]
+      : rows.flatMap((r) => r.runs.map((run) => textNode(run.fam, [{ tag: 'tspan', attrs: { x: ns(run.x), y: ns(r.base) }, text: run.t }])));
     // 여러 줄 글자는 Figma 에서 줄마다 레이어가 되고 묶음이 생긴다 — 그 묶음 이름을 글자 내용으로
     const whole = rows.map((r) => r.runs.map((run) => run.t).join('')).join(' ');
     const label = whole.length > 40 ? whole.slice(0, 39) + '…' : whole;
@@ -753,11 +790,12 @@ function run(opts = {}) {
     }
     const ring = sh.length >= 4 && sh.every((s) => sameColor(s.c, sh[0].c) && !s.blur);
     const copies = [];
-    const copyKids = (t, dx, dy) => t.kids.map((k) => ({ ...k, attrs: { ...k.attrs, x: n(+k.attrs.x + dx), y: n(+k.attrs.y + dy) } }));
+    // tspan 의 x·y 는 이미 배율을 곱한 값 — 그림자 거리도 곱해 더한다
+    const copyKids = (t, dx, dy) => t.kids.map((k) => ({ ...k, attrs: { ...k.attrs, x: n(+k.attrs.x + dx * S), y: n(+k.attrs.y + dy * S) } }));
     if (ring) {
       const r = Math.max(...sh.map((s) => Math.max(Math.abs(s.dx), Math.abs(s.dy))));
       const c = filt(sh[0].c);
-      for (const t of texts) copies.push({ tag: 'text', attrs: { ...t.attrs, 'data-name': undefined, ...paint(c), ...paint(c, 'stroke'), 'stroke-width': n(2 * r), 'stroke-linejoin': 'miter' }, kids: copyKids(t, 0, 0) });
+      for (const t of texts) copies.push({ tag: 'text', attrs: { ...t.attrs, 'data-name': undefined, ...paint(c), ...paint(c, 'stroke'), 'stroke-width': ns(2 * r), 'stroke-linejoin': 'miter' }, kids: copyKids(t, 0, 0) });
     } else {
       for (const s of sh.slice().reverse()) {
         if (s.blur) warn('흐린 글자 그림자는 딱딱하게 옮겼다');
@@ -808,7 +846,7 @@ function run(opts = {}) {
       if (clips && inner.length) {
         const r = el.getBoundingClientRect(), sd = sides(cs);
         const id = `clip-${++defNo}`;
-        defs.push({ tag: 'clipPath', attrs: { id }, kids: [{ tag: 'rect', attrs: { x: n(r.left + sd[3].w), y: n(r.top + sd[0].w), width: n(el.clientWidth), height: n(el.clientHeight) } }] });
+        defs.push({ tag: 'clipPath', attrs: { id }, kids: [{ tag: 'rect', attrs: { x: ns(r.left + sd[3].w), y: ns(r.top + sd[0].w), width: ns(el.clientWidth), height: ns(el.clientHeight) } }] });
         kids.push({ tag: 'g', attrs: { 'clip-path': `url(#${id})`, 'data-name': '넘치는 부분 가림' }, kids: inner });
       }
     }
@@ -879,12 +917,12 @@ function run(opts = {}) {
     const top = [];
     const rootCs = getComputedStyle(document.documentElement), bodyCs = getComputedStyle(document.body);
     const bg = filt(parseColor(rootCs.backgroundColor)) || filt(parseColor(bodyCs.backgroundColor));
-    if (bg) { stats.rect++; top.push({ tag: 'rect', attrs: { id: 'background', 'data-name': '바탕', x: 0, y: 0, width: W, height: H, ...paint(bg) } }); }
+    if (bg) { stats.rect++; top.push({ tag: 'rect', attrs: { id: 'background', 'data-name': '바탕', x: 0, y: 0, width: ns(W), height: ns(H), ...paint(bg) } }); }
     curSC = [];
     paintChildren(document.body, top);
     const items = curSC.slice().sort((a, b) => a.z - b.z || a.order - b.order);
     for (const it of items) paintElement(it.el, getComputedStyle(it.el), top);
-    const root = { tag: 'svg', attrs: { xmlns: SVGNS, 'xmlns:xlink': XLINK, width: W, height: H, viewBox: `0 0 ${W} ${H}` }, kids: [] };
+    const root = { tag: 'svg', attrs: { xmlns: SVGNS, 'xmlns:xlink': XLINK, width: ns(W), height: ns(H), viewBox: `0 0 ${ns(W)} ${ns(H)}` }, kids: [] };
     if (opts.title) root.kids.push({ tag: 'title', attrs: {}, text: opts.title });
     if (defs.length) root.kids.push({ tag: 'defs', attrs: {}, kids: defs });
     root.kids.push(...top);
