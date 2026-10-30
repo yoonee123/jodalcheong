@@ -17,6 +17,7 @@
   목표 속도·띠 폭·가압 시간·빠르거나 느릴 때·안내 점·돌리는 곳은 ⚠ 초기안이라 시안 도구에서 바꿔 본다.
   4판 (10/30 사용자 "원 그리는 속도가 좀 빨라. 속도 좀만 줄이면 딱 좋을 것 같아"): 목표 속도 1.2 → 1.0 바퀴/초. 띠 폭은 비율(±25%)로 바꿔 어려움은 같게.
   5판 (10/30 사용자 "0.5로 줄여도 될 것 같아"): 목표 속도 1.0 → 0.5 바퀴/초. 램이 내려오는 시간·직원이 "돌리는 중"으로 보는 빠르기도 목표 속도에 맞춰 같게.
+  6판 (10/30 사용자 "스페이스바는 빼자 … 스페이스바 빼면 픽스"): 키보드로 핸들 돌리기(Space)를 뺐다 — 마우스·손가락으로만 돌린다. **이 판으로 압착 시안 확정.**
 
   ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y) — 게임 압착실과 같다 (PressBay2D 를 (−24, −10) 옮긴 자리) ──
   이름                · x,y                 · w×h         · 그리기 함수
@@ -62,8 +63,7 @@
   직원                   · 앞손으로 밸브 핸들 손잡이를 잡고 함께 돌리고, 뒷손은 핸들 왼쪽 테두리를 잡는다. 돌리는 동안 하중에 따라 힘주기 1·2·3,
                           과부하 중에는 땀·힘주기 3, 부서지면 움찔("!"), 판정 뒤 기쁨
   결과 연출               · 아티팩트 그대로 — 금(파괴 하중의 50% 부터), 파괴 순간 히트스톱 0.085초·섬광·흔들림·0.2배속 0.45초, 램 내려찍기
-  키보드 (보조)           · Space 연타 = 핸들 1/4 바퀴 (5판: 목표 속도로 돈다 — 0.5 바퀴/초면 초당 2번 치면 고르게 이어진다. 밀린 것은 반 바퀴까지.
-                          누르고 있기의 자동 반복은 세지 않는다. 너무 빨리 쳐도 빨라지지 않아 과부하는 손가락·마우스로만 난다), Esc = 그만두기
+  키보드 (보조)           · Esc = 그만두기만. 핸들은 키보드로 돌리지 않는다 (6판 사용자 결정 — Space 연타를 뺐다)
 
   ── 새로 만든 색 ──  초록 띠 #5fbf5a (가압 속도 계기). 나머지는 아티팩트·낙하·내열 시안 색이다
   값(하중·기준)은 예시다 (레미콘 24 MPa, 보도블록 90 kN, 목재 보관함 12 kN — GameDesign 5.2).
@@ -183,7 +183,7 @@
   .crank-text span { font-size: 22px; color: var(--muted); line-height: 1.3; word-break: keep-all; }
   .crank.is-down { cursor: grabbing; background: color-mix(in srgb, var(--lab) 22%, var(--panel-2)); box-shadow: 0 2px 0 var(--line); transform: translateY(4px); }
   .crank.is-off { cursor: default; filter: grayscale(0.8) brightness(0.7); }
-  .crank kbd, .quit kbd { font-family: var(--font-data); font-size: 20px; font-weight: 400; padding: 1px 7px; border: 3px solid currentColor; }
+  .quit kbd { font-family: var(--font-data); font-size: 20px; font-weight: 400; padding: 1px 7px; border: 3px solid currentColor; }
   .quit {
     flex: none; width: 190px; height: 132px; background: var(--panel-2); color: var(--panel-ink); border: 4px solid var(--line);
     box-shadow: 0 6px 0 var(--line); font-size: 26px; font-weight: 700; cursor: pointer;
@@ -254,7 +254,7 @@
   .scene kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
   .scene[aria-pressed="true"] kbd { color: var(--accent-ink); }
 
-  @media (hover: none) { .scene kbd, .crank kbd, .quit kbd { display: none; } }
+  @media (hover: none) { .scene kbd, .quit kbd { display: none; } }
   @media (prefers-reduced-motion: reduce) { .console.in { animation: none; } .stamp.show, .stamp.show.hide { animation-duration: 0.01s; } }
 </style>
 
@@ -289,7 +289,7 @@
     <p class="sub" id="cSub"></p>
     <p class="status" id="cStatus" aria-live="polite"></p>
     <div class="controls">
-      <div class="crank" id="crank" role="slider" aria-label="밸브 핸들 — 시계 방향으로 돌리면 가압" aria-valuemin="0" aria-valuemax="2.4" aria-valuenow="0" tabindex="0">
+      <div class="crank" id="crank" role="slider" aria-label="밸브 핸들 — 시계 방향으로 돌리면 가압" aria-valuemin="0" aria-valuemax="2.4" aria-valuenow="0">
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle cx="50" cy="50" r="47" fill="#1b1f28" stroke="#0a0c10" stroke-width="3"/>
           <path d="M50 9 A41 41 0 1 1 15.6 27.7" fill="none" stroke="#5d6872" stroke-width="2.5" stroke-dasharray="4 5"/>
@@ -305,7 +305,7 @@
             <rect x="67.1" y="21.9" width="11" height="11" fill="#353d45" stroke="#0a0c10" stroke-width="3" transform="rotate(45 72.6 27.4)"/>
           </g>
         </svg>
-        <span class="crank-text"><b id="crankTitle">돌려서 가압</b><span id="crankSub">↻ 초록 점과 같은 빠르기로</span><kbd>Space</kbd></span>
+        <span class="crank-text"><b id="crankTitle">돌려서 가압</b><span id="crankSub">↻ 초록 점과 같은 빠르기로</span></span>
       </div>
       <button class="quit" id="cQuit" type="button">그만두기<kbd>Esc</kbd></button>
     </div>
@@ -332,7 +332,7 @@
 <aside class="tool" id="tool" aria-label="시안 보기 도구">
   <div class="tool-box" id="toolBox">
     <div class="tool-head">
-      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~4 · "시험 중"에서 방의 밸브 핸들이나 제어반 핸들을 돌려 보기 (Space 연타는 보조) · ⚠ 값은 아래에서 바꿔 본다</small></h2>
+      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~4 · "시험 중"에서 방의 밸브 핸들이나 제어반 핸들을 돌려 보기 · ⚠ 값은 아래에서 바꿔 본다</small></h2>
       <div class="tool-btns"><button class="seg go" id="toolRetry" type="button">시험 다시</button><button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button></div>
     </div>
     <div class="tool-body"><div class="scenes" id="scenes"></div><div class="groups" id="groups"></div></div>
@@ -391,7 +391,7 @@ const fmt = (kn, T) => (T.mpa ? `${kn.toFixed(1)} kN (${(kn / MPA).toFixed(1)} M
 // 손동작 초기값 (맨 위 주석의 표와 같다). 2판: 펌프 연타 대신 핸들 돌리기 — 속도 단위는 바퀴/초
 const CRANK = {
   ramAtTarget: 32, leak: 0.10, smooth: 0.25, deadZone: 0.2,   // ramAtTarget: 목표 속도로 돌릴 때 램이 내려오는 도트/초 (5판 — 목표 속도를 바꿔도 닿는 시간이 같게)
-  overTime: 0.8, overCool: 0.8, follow: 14, keyTurn: 0.25, keyMax: 0.5,   // Space 한 번 = 1/4 바퀴, 목표 속도로 돈다 (밀린 것은 반 바퀴까지)
+  overTime: 0.8, overCool: 0.8, follow: 14,
 };
 // 3판: 일정한 속도를 지켜야만 압력이 오른다. ⚠ 초기안 — 시안 도구에서 바꿔 본다
 //   center: 목표 속도(바퀴/초) · width: 띠 폭(목표 속도의 비율 — 속도를 바꿔도 어려움이 같게) · rise: 띠 안에서 기준 하중까지 걸리는 초
@@ -449,7 +449,7 @@ function drawPressFrame() {
 let P;
 function freshPress() {
   return { state: 'idle', load: 0, pending: 0, passed: false, ramTop: RAM_REST, ramVel: 0, slammed: false, afterSlam: 0, approach: 0,
-    rate: 0, turnAcc: 0, keyTurn: 0, uiAng: 0, roomAng: 0, tick: 0, pacer: 0, zone: 'slow', over: 0, tries: 0, firstContact: true, overT: 0 };
+    rate: 0, turnAcc: 0, uiAng: 0, roomAng: 0, tick: 0, pacer: 0, zone: 'slow', over: 0, tries: 0, firstContact: true, overT: 0 };
 }
 P = freshPress();
 let sample = null, frags = [], parts = [];
@@ -556,7 +556,7 @@ function overload() {
       resetLab(); S.mode = 'room'; S.scene = null;
       say('시험 실패 — 과부하로 시료가 튀었어요. 횟수는 돌아오지 않아요');
       update();
-    } else { frags = frags.filter((f) => !f.whole); P.state = 'loading'; P.rate = 0; P.turnAcc = 0; P.keyTurn = 0; setStatus('시료를 다시 올리는 중'); }
+    } else { frags = frags.filter((f) => !f.whole); P.state = 'loading'; P.rate = 0; P.turnAcc = 0; setStatus('시료를 다시 올리는 중'); }
   });
 }
 function shatter(rect, t) {
@@ -613,10 +613,8 @@ function quitTest() {
 /* ---------- 매 프레임 ---------- */
 function updatePress(dt, realDt) {
   const t = sample ? sample.T : null;
-  // 이번 프레임에 돌린 바퀴 (Space 는 1/4 바퀴를 0.15초에 걸쳐). 손이 하는 일이라 실제 시간으로
-  let turns = P.turnAcc; P.turnAcc = 0;
-  // 5판: Space 의 1/4 바퀴는 목표 속도로 돈다 — 목표 속도가 느려져도 연타가 고르게 이어지게 (0.5 바퀴/초면 초당 2번)
-  if (P.keyTurn > 0) { const k = Math.min(P.keyTurn, realDt * TUNE.center); P.keyTurn -= k; if (canTurn()) { turns += k; P.uiAng += k * Math.PI * 2; } }
+  // 이번 프레임에 돌린 바퀴 (마우스·손가락만 — 6판에서 Space 를 뺐다). 손이 하는 일이라 실제 시간으로
+  const turns = P.turnAcc; P.turnAcc = 0;
   // 가압 속도 = 바퀴/초를 0.25초 시간 상수로 고르게. 1/4 바퀴마다 딸깍(진동)
   if (realDt > 0) P.rate += (turns / realDt - P.rate) * (1 - Math.exp(-realDt / CRANK.smooth));
   P.tick += turns * 4; if (P.tick >= 1) { P.tick %= 1; vibrate(5); }
@@ -938,7 +936,7 @@ function updateRoomUi() {
   ui.clip.hidden = !on; ui.dim.hidden = !on;
 }
 
-/* ---------- 입력: 핸들 돌리기 (마우스·터치 같은 포인터 코드), Space 연타는 보조 ---------- */
+/* ---------- 입력: 핸들 돌리기 (마우스·터치 같은 포인터 코드만 — 6판에서 Space 를 뺐다) ---------- */
 // 핸들 칸을 누른 채 움직이면, 핸들 가운데를 기준으로 잰 각도가 변한 만큼 돈다 — 손가락이 핸들 밖으로 나가도 되고 칸 어디를 눌러도 된다
 // 3판: 시험 중 방(캔버스)을 누른 채 움직이면 방의 밸브 핸들 가운데를 기준으로 돈다 — 방 핸들을 마우스로 직접 돌리기
 let grab = null;   // { id, src: 'console' | 'room', last }
@@ -991,8 +989,8 @@ window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (S.mode === 'test') {
     if (e.key === 'Escape') { quitTest(); return; }
-    // Space 한 번 = 핸들 1/4 바퀴 (목표 속도로 돈다, 밀린 것은 반 바퀴까지). 누르고 있기의 자동 반복은 세지 않는다 — 진짜 연타만
-    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && canTurn()) P.keyTurn = Math.min(CRANK.keyMax, P.keyTurn + CRANK.keyTurn); }
+    // 핸들은 키보드로 돌리지 않는다 (6판). Space 는 눌린 버튼이 다시 눌리지 않게 막기만 한다
+    if (e.code === 'Space') e.preventDefault();
     return;
   }
   if (e.repeat) return;
