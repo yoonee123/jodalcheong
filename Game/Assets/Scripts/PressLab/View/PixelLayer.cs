@@ -17,6 +17,8 @@ namespace Jodal.PressLab
         bool dirty;
 
         public SpriteRenderer Renderer { get; private set; }
+        public Sprite Sprite => sprite;         // UI 에 그대로 쓰는 그림 (상점 장비 아이콘)
+        public Texture2D Texture => tex;
 
         public static PixelLayer Create(string name, Transform parent, int x, int y, int w, int h, int order, Material mat)
         {

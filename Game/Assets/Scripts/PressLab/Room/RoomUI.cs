@@ -11,6 +11,7 @@ namespace Jodal.PressLab.Room
     // 왼쪽 위 안내 문구(2.2), 직원 말풍선(2.3), 문패 글자, 펼침 창 뒤 어둡게, 방을 바꾸는 페이드, 알림.
     // 상호작용 표시(2.3)는 직원 머리 위 [E] 하나다 (10/30 사용자 요청, 지시서 6-1): 시안 표시의 E 키 배지에서 글자를 뺀 모양이고, 터치 기기에서는 띄우지 않는다.
     // 펼침 창 P01·P03·P04 는 RoomUI.Sheets.cs, 압착실 창(P02 클립보드·T01 제어반·도장)은 PressRoomUI 가 Slot 에 끼워 넣는다.
+    // 하루 앞뒤 독립 화면 S02~S06 은 RoomUI.Day.cs · RoomUI.Shop.cs · RoomUI.End.cs.
     public sealed partial class RoomUI : MonoBehaviour
     {
         public const float RefW = 1920, RefH = 1080;
@@ -18,8 +19,9 @@ namespace Jodal.PressLab.Room
         const float PauseSize = 120;                           // 일시정지 버튼 (20도트, Screens 7장 손가락 기준)
         const float Inset = 24;                                // 오른쪽 위 일차·일시정지, 말풍선이 화면 끝에서 떨어지는 거리
 
-        // 겹치는 순서 (아래 → 위). 방 누르기 판이 맨 아래, 오른쪽 위 일차·일시정지와 알림이 맨 위 (펼침 창이 떠도 남는다, Screens 5장)
-        public enum Layer { Touch, Room, Panel, Verdict, Window, Sheet, Fade, Corner, Toast }
+        // 겹치는 순서 (아래 → 위). 방 누르기 판이 맨 아래, 오른쪽 위 일차·일시정지와 알림이 맨 위 (펼침 창이 떠도 남는다, Screens 5장).
+        // Day 는 하루 앞뒤 독립 화면(S02~S06, RoomUI.Day.cs) — 그때는 방 글자와 오른쪽 위를 숨긴다
+        public enum Layer { Touch, Room, Panel, Verdict, Window, Sheet, Day, Fade, Corner, Toast }
 
         [SerializeField] Font font;     // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
 
@@ -81,6 +83,7 @@ namespace Jodal.PressLab.Room
             BuildFade();
             BuildToast();
             BuildSheets();
+            BuildDayScreens();
             FitToView();
         }
 

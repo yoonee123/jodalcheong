@@ -9,7 +9,8 @@ namespace Jodal.PressLab
     {
         public int Day;
         public string Title;
-        public string[] Intro;          // 아침 브리핑: 오늘 새로 나오는 규칙·함정
+        public string[] Intro;          // 옛 한 화면 씬의 아침 브리핑: 오늘 새로 나오는 규칙·함정
+        public string Hint;             // 걷는 방의 아침 브리핑(S02) 유의사항: 새 함정을 직접 말하지 않는 귀띔 한 줄 (GameDesign 5.1, 시안 문구 초기안)
         public int Requests;
         public SampleSpec[] Items;      // 요청서마다 품목. null 이면 압착 품목을 섞어 낸다
         public string[][] Roles;        // 요청서마다 업체 역할 조합. null 이면 무작위
@@ -35,6 +36,7 @@ namespace Jodal.PressLab
                     "고른 업체의 물품은 유압 프레스로 시험해요. 버튼을 누르고 있으면 가압돼요.",
                     "시험은 하루 2회까지 할 수 있어요. 남은 횟수는 다음 날로 넘어가지 않아요.",
                 },
+                Hint = "요즘 터무니없이 싼 견적이 자주 들어온다고 하네요. 싸게 사면 다 좋은 걸까요?",
                 Items = new[] { Rules.Concrete, Rules.Block },
                 Roles = new[]
                 {
@@ -51,6 +53,7 @@ namespace Jodal.PressLab
                     "요청서는 3건인데 시험은 2회예요. 한 건은 시험 없이 승인해야 해요.",
                     "시험 없이 승인한 물품이 기준 미달이면 다음 날 아침 사고 소식이 오고, 계약이 취소되며 경고를 받아요.",
                 },
+                Hint = "어디서 만들었는지 모를 물건이 섞여 들어온다는 얘기가 돌아요. 업체가 직접 만드는지 궁금해지네요.",
                 Items = new[] { Rules.Crate, Rules.Concrete, Rules.Block },
                 Roles = new[]
                 {
@@ -66,6 +69,7 @@ namespace Jodal.PressLab
                 {
                     "새 함정 · 중대재해 이력: 가격과 성능이 좋아 보여도 중대재해를 낸 업체는 고를 수 없어요.",
                 },
+                Hint = "값도 싸고 성능도 좋은 업체가 있다면, 서류 끝 칸까지 한 번 더 읽어 보래요.",
                 Roles = new[]
                 {
                     new[] { "honest", "accident", "lowball" },
@@ -80,6 +84,7 @@ namespace Jodal.PressLab
                 {
                     "새 함정 · 담합: 같은 컴퓨터로 입찰하고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요.",
                 },
+                Hint = "입찰가가 이상하리만큼 비슷한 업체들이 있다는 말이 돌아요.",
                 Roles = new[]
                 {
                     new[] { "honest", "colludeA", "colludeB" },
@@ -94,6 +99,7 @@ namespace Jodal.PressLab
                 {
                     "마지막 날이에요. 지금까지 나온 함정이 모두 섞여 나와요.",
                 },
+                Hint = "마지막 날이에요. 지금까지 본 수상한 점이 한꺼번에 섞여 올지도 몰라요.",
             },
         };
 
@@ -104,6 +110,17 @@ namespace Jodal.PressLab
         public static int TotalRequests => Days.Sum(d => d.Requests);
     }
 
+    // 요청서 한 건의 판정 (하루 정산 처리 내역의 도장). Cancel 은 시험 없이 승인한 계약이 사고로 취소된 것
+    public enum Outcome { Contract, Reject, Audit, Cancel }
+
+    // 하루 정산 처리 내역 한 줄 (요청서마다)
+    public sealed class LedgerLine
+    {
+        public Round Round;
+        public Outcome Outcome;
+        public int Points;      // 그 요청서로 실제로 바뀐 평가 점수 (계약이 취소되면 취소까지 더한 값)
+    }
+
     // 하루 정산에 쓰는 그날의 기록
     public sealed class DayLedger
     {
@@ -111,17 +128,24 @@ namespace Jodal.PressLab
         public int Requests, Contracts, Caught, Audits, Untested;
         public long Income;     // 계약 수수료
         public long ReTender;   // 재공고 비용
-        public long Clawback;   // 사고로 회수된 수수료
+        public long Clawback;   // 사고로 회수된 수수료 (아침 사고 소식과 5일차 정산의 사고)
+        public readonly List<LedgerLine> Lines = new List<LedgerLine>();
     }
 
-    // 시험 없이 통과시킨 불량이 돌아온 사고 소식 한 건
+    // 시험 없이 통과시킨 불량이 돌아온 사고 소식 한 건 (아침 일보 기사, 5일차는 정산의 일보 오림)
     public sealed class AccidentReport
     {
-        public string Headline;
-        public string Vendor;
-        public int Points;      // 잃은 평가 점수 (그날 받은 점수 + 10)
+        public Round Round;
+        public string Title, Sub, Body;     // 큰 제목 · 작은 제목 · 본문 (SampleSpec.News*)
+        public string Item, Vendor;         // 계약 취소 칸: 짧은 품목 이름 · 업체
+        public int Points;      // 실제로 잃은 평가 점수 (그날 받은 점수 + 10, 0 아래로는 내려가지 않는다)
         public long Clawback;   // 회수한 조달수수료
+        public int Warnings;    // 이 사고 뒤 경고 수
     }
+
+    // 상점 장비 (S04 칸 순서)와 그 칸의 상태
+    public enum Gear { Tests, Ai, Drop, Heat }
+    public enum GearState { Buy, Poor, Owned, Soon }
 
     // 한 판(1~5일차) 동안의 진행 상태: 일차, 평가 점수, 경고, 조달수수료, 누적 기록.
     public sealed class Career
@@ -130,6 +154,8 @@ namespace Jodal.PressLab
         public const int DefectCount = 4;       // 정답 업체의 물품이 기준에 못 미치는 요청서 수: 15건 중 4건 ≈ 27% (초기값 20~30%)
         // 상점 가격 (초기값, 하루 수입 3건 ≈ 38만 원 기준): 시험 횟수 +1 은 살 때마다 10만 원씩 오른다
         public const long TestPriceBase = 200_000, TestPriceStep = 100_000, AiPrice = 250_000;
+        // 낙하 시험대·내열 토치 (초기값, 10/29 브레인 ⚠ 확인 필요). T-016·T-017 전까지는 "준비 중"이라 살 수 없다
+        public const long DropPrice = 300_000, HeatPrice = 300_000;
 
         sealed class Pending
         {
@@ -162,6 +188,7 @@ namespace Jodal.PressLab
         public long ShopSpent { get; private set; }
         public long TestPrice => TestPriceBase + TestPriceStep * ExtraTests;
         public DayLedger Today { get; private set; } = new DayLedger();
+        public DayLedger Yesterday { get; private set; }    // 아침 일보에 쓴다 (1일차는 없다)
 
         public DayPlan Plan => Campaign.Plan(Day);
         public bool DayDone => RequestInDay >= Plan.Requests;
@@ -185,6 +212,7 @@ namespace Jodal.PressLab
             RequestInDay = 0;
             TestsLeft = TestsPerDay;
             AiUses = AiOwned ? Campaign.AiUsesPerDay : 0;
+            Yesterday = day > 1 ? Today : null;
             Today = new DayLedger { ScoreStart = Score, WarnStart = Warnings };
             items = Plan.Items != null ? Plan.Items.ToList() : MixedItems(Plan.Requests);
         }
@@ -225,6 +253,18 @@ namespace Jodal.PressLab
             return true;
         }
 
+        // 걷는 방의 상점(S04) 칸: 가격과 상태. 낙하 시험대·내열 토치는 T-016·T-017 전까지 준비 중이다
+        public long PriceOf(Gear g) => g == Gear.Tests ? TestPrice : g == Gear.Ai ? AiPrice : g == Gear.Drop ? DropPrice : HeatPrice;
+
+        public GearState StateOf(Gear g)
+        {
+            if (g == Gear.Drop || g == Gear.Heat) return GearState.Soon;
+            if (g == Gear.Ai && AiOwned) return GearState.Owned;
+            return Fee >= PriceOf(g) ? GearState.Buy : GearState.Poor;
+        }
+
+        public bool Buy(Gear g) => g == Gear.Tests ? BuyExtraTest() : g == Gear.Ai && BuyAi();
+
         // 압착 품목 3종을 한 바퀴씩 섞어 n 개를 고른다 (같은 품목이 몰리지 않게)
         List<SampleSpec> MixedItems(int n)
         {
@@ -248,6 +288,7 @@ namespace Jodal.PressLab
         public bool Apply(Round round, Verdict v)
         {
             var before = Rules.RankIndex(Score);
+            var score0 = Score;
             Processed++;
             Today.Requests++;
             if (v.Contract && !round.Tested)
@@ -267,11 +308,35 @@ namespace Jodal.PressLab
                 Today.ReTender += paid;
             }
             Score = Math.Max(0, Score + v.Delta);
+            Today.Lines.Add(new LedgerLine
+            {
+                Round = round,
+                Outcome = v.Audit ? Outcome.Audit : v.Caught ? Outcome.Reject : Outcome.Contract,
+                Points = Score - score0,
+            });
             return Rules.RankIndex(Score) > before;
         }
 
+        // 아침 일보에 실을 어제 요청서 한 건 (GameDesign 3.8, 10/30 브레인): 어제 계약 체결한 요청서 중 마지막 건,
+        // 계약이 없으면 납품 반려의 마지막 건, 둘 다 없으면(감사 지적만 있었거나 1일차) null. 사고 소식이 있는 날은 쓰지 않는다
+        public LedgerLine MorningStory()
+        {
+            if (Yesterday == null) return null;
+            LedgerLine reject = null;
+            for (var i = Yesterday.Lines.Count - 1; i >= 0; i--)
+            {
+                var line = Yesterday.Lines[i];
+                if (line.Outcome == Outcome.Contract) return line;
+                if (reject == null && line.Outcome == Outcome.Reject) reject = line;
+            }
+            return reject;
+        }
+
+        static LedgerLine LineOf(DayLedger d, Round r) => d?.Lines.Find(l => l.Round == r);
+
         // 시험 없이 승인한 건 중 실제로 기준에 못 미친 것이 사고 소식으로 돌아온다:
         // 그 계약을 취소해 그날 받은 점수와 수수료를 되돌리고, −10 과 경고 1회를 더한다 (10/26 결정).
+        // 그 요청서의 처리 내역 줄은 "계약 취소"가 된다 (5일차는 그날 정산에서 보인다).
         public List<AccidentReport> ResolveAccidents()
         {
             var list = new List<AccidentReport>();
@@ -280,20 +345,31 @@ namespace Jodal.PressLab
                 if (!p.Round.ChosenDefective) continue;
                 var spec = p.Round.Spec;
                 var vendor = p.Round.Chosen.Name;
-                var lost = p.Points + 10;
+                var score0 = Score;
                 var back = Math.Min(Fee, p.Fee);
-                Score = Math.Max(0, Score - lost);
+                Score = Math.Max(0, Score - (p.Points + 10));
                 Fee -= back;
                 Today.Clawback += back;
                 Warnings++;
                 Contracts--;
                 Accidents++;
+                var line = LineOf(Today, p.Round) ?? LineOf(Yesterday, p.Round);
+                if (line != null)
+                {
+                    line.Outcome = Outcome.Cancel;
+                    line.Points -= score0 - Score;
+                }
                 list.Add(new AccidentReport
                 {
-                    Headline = string.Format(spec.Headline, spec.Agency, vendor),
+                    Round = p.Round,
+                    Title = spec.NewsTitle,
+                    Sub = string.Format(spec.NewsSub, spec.Agency, vendor),
+                    Body = spec.NewsBody,
+                    Item = spec.Short,
                     Vendor = vendor,
-                    Points = lost,
+                    Points = score0 - Score,
                     Clawback = back,
+                    Warnings = Warnings,
                 });
             }
             pending.Clear();

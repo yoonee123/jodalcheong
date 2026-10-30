@@ -1,0 +1,259 @@
+using UnityEngine;
+
+namespace Jodal.PressLab
+{
+    // 하루 앞뒤 독립 화면(S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩)의 도트 그림:
+    // 소품 없는 방 배경(어둡게 덮음), 직원 두 자세(S05 짐 상자 · S06 기쁨, 멈춘 한 장), 상점 장비 아이콘 넷.
+    // 하루 앞뒤 화면 시안(Prototypes/screens/S02-S06_day.html)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같다 (320×180 도트, 왼쪽 위 원점).
+    // 물건마다(직원 자세·아이콘마다) 층을 따로 둔다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다.
+    // 아이콘은 방에 그리지 않고 UI(상점 칸)가 그 층의 그림을 쓴다. 돈 모자람·준비 중은 그림을 바꾸지 않고 흐리게 한 사본을 쓴다 (시안 CSS filter).
+    public sealed class Day2D : MonoBehaviour
+    {
+        public enum Pose { None, Box, Joy }
+
+        const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
+        public const int FloorY = 134;
+        const int WorkerX = 52;                 // 직원 가운데 x: A4 상자(1080p 기준 x 580~1340) 왼쪽 빈 바닥
+        public const int IconW = 28, IconH = 24;
+        static readonly RectInt WorkerBox = new RectInt(28, 78, 52, 62);     // 직원 층 (두 자세 모두 이 안에 든다)
+
+        static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
+        static readonly Color32 Ink = PixelLayer.Ink, Acc = PixelLayer.Hex(0xf2c94c);
+
+        [SerializeField] Material material;     // Sprite-Unlit-Default 기반 (Assets/Materials/PixelUnlit.mat)
+
+        PixelLayer box, joy;
+        readonly PixelLayer[] icons = new PixelLayer[4];
+        Sprite[] poor, soon;
+        Texture2D[] made;
+        bool built;
+        Pose pose;
+
+        public Pose Showing => pose;
+
+        // 장비 아이콘 (Gear 순서): 보통 · 돈 모자람(채도 40%, 밝기 75%) · 준비 중(회색, 밝기 50%)
+        public Sprite Icon(Gear g) => icons[(int)g].Sprite;
+        public Sprite IconPoor(Gear g) => poor[(int)g];
+        public Sprite IconSoon(Gear g) => soon[(int)g];
+
+        void Awake() => Build();
+
+        void OnDestroy()
+        {
+            if (made == null) return;
+            foreach (var t in made) if (t != null) Destroy(t);
+        }
+
+        public void Build()
+        {
+            if (built) return;
+            built = true;
+            var bg = PixelLayer.Create("Day Background", transform, 0, 0, W, H, 0, material);
+            PaintRoom(bg);
+            bg.Apply();
+
+            box = PixelLayer.Create("Worker Box", transform, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
+            PaintWorkerBox(box, WorkerX);
+            box.Apply();
+            joy = PixelLayer.Create("Worker Joy", transform, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
+            PaintWorkerJoy(joy, WorkerX);
+            joy.Apply();
+
+            string[] names = { "Icon Tests", "Icon AI", "Icon Drop", "Icon Heat" };
+            System.Action<PixelLayer>[] paint = { PaintIconTest, PaintIconAi, PaintIconDrop, PaintIconHeat };
+            poor = new Sprite[icons.Length];
+            soon = new Sprite[icons.Length];
+            made = new Texture2D[icons.Length * 2];
+            for (var i = 0; i < icons.Length; i++)
+            {
+                icons[i] = PixelLayer.Create(names[i], transform, 0, 0, IconW, IconH, 0, material);
+                paint[i](icons[i]);
+                icons[i].Apply();
+                icons[i].Renderer.enabled = false;
+                poor[i] = Filtered(icons[i].Texture, 0.6f, 0.75f, out made[i * 2]);
+                soon[i] = Filtered(icons[i].Texture, 1f, 0.5f, out made[i * 2 + 1]);
+            }
+            Show(Pose.None);
+        }
+
+        // 그 화면의 직원 자세 (S05 짐 상자, S06 기쁨, 나머지는 없음)
+        public void Show(Pose p)
+        {
+            pose = p;
+            box.Renderer.enabled = p == Pose.Box;
+            joy.Renderer.enabled = p == Pose.Joy;
+        }
+
+        // CSS grayscale(gray) brightness(bright) 와 같게 흐리게 한 사본
+        static Sprite Filtered(Texture2D src, float gray, float bright, out Texture2D tex)
+        {
+            var px = src.GetPixels32();
+            for (var i = 0; i < px.Length; i++)
+            {
+                var c = px[i];
+                var l = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                px[i] = new Color32(Mix(c.r, l, gray, bright), Mix(c.g, l, gray, bright), Mix(c.b, l, gray, bright), c.a);
+            }
+            tex = new Texture2D(src.width, src.height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = src.name + " Dim" };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, src.width, src.height), new Vector2(0, 1), 1, 0, SpriteMeshType.FullRect);
+        }
+
+        static byte Mix(byte c, float l, float gray, float bright) => (byte)Mathf.Clamp(Mathf.Round(Mathf.Lerp(c, l, gray) * bright), 0, 255);
+
+        // ---------- 방 배경: 압착실·사무실과 같은 벽·바닥 틀, 소품 없이. 위에 --bg 70% 를 덮는다 (시안 drawRoomBg + DIM) ----------
+
+        static void PaintRoom(PixelLayer g)
+        {
+            g.R(0, 0, W, FloorY, C(0x273041));
+            g.R(0, 0, W, 4, C(0x1b2130));
+            foreach (var lx in new[] { 64, 172, 276 }) { g.R(lx - 14, 4, 28, 3, C(0x3d475a)); g.R(lx - 12, 7, 24, 2, C(0xf1efd2)); }
+            for (var x = 0; x < W; x += 32) { g.R(x, 9, 1, 103, C(0x212938)); g.R(x + 1, 9, 1, 103, C(0x303b50)); }
+            g.R(0, 54, W, 1, C(0x212938)); g.R(0, 55, W, 1, C(0x303b50));
+            g.R(0, 112, W, 22, C(0x1f2633)); g.R(0, 112, W, 2, C(0x3a4559));
+            g.R(0, FloorY, W, H - FloorY, C(0x3a4250)); g.R(0, FloorY, W, 2, C(0x4b5567));
+            for (var x = 14; x < W; x += 28) g.R(x, FloorY + 2, 1, H - FloorY - 2, C(0x333a47));
+            g.R(0, 158, W, 1, C(0x333a47));
+            g.R(0, 0, W, H, C(0x141821, 0.7f));
+        }
+
+        // ---------- 직원: 아티팩트의 도트 직원. 얼굴은 아티팩트 face() 의 sad·joy 그대로 (Worker2D 와 같은 색) ----------
+
+        static void Legs(PixelLayer g, int wx, int shadowW)
+        {
+            g.R(wx - shadowW / 2f, FloorY, shadowW, 2, C(0x000000, 0.35f));
+            int backLegX = wx - 6, frontLegX = wx + 1, legTop = FloorY - 8;
+            g.OR(backLegX, legTop, 4, FloorY - legTop, C(0x39465a)); g.OR(frontLegX, legTop, 4, FloorY - legTop, C(0x39465a));
+            g.R(backLegX - 1, FloorY - 2, 5, 2, C(0x15181d)); g.R(frontLegX, FloorY - 2, 5, 2, C(0x15181d));
+        }
+
+        static void BodyHead(PixelLayer g, int bx, int by, int hx, int hy)
+        {
+            g.OR(bx, by, 12, 11, C(0xf4f6f8)); g.R(bx + 5, by, 2, 7, C(0x2f6fb5)); g.R(bx + 5, by + 7, 2, 1, C(0x244f86)); g.R(bx + 1, by + 4, 2, 3, C(0x3d7dff)); g.R(bx, by + 9, 12, 1, C(0x2b3240));
+            g.OR(hx, hy, 16, 13, C(0xf6d3b3));
+            g.R(hx, hy, 16, 3, C(0x4a3426)); g.R(hx, hy + 3, 2, 4, C(0x4a3426)); g.R(hx + 14, hy + 3, 2, 4, C(0x4a3426));
+        }
+
+        static void Helmet(PixelLayer g, int hx, int hy)
+        {
+            g.OR(hx, hy - 4, 16, 4, C(0xf2c94c)); g.R(hx + 3, hy - 3, 4, 1, C(0xfbe29a)); g.R(hx + 7, hy - 4, 2, 4, C(0xe2b33a)); g.OR(hx - 2, hy, 20, 1, C(0xd4a72c));
+        }
+
+        static void Arm(PixelLayer g, Vector2Int a, Vector2Int b, Color32 sleeve)
+        {
+            g.Thick(a.x, a.y, b.x, b.y, 4, Ink); g.Thick(a.x, a.y, b.x, b.y, 2, sleeve);
+        }
+
+        // S05: 짐 상자를 허리에 들고 선 모습 (좌절 얼굴 + 땀 한 방울). 걷는 동작은 없다
+        static void PaintWorkerBox(PixelLayer g, int wx)
+        {
+            int by = FloorY - 19 + 1, bx = wx - 6, hx = bx - 2, hy = by - 13 + 1;
+            Legs(g, wx, 26);
+            BodyHead(g, bx, by, hx, hy);
+            int ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;      // face 'sad'
+            foreach (var ex in new[] { ex1, ex2 }) g.R(ex, ey + 1, 2, 1, Ink);
+            g.R(hx + 3, hy + 4, 2, 1, Ink); g.R(hx + 11, hy + 4, 2, 1, Ink);
+            g.R(hx + 6, hy + 11, 1, 1, Ink); g.R(hx + 7, hy + 10, 2, 1, Ink); g.R(hx + 9, hy + 11, 1, 1, Ink);
+            g.R(hx + 2, hy + 3, 12, 2, C(0x5a78c8, 0.35f));
+            g.R(hx + 2, hy + 9, 2, 1, C(0xf2a39a)); g.R(hx + 12, hy + 9, 2, 1, C(0xf2a39a));
+            Helmet(g, hx, hy);
+            g.R(hx + 17, hy + 4, 1, 2, C(0x7cc4de));      // 땀 한 방울
+
+            // 상자 (아티팩트 목재 보관함 색) 22×9 와 삐져나온 짐: 화분 · 명패. 짐은 두 팔 사이(상자 가운데)에만 둔다
+            int kx = bx - 5, ky = by + 6, kw = 22, kh = 9;
+            var leaves = new[] { new Vector2Int(kx + 6, ky - 4), new Vector2Int(kx + 9, ky - 5), new Vector2Int(kx + 11, ky - 3) };
+            foreach (var l in leaves) g.Thick(kx + 9, ky + 1, l.x, l.y, 4, Ink);
+            for (var i = 0; i < leaves.Length; i++) g.Thick(kx + 9, ky + 1, leaves[i].x, leaves[i].y, 2, i == 1 ? C(0x79c27a) : C(0x4f9a5a));
+            g.OR(kx + 12, ky - 3, 5, 3, C(0x1b1f28)); g.R(kx + 13, ky - 2, 3, 1, Acc);
+            g.OR(kx, ky, kw, kh, C(0xc28f55));
+            g.R(kx, ky, kw, 2, C(0xa9733f)); g.R(kx, ky + 2, kw, 1, C(0xcf9d62));
+            g.R(kx + 9, ky + 3, 4, kh - 3, C(0xcf9d62));
+            g.R(kx + 14, ky + 4, 6, 3, C(0xedf1f3)); g.R(kx + 15, ky + 5, 4, 1, C(0x9aa5b1));
+
+            // 팔은 상자 위로: 양손이 상자 옆을 잡는다
+            var h1 = new Vector2Int(kx, ky + 4);
+            var h2 = new Vector2Int(kx + kw - 1, ky + 4);
+            Arm(g, new Vector2Int(bx + 2, by + 2), h1, C(0xdfe4e8));
+            Arm(g, new Vector2Int(bx + 10, by + 2), h2, C(0xf4f6f8));
+            g.OR(h1.x - 1, h1.y - 1, 3, 3, C(0xf6d3b3)); g.OR(h2.x - 1, h2.y - 1, 3, 3, C(0xf6d3b3));
+        }
+
+        // S06: 기쁨 자세 (아티팩트 pose 'joy' 의 한 장 + 음표 말풍선)
+        static void PaintWorkerJoy(PixelLayer g, int wx)
+        {
+            int by = FloorY - 19, bx = wx - 6, hx = bx - 2, hy = by - 13;
+            Legs(g, wx, 18);
+            var h1 = new Vector2Int(bx - 3, by - 7);
+            var h2 = new Vector2Int(bx + 15, by - 7);
+            Arm(g, new Vector2Int(bx + 2, by + 2), h1, C(0xdfe4e8));
+            BodyHead(g, bx, by, hx, hy);
+            int ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;      // face 'joy'
+            foreach (var ex in new[] { ex1, ex2 }) { g.R(ex, ey + 1, 1, 1, Ink); g.R(ex + 1, ey, 1, 1, Ink); g.R(ex + 2, ey + 1, 1, 1, Ink); }
+            g.R(hx + 6, hy + 9, 4, 2, C(0x9c3f36)); g.R(hx + 7, hy + 9, 2, 1, C(0xffffff));
+            g.R(hx + 2, hy + 9, 2, 1, C(0xf2a39a)); g.R(hx + 12, hy + 9, 2, 1, C(0xf2a39a));
+            Helmet(g, hx, hy);
+            Arm(g, new Vector2Int(bx + 10, by + 2), h2, C(0xf4f6f8));
+            g.OR(h1.x - 1, h1.y - 1, 3, 3, C(0xf6d3b3)); g.OR(h2.x - 1, h2.y - 1, 3, 3, C(0xf6d3b3));
+            int x = hx + 13, y = hy - 16;       // 음표 말풍선 (아티팩트 bubble 'note')
+            g.OR(x, y, 9, 9, C(0xffffff));
+            g.R(x + 2, y + 9, 3, 1, C(0xffffff)); g.R(x + 1, y + 9, 1, 1, Ink); g.R(x + 5, y + 9, 1, 1, Ink); g.R(x + 2, y + 10, 3, 1, Ink);
+            g.R(x + 5, y + 1, 1, 5, Ink); g.R(x + 6, y + 1, 2, 1, Ink); g.R(x + 3, y + 5, 3, 2, Ink);
+        }
+
+        // ---------- 장비 아이콘 (28×24, 아이콘마다 제 층) ----------
+
+        static void PlusBadge(PixelLayer g, int x, int y)
+        {
+            g.OR(x, y, 7, 7, Acc); g.R(x + 3, y + 1, 1, 5, Ink); g.R(x + 1, y + 3, 5, 1, Ink);
+        }
+
+        // 시험 횟수 +1: 레미콘 시료 원기둥 + 노란 더하기 배지
+        static void PaintIconTest(PixelLayer g)
+        {
+            g.OR(4, 21, 18, 2, C(0x9aa5b1)); g.R(4, 21, 18, 1, C(0xcfd6dc));
+            g.OR(8, 5, 10, 16, C(0xc4c6c3)); g.R(9, 5, 8, 2, C(0xdcdedb)); g.R(9, 7, 2, 14, C(0xd7d9d6)); g.R(15, 7, 2, 14, C(0xa9aca7));
+            foreach (var p in new[] { new Vector2Int(12, 9), new Vector2Int(14, 13), new Vector2Int(11, 16), new Vector2Int(13, 18), new Vector2Int(12, 12) })
+                g.R(p.x, p.y, 1, 1, C(0x9fa39d));
+            PlusBadge(g, 19, 1);
+        }
+
+        // AI 분석기: 업체 서류 목록이 뜬 모니터, 한 줄이 노랗게 + 돋보기
+        static void PaintIconAi(PixelLayer g)
+        {
+            g.OR(2, 2, 19, 14, C(0x353d45)); g.R(4, 4, 15, 10, C(0x1f2633));
+            g.R(5, 5, 9, 1, C(0x7cc4de)); g.R(5, 7, 12, 1, C(0x7cc4de));
+            g.R(4, 9, 15, 2, C(0xf2c94c, 0.35f)); g.R(5, 9, 11, 1, Acc);
+            g.R(5, 12, 7, 1, C(0x7cc4de));
+            g.R(10, 16, 3, 3, C(0x353d45)); g.R(7, 19, 9, 1, Ink);
+            g.Thick(21, 16, 26, 21, 4, Ink); g.Thick(21, 16, 26, 21, 2, C(0x5a6578));
+            g.Disc(19, 14, 5, Ink); g.Disc(19, 14, 4, C(0x9aa5b1)); g.Disc(19, 14, 3, C(0x7cc4de)); g.R(17, 12, 2, 1, C(0xeef1f2));
+            g.R(16, 14, 6, 1, Acc);
+        }
+
+        // 낙하 시험대: 기둥 둘 + 낙하실 색 가로보 + 추 + 안전모 시료
+        static void PaintIconDrop(PixelLayer g)
+        {
+            g.OR(2, 21, 24, 2, C(0x2e343e)); for (var x = 3; x < 26; x += 4) g.R(x, 22, 2, 1, C(0xe9b51a));
+            g.OR(4, 4, 2, 17, C(0xc9d1d9)); g.OR(22, 4, 2, 17, C(0xc9d1d9)); g.R(4, 4, 1, 17, C(0xeef2f5)); g.R(22, 4, 1, 17, C(0xeef2f5));
+            g.OR(2, 2, 24, 3, C(0x3fa39a)); g.R(2, 2, 24, 1, C(0x6cc7bd));
+            g.R(13, 5, 2, 4, C(0x9aa5b1));
+            g.OR(10, 9, 8, 5, C(0x353d45)); g.R(10, 9, 8, 1, C(0x5a6578));
+            g.R(8, 15, 1, 2, C(0x6cc7bd)); g.R(19, 15, 1, 2, C(0x6cc7bd));
+            g.R(11, 16, 6, 1, Ink); g.R(10, 17, 8, 1, Ink); g.R(9, 18, 10, 3, Ink);
+            g.R(11, 17, 6, 1, C(0xf2c94c)); g.R(10, 18, 8, 2, C(0xf2c94c)); g.R(12, 17, 2, 1, C(0xfbe29a)); g.R(8, 20, 12, 1, C(0xd4a72c));
+        }
+
+        // 내열 토치: 내열실 색 가스통 + 토치 + 불꽃
+        static void PaintIconHeat(PixelLayer g)
+        {
+            g.OR(3, 10, 8, 12, C(0xd8662f)); g.R(3, 10, 8, 1, C(0xf08a50)); g.R(4, 11, 1, 10, C(0xf08a50)); g.R(3, 15, 8, 2, C(0xedf1f3));
+            g.OR(5, 7, 4, 3, C(0x9aa5b1));
+            g.Thick(9, 8, 13, 13, 1, C(0x353d45));
+            g.Thick(12, 18, 19, 11, 4, Ink); g.Thick(12, 18, 19, 11, 2, C(0x9aa5b1));
+            g.OR(19, 9, 3, 3, C(0x5a6578));
+            g.Disc(24, 6, 3, C(0xf08a50)); g.Disc(24, 6, 2, C(0xffd36b)); g.R(24, 6, 1, 1, C(0xfff1b8));
+            g.R(25, 1, 1, 2, C(0xf08a50)); g.R(22, 2, 1, 1, C(0xffd36b));
+        }
+    }
+}

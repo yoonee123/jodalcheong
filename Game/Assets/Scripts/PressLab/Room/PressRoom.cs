@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Jodal.PressLab.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -62,6 +63,7 @@ namespace Jodal.PressLab.Room
         bool keyHeld, pointerHeld, buttonHeld;
         PixelLayer doorGlow;
         Verdict lastVerdict;
+        readonly List<Finding> marks = new List<Finding>();     // 이 요청서에서 AI 분석기가 표시한 칸
 
         public Phase CurrentPhase => phase;
         public Round CurrentRound => round;
@@ -83,6 +85,7 @@ namespace Jodal.PressLab.Room
             ui.ApprovePressed += ApproveWithoutTest;
             ui.ClosePressed += CloseClipboard;
             ui.QuitPressed += Quit;
+            ui.AiPressed += UseAi;
 
             test.SampleReady += () => ui.SetStatus("가압 버튼을 누르고 있으면 직원이 레버를 당겨 시료를 누릅니다");
             test.FirstContact += () => ui.SetStatus($"가압 중이에요. {Rules.FormatLoad(spec.R, spec)}까지 버티면 합격");
@@ -164,6 +167,7 @@ namespace Jodal.PressLab.Room
             round = game.Round;
             spec = round?.Spec;
             locked = false;
+            marks.Clear();
             ReleaseAll();
             test.Clear();
             test.Mood = null;
@@ -203,7 +207,19 @@ namespace Jodal.PressLab.Room
         }
 
         void FillClipboard() => ui.FillClipboard(round, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
-            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings);
+            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks);
+
+        // AI 분석기 (상점에서 산 뒤, 하루 2회): 함정 업체의 단서 칸 중 아직 표시하지 않은 하나를 노랗게 칠하고 이유를 붙인다.
+        // 미리 정한 규칙(Rules.Findings)으로 동작하고 생성형 AI 를 부르지 않는다. 옛 씬 PressLabGame.UseAi 와 같다 (GameDesign 3.2)
+        public void UseAi()
+        {
+            if (phase != Phase.Clipboard || !Career.AiOwned) return;
+            var left = Rules.Findings(round).FindAll(f => !marks.Exists(m => m.Vendor == f.Vendor && m.Row == f.Row));
+            if (left.Count == 0) { hud.Toast("더 표시할 수상한 칸이 없어요"); return; }
+            if (!Career.UseAi()) return;
+            marks.Add(left[Random.Range(0, left.Count)]);
+            FillClipboard();
+        }
 
         // 고른 업체는 첫 시험을 시작하기 전까지 바꿀 수 있다
         public void ChooseVendor(int i)
@@ -485,6 +501,7 @@ namespace Jodal.PressLab.Room
                     else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
                     else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
                     else if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) ApproveWithoutTest();
+                    else if (kb.aKey.wasPressedThisFrame) UseAi();
                     break;
 
                 case Phase.Test:

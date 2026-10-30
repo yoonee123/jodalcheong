@@ -57,22 +57,24 @@ namespace Jodal.PressLab.UI
             }
         }
 
-        static Sprite framed, outline, dotted, tail;
+        static Sprite framed, outline, dotted, dottedV, tail;
 
         // 9-slice: 테두리(검정)와 속(흰색)이 함께 든 판, 테두리만 있는 고리. 색은 Image.color 로 입힌다 (검은 테두리는 그대로 검다).
         public static Sprite Framed => framed != null ? framed : framed = MakeFrame(fill: true);
         public static Sprite Outline => outline != null ? outline : outline = MakeFrame(fill: false);
 
         // 점선 한 칸(켬·끔)과 아래를 향한 세모. 색은 Image.color 로 입힌다
-        public static Sprite Dotted => dotted != null ? dotted : dotted = MakeDotted();
+        public static Sprite Dotted => dotted != null ? dotted : dotted = MakeDotted(false);
+        public static Sprite DottedV => dottedV != null ? dottedV : dottedV = MakeDotted(true);
         public static Sprite Tail => tail != null ? tail : tail = MakeTail();
 
-        static Sprite MakeDotted()
+        static Sprite MakeDotted(bool vertical)
         {
-            var tex = new Texture2D(2, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat, name = "UiDotted" };
-            tex.SetPixels32(new[] { new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 0) });
+            int w = vertical ? 1 : 2, h = vertical ? 2 : 1;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat, name = vertical ? "UiDottedV" : "UiDotted" };
+            tex.SetPixels32(new[] { new Color32(255, 255, 255, vertical ? (byte)0 : (byte)255), new Color32(255, 255, 255, vertical ? (byte)255 : (byte)0) });
             tex.Apply(false, true);
-            return Sprite.Create(tex, new Rect(0, 0, 2, 1), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
         }
 
         // 20×10 계단 세모 (위가 넓다). 늘려 쓰면 도트처럼 계단이 진다
@@ -192,6 +194,17 @@ namespace Jodal.PressLab.UI
             img.type = Image.Type.Tiled;
             img.pixelsPerUnitMultiplier = 1 / thickness;
             Size(img, prefH: thickness, minH: thickness);
+            return img;
+        }
+
+        // 세로 점선 (CSS dotted 왼쪽 테두리). 높이는 놓인 줄의 높이를 따른다
+        public static Image DottedLineV(Component parent, Color color, float thickness)
+        {
+            var img = Box("Dots", parent, color);
+            img.sprite = DottedV;
+            img.type = Image.Type.Tiled;
+            img.pixelsPerUnitMultiplier = 1 / thickness;
+            Size(img, prefW: thickness, minW: thickness);
             return img;
         }
 

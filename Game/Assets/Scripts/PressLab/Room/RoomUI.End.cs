@@ -1,0 +1,194 @@
+using System.Collections.Generic;
+using System.Globalization;
+using Jodal.PressLab.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Jodal.PressLab.Room
+{
+    // S05 인사위원회 · S06 엔딩 (Screens S05·S06, 시안 S05·S06). 상자는 다른 독립 화면과 같은 가운데이고, 직원(Day2D)은 그 왼쪽 바닥에 선다.
+    // S05 는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 끝. · 위원장 직인), S06 은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
+    // 다시 하기는 지금은 1일차 아침 브리핑으로 간다 (타이틀 S01 은 11/13 묶음).
+    public sealed partial class RoomUI
+    {
+        static readonly string[] RecordKeys = { "처리", "계약", "불량 적발", "누적 수수료" };
+        static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Paper);
+        static readonly Color PlateBase = UiKit.Hex(0x8a6640);
+
+        DayView committee, ending;
+        Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext;
+        Text[] comRecord, endRecord;
+        RectTransform endLadder;
+
+        // ---------- S05 인사위원회 ----------
+
+        void BuildCommittee()
+        {
+            var d = committee = NewDay("S05 Committee", "인사위원회");
+            comNo = UiKit.Label(d.Head, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter, mono: true);
+            // 제목과 두 줄 밑줄 (시안 .notice-title: 4px 선, 5px 띄고 3px 선)
+            var title = UiKit.Node("Title", d.Head);
+            UiKit.VStack(title, 0, new RectOffset(0, 0, 0, 4));
+            UiKit.Label(title, "인사위원회 회부 결과 통지", 48, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
+            Gap(title, 12);
+            UiKit.Line(title, UiKit.PaperInk, 4);
+            Gap(title, 5);
+            UiKit.Line(title, UiKit.PaperInk, 3);
+
+            var body = Block(d.Content, bottom: 4, spacing: 12);
+            var meta = UiKit.Node("Meta", body);
+            UiKit.HStack(meta, 32, null, TextAnchor.UpperLeft);
+            comTo = MetaPair(meta, "수신");
+            comWhen = MetaPair(meta, "회부");
+            UiKit.Label(body, "1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.", 25, UiKit.PaperInk);
+
+            // 사유 · 결과 표 (시안 .notice-box: 4px 칸 선, 머리 칸은 옅게 깐 바탕)
+            var table = UiKit.Plate("Table", body, UiKit.Paper, 4, 0);
+            UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
+            var why = TableRow(table, "사유");
+            comWhy = UiKit.Label(why, "", 27, UiKit.PaperInk, bold: true);
+            comWhySmall = UiKit.Label(why, "", 20, UiKit.PaperMuted);
+            UiKit.Line(table, UiKit.PaperInk, 4);
+            UiKit.Label(TableRow(table, "결과"), "권고사직", 52, UiKit.Fail, bold: true);
+
+            UiKit.Label(body, "2. 근무 기록", 25, UiKit.PaperInk);
+            comRecord = Cells(body, RecordKeys, true);
+
+            var end = UiKit.Node("End", body);
+            UiKit.HStack(end, 18, new RectOffset(0, 6, 4, 4), TextAnchor.MiddleLeft);
+            UiKit.Label(end, "끝.", 26, UiKit.PaperInk);
+            UiKit.Spacer(end);
+            UiKit.Label(end, "인사위원회 위원장", 32, UiKit.PaperInk, bold: true);
+            Seal(end);
+
+            FootButton(d.Foot, () => DayNext?.Invoke(), 34, out _).text = "다시 하기" + Key("Enter");
+            d.Root.SetActive(false);
+        }
+
+        static void Gap(Component parent, float h) => UiKit.Size(UiKit.Node("Gap", parent), prefH: h, minH: h);
+
+        static Text MetaPair(Component parent, string key)
+        {
+            var p = UiKit.Node(key, parent);
+            UiKit.HStack(p, 12, null, TextAnchor.UpperLeft);
+            UiKit.Label(p, key, 24, UiKit.PaperMuted);
+            return UiKit.Label(p, "", 24, UiKit.PaperInk, bold: true);
+        }
+
+        // 표 한 줄: 머리 칸(3.6em) | 4px 선 | 값 칸. 값 칸을 돌려준다
+        static RectTransform TableRow(Component table, string head)
+        {
+            var row = UiKit.Node(head, table);
+            UiKit.HStack(row, 0, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
+            var th = UiKit.Box("Head", row, ThFill);
+            UiKit.VStack(th, 0, new RectOffset(14, 14, 10, 10), TextAnchor.MiddleLeft);
+            UiKit.Size(th, prefW: 97, flexW: 0, minW: 97);     // 늘어나지 않게 (세로 묶음은 스스로 늘어나기 1 을 낸다)
+            UiKit.Label(th, head, 23, UiKit.PaperMuted, bold: true);
+            UiKit.Size(UiKit.Box("Line", row, UiKit.PaperInk), prefW: 4, minW: 4);
+            var td = UiKit.Node("Cell", row);
+            UiKit.VStack(td, 2, new RectOffset(16, 16, 10, 10), TextAnchor.MiddleLeft);
+            UiKit.Size(td, prefW: 0, flexW: 1);
+            return td;
+        }
+
+        // 붉은 네모 직인 (시안 .seal: 86×86, 5px 테두리 · 4px 띄고 3px 안쪽 테두리, −6°)
+        static void Seal(Component parent)
+        {
+            var seal = UiKit.Node("Seal", parent);
+            UiKit.Size(seal, prefW: 86, prefH: 86, minW: 86, minH: 86);
+            seal.localRotation = Quaternion.Euler(0, 0, 6);
+            seal.gameObject.AddComponent<CanvasGroup>().alpha = 0.9f;
+            UiKit.Stretch(UiKit.Ring("Outer", seal, UiKit.Fail, 5).rectTransform);
+            Fill(UiKit.Ring("Inner", seal, UiKit.Fail, 3).rectTransform, 9);
+            var t = UiKit.Label(seal, "인사위\n원회인", 25, UiKit.Fail, TextAnchor.MiddleCenter, bold: true);
+            t.lineSpacing = 0.9f;
+            UiKit.Stretch(t.rectTransform);
+        }
+
+        public void ShowCommittee(Career c, RoomGame.Referral at)
+        {
+            comNo.text = $"문서번호 인사-2026-{c.Day:00}";
+            comTo.text = $"검수 담당 {c.Rank}";
+            comWhen.text = at == RoomGame.Referral.Verdict ? $"{c.Day}일차 · 판정 직후"
+                : at == RoomGame.Referral.Morning ? $"{c.Day}일차 아침 · 사고 소식" : $"{c.Day}일차 · 하루 정산";
+            var why = new List<string>();
+            if (c.Audits > 0) why.Add($"감사 지적 {c.Audits}건");
+            if (c.Accidents > 0) why.Add($"납품 뒤 사고 {c.Accidents}건");
+            comWhy.text = string.Join(" · ", why);
+            comWhySmall.text = c.Accidents == 0 ? $"경고 3회 · 함정 업체를 {Times(c.Audits)} 골랐어요"
+                : c.Audits == 0 ? $"경고 3회 · 시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "경고 3회";
+            Record(comRecord, c);
+            OpenDay(committee, true, true);
+        }
+
+        static string Times(int n) => n == 1 ? "한 번" : n == 2 ? "두 번" : n == 3 ? "세 번" : n == 4 ? "네 번" : $"{n}번";
+
+        static void Record(Text[] cells, Career c)
+        {
+            const string unit = "<size=21> {0}</size>";
+            cells[0].text = c.Processed + string.Format(unit, "건");
+            cells[1].text = c.Contracts + string.Format(unit, "건");
+            cells[2].text = c.Caught + string.Format(unit, "건");
+            cells[3].text = c.Fee.ToString("N0", CultureInfo.InvariantCulture) + string.Format(unit, "원");
+        }
+
+        // ---------- S06 엔딩 ----------
+
+        void BuildEnding()
+        {
+            var d = ending = NewDay("S06 Ending", "근무 결과");
+            UiKit.Label(d.Head, "5일 근무를 마쳤어요", 22, UiKit.PaperMuted, TextAnchor.UpperCenter, bold: true);
+            UiKit.Label(d.Head, "최종 직급", 56, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
+
+            // 명패 (시안 .nameplate: 어두운 판, 위 10px 금색, 받침 판)
+            var holder = UiKit.Node("Nameplate", d.Content);
+            UiKit.HStack(holder, 0, new RectOffset(0, 0, 10, 32), TextAnchor.UpperCenter);
+            var plate = UiKit.Plate("Plate", holder, UiKit.Panel, 5, 7);
+            UiKit.HStack(plate, 0, new RectOffset(55, 55, 26, 15), TextAnchor.MiddleCenter);
+            UiKit.Size(plate, minW: 440);
+            EdgeLine(plate, Gold, 10, true, 0);
+            endRank = UiKit.Label(plate, "", 112, UiKit.Accent, TextAnchor.MiddleCenter, bold: true);
+            endRank.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var stand = UiKit.Plate("Base", plate, PlateBase, 5, 0);
+            stand.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var srt = stand.rectTransform;
+            srt.anchorMin = Vector2.zero;
+            srt.anchorMax = Vector2.right;
+            srt.pivot = new Vector2(0.5f, 1);
+            srt.anchoredPosition = new Vector2(0, 1);
+            srt.sizeDelta = new Vector2(40, 22);
+
+            // 직급 사다리 (시안 .ladder: 지난 것 · 지금(노랑) · 남은 것(흐리게), 사이 짧은 막대)
+            endLadder = UiKit.Node("Ladder", d.Content);
+            UiKit.HStack(endLadder, 0, null, TextAnchor.MiddleCenter);
+            endNext = UiKit.Label(Block(d.Content), "", 24, UiKit.PaperMuted, TextAnchor.UpperCenter);
+
+            Secbar(d.Content, "근무 기록", out _);
+            endRecord = Cells(Block(d.Content, bottom: 4), RecordKeys, true);
+
+            FootButton(d.Foot, () => DayNext?.Invoke(), 34, out _).text = "다시 하기" + Key("Enter");
+            d.Root.SetActive(false);
+        }
+
+        public void ShowEnding(Career c)
+        {
+            var idx = Rules.RankIndex(c.Score);
+            endRank.text = c.Rank;
+            Clear(endLadder);
+            for (var i = 0; i < Rules.RankCount; i++)
+            {
+                if (i > 0) UiKit.Size(UiKit.Box("Step", endLadder, i <= idx ? UiKit.PaperInk : UiKit.Rule), prefW: 14, prefH: 5, minW: 14, minH: 5);
+                var now = i == idx;
+                var chip = now ? UiKit.Plate("Rank", endLadder, UiKit.Accent, 4, 4) : UiKit.Ring("Rank", endLadder, i < idx ? UiKit.PaperInk : UiKit.Rule, 4);
+                UiKit.HStack(chip, 0, new RectOffset(12, 12, 11, 9), TextAnchor.MiddleCenter);
+                UiKit.Label(chip, Rules.RankAt(i), now ? 33 : 27, now ? UiKit.AccentInk : i < idx ? UiKit.PaperInk : UiKit.PaperMuted, TextAnchor.MiddleCenter, bold: true);
+            }
+            var span = Rules.RankSpan(c.Score);
+            var ink = UiKit.HexOf(UiKit.PaperInk);
+            endNext.text = span.NextName == null ? $"평가 점수 {c.Score}점 · <color={ink}><b>가장 높은 직급이에요</b></color>"
+                : $"평가 점수 {c.Score}점 · {span.NextName}까지 <color={ink}><b>{span.NextMin - c.Score}점</b></color> 남았어요";
+            Record(endRecord, c);
+            OpenDay(ending, true, true);
+        }
+    }
+}
