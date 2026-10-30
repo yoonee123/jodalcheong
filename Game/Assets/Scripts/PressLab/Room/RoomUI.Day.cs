@@ -84,9 +84,8 @@ namespace Jodal.PressLab.Room
             // 유의사항: 규칙을 적지 않고 귀띔만 하는 노란 쪽지 (시안 .hint, 0.6° 기울임). 판단 근거는 실험실 클립보드의 함정 체크리스트
             var hb = Block(d.Content, 28, 28, 2, 6);
             briefHintBlock = hb.gameObject;
-            var hint = UiKit.Plate("Hint", hb, HintFill, 4, 5);
+            var hint = UiKit.Plate("Hint", hb, HintFill, 4, 5);     // 기울이지 않는다 (10/30 사용자 확정값, 시안은 0.6°)
             UiKit.VStack(hint, 0, new RectOffset(24, 24, 18, 19));
-            hint.rectTransform.localRotation = Quaternion.Euler(0, 0, -0.6f);
             briefHint = UiKit.Label(hint, "", 27, UiKit.PaperInk);
             // 사고로 경고 3회: 유의사항 자리에 인사위원회 회부 (시안 .rule-line)
             var ob = Block(d.Content);
@@ -407,7 +406,7 @@ namespace Jodal.PressLab.Room
             var plate = UiKit.Plate("Plaque", box, PlaqueWood, 5, 0);
             UiKit.HardShadow(plate, 0, 6);
             UiKit.Anchor(plate.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 24), Vector2.zero);
-            UiKit.HStack(plate, 0, new RectOffset(49, 49, 17, 14), TextAnchor.MiddleCenter);
+            UiKit.HStack(plate, 0, new RectOffset(49, 49, 14, 17), TextAnchor.MiddleCenter);   // OS 글꼴은 아래가 남아 위를 줄여 상하 가운데에 맞춘다 (10/30 사용자 확정값)
             UiKit.FitBoth(plate);
             EdgeLine(plate, PlaqueHi, 4, true, 5);
             EdgeLine(plate, BoxEdge, 4, false, 5);
@@ -445,8 +444,9 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(row, 16, null, TextAnchor.LowerLeft);
             var big = UiKit.Label(row, "", 72, UiKit.PaperInk, bold: true);
             UiKit.Spacer(row);
+            // 두 줄을 큰 일차 글자의 위·아래 끝에 맞춘다 (10/30 사용자 확정값: 간격 6 → 20, 아래 여백 8 → −6)
             var m = UiKit.Node("Meta", row);
-            UiKit.VStack(m, 6, new RectOffset(0, 0, 0, 8), TextAnchor.LowerRight).childForceExpandWidth = false;
+            UiKit.VStack(m, 20, new RectOffset(0, 0, 0, -6), TextAnchor.LowerRight).childForceExpandWidth = false;
             UiKit.Label(m, kicker, 22, UiKit.PaperMuted, TextAnchor.UpperRight, bold: true);
             meta = UiKit.Label(m, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight, mono: true);
             return big;
@@ -456,7 +456,7 @@ namespace Jodal.PressLab.Room
         static Text Secbar(Component parent, string title, out Text small)
         {
             var bar = UiKit.Box("Section", parent, BoxEdge);
-            UiKit.HStack(bar, 12, new RectOffset(24, 24, 11, 10), TextAnchor.LowerLeft);
+            UiKit.HStack(bar, 12, new RectOffset(24, 24, 9, 12), TextAnchor.MiddleLeft);     // 두 글자를 띠의 상하 가운데에 (10/30 사용자 확정값)
             EdgeLine(bar, UiKit.Edge, 4, true, 0);
             EdgeLine(bar, UiKit.Edge, 4, false, 0);
             var t = UiKit.Label(bar, title, 23, UiKit.Paper, bold: true);
