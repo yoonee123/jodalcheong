@@ -173,26 +173,26 @@ namespace Jodal.PressLab.Room
             foreach (var p in plates) p.gameObject.SetActive(on);
         }
 
-        // ---------- 직원 머리 위 [E] (시안 .marker 의 어두운 칩과 노란 E 키 배지, 글자는 뺐다) ----------
+        // ---------- 직원 머리 위 [E]: 흰 글자 [E] 만 (10/30 사용자 확정값 — 시안 E 키 배지의 칩·테두리·꼬리는 투명으로 뺐다) ----------
 
         void BuildPrompt()
         {
-            var img = UiKit.Plate("Prompt", Slot(Layer.Room), UiKit.Panel, 4, 5);
+            var img = UiKit.Plate("Prompt", Slot(Layer.Room), Color.clear, 4, 5);
             prompt = img.rectTransform;
             UiKit.Anchor(prompt, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(12, 12, 10, 10));
             UiKit.FitBoth(img);
-            var key = UiKit.Plate("Key", img, UiKit.Accent, 3, 0);
-            UiKit.Size(key, prefW: 44, prefH: 44, minW: 44, minH: 44);
-            var e = UiKit.Label(key, "E", 28, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true, mono: true);
+            var key = UiKit.Plate("Key", img, Color.clear, 3, 0);
+            UiKit.Size(key, prefW: 84, prefH: 44, minW: 84, minH: 44);
+            var e = UiKit.Label(key, "[E]", 38, UiKit.PanelInk, TextAnchor.MiddleCenter, bold: true, mono: true);
             UiKit.Stretch(e.rectTransform);
 
-            // 꼬리 (시안 .marker::before·after: 바깥 검정 36×18, 안 칩색 22×11)
-            var tail = UiKit.Box("Tail", img, UiKit.Edge);
+            // 꼬리 (시안 .marker::before·after: 바깥 36×18, 안 22×11) — 투명
+            var tail = UiKit.Box("Tail", img, Color.clear);
             tail.sprite = UiKit.Tail;
             tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Anchor(tail.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, 4), new Vector2(36, 18));
-            var fill = UiKit.Box("Fill", tail, UiKit.Panel);
+            var fill = UiKit.Box("Fill", tail, Color.clear);
             fill.sprite = UiKit.Tail;
             UiKit.Anchor(fill.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(22, 11));
             img.gameObject.SetActive(false);
@@ -231,8 +231,8 @@ namespace Jodal.PressLab.Room
             img.gameObject.SetActive(false);
         }
 
-        // 말풍선이 떠 있는 시간: 1.7초 (10/30 사용자 확정값 — 2.4초의 0.7배)
-        public void Say(string text, float seconds = 1.7f)
+        // 말풍선이 떠 있는 시간: 1.2초 (10/30 사용자 확정값 — 2.4초 → 1.7초 → 1.2초)
+        public void Say(string text, float seconds = 1.2f)
         {
             bubbleText.text = text;
             bubble.gameObject.SetActive(true);
