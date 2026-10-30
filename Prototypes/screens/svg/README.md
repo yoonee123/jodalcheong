@@ -1,0 +1,76 @@
+# 화면 시안 SVG — Figma 로 가져가기 (디자이너 전달용)
+
+담당: 개발 (디자인 시안 S2) · 2026-10-30
+
+> **임시 시안 — 구조 전달용, 그림체는 디자이너가 정한다.** 화면마다 어떤 칸·버튼·글자가 어디에 있는지를 넘기는 것이다. 색·모양·도트 그림은 다시 그려도 된다.
+
+10/30 에 사용자 확인을 받은 시안 다섯 파일을 화면·상태마다 1920×1080 SVG 한 장(32장)으로 뽑았다. 1920×1080 은 도트 320×180 의 6배(도트 1칸 = 6px)다.
+
+## Figma 로 가져오기
+
+1. Figma 캔버스에 SVG 파일을 끌어 놓는다 (여러 개 한꺼번에 가능). 화면마다 1920×1080 프레임 하나가 생긴다
+2. **글자**는 편집할 수 있는 글자 레이어다. 레이어 이름 = 글자 내용, 줄마다 레이어 하나(여러 줄이면 묶음)
+3. **상자·테두리·선·점선·그림자**는 벡터다 — 칠·선 색을 바로 바꿀 수 있다. 회전한 도장·쪽지는 회전한 채로 들어온다
+4. **큰 덩어리**는 한국어 이름의 묶음이다: 문서 상자 · 제목 패 · 종이 · 칸 띠 · 칸 표 · 업체 서류 표 · 아래 버튼 줄 · 버튼 · 시험 제어반 · 가압 속도 계기 · 일차 · 일시정지 · 안내 문구 · 직원 말풍선 · 도장 …
+5. **도트 그림**(방·장비·직원·시료)은 "방 그림" 한 장(PNG, 1920×1080, 도트 6배 그대로)이다. 상점 장비 아이콘만 칸마다 따로 있다
+6. **넘겨 읽는 칸**(문서 가운데)은 시안처럼 보이는 만큼만 보이게 가림(clip) 묶음으로 들어온다. 가림을 풀면 아래 숨은 줄도 들어 있다 (P02 의 "시험을 시작하면 남은 시험 −1", S05 의 서명·직인 등)
+
+## 글꼴
+
+| 쓰는 곳 | 글꼴 | Figma 에서 |
+|---|---|---|
+| 제목·칸 띠·제목 패·꼬리표·도장 (글자 역할 Hero·Title·Heading·Label) | **TmonMonsoriOTF** Black (한국어 이름 "Tmon몬소리OTF", 파일 `Game/Assets/Art/Fonts/font_tmonmonsori.otf`) | 이 글꼴이 PC 에 설치돼 있어야 보인다. **없으면 Figma 가 경고 없이 Inter 로 바꾼다** — 제목이 Inter 로 보이면 글꼴을 설치하거나, 그 글자들을 골라 **Do Hyeon** 으로 바꿔 보면 된다 |
+| 본문 | IBM Plex Sans KR (Regular · Bold, T01 은 Medium 도) | Figma 기본 구글 글꼴 |
+| 숫자 | DotGothic16 | Figma 기본 구글 글꼴. 이 글꼴에 없는 한글(원·건·회·점 등)은 IBM Plex Sans KR 로 된 **따로 된 글자 레이어**다 (Figma 는 한 글자 레이어 안의 글꼴 섞임을 가져오지 않는다) |
+| T01 압착의 제목체 | Do Hyeon | T01 시안은 글자 역할 정리 전 판이라 제목 글꼴 대신 Do Hyeon 이다 |
+
+- 글자 크기·굵기는 게임과 같은 글자 역할 표를 따른다 — 정본은 `Docs/Design/Screens.md` 7.1
+- **자간은 Figma 가 가져오지 않는다.** 칸 띠(0.06em)·제목 패(0.04em)·요약 칸 이름·작은 머리 글자(0.04~0.08em) 몇 곳만 자간이 있으니, 필요하면 Figma 에서 다시 준다
+- 안내 문구의 검은 외곽(4px)은 같은 글자 두 벌이다 ("외곽선 글자" 묶음: 뒤 = 굵은 선, 앞 = 글자)
+
+## 화면 · 상태
+
+원본 시안을 브라우저로 보려면 아티팩트 링크를 연다 (시안 보기 도구로 상태를 바꿔 볼 수 있다).
+
+| 파일 | 화면 | 상태 | 원본 시안 | 아티팩트 |
+|---|---|---|---|---|
+| `R01_idle.svg` | R01 사무실 | 요청서 기다림 (대기) | `R01_office.html` | [사무실](https://claude.ai/artifact/8YbU6vJrVuKVNjfA3T8LHT) |
+| `R01_fax-ring.svg` | R01 사무실 | 팩스 울림 | `R01_office.html` | [사무실](https://claude.ai/artifact/8YbU6vJrVuKVNjfA3T8LHT) |
+| `R01_to-press.svg` | R01 사무실 | 압착실로 (상호작용 표시) | `R01_office.html` | [사무실](https://claude.ai/artifact/8YbU6vJrVuKVNjfA3T8LHT) |
+| `R01_wrong-door.svg` | R01 사무실 | 다른 문을 누름 (직원 말풍선) | `R01_office.html` | [사무실](https://claude.ai/artifact/8YbU6vJrVuKVNjfA3T8LHT) |
+| `P01_concrete.svg` | P01 구매요청서 | 레미콘 | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P02_before-pick.svg` | P02 업체 선정서 | 업체 고르기 전 | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P02_after-pick.svg` | P02 업체 선정서 | 업체 고른 뒤 | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P02_ai-used.svg` | P02 업체 선정서 | AI 분석기 쓴 뒤 | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P03_pass-tested.svg` | P03 판정서 | 계약 체결 (시험 합격) | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P03_reject.svg` | P03 판정서 | 납품 반려 | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P03_audit.svg` | P03 판정서 | 감사 지적 | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P04_pass.svg` | P04 요청서 결과 | 보통 (계약 체결) | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `P04_last-of-day.svg` | P04 요청서 결과 | 그날 마지막 (하루 정산으로) | `P01-P04_popups.html` | [펼침 창](https://claude.ai/artifact/Bhsp7JoRqTfcj9K6GmYNid) |
+| `S02_good-news.svg` | S02 아침 브리핑 | 사고 소식 없음 (좋은 소식) | `S02-S06_day.html` | [하루 앞뒤 화면](https://claude.ai/artifact/AWCWmuSNexFfgYKZ3HZn26) |
+| `S02_accident-1.svg` | S02 아침 브리핑 | 사고 소식 있음 (1건) | `S02-S06_day.html` | [하루 앞뒤 화면](https://claude.ai/artifact/AWCWmuSNexFfgYKZ3HZn26) |
+| `S03_to-shop.svg` | S03 하루 정산 | 상점으로 | `S02-S06_day.html` | [하루 앞뒤 화면](https://claude.ai/artifact/AWCWmuSNexFfgYKZ3HZn26) |
+| `S04_can-buy.svg` | S04 상점 | 살 수 있음 | `S02-S06_day.html` | [하루 앞뒤 화면](https://claude.ai/artifact/AWCWmuSNexFfgYKZ3HZn26) |
+| `S05_mixed.svg` | S05 인사위원회 | 사유가 섞임 | `S02-S06_day.html` | [하루 앞뒤 화면](https://claude.ai/artifact/AWCWmuSNexFfgYKZ3HZn26) |
+| `S06_seogigwan.svg` | S06 엔딩 | 서기관 | `S02-S06_day.html` | [하루 앞뒤 화면](https://claude.ai/artifact/AWCWmuSNexFfgYKZ3HZn26) |
+| `R03_after-pick.svg` | R03 낙하실 | 덮개 없음 (업체 고른 뒤) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `R03_cover.svg` | R03 낙하실 | 덮개 있음 (장비 사기 전) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T02_testing.svg` | T02 낙하 시험 | 시험 중 | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T02_result.svg` | T02 낙하 시험 | 합격 (판정 뒤) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T02_result-break.svg` | T02 낙하 시험 | 미달 · 깨짐 (판정 뒤) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `R04_after-pick.svg` | R04 내열실 | 덮개 없음 (업체 고른 뒤) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `R04_cover.svg` | R04 내열실 | 덮개 있음 (장비 사기 전) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T03_testing.svg` | T03 내열 시험 | 시험 중 | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T03_result.svg` | T03 내열 시험 | 합격 (판정 뒤) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T03_result-burn.svg` | T03 내열 시험 | 미달 · 타고 녹음 (판정 뒤) | `R03-R04_labs.html` | [낙하·내열](https://claude.ai/artifact/Qfu5S4bwX9NoTdMiZ15nwi) |
+| `T01_testing.svg` | T01 압착 시험 | 시험 중 | `T01_press_pump.html` | [압착](https://claude.ai/artifact/EHVW1YX4qpUpKy64pehtzM) |
+| `T01_result-pass.svg` | T01 압착 시험 | 합격 (판정 뒤) | `T01_press_pump.html` | [압착](https://claude.ai/artifact/EHVW1YX4qpUpKy64pehtzM) |
+| `T01_result-fail.svg` | T01 압착 시험 | 미달 (판정 뒤) | `T01_press_pump.html` | [압착](https://claude.ai/artifact/EHVW1YX4qpUpKy64pehtzM) |
+
+- "시험 중"은 시료를 올린 뒤 조종을 기다리는 첫 모습이다. "판정 뒤"는 제어반이 닫히고 도장이 찍힌 방이다 (합격·미달 판정 창 P03 은 펼침 창 쪽에 있다)
+- R01 의 펼침 창(구매요청서·요청서 결과)은 첫 판이라 넣지 않았다 — 정본은 P01·P04
+- 금액·점수·업체·기관 이름은 예시 값이다
+
+## 다시 뽑기
+
+시안을 고치거나 다음 묶음 시안을 뽑을 때: `Prototypes/tools/svg-export/README.md`.
