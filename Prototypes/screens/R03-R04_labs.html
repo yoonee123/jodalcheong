@@ -16,7 +16,7 @@
     └ 바닥 줄무늬           · 낙하 x 180~271 · 내열 x 186~249, y 138 · 실험실 색 + 검정 4도트씩
     └ 낙하실 소품           · 예비 안전모 선반 114,92 44×3 · 떨어짐 경고 표지 중심 172,56 · 시험 기록표 278,64 20×26 · 예비 추 받침 270,116 34×18
     └ 내열실 소품           · 배기 덕트 214,9 16×49 · 후드 198~245, y 58~66 · 내열판 198,70 48×56 · 소화기 124,92~117 · 불 경고 표지 중심 150,56 · 기록표 278,54 · 캐비닛 268,92 36×42
-  사무실 문               · 14,90        · 24×44     · 2 보통 · 빛남 (판정 뒤)            · drawOfficeDoor() (게임 PaintDoor 그대로) · 빛남 glow(13,89,26,45)
+  사무실 문               · 14,90        · 24×44     · 1 (빛남 없음 — 10/30 사용자 "오브젝트 하이라이팅은 다 빼") · drawOfficeDoor() (게임 PaintDoor 그대로)
   클립보드                · 86,87        · 16×22     · 1                                  · drawClipboard() (게임 PaintClipboard 그대로)
   직원                    · 가운데 x, 발 134 · 약 20×37 (y 98~134) · 아래 "직원 연기"           · drawWorker(t, x, pose)
     직원 자리 (가운데 x): 문 앞 26 · 클립보드 앞 94 · 가운데 128 · 시험 자리 낙하 162 / 내열 172
@@ -94,7 +94,7 @@
   불꽃 버튼            · 누르고 있는 동안 분사, 떼면 노즐에 작은 불씨만
   키보드 (보조)         · ↑↓(W·S) 누르고 있기 = 겨누기, Space 누르고 있기 = 불꽃, Esc = 그만두기
 
-  공통: 시험 도장 = 합격은 바로(내열)·충돌 0.38초 뒤(낙하), 불합격은 0.38초 뒤 · 판정 창(P03)은 그리지 않는다(0.8초에 알림만) · 1.6초에 제어반을 닫고 사무실 문이 빛난다(게임 값)
+  공통: 시험 도장 = 합격은 바로(내열)·충돌 0.38초 뒤(낙하), 불합격은 0.38초 뒤 · 판정 창(P03)은 그리지 않는다(0.8초에 알림만) · 1.6초에 제어반을 닫고 안내 "사무실로 돌아가세요"(게임 값)
 
   ── 새로 만든 색 (아티팩트·R01·S02-S06 에 없던 것) ─────────────────────────────
   실험실 어두운 색: 낙하 #2c7a73 · 내열 #a84a1f (벽 띠 윗줄·가로보 아래·가스통 그늘)
@@ -458,12 +458,6 @@ function disc(cx, cy, r, c) { g.fillStyle = c; for (let dy = -r; dy <= r; dy++) 
 function dome(cx, by, r, c, sy = 1) {
   g.fillStyle = c;
   for (let dy = -r; dy <= 0; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, by + Math.round(dy * sy), dx * 2 + 1, 1); }
-}
-// 빛남: 외곽선 바깥에 강조색 1도트 + 옅은 1도트. 바닥에 닿는 아래 변은 그리지 않는다 (R01 과 같다)
-function glow(x, y, w, h) {
-  const soft = 'rgba(242,201,76,0.35)';
-  R(x - 3, y - 3, w + 6, 1, soft); R(x - 3, y - 2, 1, h + 2, soft); R(x + w + 2, y - 2, 1, h + 2, soft);
-  R(x - 2, y - 2, w + 4, 1, ACC); R(x - 2, y - 1, 1, h + 1, ACC); R(x + w + 1, y - 1, 1, h + 1, ACC);
 }
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -1269,7 +1263,7 @@ function startTest() {
   if (S.lab === 'drop') D.phase = 'loading'; else J.phase = 'loading';
   update();
 }
-// 결과 뒤: 판정 창(P03)은 지금 게임 것 — 시안은 0.8초에 알림만, 1.6초에 제어반을 닫고 사무실 문이 빛난다 (게임 값)
+// 결과 뒤: 판정 창(P03)은 지금 게임 것 — 시안은 0.8초에 알림만, 1.6초에 제어반을 닫고 "사무실로 돌아가세요" (게임 값. 문 빛남은 10/30 사용자 결정으로 뺐다)
 function afterResult() {
   later(0.8, () => toast('판정 창(P03)은 지금 게임 화면을 써요'));
   later(1.6, () => { closeConsole(); S.mode = 'result'; S.scene = 'result'; mood = 'joy'; cheerT = 1.2; update(); });
@@ -1515,7 +1509,6 @@ function render(t) {
   g = bufCtx;
   const L = LAB[S.lab];
   g.drawImage(bgs[S.lab], 0, 0);
-  if (S.mode === 'result') glow(13, 89, 26, 45);
   const WX = workerX();
   if (S.lab === 'drop') {
     if (S.cover) drawCover('drop');
@@ -1618,7 +1611,7 @@ function toDot(e) {
 canvas.addEventListener('pointerdown', (e) => {
   if (S.mode === 'test' || S.sheet !== 'none') return;
   const hit = hitTest(toDot(e));
-  if (hit === 'door') toast(S.mode === 'result' ? '사무실로 (사무실 시안 R01)' : '사무실로 — 판정 뒤에 빛나요');
+  if (hit === 'door') toast('사무실로 (사무실 시안 R01)');
   else if (hit === 'clip') { if (S.mode === 'result') say(BUBBLES.done()); else { S.sheet = 'clip'; update(); } }
   else if (hit === 'equip') useEquip();
 });
