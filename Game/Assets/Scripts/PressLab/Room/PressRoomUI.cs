@@ -482,7 +482,8 @@ namespace Jodal.PressLab.Room
                 var picked = i == chosen;
                 c.Name.text = v.Name;
                 c.Stamp.SetActive(picked);
-                c.Values[0].text = $"{Rules.Won(v.Bid)}\n<size={NoteSize}><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
+                // 예정가격 대비는 가격 오른쪽에, 가격 글자의 90% (10/30 사용자 확정값 — 전에는 아래 줄 17)
+                c.Values[0].text = $"{Rules.Won(v.Bid)}  <size={CellSize * 9 / 10}><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
                 c.Values[1].text = Rules.FormatPerf(v.Claim, spec);
                 c.Values[2].text = v.Factory ? "직접생산 (자체 공장)" : "유통 (외부 제품 구매)";
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";

@@ -377,7 +377,7 @@ namespace Jodal.PressLab.Room
         static void MoneyRow(Component parent, string key, string value, Color color, int kind)
         {
             var wrap = UiKit.Node(key, parent);
-            UiKit.VStack(wrap, 0);
+            UiKit.VStack(wrap, 0, new RectOffset(0, 0, kind == 1 ? 10 : 0, 0));    // 합계 위 굵은 선을 앞 줄 점선과 띄운다 (10/30 사용자 확정값)
             if (kind == 1) UiKit.Line(wrap, UiKit.PaperInk, 4);
             var row = UiKit.Node("Row", wrap);
             UiKit.HStack(row, 16, new RectOffset(0, 0, 5, 5), TextAnchor.LowerLeft);
