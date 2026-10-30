@@ -132,7 +132,7 @@ namespace Jodal.PressLab
         public static readonly SampleSpec Block = new SampleSpec
         {
             Key = "block",
-            Buy = "보도블록 · 가로 20 · 세로 10 · 높이 6 cm",
+            Buy = "보도블록 · 20×10×6",       // 가로×세로×높이 cm. 단위를 빼 한 줄에 (10/30 사용자 확정값 — 전 "가로 20 · 세로 10 · 높이 6 cm")
             Qty = "1,500㎡",
             Budget = 39_000_000,
             Agency = "○○구청 공원녹지과",

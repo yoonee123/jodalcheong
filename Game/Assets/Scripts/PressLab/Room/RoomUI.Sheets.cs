@@ -75,18 +75,20 @@ namespace Jodal.PressLab.Room
             reqCount = Count(meta);
 
             Secbar(d.Content, "요청 내용", out _);
+            // 값 글자는 시안(27 · 숫자 30)의 80% (10/30 사용자 확정값 — "내용 글자가 너무 크다")
             var cells = Cells(Block(d.Content), new[] { "수요기관", "품명·규격", "수량", "예정가격" }, false);
             reqAgency = cells[0];
             reqItem = cells[1];
-            reqQty = Mono(cells[2], 30);
-            reqBudget = Mono(cells[3], 30);
+            reqAgency.fontSize = reqItem.fontSize = 22;
+            reqQty = Mono(cells[2], 24);
+            reqBudget = Mono(cells[3], 24);
 
             // 합격기준 · ○○실 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
             // 실험실 색 꼬리표와 가상 문구 줄은 뺐다 (10/30 사용자 — 가상 표기는 타이틀 S01 한 줄, GameDesign 3.5)
             reqLabBar = Secbar(d.Content, "", out _);
             var key = Bordered("Criterion", Block(d.Content, bottom: 4), UiKit.Paper, UiKit.PaperInk, 4);
-            UiKit.VStack(key, 0, new RectOffset(20, 20, 14, 16));
-            reqCriterion = UiKit.Label(key, "", 46, UiKit.PaperInk, bold: true);
+            UiKit.VStack(key, 0, new RectOffset(20, 20, 10, 20));      // 상하 가운데 (10/30 사용자 확정값 — 시안 위 14·아래 16)
+            reqCriterion = UiKit.Label(key, "", 37, UiKit.PaperInk, bold: true);     // 시안 46 의 80% (10/30 사용자 확정값)
             FootButton(d.Foot, () => RequestClosed?.Invoke(), 34, out _).text = "닫기" + Key("Esc");
             d.Root.SetActive(false);
         }
@@ -266,7 +268,7 @@ namespace Jodal.PressLab.Room
         static Text Count(Component parent)
         {
             var chip = UiKit.Plate("Count", parent, UiKit.Panel, 3, 0);
-            UiKit.HStack(chip, 0, new RectOffset(14, 14, 8, 6), TextAnchor.MiddleCenter);
+            UiKit.HStack(chip, 0, new RectOffset(14, 14, 2, 12), TextAnchor.MiddleCenter);   // 상하 가운데 (10/30 사용자 확정값 — 시안 위 8·아래 5 는 OS 글꼴에서 아래로 쏠림)
             return UiKit.Label(chip, "", 28, UiKit.Accent, bold: true);
         }
 
