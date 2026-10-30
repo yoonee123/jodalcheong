@@ -102,15 +102,15 @@ namespace Jodal.PressLab.Room
             UiKit.Stretch(fill.rectTransform);
             stampRing = UiKit.Ring("Ring", stamp, UiKit.Pass, 14);
             UiKit.Stretch(stampRing.rectTransform);
-            stampWord = UiKit.Title(UiKit.Label(stamp, "합격", 150, UiKit.Pass, TextAnchor.MiddleCenter, bold: true));
+            stampWord = UiKit.Text(stamp, "합격", TextRole.Hero, UiKit.Pass, TextAnchor.MiddleCenter);      // 시안 T01 .stamp-word (제목 글꼴 132)
             UiKit.Stretch(stampWord.rectTransform);
             stampWord.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             var cap = UiKit.Plate("Caption", stamp, UiKit.Paper, 4, 0);
             UiKit.Anchor(cap.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -16), Vector2.zero);
-            UiKit.HStack(cap, 0, new RectOffset(18, 18, 6, 8));
+            UiKit.HStack(cap, 0, new RectOffset(18, 18, 7, 7));
             UiKit.FitBoth(cap);
-            stampCap = UiKit.Label(cap, "", 24, UiKit.PaperInk, mono: true);
+            stampCap = UiKit.Text(cap, "", TextRole.Body, UiKit.PaperInk);       // "기준 … 도달" — 한글 문구라 본문 역할 (Screens 7.1, 시안 .stamp-cap 은 숫자 글꼴)
             stamp.gameObject.SetActive(false);
         }
 
@@ -170,20 +170,21 @@ namespace Jodal.PressLab.Room
 
             var head = UiKit.Node("Head", console);
             UiKit.HStack(head, 12, null, TextAnchor.LowerLeft);
-            UiKit.Label(head, "압착 시험", 36, UiKit.PanelInk, bold: true);
+            UiKit.Text(head, "압착 시험", TextRole.Heading, UiKit.PanelInk);
             UiKit.Spacer(head);
-            consoleCount = UiKit.Label(head, "", 24, UiKit.Accent, TextAnchor.LowerRight, mono: true);
-            consoleItem = UiKit.Label(console, "", 21, UiKit.PanelMuted);
+            consoleCount = UiKit.Text(head, "", TextRole.Body, UiKit.Accent, TextAnchor.LowerRight);      // "남은 시험 n/m회" — 한글 문구라 본문 역할
+            consoleItem = UiKit.Text(console, "", TextRole.Caption, UiKit.PanelMuted);
 
+            // 하중 계기 큰 숫자: 역할 표에 계기 숫자가 없어 칸 안의 큰 값(NumberLarge)으로 둔다 (시안 T01 .value 76 — 보고서 "브레인이 정할 것")
             var readout = UiKit.Node("Readout", console);
             UiKit.HStack(readout, 10, null, TextAnchor.LowerLeft);
-            UiKit.Size(UiKit.Label(readout, "하중", 24, UiKit.PanelMuted, TextAnchor.LowerLeft), prefW: 54, minW: 54);
-            loadText = UiKit.Label(readout, "0.0", 84, UiKit.Accent, TextAnchor.LowerRight, bold: true, mono: true);
+            UiKit.Size(UiKit.Text(readout, "하중", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerLeft), prefW: 54, minW: 54);
+            loadText = UiKit.Text(readout, "0.0", TextRole.NumberLarge, UiKit.Accent, TextAnchor.LowerRight);
             UiKit.Size(loadText, prefW: 260, minW: 260);
             loadText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            unitText = UiKit.Label(readout, "kN", 30, UiKit.PanelMuted, TextAnchor.LowerLeft, mono: true);
+            unitText = UiKit.Text(readout, "kN", TextRole.Number, UiKit.PanelMuted, TextAnchor.LowerLeft);
             UiKit.Size(unitText, prefW: 44, minW: 44);
-            subText = UiKit.Label(readout, "", 20, UiKit.PanelMuted, TextAnchor.LowerRight, mono: true);
+            subText = UiKit.Text(readout, "", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerRight);    // "… MPa · 기준 …" — 한글이 섞여 본문 역할
             UiKit.Size(subText, flexW: 1, prefW: 0);
 
             // 하중 막대: 끝이 합격기준의 1.5배, 기준선은 2/3 자리
@@ -200,10 +201,10 @@ namespace Jodal.PressLab.Room
             barFill.anchorMax = new Vector2(0, 1);
             var tick = UiKit.Box("Tick", bar, UiKit.PanelInk);
             UiKit.Anchor(tick.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, -8), new Vector2(6, 42));
-            var tickLabel = UiKit.Label(bar, "합격기준", 19, UiKit.PanelMuted, TextAnchor.LowerCenter);
+            var tickLabel = UiKit.Text(bar, "합격기준", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerCenter);
             UiKit.Anchor(tickLabel.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(200, 26));
 
-            statusText = UiKit.Label(console, "", 24, UiKit.PanelInk);
+            statusText = UiKit.Text(console, "", TextRole.Body, UiKit.PanelInk);
             UiKit.Size(statusText, minH: 60);
 
             var controls = UiKit.Node("Controls", console);
@@ -213,10 +214,10 @@ namespace Jodal.PressLab.Room
             UiKit.Size(holdImg, prefH: 132, minH: 132, flexW: 1);
             hold = holdImg.gameObject.AddComponent<HoldButton>();
             hold.Changed += down => HoldChanged?.Invoke(down);
-            holdText = UiKit.Label(holdImg, "누르고 있으면 가압" + Key("Space"), 32, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true);
+            holdText = UiKit.Text(holdImg, "누르고 있으면 가압" + Key("Space"), TextRole.BodyStrong, UiKit.AccentInk, TextAnchor.MiddleCenter);
             UiKit.Stretch(holdText.rectTransform);
 
-            quitBtn = UiKit.Button(controls, "그만두기", 26, UiKit.Panel2, UiKit.PanelInk, 132, out quitText);
+            quitBtn = UiKit.Button(controls, "그만두기", TextRole.BodyStrong, UiKit.Panel2, UiKit.PanelInk, 132, out quitText);
             quitImg = (Image)quitBtn.targetGraphic;
             UiKit.Size(quitImg, prefW: 190, minW: 190, prefH: 132, minH: 132);
             quitBtn.transition = Selectable.Transition.None;
@@ -274,15 +275,15 @@ namespace Jodal.PressLab.Room
             var d = clip = hud.NewDoc("P02 Clipboard", RoomUI.Layer.Window, "업체 선정서", ClipW, RoomUI.BoxH, false, true);
 
             // 머리 (시안 .p2head): 구매요청서 요약 — 품명·규격 · 예정가격 · 합격기준(1) | 어두운 칸 — 남은 시험(9) · 경고(10).
-            // 네 칸 모두 작은 이름 위 · 값 아래, 같은 글자 단계(SmallSize · ValueSize, 숫자도 본문 글꼴)이고 값은 한 줄에 든다 (10/30 3층 사용자)
+            // 네 칸 모두 작은 이름(CaptionStrong) 위 · 값 아래, 값은 줄 값(BodyStrong)이고 금액·횟수·경고 점은 숫자(Number)
             var head = UiKit.Node("Summary", d.Head);
             UiKit.HStack(head, 0, null, TextAnchor.MiddleLeft).childForceExpandHeight = true;
             UiKit.Size(head).flexibleHeight = 0;    // 칸 높이를 맞추려고 켠 늘리기가 종이의 남는 높이를 머리로 끌어오지 않게
-            sumName = Sum(head, 1.1f, "", 0, out sumKicker);
+            sumName = Sum(head, 1.1f, "", 0, TextRole.BodyStrong, out sumKicker);
             UiKit.DottedLineV(head, UiKit.Rule, 4);
-            sumBudget = Sum(head, 0.8f, "예정가격", 18, out _);
+            sumBudget = Sum(head, 0.8f, "예정가격", 18, TextRole.Number, out _);
             UiKit.DottedLineV(head, UiKit.Rule, 4);
-            sumCriterion = Sum(head, 1.2f, "합격기준", 18, out _);
+            sumCriterion = Sum(head, 1.2f, "합격기준", 18, TextRole.BodyStrong, out _);
             var status = UiKit.Plate("Status", head, UiKit.Panel, 4, 5);
             UiKit.Size(status, flexW: 0);
             UiKit.HStack(status, 22, new RectOffset(18, 18, 10, 12), TextAnchor.MiddleLeft);
@@ -297,51 +298,51 @@ namespace Jodal.PressLab.Room
             checks = RoomUI.Block(d.Content, spacing: 2);
 
             // 장비 사용 방법(4)은 시험 횟수 규칙 한 줄만 (브레인 (다)안 — 손동작은 시험 제어반의 상태 줄과 첫날 안내가 알려 준다)
-            UiKit.Label(RoomUI.Block(d.Content, bottom: 4), "시험을 시작하면 남은 시험 −1", SmallSize, UiKit.PaperMuted);
+            UiKit.Text(RoomUI.Block(d.Content, bottom: 4), "시험을 시작하면 남은 시험 −1", TextRole.Caption, UiKit.PaperMuted);
 
             // 아래 고정 줄: AI 분석(5, 산 뒤에만) · 시험 없이 승인(7) · 닫기(8) — 판단을 내리는 버튼끼리 한 줄
             var foot = UiKit.Node("Buttons", d.Foot);
             UiKit.HStack(foot, 14);
-            aiText = RoomUI.FootButton(foot, () => AiPressed?.Invoke(), 30, out aiButton);
+            aiText = RoomUI.FootButton(foot, () => AiPressed?.Invoke(), out aiButton);
             UiKit.Size(aiButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
-            approveText = RoomUI.FootButton(foot, () => ApprovePressed?.Invoke(), 30, out approve);
+            approveText = RoomUI.FootButton(foot, () => ApprovePressed?.Invoke(), out approve);
             UiKit.Size(approve, prefW: 0, prefH: 84, flexW: 1, minH: 84);
-            RoomUI.FootButton(foot, () => ClosePressed?.Invoke(), 30, out var close).text = "닫기" + Key("Esc");
+            RoomUI.FootButton(foot, () => ClosePressed?.Invoke(), out var close).text = "닫기" + Key("Esc");
             UiKit.Size(close, prefW: 260, prefH: 84, flexW: 0, minW: 260, minH: 84);
 
             clip.Root.SetActive(false);
         }
 
-        // P02 글자 단계 (10/30 3층 사용자 "크기·정렬이 제멋대로" — 칸마다 다르던 크기·글꼴을 넷으로): 작은 이름 · 머리 값 · 표 값 · 표의 작은 줄
-        const int SmallSize = 19, ValueSize = 26, CellSize = 22, NoteSize = 17;
-
         // 요약 한 칸 (시안 .sum): 작은 이름 위 · 값 아래. left: 왼쪽 여백 (첫 칸은 0)
-        static Text Sum(Component parent, float flex, string key, int left, out Text label)
+        static Text Sum(Component parent, float flex, string key, int left, TextRole value, out Text label)
         {
             var s = UiKit.Node("Sum", parent);
             UiKit.VStack(s, 6, new RectOffset(left, 18, 0, 0), TextAnchor.MiddleLeft);
             UiKit.Size(s, prefW: 0, flexW: flex);
-            label = UiKit.Label(s, key, SmallSize, UiKit.PaperMuted, bold: true);
-            return UiKit.Label(s, "", ValueSize, UiKit.PaperInk, bold: true);
+            label = UiKit.Text(s, key, TextRole.CaptionStrong, UiKit.PaperMuted);
+            return UiKit.Text(s, "", value, UiKit.PaperInk);
         }
 
-        // 어두운 칸의 한 칸 (시안 .status): 작은 이름 위, 값 아래 — 요약 칸과 같은 단계
+        // 어두운 칸의 한 칸 (시안 .status): 작은 이름 위, 값(숫자) 아래
         static Text Stat(Component parent, string key)
         {
             var s = UiKit.Node(key, parent);
             UiKit.VStack(s, 6);
             UiKit.Size(s, flexW: 0);        // 세로 묶음은 스스로 늘어나기 1 을 내서 요약 칸 폭을 빼앗는다
-            UiKit.Label(s, key, SmallSize, UiKit.PanelMuted, bold: true);
-            var v = UiKit.Label(s, "", ValueSize, UiKit.Accent, bold: true);
+            UiKit.Text(s, key, TextRole.CaptionStrong, UiKit.PanelMuted);
+            var v = UiKit.Text(s, "", TextRole.Number, UiKit.Accent);
             v.horizontalOverflow = HorizontalWrapMode.Overflow;
             return v;
         }
 
-        // 업체 서류 표(2)와 업체 선정 버튼(6) (시안 4판 .vt.t-b — 사용자가 고른 B안): 4px 테두리, 머리 줄 갈색 업체 이름, 업체 세 열 사이 4px 세로선.
-        // 칸 이름은 맨 왼쪽 열 대신 줄마다 위에 얇은 이름 띠(종이 색, 회색 굵은 17) — 띠도 열마다 한 칸이라(이름은 첫 열에만) 세로선이 띠를 지나 위 점선까지 이어진다
+        // 업체 서류 표(2)와 업체 선정 버튼(6) (시안 4판 .vt.t-b — 사용자가 고른 B안): 4px 테두리, 머리 줄 갈색 업체 이름(표 머리 역할), 업체 세 열 사이 4px 세로선.
+        // 칸 이름은 맨 왼쪽 열 대신 줄마다 위에 얇은 이름 띠(종이 색, 이름 띠 역할 Tag) — 띠도 열마다 한 칸이라(이름은 첫 열에만) 세로선이 띠를 지나 위 점선까지 이어진다
         void BuildTable(Component parent)
         {
-            string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
+            // 입찰가 칸은 값에 대비 % 를 붙여 한 줄에 둔다 — 무엇의 % 인지는 이름 띠가 말한다 (10/30 브레인 결정, 사용자 "줄 간격을 같게")
+            string[] keys = { "입찰가 · 예정가격 대비", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
+            // 값 칸 역할 (시안 vendorCell 의 mono): 입찰가 · 제시 성능 · 납품 실적 · 입찰한 컴퓨터는 숫자, 생산 방식 · 중대재해는 줄 내용
+            TextRole[] roles = { TextRole.Number, TextRole.Number, TextRole.Body, TextRole.Body, TextRole.Number, TextRole.Number };
             var table = UiKit.Plate("Vendors", parent, UiKit.Paper, 4, 0);
             UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
             cols = new Column[3];
@@ -355,7 +356,7 @@ namespace Jodal.PressLab.Room
                 if (i > 0) ColumnLine(hr, UiKit.Edge);
                 var c = cols[i];
                 c.Head = Cell(hr, RoomUI.BoxEdge, new RectOffset(14, 14, 8, 10), TextAnchor.MiddleLeft);
-                c.Name = UiKit.Label(c.Head, "", 28, UiKit.Paper, bold: true);
+                c.Name = UiKit.Text(c.Head, "", TextRole.Label, UiKit.Paper, TextAnchor.MiddleLeft);
                 c.Stamp = PickStamp(c.Head);
             }
             UiKit.Line(table, UiKit.Edge, 4);
@@ -372,17 +373,17 @@ namespace Jodal.PressLab.Room
                     UiKit.HStack(cap, 10, new RectOffset(14, 14, 5, 4), TextAnchor.LowerLeft);
                     UiKit.Size(cap, prefW: 0, flexW: 1, minW: 0);
                     if (k > 0) TopDots(cap);
-                    if (i == 0) UiKit.Label(cap, keys[k], NoteSize, UiKit.PaperMuted, bold: true);
-                    var note = cols[i].CapNotes[k] = UiKit.Label(cap, "", NoteSize, UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk), bold: true);
+                    if (i == 0) UiKit.Text(cap, keys[k], TextRole.Tag, UiKit.PaperMuted);
+                    var note = cols[i].CapNotes[k] = UiKit.Text(cap, "", TextRole.Tag, UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk));
                     UiKit.Size(note, prefW: 0, flexW: 1);
                 }
-                // 값 줄 (칸에는 값만, 띠 바로 아래). 값은 모두 본문 글꼴 한 크기 — 숫자만 고정폭이던 것을 맞췄다
+                // 값 줄 (칸에는 값만, 띠 바로 아래)
                 var row = TableRow(table);
                 for (var i = 0; i < cols.Length; i++)
                 {
                     if (i > 0) ColumnLine(row, UiKit.PaperInk);
                     var cell = cols[i].Cells[k] = Cell(row, UiKit.Paper, new RectOffset(14, 14, 0, 8), TextAnchor.UpperLeft);
-                    cols[i].Values[k] = UiKit.Label(cell, "", CellSize, UiKit.PaperInk);
+                    cols[i].Values[k] = UiKit.Text(cell, "", roles[k], UiKit.PaperInk);
                 }
             }
             UiKit.Line(table, UiKit.PaperInk, 4);
@@ -394,7 +395,7 @@ namespace Jodal.PressLab.Room
                 if (i > 0) ColumnLine(pr, UiKit.PaperInk);
                 var c = cols[i];
                 c.PickCell = Cell(pr, UiKit.Paper, new RectOffset(10, 10, 8, 14), TextAnchor.MiddleLeft);
-                c.Pick = UiKit.Button(c.PickCell, "", 24, UiKit.Panel, UiKit.PanelInk, 68, out c.PickText);
+                c.Pick = UiKit.Button(c.PickCell, "", TextRole.BodyStrong, UiKit.Panel, UiKit.PanelInk, 68, out c.PickText);
                 c.PickImg = (Image)c.Pick.targetGraphic;
                 c.PickImg.pixelsPerUnitMultiplier = 2f / 4;
                 var index = i;
@@ -434,24 +435,24 @@ namespace Jodal.PressLab.Room
             rt.sizeDelta = new Vector2(0, 3);
         }
 
-        // 고른 업체 이름 옆의 파란 "선정" 도장 (시안 .pick-stamp: 3px 테두리, 종이 바탕, 8도 기울임, 제목 글꼴 23)
+        // 고른 업체 이름 옆의 파란 "선정" 도장 (시안 .pick-stamp: 3px 테두리, 종이 바탕, 8도 기울임, 작은 도장 역할)
         static GameObject PickStamp(Component head)
         {
             var img = UiKit.Box("Stamp", head, UiKit.Paper);
             img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Anchor(img.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), Vector2.zero);
             img.rectTransform.localRotation = Quaternion.Euler(0, 0, 8);
-            UiKit.HStack(img, 0, new RectOffset(11, 11, 8, 6), TextAnchor.MiddleCenter);
+            UiKit.HStack(img, 0, new RectOffset(11, 11, 7, 7), TextAnchor.MiddleCenter);
             UiKit.FitBoth(img);
             var ring = UiKit.Ring("Edge", img, UiKit.Pass, 3);
             ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Stretch(ring.rectTransform);
-            UiKit.Title(UiKit.Label(img, "선정", 23, UiKit.Pass, TextAnchor.MiddleCenter, bold: true));
+            UiKit.Text(img, "선정", TextRole.Label, UiKit.Pass, TextAnchor.MiddleCenter);
             img.gameObject.SetActive(false);
             return img.gameObject;
         }
 
-        // 함정 체크리스트 한 줄 (시안 .checks li): 20px 네모 칸 · 글자 23
+        // 함정 체크리스트 한 줄 (시안 .checks li): 20px 네모 칸 · 줄 내용
         static void Check(Component parent, string text)
         {
             var row = UiKit.Node("Check", parent);
@@ -459,7 +460,7 @@ namespace Jodal.PressLab.Room
             UiKit.Size(row, prefW: 0, flexW: 1);
             var box = UiKit.Ring("Box", row, UiKit.PaperInk, 3);
             UiKit.Size(box, prefW: 20, prefH: 20, minW: 20, minH: 20);
-            UiKit.Size(UiKit.Label(row, text, CellSize, UiKit.PaperInk), prefW: 0, flexW: 1);
+            UiKit.Size(UiKit.Text(row, text, TextRole.Body, UiKit.PaperInk), prefW: 0, flexW: 1);
         }
 
         public void OpenClipboard() => hud.OpenDoc(clip, true, true);
@@ -488,8 +489,8 @@ namespace Jodal.PressLab.Room
                 var picked = i == chosen;
                 c.Name.text = v.Name;
                 c.Stamp.SetActive(picked);
-                // 예정가격 대비는 가격 오른쪽에, 가격 글자의 90% (10/30 사용자 확정값 — 전에는 아래 줄 17)
-                c.Values[0].text = $"{Rules.Won(v.Bid)}  <size={CellSize * 9 / 10}><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
+                // 예정가격 대비는 가격 오른쪽에 숫자만 (10/30 사용자 확정 "오른쪽에" · 브레인 결정 "숫자만, 한 줄에" — 이름은 이름 띠 "입찰가 · 예정가격 대비")
+                c.Values[0].text = $"{Rules.Won(v.Bid)}  <color={muted}>{v.Rate * 100:F1}%</color>";
                 c.Values[1].text = Rules.FormatPerf(v.Claim, spec);
                 c.Values[2].text = v.Factory ? "직접생산 (자체 공장)" : "유통 (외부 제품 구매)";
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";

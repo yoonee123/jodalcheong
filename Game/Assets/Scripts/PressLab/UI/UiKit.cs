@@ -1,10 +1,14 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Jodal.PressLab.UI
 {
+    // 글자 역할 (Docs/Design/Screens.md 7.1 — 시안 CSS 의 .t-hero … .t-code 와 같은 이름·같은 값). 값은 UiKit.Spec 한 곳에
+    public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Tag, Number, NumberLarge, Code }
+
     // 임시 UI 를 코드로 짜기 위한 도우미. 2D 시제품처럼 각진 테두리와 딱딱한 그림자를 쓴다.
     // 디자이너 시안이 들어오면 스프라이트·색만 바꾸거나 통째로 갈아 끼운다.
     public static class UiKit
@@ -31,43 +35,261 @@ namespace Jodal.PressLab.UI
 
         public const float Border = 6, ShadowSize = 8;  // 1080p 기준 px
 
-        // 한글 글꼴. 폰트 에셋이 지정되지 않으면 OS 글꼴을 쓴다 (웹 빌드에서는 OS 글꼴을 못 쓰므로 에셋이 필요하다).
-        public static Font FontOverride;
-        static Font body, mono;
+        // OS 한글 글꼴: 글꼴 파일이 없을 때만 쓴다 (웹 빌드에는 OS 글꼴이 없다)
+        static Font osBody, osMono;
         static readonly string[] BodyNames = { "Malgun Gothic", "Noto Sans KR", "Apple SD Gothic Neo", "NanumGothic", "Noto Sans CJK KR" };
         static readonly string[] MonoNames = { "Consolas", "Menlo", "Malgun Gothic", "Noto Sans KR", "Apple SD Gothic Neo" };
+        static Font OsBody => osBody != null ? osBody : osBody = Font.CreateDynamicFontFromOSFont(BodyNames, 32);
+        static Font OsMono => osMono != null ? osMono : osMono = Font.CreateDynamicFontFromOSFont(MonoNames, 32);
 
-        public static Font Body
+        // 옛 한 화면 씬(LabUI)의 글꼴: 지정하면 OS 글꼴 대신 쓴다. 옛 Label·Button(크기 숫자)만 쓴다
+        public static Font FontOverride;
+        static Font Body => FontOverride != null ? FontOverride : OsBody;
+        static Font Mono => FontOverride != null ? FontOverride : OsMono;
+
+        // ---------- 글자 역할 (정본 Docs/Design/Screens.md 7.1, T-042) ----------
+        // 새 게임 쪽(Room/) 글자는 모두 이 역할 중 하나로 그린다 — 자리마다 크기·글꼴·굵기를 정하지 않는다. 색과 맞춤(왼쪽·가운데)은 역할이 아니다.
+
+        // 역할의 글꼴 파일 (Screens 7장 글꼴 줄): 제목 = 티몬 몬소리체(Art/Fonts, 디자이너), 본문 = IBM Plex Sans KR Regular·Bold, 숫자 = DotGothic16 (Fonts, 임시).
+        // RoomUI 가 실행할 때 넣는다(씬 메뉴가 찾아 연결). 없는 자리는 지금처럼 OS 글꼴로 돈다: 제목 → 본문 굵게, 굵게 → 본문 + 굵게 칠하기, 숫자 → OS 고정폭.
+        // 숫자 글꼴에 없는 글자(한글 등)는 글꼴 임포트 설정의 대체 글꼴(본문 Regular)로 그려진다 (Editor/UiFontSetup)
+        public static Font TitleFont, BodyFont, BodyBoldFont, NumberFont;
+
+        enum Face { Display, Body, BodyBold, Data }
+
+        readonly struct RoleSpec
         {
-            get
+            public readonly Face Face;
+            public readonly int Size;       // 1080p px
+            public readonly float Line;     // 줄 간격 = 줄 사이 거리 ÷ 크기 (시안 CSS line-height)
+
+            public RoleSpec(Face face, int size, float line)
             {
-                if (FontOverride != null) return FontOverride;
-                if (body == null) body = Font.CreateDynamicFontFromOSFont(BodyNames, 32);
-                return body;
+                Face = face;
+                Size = size;
+                Line = line;
             }
         }
 
-        public static Font Mono
+        // Screens 7.1 의 값 그대로 — 표의 값은 여기 한 곳에만 적는다. 크기는 모두 ⚠ 초기값 (통합 즉석 조정 대상, 바인딩 H8 — 바꾸면 그 역할의 모든 글자가 바뀐다)
+        static RoleSpec Spec(TextRole role) => role switch
         {
-            get
-            {
-                if (FontOverride != null) return FontOverride;
-                if (mono == null) mono = Font.CreateDynamicFontFromOSFont(MonoNames, 32);
-                return mono;
-            }
+            TextRole.Hero => new RoleSpec(Face.Display, 120, 1.0f),           // 아주 큰 글자 — 하루 앞뒤 화면 머리의 일차, 엔딩·인사위원회의 큰 글자
+            TextRole.Title => new RoleSpec(Face.Display, 64, 1.0f),           // 제목 패 밖의 큰 화면 제목 (게임 제목, 신문 제호 등)
+            TextRole.Heading => new RoleSpec(Face.Display, 46, 1.05f),        // 제목 패 글자, 판정 낱말·도장, 제목체 큰 버튼, P01 합격기준 칸, 방 안내 문구
+            TextRole.Label => new RoleSpec(Face.Display, 32, 1.1f),           // 칸 띠·표 머리, 꼬리표, 명패, 작은 도장
+            TextRole.Body => new RoleSpec(Face.Body, 26, 1.35f),              // 문장, 줄 내용, 말풍선
+            TextRole.BodyStrong => new RoleSpec(Face.BodyBold, 26, 1.35f),    // 줄 값, 강조, 문서 아래 버튼 글자
+            TextRole.Caption => new RoleSpec(Face.Body, 21, 1.3f),            // 설명·안내·작은 글, 가상 표기
+            TextRole.CaptionStrong => new RoleSpec(Face.BodyBold, 21, 1.3f),  // 칸 머리의 작은 글, 키 이름
+            TextRole.Tag => new RoleSpec(Face.BodyBold, 17, 1.1f),            // 표의 얇은 이름 띠 (P02 업체 표)
+            TextRole.Number => new RoleSpec(Face.Data, 28, 1.15f),            // 금액·점수·횟수·백분율 (줄 안). 숫자·기호·단위만 — 한글 문구는 본문 역할로
+            TextRole.NumberLarge => new RoleSpec(Face.Data, 44, 1.0f),        // 칸 안의 큰 값 (점수 변화, 종합 점수)
+            TextRole.Code => new RoleSpec(Face.Data, 21, 1.2f),               // 문서 번호, 키 표시
+            _ => new RoleSpec(Face.Body, 26, 1.35f),
+        };
+
+        public static int SizeOf(TextRole role) => Spec(role).Size;
+
+        // 한 줄의 칸 높이 (1080p px) = 크기 × 줄 간격
+        public static float LineHeight(TextRole role)
+        {
+            var r = Spec(role);
+            return r.Size * r.Line;
         }
 
-        // 제목 글꼴: 제목·제목 패·도장·명패에만 쓴다 (Screens 7장, 10/30 사용자 — 티몬 몬소리체, 시안의 Do Hyeon 자리). 본문·숫자는 위 글꼴 그대로.
-        // 지정되지 않으면 Title 은 아무것도 바꾸지 않는다 (본문 글꼴 굵게로 남는다)
-        public static Font TitleFont;
+        // 한 줄 칸의 위(아래) 끝에서 글자 모양 위(아래) 끝까지 (1080p px). 상하 가운데 보정 뒤라 위아래가 같다.
+        // 크기가 다른 두 글자의 모양 끝을 맞출 때 쓴다 (예: 큰 일차 글자 옆 두 줄)
+        public static float InkInset(TextRole role) => (LineHeight(role) - MetricOf(role).Ink) / 2;
 
-        // 글자를 제목 글꼴로 바꾼다. 제목 글꼴은 굵기가 하나(Black)라 굵게 칠하지 않는다
-        public static Text Title(Text t)
+        // 새 글자 하나
+        public static Text Text(Component parent, string text, TextRole role, Color color, TextAnchor align = TextAnchor.UpperLeft, string name = "Text")
         {
-            if (TitleFont == null) return t;
-            t.font = TitleFont;
-            t.fontStyle = FontStyle.Normal;
+            var t = Node(name, parent).gameObject.AddComponent<Text>();
+            t.color = color;
+            t.alignment = align;
+            t.text = text;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            t.supportRichText = true;
+            return Apply(t, role);
+        }
+
+        // 이미 만든 글자를 역할로 바꾼다 (글꼴 · 크기 · 굵기 · 줄 간격 · 줄 칸 높이 · 상하 가운데 보정)
+        public static Text Apply(Text t, TextRole role)
+        {
+            var r = Spec(role);
+            var font = FontOf(r.Face, out var style);
+            var m = Measured(font, r.Size, style, r.Line, Probe(r.Face));
+            t.font = font;
+            t.fontSize = r.Size;
+            t.fontStyle = style;
+            t.lineSpacing = m.Spacing;
+            if (!t.TryGetComponent<TextBox>(out var box)) box = t.gameObject.AddComponent<TextBox>();
+            box.Set(m.Dy, m.Cut);
+            t.SetVerticesDirty();
             return t;
+        }
+
+        // 글자 한 줄 안의 한 부분만 다른 역할의 크기로 (단위 · 키 표시 · 오늘 받은 경고 수). legacy Text 는 한 글자 상자 안에서 글꼴을 바꾸지 못해
+        // 글꼴·굵기는 둘레 글자를 따른다 — 숫자 글꼴 글자 안의 한글은 대체 글꼴(본문 Regular)로 그려진다
+        public static string Sized(string s, TextRole role) => $"<size={Spec(role).Size}>{s}</size>";
+
+        // 굵게는 Bold 글꼴 파일로 그린다(굵게 칠하지 않는다). 파일이 없을 때만 OS 글꼴을 굵게 칠한다 (지금처럼)
+        static Font FontOf(Face face, out FontStyle style)
+        {
+            style = FontStyle.Normal;
+            if (face == Face.Display && TitleFont != null) return TitleFont;
+            if (face == Face.Data) return NumberFont != null ? NumberFont : OsMono;
+            if (face == Face.Body) return BodyFont != null ? BodyFont : OsBody;
+            if (BodyBoldFont != null) return BodyBoldFont;     // 굵은 본문 (제목 글꼴이 없으면 제목도)
+            style = FontStyle.Bold;
+            return BodyFont != null ? BodyFont : OsBody;
+        }
+
+        // 상하 가운데를 잴 때 쓰는 글자: 숫자 글꼴은 '0', 나머지는 '가'
+        static char Probe(Face face) => face == Face.Data ? '0' : '가';
+
+        // 역할 하나를 그 글꼴로 잰 값: legacy lineSpacing, 상하 가운데 보정 Dy(px, 위가 +), 글자 모양 높이 Ink(px),
+        // 줄 칸 덜어내기 Cut(px) = legacy 한 줄 높이 − 크기 × 줄 간격
+        struct Metric
+        {
+            public float Spacing, Dy, Ink, Cut;
+        }
+
+        static readonly Dictionary<(Font, int, FontStyle, float, char), Metric> metrics = new Dictionary<(Font, int, FontStyle, float, char), Metric>();
+
+        static Metric MetricOf(TextRole role)
+        {
+            var r = Spec(role);
+            var font = FontOf(r.Face, out var style);
+            return Measured(font, r.Size, style, r.Line, Probe(r.Face));
+        }
+
+        static Metric Measured(Font font, int size, FontStyle style, float line, char probe)
+        {
+            var key = (font, size, style, line, probe);
+            if (!metrics.TryGetValue(key, out var m)) metrics[key] = m = Measure(font, size, style, line, probe);
+            return m;
+        }
+
+        // 글꼴마다 한 번, 실제로 늘어놓아(TextGenerator) 잰다.
+        // 1) 줄 간격: legacy 의 줄 사이 거리는 글꼴의 줄 높이 × lineSpacing 이라 글꼴마다 다르다. lineSpacing 1 로 두 줄을 늘어놓아 거리 d 를 재고
+        //    lineSpacing = 크기 × 줄 간격 ÷ d 로 둔다 → 줄 사이 거리가 크기 × 줄 간격(시안 CSS line-height)이 된다
+        // 2) 줄 칸: legacy 의 한 줄 높이는 lineSpacing 과 상관없이 글꼴의 줄 높이라 시안 줄 칸보다 크다(크기 × 1.25~1.45). 그 차이를 Cut 으로 두고
+        //    TextBox 가 레이아웃 높이에서 덜어낸다 → n 줄 글자의 칸 높이 = n × 크기 × 줄 간격 (시안과 같다)
+        // 3) 상하 가운데: 그 lineSpacing 으로 probe 한 글자를 가운데 맞춤으로 늘어놓고, 글자 모양(글리프 상자) 위아래의 가운데가 칸 가운데에서
+        //    벗어난 만큼을 Dy 로 둔다 → TextBox 가 그려진 글자를 옮긴다. 칸(레이아웃)은 그대로다
+        static Metric Measure(Font font, int size, FontStyle style, float line, char probe)
+        {
+            var m = new Metric { Spacing = line, Dy = 0, Ink = size * 0.75f, Cut = 0 };
+            if (font == null) return m;
+            var gen = new TextGenerator();
+            var s = new TextGenerationSettings
+            {
+                font = font, fontSize = size, fontStyle = style, lineSpacing = 1, scaleFactor = 1, color = Color.white,
+                richText = false, textAnchor = TextAnchor.UpperLeft, pivot = new Vector2(0.5f, 0.5f),
+                generationExtents = new Vector2(size * 8, size * 8), horizontalOverflow = HorizontalWrapMode.Overflow,
+                verticalOverflow = VerticalWrapMode.Overflow, generateOutOfBounds = true, updateBounds = false, alignByGeometry = false,
+            };
+            if (gen.Populate(probe + "\n" + probe, s) && gen.lineCount >= 2)
+            {
+                var d = gen.lines[0].topY - gen.lines[1].topY;
+                if (d > 0.5f) m.Spacing = size * line / d;
+            }
+            s.lineSpacing = m.Spacing;
+            m.Cut = gen.GetPreferredHeight(probe.ToString(), s) - size * line;
+            s.textAnchor = TextAnchor.MiddleCenter;
+            if (gen.Populate(probe.ToString(), s) && GlyphBounds(gen.verts, out var lo, out var hi))
+            {
+                m.Dy = -(lo + hi) / 2;
+                m.Ink = hi - lo;
+            }
+            return m;
+        }
+
+        // 그려진 글자 네모(4점씩)의 위아래 끝. 크기가 없는 네모(공백)는 뺀다 (에디터의 글꼴 측정 메뉴도 쓴다)
+        public static bool GlyphBounds(IList<UIVertex> verts, out float lo, out float hi)
+        {
+            lo = float.MaxValue;
+            hi = float.MinValue;
+            for (var i = 0; i + 3 < verts.Count; i += 4)
+            {
+                float y0 = float.MaxValue, y1 = float.MinValue, x0 = float.MaxValue, x1 = float.MinValue;
+                for (var k = 0; k < 4; k++)
+                {
+                    var p = verts[i + k].position;
+                    y0 = Mathf.Min(y0, p.y); y1 = Mathf.Max(y1, p.y);
+                    x0 = Mathf.Min(x0, p.x); x1 = Mathf.Max(x1, p.x);
+                }
+                if (x1 - x0 < 0.01f || y1 - y0 < 0.01f) continue;
+                lo = Mathf.Min(lo, y0);
+                hi = Mathf.Max(hi, y1);
+            }
+            return hi > lo;
+        }
+
+        // 역할 글자의 칸과 글자 위치 (Apply 가 붙인다).
+        // - 레이아웃 높이: legacy 의 높이에서 Cut 을 덜어 시안 줄 칸(n × 크기 × 줄 간격)으로 둔다 (다른 레이아웃 값은 Text 그대로)
+        // - 그리기: legacy 는 글자 묶음(칸보다 Cut 만큼 크다)을 맞춤에 따라 칸 위·가운데·아래에 붙이므로, 위 맞춤은 Cut/2 올리고 아래 맞춤은 Cut/2 내린 뒤
+        //   Dy 만큼 옮긴다 → 맞춤과 상관없이 줄마다 글자 모양의 위아래 가운데가 그 줄 칸 가운데에 온다. 화면 픽셀에 맞춰 반올림해 흐려지지 않게 한다
+        public sealed class TextBox : BaseMeshEffect, ILayoutElement
+        {
+            float dy, cut;
+
+            public void Set(float glyphDy, float lineCut)
+            {
+                dy = glyphDy;
+                cut = lineCut;
+                if (graphic != null) graphic.SetVerticesDirty();
+                LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+            }
+
+            // 그 맞춤에서 그려진 글자를 옮기는 양 (1080p px, 위가 +)
+            public float ShiftFor(TextAnchor align)
+            {
+                var row = (int)align / 3;      // 0 위 · 1 가운데 · 2 아래
+                return dy + (row == 0 ? cut / 2 : row == 2 ? -cut / 2 : 0);
+            }
+
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive() || !(graphic is Text t)) return;
+                var shift = ShiftFor(t.alignment);
+                if (shift == 0) return;
+                var scale = t.canvas != null ? t.canvas.scaleFactor : 1;
+                shift = Mathf.Round(shift * scale) / scale;
+                var v = new UIVertex();
+                for (var i = 0; i < vh.currentVertCount; i++)
+                {
+                    vh.PopulateUIVertex(ref v, i);
+                    v.position.y += shift;
+                    vh.SetUIVertex(v, i);
+                }
+            }
+
+            protected override void OnEnable()
+            {
+                base.OnEnable();
+                LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+            }
+
+            protected override void OnDisable()
+            {
+                LayoutRebuilder.MarkLayoutForRebuild((RectTransform)transform);
+                base.OnDisable();
+            }
+
+            public float preferredHeight => graphic is Text t ? Mathf.Max(0, t.preferredHeight - cut) : -1;
+            public float minWidth => -1;
+            public float preferredWidth => -1;
+            public float flexibleWidth => -1;
+            public float minHeight => -1;
+            public float flexibleHeight => -1;
+            public int layoutPriority => 1;
+            public void CalculateLayoutInputHorizontal() { }
+            public void CalculateLayoutInputVertical() { }
         }
 
         static Sprite framed, outline, dotted, dottedV, tail;
@@ -221,6 +443,7 @@ namespace Jodal.PressLab.UI
             return img;
         }
 
+        // 옛 한 화면 씬(LabUI)만 쓴다. 새 게임 쪽(Room/)은 Text(…, TextRole, …)
         public static Text Label(Component parent, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft,
             bool bold = false, bool mono = false, string name = "Text")
         {
@@ -296,8 +519,25 @@ namespace Jodal.PressLab.UI
             return img;
         }
 
-        // 손가락으로 누르기 좋은 큰 버튼. 검은 테두리와 아래쪽 그림자가 있고, 누르면 색이 조금 어두워진다.
+        // 손가락으로 누르기 좋은 큰 버튼. 검은 테두리와 아래쪽 그림자가 있고, 누르면 색이 조금 어두워진다. 글자는 역할로
+        public static Button Button(Component parent, string label, TextRole role, Color bg, Color ink, float height, out Text text)
+        {
+            var b = ButtonPlate(parent, bg, height);
+            text = Text(b, label, role, ink, TextAnchor.MiddleCenter);
+            Stretch(text.rectTransform);
+            return b;
+        }
+
+        // 옛 한 화면 씬(LabUI)의 버튼 (글자 크기 숫자)
         public static Button Button(Component parent, string label, int size, Color bg, Color ink, float height, out Text text)
+        {
+            var b = ButtonPlate(parent, bg, height);
+            text = Label(b, label, size, ink, TextAnchor.MiddleCenter, bold: true);
+            Stretch(text.rectTransform);
+            return b;
+        }
+
+        static Button ButtonPlate(Component parent, Color bg, float height)
         {
             var img = Plate("Button", parent, bg, Border, 0, raycast: true);
             HardShadow(img, 0, 6);
@@ -313,8 +553,6 @@ namespace Jodal.PressLab.UI
             var nav = b.navigation;
             nav.mode = Navigation.Mode.None;
             b.navigation = nav;
-            text = Label(img.transform, label, size, ink, TextAnchor.MiddleCenter, bold: true);
-            Stretch(text.rectTransform);
             Size(img, prefH: height, minH: height);
             return b;
         }

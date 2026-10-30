@@ -300,7 +300,7 @@ namespace Jodal.PressLab
                 {
                     switch (issue)
                     {
-                        case Issue.Lowball: list.Add(new Finding(i, 0, "예정가격의 84.2%보다 낮음")); break;
+                        case Issue.Lowball: list.Add(new Finding(i, 0, "84.2%보다 낮음")); break;
                         case Issue.Broker: list.Add(new Finding(i, 2, "직접생산 확인 안 됨")); break;
                         case Issue.Accident: list.Add(new Finding(i, 3, "중대재해 이력")); break;
                         case Issue.Collude: list.Add(new Finding(i, 5, "같은 컴퓨터로 입찰")); break;
