@@ -221,7 +221,8 @@ namespace Jodal.PressLab.Room
             img.gameObject.SetActive(false);
         }
 
-        public void Say(string text, float seconds = 2.4f)
+        // 말풍선이 떠 있는 시간: 1.7초 (10/30 사용자 확정값 — 2.4초의 0.7배)
+        public void Say(string text, float seconds = 1.7f)
         {
             bubbleText.text = text;
             bubble.gameObject.SetActive(true);
