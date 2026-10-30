@@ -14,13 +14,13 @@ namespace Jodal.PressLab
         public static int Of(SampleSpec s) => Press;
     }
 
-    // R01 사무실 그림: 배경(소품 포함), 팩스, 책상과 받은 요청서, 실험실 문 셋, 문패 셋, 빛남 테두리.
+    // R01 사무실 그림: 배경(소품 포함), 팩스, 책상과 받은 요청서, 실험실 문 셋, 문패 셋.
     // 사무실 시안(Prototypes/screens/R01_office.html)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같다 (320×180 도트, 왼쪽 위 원점).
-    // 물건마다 층을 따로 두고 빛남 테두리도 따로 그린다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다 (ArtRequests 1장: 빛남은 코드가 그린다).
+    // 물건마다 층을 따로 둔다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다. 물건 빛남(노란 테두리)은 그리지 않는다 (10/30 사용자).
     // 직원은 Worker2D 가 그린다 (시안 drawWorker 와 같은 아티팩트 직원).
     public sealed class Office2D : MonoBehaviour
     {
-        public enum FaxState { Idle, Ring, Glow }      // Glow: 받은 요청서가 나와 있다
+        public enum FaxState { Idle, Ring }
         public enum DoorState { Closed, Open, Locked }
 
         const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
@@ -29,19 +29,18 @@ namespace Jodal.PressLab
         public static readonly RectInt Desk = new RectInt(70, 95, 50, 39);
         static readonly int[] DoorX = { 194, 242, 290 };
         const int DoorY = 90, DoorW = 24, DoorH = 44;
-        const int PlateDx = -2, PlateY = 77, PlateW = 28, PlateH = 9;     // 문 빛남 테두리(문 위 2~3도트)와 겹치지 않게 문에서 4도트 띄운다
+        const int PlateDx = -2, PlateY = 77, PlateW = 28, PlateH = 9;     // 문에서 4도트 띄운다 (시안 표)
 
         public static RectInt Door(int i) => new RectInt(DoorX[i], DoorY, DoorW, DoorH);
         public static RectInt Plate(int i) => new RectInt(DoorX[i] + PlateDx, PlateY, PlateW, PlateH);
-        static RectInt FaxGlowBox => new RectInt(Fax.x, Fax.y + 1, Fax.width, Fax.height - 1);
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
         static readonly Color32 Acc = PixelLayer.Hex(0xf2c94c);
 
         [SerializeField] Material material;     // Sprite-Unlit-Default 기반 (Assets/Materials/PixelUnlit.mat)
 
-        PixelLayer fax, faxGlow, desk;
-        readonly PixelLayer[] doors = new PixelLayer[3], doorGlows = new PixelLayer[3], plates = new PixelLayer[3];
+        PixelLayer fax, desk;
+        readonly PixelLayer[] doors = new PixelLayer[3], plates = new PixelLayer[3];
         readonly DoorState[] doorState = new DoorState[3];
         readonly bool[] plateLocked = new bool[3];
         FaxState faxState;
@@ -71,7 +70,6 @@ namespace Jodal.PressLab
                 plates[i] = PixelLayer.Create($"Door Plate {i}", transform, p.x - 1, p.y - 1, p.width + 2, p.height + 2, 1, material);
                 var d = Door(i);
                 doors[i] = PixelLayer.Create($"Door {i}", transform, d.x - 1, d.y - 1, d.width + 2, d.height + 2, 1, material);
-                doorGlows[i] = GlowLayer($"Door Glow {i}", d);
                 PaintPlate(plates[i], i, false);
                 plates[i].Apply();
                 PaintDoor(doors[i], i, DoorState.Closed);
@@ -84,17 +82,6 @@ namespace Jodal.PressLab
             fax = PixelLayer.Create("Fax", transform, Fax.x - 7, Fax.y - 1, Fax.width + 14, Fax.height + 2, 2, material);
             PaintFax(fax, FaxState.Idle, 0);
             fax.Apply();
-            faxGlow = GlowLayer("Fax Glow", FaxGlowBox);
-        }
-
-        PixelLayer GlowLayer(string name, RectInt box)
-        {
-            var b = PixelLayer.GlowBounds(box);
-            var g = PixelLayer.Create(name, transform, b.x, b.y, b.width, b.height, 1, material);
-            g.Glow(box.x, box.y, box.width, box.height);
-            g.Apply();
-            g.Renderer.enabled = false;
-            return g;
         }
 
         // ---------- 상태 (바뀔 때만 다시 그린다) ----------
@@ -134,11 +121,6 @@ namespace Jodal.PressLab
             PaintPlate(plates[i], i, locked);
             plates[i].Apply();
         }
-
-        public void SetFaxGlow(bool on) => faxGlow.Renderer.enabled = on;
-        public void SetDoorGlow(int i, bool on) => doorGlows[i].Renderer.enabled = on;
-        public bool FaxGlowOn => faxGlow.Renderer.enabled;
-        public bool DoorGlowOn(int i) => doorGlows[i].Renderer.enabled;
 
         // ---------- 배경: 압착실과 같은 벽·바닥 틀 + 움직이지 않는 사무실 소품 (drawOfficeBg). 문·팩스·책상 자리는 비워 둔다 ----------
 
@@ -210,7 +192,7 @@ namespace Jodal.PressLab
             g.R(r.x, r.y, r.width, 1, locked ? C(0x4b5567) : Labs.Hi[i]);
         }
 
-        // ---------- 실험실 문 (24×44): 닫힘 · 열림 · 잠김. 빛남은 테두리 층 ----------
+        // ---------- 실험실 문 (24×44): 닫힘 · 열림 · 잠김 ----------
 
         static void PaintDoor(PixelLayer g, int i, DoorState s)
         {
@@ -267,13 +249,9 @@ namespace Jodal.PressLab
             g.R(x + 1, y + 11, 1, 5, C(0x353d45));
             g.OR(x + 12, y + 10, 8, 3, C(0x1f2633)); g.R(x + 13, y + 11, ring ? 6 : 4, 1, C(0x7cc4de));
             for (var i = 0; i < 4; i++) g.R(x + 3 + i * 2, y + 12, 1, 1, C(0x5a6578));
-            g.R(x + 21, y + 11, 1, 1, s == FaxState.Glow ? Acc : ring && odd ? C(0xe24b4a) : C(0x5a6578));
+            g.R(x + 21, y + 11, 1, 1, ring && odd ? C(0xe24b4a) : C(0x5a6578));
             g.R(x + 2, y + 16, 12, 1, ink);                                               // 종이 나오는 곳
 
-            if (s == FaxState.Glow)                                                       // 받은 요청서가 나와 있다
-            {
-                g.OR(x - 5, y + 15, 10, 2, C(0xedf1f3)); g.R(x - 4, y + 15, 5, 1, C(0x3d7dff)); g.R(x - 5, y + 17, 2, 1, C(0xedf1f3));
-            }
             if (ring)                                                                     // 울림 표시, 프레임마다 1도트 바깥으로
             {
                 var k = odd ? 1 : 0;

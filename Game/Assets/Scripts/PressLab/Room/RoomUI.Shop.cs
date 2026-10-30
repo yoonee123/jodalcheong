@@ -30,7 +30,7 @@ namespace Jodal.PressLab.Room
             public GameObject Selected, Own, Soon;
         }
 
-        DayView shop;
+        Doc shop;
         Text shopKicker, shopRank, shopFee, shopName, shopLabName, shopEff, shopAlert, shopBuy, shopNext;
         Image shopLabTag, shopAlertFill, shopAlertRing;
         GameObject shopLock;
@@ -59,7 +59,7 @@ namespace Jodal.PressLab.Room
             var who = UiKit.Node("Who", row);
             UiKit.VStack(who, 4, new RectOffset(0, 0, 0, 4));
             shopKicker = UiKit.Label(who, "", 22, UiKit.PaperMuted, bold: true);
-            shopRank = UiKit.Label(who, "", 44, UiKit.PaperInk, bold: true);
+            shopRank = UiKit.Title(UiKit.Label(who, "", 44, UiKit.PaperInk, bold: true));
             UiKit.Spacer(row);
             var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 5);
             UiKit.VStack(wallet, 4, new RectOffset(22, 22, 14, 16), TextAnchor.UpperRight).childForceExpandWidth = false;
@@ -77,7 +77,7 @@ namespace Jodal.PressLab.Room
             var det = Block(d.Content, bottom: 6, spacing: 8);
             var head = UiKit.Node("Head", det);
             UiKit.HStack(head, 14, null, TextAnchor.MiddleLeft);
-            shopName = UiKit.Label(head, "", 46, UiKit.PaperInk, bold: true);
+            shopName = UiKit.Title(UiKit.Label(head, "", 46, UiKit.PaperInk, bold: true));
             // 실험실 꼬리표 (시안 .lab-tag: 실험실 색 칸 + 작은 문 그림)
             shopLabTag = UiKit.Plate("Lab", head, Labs.Color[Labs.Drop], 4, 0);
             UiKit.HStack(shopLabTag, 8, new RectOffset(12, 16, 9, 7), TextAnchor.MiddleLeft);
@@ -159,7 +159,7 @@ namespace Jodal.PressLab.Room
                 ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 UiKit.Stretch(ring.rectTransform);
             }
-            UiKit.Label(img, text, 28, ink, TextAnchor.MiddleCenter, bold: true);
+            UiKit.Title(UiKit.Label(img, text, 28, ink, TextAnchor.MiddleCenter, bold: true));
             img.gameObject.SetActive(false);
             return img.gameObject;
         }

@@ -523,7 +523,9 @@ namespace Jodal.PressLab.UI
             {
                 var on = i < v.Lines.Count;
                 resLines[i].gameObject.SetActive(on);
-                if (on) resLines[i].text = "• " + v.Lines[i];
+                if (!on) continue;
+                var line = v.Lines[i];
+                resLines[i].text = "• " + line.Text + (line.Points is int p ? $" ({(p >= 0 ? "+" : "−")}{Mathf.Abs(p)})" : "");
             }
             policyLabel.text = v.PolicyLabel;
             policyText.text = v.PolicyText;

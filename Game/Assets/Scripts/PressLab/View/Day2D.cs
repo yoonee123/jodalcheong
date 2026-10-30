@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Jodal.PressLab
 {
     // 하루 앞뒤 독립 화면(S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩)의 도트 그림:
-    // 소품 없는 방 배경(어둡게 덮음), 직원 두 자세(S05 짐 상자 · S06 기쁨, 멈춘 한 장), 상점 장비 아이콘 넷.
+    // 소품 없는 방 배경(어둡게 덮음), 직원 두 자세(S05 짐 상자를 들고 걸어 나감 · S06 기쁨, 멈춘 한 장), 상점 장비 아이콘 넷.
     // 하루 앞뒤 화면 시안(Prototypes/screens/S02-S06_day.html)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같다 (320×180 도트, 왼쪽 위 원점).
     // 물건마다(직원 자세·아이콘마다) 층을 따로 둔다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다.
     // 아이콘은 방에 그리지 않고 UI(상점 칸)가 그 층의 그림을 쓴다. 돈 모자람·준비 중은 그림을 바꾸지 않고 흐리게 한 사본을 쓴다 (시안 CSS filter).
@@ -15,21 +15,36 @@ namespace Jodal.PressLab
         public const int FloorY = 134;
         const int WorkerX = 52;                 // 직원 가운데 x: A4 상자(1080p 기준 x 580~1340) 왼쪽 빈 바닥
         public const int IconW = 28, IconH = 24;
-        static readonly RectInt WorkerBox = new RectInt(28, 78, 52, 62);     // 직원 층 (두 자세 모두 이 안에 든다)
+        static readonly RectInt WorkerBox = new RectInt(28, 77, 52, 63);     // 직원 층 (두 자세와 걷기 두 박자 모두 이 안에 든다)
+
+        // S05 걸어 나가기 (GameDesign 3.6, 10/30 사용자 확정, 값은 초기값): 잠깐 선 뒤 왼쪽 화면 밖으로 걷는다.
+        // 걷기는 걷는 방 직원(Worker2D)과 같은 두 박자 — 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
+        const float StandTime = 0.6f;           // 화면이 뜨고 걷기 시작할 때까지
+        const float WalkSpeed = 48;             // 도트/초 (방은 72 — 짐을 들어 조금 느리게)
+        const float OutX = -70;                 // 여기까지 가면 다 나갔다 (방 둘레 여유 50도트를 넘어, Screens 7장)
+        const float StepRate = 8;               // 걷기 박자 (초당, Worker2D 와 같다)
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
         static readonly Color32 Ink = PixelLayer.Ink, Acc = PixelLayer.Hex(0xf2c94c);
 
         [SerializeField] Material material;     // Sprite-Unlit-Default 기반 (Assets/Materials/PixelUnlit.mat)
 
-        PixelLayer box, joy;
+        public event System.Action WalkedOut;   // S05 직원이 화면 밖으로 다 나갔다
+
+        PixelLayer joy;
+        readonly PixelLayer[] box = new PixelLayer[3];     // 짐 상자 자세: 선 모습 · 걷기 두 박자 (벌림 · 모음)
+        Transform boxWalker;
         readonly PixelLayer[] icons = new PixelLayer[4];
         Sprite[] poor, soon;
         Texture2D[] made;
         bool built;
         Pose pose;
+        float walkT;
+        bool walkedOut;
 
         public Pose Showing => pose;
+        public float BoxX { get; private set; } = WorkerX;     // 짐 상자 직원의 가운데 x (도트)
+        public bool HasWalkedOut => walkedOut;
 
         // 장비 아이콘 (Gear 순서): 보통 · 돈 모자람(채도 40%, 밝기 75%) · 준비 중(회색, 밝기 50%)
         public Sprite Icon(Gear g) => icons[(int)g].Sprite;
@@ -52,9 +67,17 @@ namespace Jodal.PressLab
             PaintRoom(bg);
             bg.Apply();
 
-            box = PixelLayer.Create("Worker Box", transform, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
-            PaintWorkerBox(box, WorkerX);
-            box.Apply();
+            // 짐 상자 직원은 한 부모 아래 세 장을 두고 부모를 옮기고 뒤집어 걷는다
+            boxWalker = new GameObject("Worker Box").transform;
+            boxWalker.SetParent(transform, false);
+            string[] frames = { "Stand", "Step Out", "Step In" };
+            int[] strides = { 0, 1, -1 };
+            for (var i = 0; i < box.Length; i++)
+            {
+                box[i] = PixelLayer.Create($"Worker Box {frames[i]}", boxWalker, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
+                PaintWorkerBox(box[i], WorkerX, strides[i]);
+                box[i].Apply();
+            }
             joy = PixelLayer.Create("Worker Joy", transform, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
             PaintWorkerJoy(joy, WorkerX);
             joy.Apply();
@@ -76,12 +99,41 @@ namespace Jodal.PressLab
             Show(Pose.None);
         }
 
-        // 그 화면의 직원 자세 (S05 짐 상자, S06 기쁨, 나머지는 없음)
+        // 그 화면의 직원 자세 (S05 짐 상자 — 잠깐 선 뒤 걸어 나간다, S06 기쁨, 나머지는 없음)
         public void Show(Pose p)
         {
             pose = p;
-            box.Renderer.enabled = p == Pose.Box;
+            walkT = 0;
+            walkedOut = false;
+            PlaceBox(WorkerX, 0, false);
             joy.Renderer.enabled = p == Pose.Joy;
+        }
+
+        void Update()
+        {
+            if (pose != Pose.Box || walkedOut) return;
+            walkT += Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+            var walk = walkT - StandTime;
+            if (walk <= 0) return;
+            var x = WorkerX - walk * WalkSpeed;
+            if (x <= OutX)
+            {
+                walkedOut = true;
+                foreach (var b in box) b.Renderer.enabled = false;
+                WalkedOut?.Invoke();
+                return;
+            }
+            PlaceBox(x, Mathf.FloorToInt(walk * StepRate) % 2 == 0 ? 1 : 2, true);
+        }
+
+        // 짐 상자 직원을 가운데 x 에 frame(0 선 모습 · 1 벌림 · 2 모음)으로 놓는다. faceLeft 면 좌우를 뒤집는다 (그림은 WorkerX 에 오른쪽을 보고 그려져 있다)
+        void PlaceBox(float x, int frame, bool faceLeft)
+        {
+            var cx = Mathf.Round(x);
+            BoxX = cx;
+            boxWalker.localPosition = new Vector3(faceLeft ? cx + WorkerX : cx - WorkerX, 0, 0);
+            boxWalker.localScale = new Vector3(faceLeft ? -1 : 1, 1, 1);
+            for (var i = 0; i < box.Length; i++) box[i].Renderer.enabled = pose == Pose.Box && i == frame;
         }
 
         // CSS grayscale(gray) brightness(bright) 와 같게 흐리게 한 사본
@@ -120,10 +172,11 @@ namespace Jodal.PressLab
 
         // ---------- 직원: 아티팩트의 도트 직원. 얼굴은 아티팩트 face() 의 sad·joy 그대로 (Worker2D 와 같은 색) ----------
 
-        static void Legs(PixelLayer g, int wx, int shadowW)
+        // stride: 걷기 박자 (1 벌림 · −1 모음 · 0 섬), bob: 몸이 올라간 만큼 (Worker2D 걷기와 같다)
+        static void Legs(PixelLayer g, int wx, int shadowW, int stride = 0, int bob = 0)
         {
             g.R(wx - shadowW / 2f, FloorY, shadowW, 2, C(0x000000, 0.35f));
-            int backLegX = wx - 6, frontLegX = wx + 1, legTop = FloorY - 8;
+            int backLegX = wx - 6 - stride, frontLegX = wx + 1 + stride, legTop = FloorY - 8 + bob;
             g.OR(backLegX, legTop, 4, FloorY - legTop, C(0x39465a)); g.OR(frontLegX, legTop, 4, FloorY - legTop, C(0x39465a));
             g.R(backLegX - 1, FloorY - 2, 5, 2, C(0x15181d)); g.R(frontLegX, FloorY - 2, 5, 2, C(0x15181d));
         }
@@ -145,11 +198,12 @@ namespace Jodal.PressLab
             g.Thick(a.x, a.y, b.x, b.y, 4, Ink); g.Thick(a.x, a.y, b.x, b.y, 2, sleeve);
         }
 
-        // S05: 짐 상자를 허리에 들고 선 모습 (좌절 얼굴 + 땀 한 방울). 걷는 동작은 없다
-        static void PaintWorkerBox(PixelLayer g, int wx)
+        // S05: 짐 상자를 허리에 들고 선 모습 (좌절 얼굴 + 땀 한 방울). stride 는 걷기 박자 (1 벌림 · −1 모음 · 0 섬) — 벌릴 때 다리 위가 모두 1도트 올라간다
+        static void PaintWorkerBox(PixelLayer g, int wx, int stride)
         {
-            int by = FloorY - 19 + 1, bx = wx - 6, hx = bx - 2, hy = by - 13 + 1;
-            Legs(g, wx, 26);
+            var bob = stride > 0 ? -1 : 0;
+            int by = FloorY - 19 + 1 + bob, bx = wx - 6, hx = bx - 2, hy = by - 13 + 1;
+            Legs(g, wx, 26, stride, bob);
             BodyHead(g, bx, by, hx, hy);
             int ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;      // face 'sad'
             foreach (var ex in new[] { ex1, ex2 }) g.R(ex, ey + 1, 2, 1, Ink);

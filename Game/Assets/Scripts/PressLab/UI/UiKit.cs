@@ -57,6 +57,19 @@ namespace Jodal.PressLab.UI
             }
         }
 
+        // 제목 글꼴: 제목·제목 패·도장·명패에만 쓴다 (Screens 7장, 10/30 사용자 — 티몬 몬소리체, 시안의 Do Hyeon 자리). 본문·숫자는 위 글꼴 그대로.
+        // 지정되지 않으면 Title 은 아무것도 바꾸지 않는다 (본문 글꼴 굵게로 남는다)
+        public static Font TitleFont;
+
+        // 글자를 제목 글꼴로 바꾼다. 제목 글꼴은 굵기가 하나(Black)라 굵게 칠하지 않는다
+        public static Text Title(Text t)
+        {
+            if (TitleFont == null) return t;
+            t.font = TitleFont;
+            t.fontStyle = FontStyle.Normal;
+            return t;
+        }
+
         static Sprite framed, outline, dotted, dottedV, tail;
 
         // 9-slice: 테두리(검정)와 속(흰색)이 함께 든 판, 테두리만 있는 고리. 색은 Image.color 로 입힌다 (검은 테두리는 그대로 검다).

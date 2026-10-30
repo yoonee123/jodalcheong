@@ -5,19 +5,17 @@ namespace Jodal.PressLab.Room
 {
     // 걷는 방의 직원 발 자리 (방마다 하나). 바닥을 누른 자리나 물건의 범위까지 걷고, 키보드 A·D(←→)로도 걷는다.
     // 입력에 바로 반응한다: 가속·감속 없이 같은 속도로 걷고, 떼거나 닿으면 그 자리에 선다 (압착실 10/29 그대로).
-    // 자동 이동(사무실 팩스)은 입력을 받지 않고 끝까지 걷는다. 물건 번호는 방마다의 Spot 을 int 로 받는다 (−1 이면 없음).
+    // 물건 번호는 방마다의 Spot 을 int 로 받는다 (−1 이면 없음). 자동 이동은 없다 (10/30 사용자 — 팩스도 직접 걸어가 받는다).
     public sealed class RoomWalker
     {
         public const int None = -1;
 
         readonly float minX, maxX;
         float? goal;
-        float speed;
 
         public float Foot { get; private set; }
         public bool FaceLeft { get; private set; }
         public bool Walking { get; private set; }
-        public bool Auto { get; private set; }       // 자동 이동 중 (다른 입력을 받지 않는다)
         public int Pending { get; private set; } = None;
         public float Speed { get; }
 
@@ -26,7 +24,6 @@ namespace Jodal.PressLab.Room
             this.minX = minX;
             this.maxX = maxX;
             Speed = speed;
-            this.speed = speed;
             Foot = start;
         }
 
@@ -53,13 +50,10 @@ namespace Jodal.PressLab.Room
         {
             goal = null;
             Pending = None;
-            Auto = false;
-            speed = Speed;
         }
 
         public void WalkTo(float x)
         {
-            if (Auto) return;
             Pending = None;
             goal = Mathf.Clamp(x, minX, maxX);
         }
@@ -67,7 +61,6 @@ namespace Jodal.PressLab.Room
         // 물건까지: 발이 그 물건의 범위 [lo, hi] 에 들 때까지만 걷는다 (지시서 6-2). 닿으면 Step 이 그 물건 번호를 돌려준다
         public void GoTo(int spot, float lo, float hi)
         {
-            if (Auto) return;
             Pending = spot;
             goal = Mathf.Clamp(Foot, lo, hi);
         }
@@ -75,23 +68,15 @@ namespace Jodal.PressLab.Room
         // 바닥을 누른 채 끌면 목표를 따라 옮긴다 (물건으로 가는 중이 아닐 때만)
         public void Drag(float x)
         {
-            if (!Auto && Pending == None && goal.HasValue) goal = Mathf.Clamp(x, minX, maxX);
+            if (Pending == None && goal.HasValue) goal = Mathf.Clamp(x, minX, maxX);
         }
 
-        public void AutoTo(int spot, float standX, float autoSpeed)
-        {
-            Pending = spot;
-            goal = standX;
-            Auto = true;
-            speed = autoSpeed;
-        }
-
-        // free: 지금 걸을 수 있는가 (창·시험·화면 전환 중이면 아니다). 자동 이동은 free 와 상관없이 끝까지 간다.
+        // free: 지금 걸을 수 있는가 (창·시험·화면 전환 중이면 아니다).
         // 물건까지 닿으면 그 물건 번호를, 아니면 None 을 돌려준다. moved 는 이번 프레임에 발이 움직였는지.
         public int Step(float dt, bool free, out bool moved)
         {
             moved = false;
-            var dir = free && !Auto ? KeyDir() : 0;
+            var dir = free ? KeyDir() : 0;
             if (dir != 0)
             {
                 goal = null;
@@ -101,10 +86,10 @@ namespace Jodal.PressLab.Room
                 Foot = next;
                 FaceLeft = dir < 0;
             }
-            else if (goal.HasValue && (free || Auto))
+            else if (goal.HasValue && free)
             {
                 var d = goal.Value - Foot;
-                var step = speed * dt;
+                var step = Speed * dt;
                 if (Mathf.Abs(d) <= step)
                 {
                     moved = d != 0;

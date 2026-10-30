@@ -8,6 +8,7 @@ namespace Jodal.PressLab.Room
 {
     // S05 인사위원회 · S06 엔딩 (Screens S05·S06, 시안 S05·S06). 상자는 다른 독립 화면과 같은 가운데이고, 직원(Day2D)은 그 왼쪽 바닥에 선다.
     // S05 는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 끝. · 위원장 직인), S06 은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
+    // S05 의 직원은 짐 상자를 들고 화면 밖으로 걸어 나가고(Day2D), 다 나가면 다시 하기 버튼이 강조색이 된다 (T-041, 초기안).
     // 다시 하기는 지금은 1일차 아침 브리핑으로 간다 (타이틀 S01 은 11/13 묶음).
     public sealed partial class RoomUI
     {
@@ -15,8 +16,9 @@ namespace Jodal.PressLab.Room
         static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Paper);
         static readonly Color PlateBase = UiKit.Hex(0x8a6640);
 
-        DayView committee, ending;
-        Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext;
+        Doc committee, ending;
+        Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext, comRetry;
+        Image comRetryImg;
         Text[] comRecord, endRecord;
         RectTransform endLadder;
 
@@ -29,7 +31,7 @@ namespace Jodal.PressLab.Room
             // 제목과 두 줄 밑줄 (시안 .notice-title: 4px 선, 5px 띄고 3px 선)
             var title = UiKit.Node("Title", d.Head);
             UiKit.VStack(title, 0, new RectOffset(0, 0, 0, 4));
-            UiKit.Label(title, "인사위원회 회부 결과 통지", 48, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
+            UiKit.Title(UiKit.Label(title, "인사위원회 회부 결과 통지", 48, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true));
             Gap(title, 12);
             UiKit.Line(title, UiKit.PaperInk, 4);
             Gap(title, 5);
@@ -49,7 +51,7 @@ namespace Jodal.PressLab.Room
             comWhy = UiKit.Label(why, "", 27, UiKit.PaperInk, bold: true);
             comWhySmall = UiKit.Label(why, "", 20, UiKit.PaperMuted);
             UiKit.Line(table, UiKit.PaperInk, 4);
-            UiKit.Label(TableRow(table, "결과"), "권고사직", 52, UiKit.Fail, bold: true);
+            UiKit.Title(UiKit.Label(TableRow(table, "결과"), "권고사직", 52, UiKit.Fail, bold: true));
 
             UiKit.Label(body, "2. 근무 기록", 25, UiKit.PaperInk);
             comRecord = Cells(body, RecordKeys, true);
@@ -61,8 +63,17 @@ namespace Jodal.PressLab.Room
             UiKit.Label(end, "인사위원회 위원장", 32, UiKit.PaperInk, bold: true);
             Seal(end);
 
-            FootButton(d.Foot, () => DayNext?.Invoke(), 34, out _).text = "다시 하기" + Key("Enter");
+            comRetry = FootButton(d.Foot, () => DayNext?.Invoke(), 34, out var retry);
+            comRetry.text = "다시 하기" + Key("Enter");
+            comRetryImg = (Image)retry.targetGraphic;
             d.Root.SetActive(false);
+        }
+
+        // 직원이 다 걸어 나가면 다시 하기 버튼을 강조색으로 (시안 .sheet-btn:hover 와 같은 색). 그 전에도 누를 수 있다
+        public void SetCommitteeReady(bool ready)
+        {
+            comRetryImg.color = ready ? UiKit.Accent : UiKit.Panel;
+            comRetry.color = ready ? UiKit.AccentInk : UiKit.PanelInk;
         }
 
         static void Gap(Component parent, float h) => UiKit.Size(UiKit.Node("Gap", parent), prefH: h, minH: h);
@@ -100,7 +111,7 @@ namespace Jodal.PressLab.Room
             seal.gameObject.AddComponent<CanvasGroup>().alpha = 0.9f;
             UiKit.Stretch(UiKit.Ring("Outer", seal, UiKit.Fail, 5).rectTransform);
             Fill(UiKit.Ring("Inner", seal, UiKit.Fail, 3).rectTransform, 9);
-            var t = UiKit.Label(seal, "인사위\n원회인", 25, UiKit.Fail, TextAnchor.MiddleCenter, bold: true);
+            var t = UiKit.Title(UiKit.Label(seal, "인사위\n원회인", 25, UiKit.Fail, TextAnchor.MiddleCenter, bold: true));
             t.lineSpacing = 0.9f;
             UiKit.Stretch(t.rectTransform);
         }
@@ -118,6 +129,7 @@ namespace Jodal.PressLab.Room
             comWhySmall.text = c.Accidents == 0 ? $"경고 3회 · 함정 업체를 {Times(c.Audits)} 골랐어요"
                 : c.Audits == 0 ? $"경고 3회 · 시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "경고 3회";
             Record(comRecord, c);
+            SetCommitteeReady(false);
             OpenDay(committee, true, true);
         }
 
@@ -138,7 +150,7 @@ namespace Jodal.PressLab.Room
         {
             var d = ending = NewDay("S06 Ending", "근무 결과");
             UiKit.Label(d.Head, "5일 근무를 마쳤어요", 22, UiKit.PaperMuted, TextAnchor.UpperCenter, bold: true);
-            UiKit.Label(d.Head, "최종 직급", 56, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
+            UiKit.Title(UiKit.Label(d.Head, "최종 직급", 56, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true));
 
             // 명패 (시안 .nameplate: 어두운 판, 위 10px 금색, 받침 판)
             var holder = UiKit.Node("Nameplate", d.Content);
@@ -147,7 +159,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(plate, 0, new RectOffset(55, 55, 26, 15), TextAnchor.MiddleCenter);
             UiKit.Size(plate, minW: 440);
             EdgeLine(plate, Gold, 10, true, 0);
-            endRank = UiKit.Label(plate, "", 112, UiKit.Accent, TextAnchor.MiddleCenter, bold: true);
+            endRank = UiKit.Title(UiKit.Label(plate, "", 112, UiKit.Accent, TextAnchor.MiddleCenter, bold: true));
             endRank.horizontalOverflow = HorizontalWrapMode.Overflow;
             var stand = UiKit.Plate("Base", plate, PlateBase, 5, 0);
             stand.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
