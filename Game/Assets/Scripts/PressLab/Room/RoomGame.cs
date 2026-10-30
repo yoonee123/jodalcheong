@@ -15,6 +15,7 @@ namespace Jodal.PressLab.Room
         public int ScoreDelta;          // 실제로 바뀐 평가 점수 (0 아래로 내려가지 않는다)
         public long FeeDelta;           // 실제로 바뀐 수수료 (0 아래로 내려가지 않는다)
         public int Warnings;            // 판정 뒤 경고 수
+        public bool Promoted;           // 이 판정으로 직급이 올랐다 (승진 알림, Screens 2.5)
     }
 
     // 걷는 방 한 판의 흐름 (T-032, T-040): 하루가 아침 브리핑(S02)으로 시작해 사무실(R01)에서 요청서를 받고 실험실(R02 압착실)을 거쳐 사무실로 돌아오기를
@@ -28,11 +29,10 @@ namespace Jodal.PressLab.Room
         public enum Step
         {
             Waiting,    // 다음 요청서를 기다린다 (팩스 조용함)
-            Ringing,    // 새 요청서가 와서 팩스가 울린다
-            Fetching,   // 직원이 자동으로 팩스로 걸어가 받는다 (다른 입력을 받지 않는다)
+            Ringing,    // 새 요청서가 와서 팩스가 울린다. 플레이어가 팩스로 걸어가 받을 때까지 울린다
             Reading,    // 받은 요청서(P01)를 처음 읽는다
-            ToLab,      // 요청서를 읽었다: 그 실험실 문이 빛난다
-            Judged,     // 판정(P03)이 났다: 실험실의 사무실 문이 빛난다
+            ToLab,      // 요청서를 읽었다: 그 실험실로 간다
+            Judged,     // 판정(P03)이 났다: 사무실로 돌아간다
             Result,     // 사무실로 돌아와 요청서 결과(P04)를 본다
         }
 
@@ -85,6 +85,7 @@ namespace Jodal.PressLab.Room
             hud.DayNext += DayPrimary;
             hud.GearPicked += PickGear;
             hud.GearBuy += () => BuyGear();
+            day.WalkedOut += () => { if (Showing == DayScreen.Committee) hud.SetCommitteeReady(true); };
         }
 
         // 방은 모두 켠 채로 씬에 저장되어 있다 (Awake 에서 그림을 다 그려 두려고). 여기서 1일차 아침 브리핑만 남긴다
@@ -130,7 +131,7 @@ namespace Jodal.PressLab.Room
             switch (s)
             {
                 case DayScreen.Briefing: hud.ShowBriefing(Career, news, NewsPage, true); break;
-                case DayScreen.Settlement: hud.ShowSettlement(Career, late); break;
+                case DayScreen.Settlement: hud.ShowSettlement(Career, news, late); break;
                 case DayScreen.Shop: hud.ShowShop(Career, Gear.Tests, true); break;
                 case DayScreen.Committee: hud.ShowCommittee(Career, ReferredAt); break;
                 case DayScreen.Ending: hud.ShowEnding(Career); break;
@@ -199,8 +200,6 @@ namespace Jodal.PressLab.Room
             Now = Step.Ringing;
         }
 
-        public void StartFetching() => Now = Step.Fetching;
-
         // 직원이 팩스에서 요청서를 받았다: 책상에 놓이고 P01 이 열린다
         public void Receive()
         {
@@ -210,7 +209,7 @@ namespace Jodal.PressLab.Room
 
         public void OpenRequest() => hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, Lab);
 
-        // P01 닫기: 처음 읽은 것이면 그 요청서의 실험실 문이 빛난다
+        // P01 닫기: 처음 읽은 것이면 그 요청서의 실험실로 갈 차례다
         public void CloseRequest()
         {
             if (!hud.RequestOpen) return;
@@ -225,7 +224,7 @@ namespace Jodal.PressLab.Room
         {
             int score0 = Career.Score, plan = Career.Plan.Requests;
             var fee0 = Career.Fee;
-            Career.Apply(Round, v);
+            var promoted = Career.Apply(Round, v);
             Last = new RequestResult
             {
                 Verdict = v,
@@ -237,12 +236,17 @@ namespace Jodal.PressLab.Room
                 ScoreDelta = Career.Score - score0,
                 FeeDelta = Career.Fee - fee0,
                 Warnings = Career.Warnings,
+                Promoted = promoted,
             };
             Now = Step.Judged;
         }
 
-        public void ShowVerdict() =>
-            hud.ShowVerdict(Last, Career.Dismissed ? "인사위원회로" : "다음", Career.Dismissed ? "경고 3회예요" : "사무실 문이 빛나요");
+        // P03 판정서. 직급이 올랐으면 그 위에 승진 알림이 내려온다 (Screens 2.5)
+        public void ShowVerdict()
+        {
+            hud.ShowVerdict(Last, Career.Dismissed ? "인사위원회로" : "다음");
+            if (Last.Promoted) hud.Promote(Career.Rank);
+        }
 
         // P03 다음: 실험실로 돌아온다. 세 번째 경고면 그 판정 직후 바로 인사위원회 (GameDesign 3.6)
         public void VerdictNext()

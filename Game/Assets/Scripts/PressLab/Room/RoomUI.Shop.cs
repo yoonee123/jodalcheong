@@ -30,7 +30,7 @@ namespace Jodal.PressLab.Room
             public GameObject Selected, Own, Soon;
         }
 
-        DayView shop;
+        Doc shop;
         Text shopKicker, shopRank, shopFee, shopName, shopLabName, shopEff, shopAlert, shopBuy, shopNext;
         Image shopLabTag, shopAlertFill, shopAlertRing;
         GameObject shopLock;
@@ -59,12 +59,12 @@ namespace Jodal.PressLab.Room
             var who = UiKit.Node("Who", row);
             UiKit.VStack(who, 4, new RectOffset(0, 0, 0, 4));
             shopKicker = UiKit.Label(who, "", 22, UiKit.PaperMuted, bold: true);
-            shopRank = UiKit.Label(who, "", 44, UiKit.PaperInk, bold: true);
+            shopRank = UiKit.Title(UiKit.Label(who, "", 44, UiKit.PaperInk, bold: true));
             UiKit.Spacer(row);
             var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 5);
             UiKit.VStack(wallet, 4, new RectOffset(22, 22, 14, 16), TextAnchor.UpperRight).childForceExpandWidth = false;
             UiKit.Label(wallet, "보유 수수료", 19, UiKit.PanelMuted, TextAnchor.UpperRight, bold: true);
-            shopFee = UiKit.Label(wallet, "", 46, UiKit.Accent, TextAnchor.UpperRight, mono: true);
+            shopFee = UiKit.Label(wallet, "", 42, UiKit.Accent, TextAnchor.UpperRight, bold: true);
 
             Secbar(d.Content, "장비", out var tip);
             tip.text = "칸을 누르면 아래에 설명이 나와요";
@@ -77,7 +77,7 @@ namespace Jodal.PressLab.Room
             var det = Block(d.Content, bottom: 6, spacing: 8);
             var head = UiKit.Node("Head", det);
             UiKit.HStack(head, 14, null, TextAnchor.MiddleLeft);
-            shopName = UiKit.Label(head, "", 46, UiKit.PaperInk, bold: true);
+            shopName = UiKit.Title(UiKit.Label(head, "", 46, UiKit.PaperInk, bold: true));
             // 실험실 꼬리표 (시안 .lab-tag: 실험실 색 칸 + 작은 문 그림)
             shopLabTag = UiKit.Plate("Lab", head, Labs.Color[Labs.Drop], 4, 0);
             UiKit.HStack(shopLabTag, 8, new RectOffset(12, 16, 9, 7), TextAnchor.MiddleLeft);
@@ -131,7 +131,7 @@ namespace Jodal.PressLab.Room
             s.Icon = UiKit.Box("Icon", tile, Color.white);
             UiKit.Anchor(s.Icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(112, 96));   // 도트 1 = 4px
             UiKit.Label(s.Plate, GearNames[(int)g], 23, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
-            s.Price = UiKit.Label(s.Plate, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter, mono: true);
+            s.Price = UiKit.Label(s.Plate, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter);
 
             var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 4);
             sel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -159,7 +159,7 @@ namespace Jodal.PressLab.Room
                 ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 UiKit.Stretch(ring.rectTransform);
             }
-            UiKit.Label(img, text, 28, ink, TextAnchor.MiddleCenter, bold: true);
+            UiKit.Title(UiKit.Label(img, text, 28, ink, TextAnchor.MiddleCenter, bold: true));
             img.gameObject.SetActive(false);
             return img.gameObject;
         }

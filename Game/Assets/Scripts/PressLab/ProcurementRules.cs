@@ -75,9 +75,20 @@ namespace Jodal.PressLab
         public bool Caught;         // 시험으로 불량을 잡아 납품 반려
         public bool Audit;          // 함정 업체를 골라 감사 지적
         public long Fee;            // 조달수수료 변화 (계약 수수료는 +, 재공고 비용은 −)
-        public readonly List<string> Lines = new List<string>();
+        public readonly List<Reason> Lines = new List<Reason>();
         public string PolicyLabel;
         public string PolicyText;
+    }
+
+    // 판정 이유 한 줄 (P03 판정서: 문장 · 줄 끝 점수, 펼침 창 시안 보고 3장 표). Points 가 없으면 점수 칸을 비운다.
+    // Fee 는 수수료 줄 — 판정서는 변화 칸에 수수료가 있어 이 줄을 뺀다
+    public readonly struct Reason
+    {
+        public readonly string Text;
+        public readonly int? Points;
+        public readonly bool Fee;
+
+        public Reason(string text, int? points = null, bool fee = false) { Text = text; Points = points; Fee = fee; }
     }
 
     // AI 분석기가 표시하는 수상한 칸. Row 는 업체 카드의 칸 번호 (0 입찰가, 2 생산 방식, 3 중대재해, 5 투찰 단말).
@@ -121,7 +132,7 @@ namespace Jodal.PressLab
         public static readonly SampleSpec Block = new SampleSpec
         {
             Key = "block",
-            Buy = "보도블록 · 가로 20 · 세로 10 · 높이 6 cm",
+            Buy = "보도블록 · 20×10×6",       // 가로×세로×높이 cm. 단위를 빼 한 줄에 (10/30 사용자 확정값 — 전 "가로 20 · 세로 10 · 높이 6 cm")
             Qty = "1,500㎡",
             Budget = 39_000_000,
             Agency = "○○구청 공원녹지과",
@@ -250,18 +261,17 @@ namespace Jodal.PressLab
             {
                 r.Title = "감사 지적"; r.Tone = Tone.Fail; r.Delta = -10; r.Warning = true; r.Audit = true;
                 r.Fee = -ReTenderCost(round.Spec);
-                r.Lines.Add($"선정한 {v.Name}: {string.Join(", ", iss.Select(i => IssueNames[(int)i]))}");
-                if (tested && !passed) r.Lines.Add("게다가 시료도 합격기준에 못 미쳤어요");
-                if (best != null) r.Lines.Add($"이번 건의 적격 최저가 업체는 {best.Name} ({Won(best.Bid)})였어요");
-                r.Lines.Add($"재공고 비용 −{Won(-r.Fee)}");
+                r.Lines.Add(new Reason($"함정 업체 선정 · {string.Join(", ", iss.Select(i => IssueNames[(int)i]))}", r.Delta));
+                if (tested && !passed) r.Lines.Add(new Reason("시료도 합격기준 미달"));
+                if (best != null) r.Lines.Add(new Reason($"적격 최저가 업체 · {best.Name} {Won(best.Bid)}"));
+                r.Lines.Add(new Reason($"재공고 비용 −{Won(-r.Fee)}", fee: true));
                 r.PolicyLabel = "조달청에서는 · " + IssueNames[(int)iss[0]];
                 r.PolicyText = IssuePolicy[(int)iss[0]];
             }
             else if (tested && !passed)
             {
                 r.Title = "납품 반려"; r.Tone = Tone.Warn; r.Delta = 3; r.Caught = true;
-                r.Lines.Add($"{v.Name} 시료가 기준 미달이라 납품을 반려했어요");
-                r.Lines.Add("검사로 불량품을 걸러낸 건 잘한 일이에요 (+3)");
+                r.Lines.Add(new Reason("시료 기준 미달 · 검사로 불량품을 걸러냄", 3));
                 r.PolicyLabel = "조달청에서는";
                 r.PolicyText = FailPolicy;
             }
@@ -269,11 +279,10 @@ namespace Jodal.PressLab
             {
                 r.Title = "계약 체결"; r.Tone = Tone.Pass; r.Delta = 10; r.Contract = true;
                 r.Fee = ContractFee(v.Bid);
-                r.Lines.Add(tested ? $"{v.Name} 시료가 합격기준을 통과했어요 (+10)"
-                                   : $"{v.Name} 물품을 시험 없이 승인했어요 (+10). 실제 품질은 납품 뒤에 드러나요");
-                if (best == v) { r.Delta += 5; r.Lines.Add("적격 업체 중 최저가를 골라 예산을 아꼈어요 (+5)"); }
-                else if (best != null) r.Lines.Add($"더 싼 적격 업체가 있었어요: {best.Name} ({Won(best.Bid)})");
-                r.Lines.Add($"수수료 수입 +{Won(r.Fee)}");
+                r.Lines.Add(new Reason(tested ? "시료가 합격기준 통과" : "시험 없이 승인 · 품질은 납품 뒤에 드러나요", 10));
+                if (best == v) { r.Delta += 5; r.Lines.Add(new Reason("적격 업체 중 최저가", 5)); }
+                else if (best != null) r.Lines.Add(new Reason($"더 싼 적격 업체 · {best.Name} {Won(best.Bid)}"));
+                r.Lines.Add(new Reason($"수수료 수입 +{Won(r.Fee)}", fee: true));
                 r.PolicyLabel = "조달청에서는";
                 r.PolicyText = tested ? PassPolicy : FailPolicy;
             }

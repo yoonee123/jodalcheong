@@ -8,10 +8,11 @@ namespace Jodal.PressLab.Room
 {
     // 걷는 방들이 함께 쓰는 화면 글자와 창 (Screens 2장 공통 요소, 5장 펼침 창). 1920×1080 기준으로 짜고 Pixel Perfect Camera 가 그리는 영역(PixelCamera.ViewRect)에 맞춘다.
     // 모양은 사무실 시안(Prototypes/screens/R01_office.html)의 CSS 를 옮겼다: 오른쪽 위 일차·일시정지(2.1, 일시정지는 모양만 — 동작은 11/16),
-    // 왼쪽 위 안내 문구(2.2), 직원 말풍선(2.3), 문패 글자, 펼침 창 뒤 어둡게, 방을 바꾸는 페이드, 알림.
+    // 왼쪽 위 안내 문구(2.2), 직원 말풍선(2.3), 문패 글자, 방을 바꾸는 페이드, 알림, 승진 알림(2.5).
     // 상호작용 표시(2.3)는 직원 머리 위 [E] 하나다 (10/30 사용자 요청, 지시서 6-1): 시안 표시의 E 키 배지에서 글자를 뺀 모양이고, 터치 기기에서는 띄우지 않는다.
     // 펼침 창 P01·P03·P04 는 RoomUI.Sheets.cs, 압착실 창(P02 클립보드·T01 제어반·도장)은 PressRoomUI 가 Slot 에 끼워 넣는다.
-    // 하루 앞뒤 독립 화면 S02~S06 은 RoomUI.Day.cs · RoomUI.Shop.cs · RoomUI.End.cs.
+    // 하루 앞뒤 독립 화면 S02~S06 은 RoomUI.Day.cs(펼침 창과 같이 쓰는 문서 상자 틀도 여기) · RoomUI.Shop.cs · RoomUI.End.cs.
+    // 제목·제목 패·도장·명패는 제목 글꼴(UiKit.Title, Screens 7장)이고 나머지 글자는 본문 글꼴이다.
     public sealed partial class RoomUI : MonoBehaviour
     {
         public const float RefW = 1920, RefH = 1080;
@@ -23,7 +24,8 @@ namespace Jodal.PressLab.Room
         // Day 는 하루 앞뒤 독립 화면(S02~S06, RoomUI.Day.cs) — 그때는 방 글자와 오른쪽 위를 숨긴다
         public enum Layer { Touch, Room, Panel, Verdict, Window, Sheet, Day, Fade, Corner, Toast }
 
-        [SerializeField] Font font;     // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
+        [SerializeField] Font font;         // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
+        [SerializeField] Font titleFont;    // 제목·제목 패·도장·명패에만 쓰는 글꼴 (Screens 7장, 티몬 몬소리체). 씬 메뉴가 Art/Fonts 에서 찾아 넣는다
 
         public event Action<Vector2> RoomDown, RoomDrag;    // 방을 누른 자리 (방 도트 좌표)
         public event Action RoomUp;
@@ -41,14 +43,15 @@ namespace Jodal.PressLab.Room
         readonly Text[] plates = new Text[3];
 
         Image fade;
-        CanvasGroup toastGroup;
-        Text toastText;
-        Coroutine toastRoutine;
+        CanvasGroup toastGroup, promoGroup;
+        Text toastText, promoText;
+        Coroutine toastRoutine, promoRoutine;
 
         public string Guide => guide.text;
         public string Bubble => bubble.gameObject.activeSelf ? bubbleText.text : null;
         public bool PromptShown => prompt.gameObject.activeSelf;
         public float FadeAlpha => fade.gameObject.activeSelf ? fade.color.a : 0;
+        public string Promotion => promoGroup.gameObject.activeSelf ? promoText.text : null;
         public bool SheetOpen => RequestOpen || VerdictOpen || ResultOpen;
 
         void Awake() => Build();
@@ -58,6 +61,7 @@ namespace Jodal.PressLab.Room
             if (built) return;
             built = true;
             if (font != null) UiKit.FontOverride = font;
+            UiKit.TitleFont = titleFont;
             showKeys = !Application.isMobilePlatform;
 
             var go = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -66,6 +70,8 @@ namespace Jodal.PressLab.Room
             var canvas = go.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 10;
+            // 1080p 기준 틀을 정수가 아닌 배율(720p 면 0.667)로 줄이므로, 칸 위치가 픽셀 사이에 걸려 글자가 흐려진다 — 픽셀에 맞춘다
+            canvas.pixelPerfect = true;
             scaler = go.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
@@ -82,6 +88,7 @@ namespace Jodal.PressLab.Room
             BuildCorner();
             BuildFade();
             BuildToast();
+            BuildPromotion();
             BuildSheets();
             BuildDayScreens();
             FitToView();
@@ -147,10 +154,10 @@ namespace Jodal.PressLab.Room
             UiKit.HardOutline(guide, 4, UiKit.Ink);
             TopLeft(guide.rectTransform, 48, 36, 1200, 56);
 
-            // 문패 이름 (시안 .plate: 36px, 잠기면 회색). 사무실에서만 보인다
+            // 문패 이름 (시안 .plate: 36px, 잠기면 회색, 제목 글꼴). 사무실에서만 보인다
             for (var i = 0; i < plates.Length; i++)
             {
-                plates[i] = UiKit.Label(Slot(Layer.Room), "", 36, UiKit.Ink, TextAnchor.MiddleCenter, bold: true, name: "Plate");
+                plates[i] = UiKit.Title(UiKit.Label(Slot(Layer.Room), "", 36, UiKit.Ink, TextAnchor.MiddleCenter, bold: true, name: "Plate"));
                 plates[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 UiKit.Anchor(plates[i].rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50));
                 plates[i].gameObject.SetActive(false);
@@ -367,6 +374,45 @@ namespace Jodal.PressLab.Room
                 rt.anchoredPosition = new Vector2(0, -120 + Mathf.Round(y / 4) * 4);
             });
             toastGroup.gameObject.SetActive(false);
+        }
+
+        // ---------- 승진 알림 (Screens 2.5): 아티팩트 토스트 모양에 제목 글꼴. 위에서 떨어져 내려와 잠깐 머물고 사라진다. 누르기를 막지 않는다 ----------
+
+        const float PromoY = -40;       // 알림 위 끝 (화면 위에서, 1080p 기준, 시안 토스트 top 40) — 펼침 창 제목 패 위에 겹친다
+
+        void BuildPromotion()
+        {
+            var img = UiKit.Plate("Promotion", Slot(Layer.Toast), UiKit.Accent, 4, 6);
+            UiKit.Anchor(img.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, PromoY), Vector2.zero);
+            UiKit.HStack(img, 0, new RectOffset(40, 40, 16, 14), TextAnchor.MiddleCenter);
+            UiKit.FitBoth(img);
+            promoText = UiKit.Title(UiKit.Label(img, "", 48, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true));
+            promoGroup = img.gameObject.AddComponent<CanvasGroup>();
+            promoGroup.blocksRaycasts = false;
+            img.gameObject.SetActive(false);
+        }
+
+        // 직급 이름 (예: "사무관") → "사무관으로 승진". 직급 이름은 모두 받침으로 끝난다 (Rules.Ranks)
+        public void Promote(string rank)
+        {
+            promoText.text = $"{rank}으로 승진";
+            promoGroup.gameObject.SetActive(true);
+            Restart(ref promoRoutine, PromoRoutine());
+        }
+
+        // 위 80px 에서 0.24초 4계단으로 내려와 2.2초 머물고 0.3초 3계단으로 사라진다 (초기값)
+        IEnumerator PromoRoutine()
+        {
+            var rt = (RectTransform)promoGroup.transform;
+            yield return UiKit.Tween(0.24f, t =>
+            {
+                var s = UiKit.Steps(t, 4);
+                rt.anchoredPosition = new Vector2(0, PromoY + 80 * (1 - s));
+                promoGroup.alpha = Mathf.Lerp(0.3f, 1, s);
+            });
+            yield return UiKit.Wait(2.2f);
+            yield return UiKit.Tween(0.3f, t => promoGroup.alpha = 1 - UiKit.Steps(t, 3));
+            promoGroup.gameObject.SetActive(false);
         }
 
         // ---------- 공통 ----------

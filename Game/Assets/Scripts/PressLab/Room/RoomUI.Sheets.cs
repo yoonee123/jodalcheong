@@ -7,26 +7,17 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // 펼침 창 (Screens 5장): P01 구매요청서·P04 요청서 결과(사무실), P03 판정(실험실). 뒤의 방은 어둡게 하고 누르지 못하게 막는다.
-    // 모양은 사무실 시안의 서류(.sheet: 종이, 5px 테두리, 10px 딱딱한 그림자, 점선 칸)다. P03 은 시안이 없어 같은 서류 틀에 Screens P03 칸을 맞췄다.
+    // 펼침 창 (Screens 5장): P01 구매요청서·P04 요청서 결과(사무실), P03 판정서(실험실). 뒤의 방은 어둡게 하고 누르지 못하게 막는다.
+    // 모양은 펼침 창 넷 시안(Prototypes/screens/P01-P04_popups.html 2판~, 보고 Docs/Reviews/2026-10-30_S2_Design_Popups.md 3·8장)이다:
+    // 하루 앞뒤 화면과 같은 문서 상자(Doc — 갈색 상자 · 위 가운데 제목 패 · 갈색 칸 띠 · 아래 고정 버튼 줄)에 폭 760, P01·P04 는 내용 높이에 맞추고 P03 은 A4 세로 1024.
+    // 버튼 안 작은 안내 글자는 없다 (설명 문구 줄이기, 시안 보고 3장). P02 클립보드는 PressRoomUI 가 같은 틀로 만든다.
     public sealed partial class RoomUI
     {
-        const float RequestW = 860, ResultW = 900, VerdictW = 1000;     // 시안 P01 860 · P04 900
-        const float ItemKeyW = 90;      // 도장 옆 품목·업체 줄의 이름 칸 (시안 194 — OS 글꼴이 넓어 값이 꺾여서 줄였다)
-        static readonly Color KeyFill = UiKit.Mix(UiKit.Accent, 0.24f, UiKit.Paper);   // 합격기준 칸 (시안 .keybox)
+        const float SheetW = BoxW;
         static readonly string Muted = UiKit.HexOf(UiKit.PanelMuted);
         const string Minus = "−";
 
         public event Action RequestClosed, VerdictNext, ResultConfirmed;
-
-        sealed class Sheet
-        {
-            public GameObject Root;
-            public RectTransform Card;
-            public CanvasGroup Group;
-            public Text Count, DocNo;
-            public Coroutine Routine;
-        }
 
         sealed class Stamp
         {
@@ -35,18 +26,30 @@ namespace Jodal.PressLab.Room
             public Text Word;
         }
 
-        Sheet request, verdict, result;
-        Text reqAgency, reqItem, reqQty, reqBudget, reqCriterion, reqLabName;
-        Image reqLabTag;
+        // P03·P04 머리 (시안 .vhead): 품목·업체 줄 | 오른쪽에 문서 번호 · 오늘 n/m건, 그 아래 판정 도장
+        sealed class VerdictHead
+        {
+            public Text Item, Vendor, DocNo, Count;
+            public Stamp Stamp;
+            public Coroutine Routine;
+        }
 
-        Text verItem, verVendor, verScore, verFee, verWarn, verPolicyLabel, verPolicyText, verNext;
-        Text[] verLines;
-        Stamp verStamp;
-        Coroutine verStampRoutine;
+        // P03 이유 한 줄 (시안 .reasons li): 문장 | 줄 끝 점수
+        sealed class ReasonRow
+        {
+            public GameObject Root;
+            public Text Text, Points;
+        }
 
-        Text resItem, resVendor, resScore, resFee, resToday, resTotal, resRank, resRankText, resOk;
-        Stamp resStamp;
-        RectTransform resRankFill;
+        Doc request, verdict, result;
+        Text reqNo, reqCount, reqAgency, reqItem, reqQty, reqBudget, reqLabBar, reqCriterion;
+
+        VerdictHead verHead, resHead;
+        Text verScore, verFee, verWarn, verPolicyLabel, verPolicyText, verNext;
+        ReasonRow[] verLines;
+
+        Text resScore, resFee, resOk;
+        Total resTotal;
 
         public bool RequestOpen => request.Root.activeSelf;
         public bool VerdictOpen => verdict.Root.activeSelf;
@@ -63,115 +66,101 @@ namespace Jodal.PressLab.Room
 
         void BuildRequest()
         {
-            request = NewSheet("P01 Request", Layer.Sheet, "구매요청서", RequestW);
-            var card = request.Card;
-            var rows = Rows(card);
-            reqAgency = Row(rows, "수요기관");
-            reqItem = Row(rows, "품명·규격");
-            reqQty = Row(rows, "수량", mono: true);
-            reqBudget = Row(rows, "예정가격", mono: true);
+            var d = request = NewDoc("P01 Request", Layer.Sheet, "구매요청서", SheetW, BoxH, true, true);
+            // 머리: 문서 번호 | 오늘 n/m건
+            var meta = UiKit.Node("Meta", d.Head);
+            UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
+            reqNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted);
+            UiKit.Spacer(meta);
+            reqCount = Count(meta);
 
-            // 합격기준 · 시험 실험실 (노랗게 깐 칸)
-            var key = Bordered("Criterion And Lab", card, KeyFill, UiKit.PaperInk, 5);
-            UiKit.VStack(key, 8, new RectOffset(22, 22, 18, 20));
-            UiKit.Label(key, "합격기준 · 시험 실험실", 26, UiKit.PaperMuted, bold: true);
-            var line = UiKit.Node("Line", key);
-            UiKit.HStack(line, 24, null, TextAnchor.MiddleLeft);
-            reqCriterion = UiKit.Label(line, "", 46, UiKit.PaperInk, bold: true);     // 시안 52 — OS 글꼴이 시안 글꼴(Do Hyeon)보다 넓어 한 줄에 들게 줄였다
-            UiKit.Size(reqCriterion, flexW: 1, prefW: 0);
-            reqLabTag = UiKit.Plate("Lab", line, Labs.Color[0], 4, 5);
-            UiKit.HStack(reqLabTag, 14, new RectOffset(14, 20, 10, 8), TextAnchor.MiddleLeft);
-            var door = Bordered("Door", reqLabTag, UiKit.Rule, UiKit.Ink, 4);
-            UiKit.Size(door, prefW: 22, prefH: 34, minW: 22, minH: 34);
-            reqLabName = UiKit.Label(reqLabTag, "", 42, UiKit.Ink, bold: true);
+            Secbar(d.Content, "요청 내용", out _);
+            // 값 글자는 시안(27)의 80% (10/30 사용자 확정값 — "내용 글자가 너무 크다"). 수량·예정가격도 같은 본문 글꼴 (숫자만 고정폭이던 것을 맞췄다)
+            var cells = Cells(Block(d.Content), new[] { "수요기관", "품명·규격", "수량", "예정가격" }, false);
+            reqAgency = cells[0];
+            reqItem = cells[1];
+            reqQty = cells[2];
+            reqBudget = cells[3];
+            foreach (var c in cells) c.fontSize = 22;
 
-            UiKit.Label(card, "기관명은 가상이고 일부 기준값은 예시입니다", 26, UiKit.PaperMuted);
-            SheetButton(card, "닫기" + Key("Esc"), () => RequestClosed?.Invoke(), out _);
-            request.Root.SetActive(false);
+            // 합격기준 · ○○실 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
+            // 실험실 색 꼬리표와 가상 문구 줄은 뺐다 (10/30 사용자 — 가상 표기는 타이틀 S01 한 줄, GameDesign 3.5)
+            reqLabBar = Secbar(d.Content, "", out _);
+            var key = Bordered("Criterion", Block(d.Content, bottom: 4), UiKit.Paper, UiKit.PaperInk, 4);
+            UiKit.VStack(key, 0, new RectOffset(20, 20, 10, 20));      // 상하 가운데 (10/30 사용자 확정값 — 시안 위 14·아래 16)
+            reqCriterion = UiKit.Label(key, "", 37, UiKit.PaperInk, bold: true);     // 시안 46 의 80% (10/30 사용자 확정값)
+            FootButton(d.Foot, () => RequestClosed?.Invoke(), 34, out _).text = "닫기" + Key("Esc");
+            d.Root.SetActive(false);
         }
 
         // n: 오늘 몇 번째 요청서, of: 오늘 몇 건, lab: 시험할 실험실 (Labs)
         public void ShowRequest(Round round, int n, int of, int lab)
         {
             var s = round.Spec;
-            request.Count.text = $"오늘 {n}/{of}건";
-            request.DocNo.text = round.DocNo;
+            reqCount.text = $"오늘 {n}/{of}건";
+            reqNo.text = round.DocNo;
             reqAgency.text = s.Agency;
             reqItem.text = s.Buy;
             reqQty.text = s.Qty;
             reqBudget.text = Rules.Won(s.Budget);
             reqCriterion.text = s.Criterion;
-            reqLabName.text = Labs.Names[lab];
-            reqLabTag.color = (Color)Labs.Color[lab];
-            Open(request);
+            reqLabBar.text = $"합격기준 · {Labs.Names[lab]}";
+            OpenDoc(request, true, true);
         }
 
         public void HideRequest() => request.Root.SetActive(false);
 
-        // ---------- P03 판정 ----------
+        // ---------- P03 판정서 ----------
 
         void BuildVerdict()
         {
-            verdict = NewSheet("P03 Verdict", Layer.Verdict, "판정", VerdictW);
-            var card = verdict.Card;
-            var item = UiKit.Node("Item", card);
-            UiKit.HStack(item, 28, null, TextAnchor.MiddleLeft);
-            var rows = Rows(item);
-            UiKit.Size(rows, flexW: 1, prefW: 0);
-            verItem = Row(rows, "품목", keyW: ItemKeyW);
-            verVendor = Row(rows, "업체", keyW: ItemKeyW);
-            verStamp = BuildStamp(item);
+            var d = verdict = NewDoc("P03 Verdict", Layer.Verdict, "판정서", SheetW, BoxH, false, true);
+            verHead = BuildVerdictHead(d);
 
-            var deltas = UiKit.Node("Deltas", card);
-            UiKit.HStack(deltas, 16);
-            verScore = Delta(deltas, "평가 점수", true);
-            verFee = Delta(deltas, "수수료", true);
-            verWarn = Delta(deltas, "경고", true);
+            // 변화: 실제로 바뀐 평가 점수 · 수수료 · 경고 (한 줄 세 칸)
+            Secbar(d.Content, "변화", out _);
+            var cells = Cells(Block(d.Content), new[] { "평가 점수", "수수료", "경고" }, false, 3, true);
+            verScore = cells[0];
+            verFee = cells[1];
+            verWarn = cells[2];
 
-            // 이유 (수수료 줄은 위 칸에 있어 뺀다)
-            var lines = UiKit.Node("Reason", card);
-            UiKit.VStack(lines, 6);
-            verLines = new Text[4];
-            for (var i = 0; i < verLines.Length; i++) verLines[i] = UiKit.Label(lines, "", 30, UiKit.PaperInk);
+            // 이유: 판정 줄 중 수수료 줄을 뺀 것 (수수료는 위 변화 칸에 있다)
+            Secbar(d.Content, "이유", out _);
+            var lines = Block(d.Content);
+            verLines = new ReasonRow[4];
+            for (var i = 0; i < verLines.Length; i++) verLines[i] = ReasonLine(lines);
 
-            // 정책 카드 "조달청에서는" (어두운 칸 — P04 종합 점수 칸과 같은 모양)
-            var policy = UiKit.Plate("Policy", card, UiKit.Panel, 5, 0);
-            UiKit.VStack(policy, 8, new RectOffset(26, 26, 20, 22));
-            verPolicyLabel = UiKit.Label(policy, "", 26, UiKit.Accent, bold: true);
-            verPolicyText = UiKit.Label(policy, "", 30, UiKit.PanelInk);
-
-            SheetButton(card, "", () => VerdictNext?.Invoke(), out verNext);
-            verdict.Root.SetActive(false);
+            Policy(Block(d.Content, bottom: 4), out verPolicyLabel, out verPolicyText);
+            verNext = FootButton(d.Foot, () => VerdictNext?.Invoke(), 34, out _);
+            d.Root.SetActive(false);
         }
 
-        // next: 다음 버튼 글자, hint: 그 옆 작은 글자
-        public void ShowVerdict(RequestResult r, string next, string hint)
+        // next: 다음 버튼 글자 ("다음", 세 번째 경고면 "인사위원회로")
+        public void ShowVerdict(RequestResult r, string next)
         {
             var v = r.Verdict;
-            verdict.Count.text = $"오늘 {r.Number}/{r.Of}건";
-            verdict.DocNo.text = r.DocNo;
-            verItem.text = r.Item;
-            verVendor.text = r.Vendor;
-            SetStamp(verStamp, v);
+            SetHead(verHead, r);
             SetSigned(verScore, r.ScoreDelta, "점");
             SetSigned(verFee, r.FeeDelta, "원");
-            verWarn.text = Warn(r.Warnings) + (v.Warning ? " +1" : "");
-            verWarn.color = v.Warning ? UiKit.Fail : UiKit.PaperInk;
+            verWarn.text = Dots(r.Warnings, UiKit.PaperInk, v.Warning ? 1 : 0);
 
             var k = 0;
             foreach (var line in v.Lines)
             {
+                if (line.Fee) continue;
                 if (k >= verLines.Length) break;
-                if (line.StartsWith("수수료 수입") || line.StartsWith("재공고 비용")) continue;
-                verLines[k++].text = "• " + line;
+                var row = verLines[k++];
+                row.Text.text = line.Text;
+                var p = line.Points ?? 0;
+                row.Points.text = line.Points.HasValue ? Signed(p) : "";
+                row.Points.color = p >= 0 ? UiKit.Pass : UiKit.Fail;
             }
-            for (var i = 0; i < verLines.Length; i++) verLines[i].gameObject.SetActive(i < k);
+            for (var i = 0; i < verLines.Length; i++) verLines[i].Root.SetActive(i < k);
             verPolicyLabel.text = v.PolicyLabel;
             verPolicyText.text = v.PolicyText;
-            verNext.text = ButtonText(next, hint) + Key("Enter");
-            Open(verdict);
-            if (verStampRoutine != null) StopCoroutine(verStampRoutine);
-            verStampRoutine = StartCoroutine(StampIn(verStamp.Rt));
+            verNext.text = next + Key("Enter");
+            OpenDoc(verdict, true, true);
+            StampIn(verHead);
         }
 
         public void HideVerdict() => verdict.Root.SetActive(false);
@@ -180,161 +169,104 @@ namespace Jodal.PressLab.Room
 
         void BuildResult()
         {
-            result = NewSheet("P04 Result", Layer.Sheet, "요청서 결과", ResultW);
-            var card = result.Card;
-            var item = UiKit.Node("Item", card);
-            UiKit.HStack(item, 28, null, TextAnchor.MiddleLeft);
-            var rows = Rows(item);
-            UiKit.Size(rows, flexW: 1, prefW: 0);
-            resItem = Row(rows, "품목", keyW: ItemKeyW);
-            resVendor = Row(rows, "업체", keyW: ItemKeyW);
-            resStamp = BuildStamp(item);
+            var d = result = NewDoc("P04 Result", Layer.Sheet, "요청서 결과", SheetW, BoxH, true, true);
+            resHead = BuildVerdictHead(d);
 
-            var deltas = UiKit.Node("Deltas", card);
-            UiKit.HStack(deltas, 16);
-            resScore = Delta(deltas, "평가 점수");
-            resFee = Delta(deltas, "수수료");
+            Secbar(d.Content, "변화", out _);
+            var cells = Cells(Block(d.Content), new[] { "평가 점수", "수수료" }, false, 2, true);
+            resScore = cells[0];
+            resFee = cells[1];
 
-            // 종합 점수: 오늘 · 누적 · 직급, 다음 직급까지 막대와 남은 점수
-            var total = UiKit.Plate("Total", card, UiKit.Panel, 5, 0);
-            UiKit.VStack(total, 16, new RectOffset(26, 26, 22, 24));
-            UiKit.Label(total, "종합 점수", 26, UiKit.PanelMuted, bold: true);
-            var tot = UiKit.Node("Columns", total);
-            UiKit.HStack(tot, 16, null, TextAnchor.LowerLeft);
-            resToday = Column(tot, "오늘", 64, UiKit.Accent, true);
-            resTotal = Column(tot, "누적", 64, UiKit.Accent, true);
-            resRank = Column(tot, "직급", 58, UiKit.PanelInk, false);
+            // 종합 점수: 오늘 · 누적 · 직급과 다음 직급까지 막대 (하루 정산 S03 평가 칸과 같은 꼴, 경고는 없다)
+            Secbar(d.Content, "종합 점수", out _);
+            resTotal = TotalPanel(Block(d.Content, bottom: 4), false, 46);
 
-            var next = UiKit.Node("Next Rank", total);
-            UiKit.VStack(next, 10);
-            var bar = UiKit.Plate("Bar", next, UiKit.Panel2, 4, 0);
-            UiKit.Size(bar, prefH: 28, minH: 28);
-            var inner = UiKit.Stretch(UiKit.Node("Inner", bar));
-            inner.offsetMin = new Vector2(4, 4);
-            inner.offsetMax = new Vector2(-4, -4);
-            resRankFill = UiKit.Stretch(UiKit.Box("Fill", inner, UiKit.Accent).rectTransform);
-            resRankText = UiKit.Label(next, "", 28, UiKit.PanelMuted);
-
-            SheetButton(card, "", () => ResultConfirmed?.Invoke(), out resOk);
-            result.Root.SetActive(false);
+            resOk = FootButton(d.Foot, () => ResultConfirmed?.Invoke(), 34, out _);
+            d.Root.SetActive(false);
         }
 
         // last: 그날 마지막 요청서면 버튼이 "하루 정산으로". 경고는 보이지 않는다 (경고는 P02·P03)
         public void ShowResult(RequestResult r, Career c, bool last)
         {
-            var v = r.Verdict;
-            result.Count.text = $"오늘 {r.Number}/{r.Of}건";
-            result.DocNo.text = r.DocNo;
-            resItem.text = r.Item;
-            resVendor.text = r.Vendor;
-            SetStamp(resStamp, v);
+            SetHead(resHead, r);
             SetSigned(resScore, r.ScoreDelta, "점");
             SetSigned(resFee, r.FeeDelta, "원");
-
-            var unit = $"<size=28><color={Muted}>점</color></size>";
-            resToday.text = Num(c.Score - c.Today.ScoreStart) + unit;
-            resTotal.text = Num(c.Score) + unit;
-            resRank.text = c.Rank;
-            var span = Rules.RankSpan(c.Score);
-            var f = span.NextName == null ? 1 : Mathf.Clamp01((c.Score - span.Min) / (float)(span.NextMin - span.Min));
-            resRankFill.anchorMax = new Vector2(Mathf.Round(f * 50) / 50, 1);
-            resRankText.text = span.NextName == null ? "가장 높은 직급이에요"
-                : $"{span.NextName}까지 <color={UiKit.HexOf(UiKit.PanelInk)}>{span.NextMin - c.Score}점</color>";
-            resOk.text = (last ? ButtonText("하루 정산으로", "오늘 요청서를 다 처리했어요") : ButtonText("확인", "다음 요청서가 팩스로 와요")) + Key("Enter");
-            Open(result);
+            SetTotal(resTotal, c);
+            resOk.text = (last ? "하루 정산으로" : "확인") + Key("Enter");
+            OpenDoc(result, true, true);
+            StampIn(resHead);
         }
 
         public void HideResult() => result.Root.SetActive(false);
 
-        // ---------- 서류 틀 ----------
+        // ---------- 서류 조각 ----------
 
-        Sheet NewSheet(string name, Layer layer, string title, float width)
+        VerdictHead BuildVerdictHead(Doc d)
         {
-            var dim = UiKit.Box(name, Slot(layer), UiKit.Dim, raycast: true);
-            Cover(dim.rectTransform);
-            var s = new Sheet { Root = dim.gameObject, Group = dim.gameObject.AddComponent<CanvasGroup>() };
-
-            var card = UiKit.Plate("Sheet", dim, UiKit.Paper, 5, 10);
-            s.Card = card.rectTransform;
-            UiKit.Anchor(s.Card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, 0));
-            UiKit.VStack(card, 20, new RectOffset(46, 46, 36, 40));
-            UiKit.FitHeight(card);
-
-            // 머리: 제목 | 오늘 n/m건 · 문서 번호, 아래 6px 줄
-            var head = UiKit.Node("Head", card);
-            UiKit.VStack(head, 16);
-            var row = UiKit.Node("Title", head);
-            UiKit.HStack(row, 24, null, TextAnchor.LowerLeft);
-            UiKit.Label(row, title, 68, UiKit.PaperInk, bold: true);
-            UiKit.Spacer(row);
-            var meta = UiKit.Node("Meta", row);
-            UiKit.VStack(meta, 8, null, TextAnchor.UpperRight).childForceExpandWidth = false;
-            var count = UiKit.Plate("Count", meta, UiKit.Panel, 3, 0);
-            UiKit.HStack(count, 0, new RectOffset(16, 16, 8, 6));
-            s.Count = UiKit.Label(count, "", 34, UiKit.Accent, bold: true);
-            s.DocNo = UiKit.Label(meta, "", 26, UiKit.PaperMuted, TextAnchor.UpperRight, mono: true);
-            UiKit.Line(head, UiKit.PaperInk, 6);
-            return s;
-        }
-
-        // 위에서 살짝 내려오며 나타난다 (시안 sheetIn: 0.28초, 4계단)
-        void Open(Sheet s)
-        {
-            ReleaseTouch();
-            s.Root.SetActive(true);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(s.Card);
-            if (s.Routine != null) StopCoroutine(s.Routine);
-            s.Routine = StartCoroutine(UiKit.Tween(0.28f, t =>
-            {
-                var k = UiKit.Steps(t, 4);
-                s.Card.anchoredPosition = new Vector2(0, 24 * (1 - k));
-                s.Group.alpha = Mathf.Lerp(0.3f, 1, k);
-            }));
-        }
-
-        static RectTransform Rows(Component parent)
-        {
-            var rows = UiKit.Node("Rows", parent);
+            var h = new VerdictHead();
+            var row = UiKit.Node("Item", d.Head);
+            UiKit.HStack(row, 24, null, TextAnchor.MiddleLeft);
+            var rows = UiKit.Node("Rows", row);
             UiKit.VStack(rows, 0);
-            return rows;
+            UiKit.Size(rows, flexW: 1, prefW: 0);
+            h.Item = ItemRow(rows, "품목");
+            h.Vendor = ItemRow(rows, "업체");
+
+            // 도장은 8도 기울어 오른쪽 끝이 올라가므로 칩과 띄운다 (시안 14 — 제목 글꼴 도장이 넓어 겹쳐서 늘렸다)
+            var side = UiKit.Node("Side", row);
+            UiKit.VStack(side, 26, new RectOffset(0, 6, 0, 0), TextAnchor.UpperRight).childForceExpandWidth = false;
+            var meta = UiKit.Node("Meta", side);
+            UiKit.VStack(meta, 6, null, TextAnchor.UpperRight).childForceExpandWidth = false;
+            h.DocNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight);
+            h.Count = Count(meta);
+            h.Stamp = BuildStamp(side);
+            return h;
         }
 
-        // 서류 한 줄: 이름 | 값, 아래 점선 (시안 .row, 이름 칸 5.4em = 194px). keyW: 도장 옆 좁은 줄은 이름 칸을 줄인다
-        static Text Row(Component parent, string key, bool mono = false, float keyW = 194)
+        static void SetHead(VerdictHead h, RequestResult r)
         {
-            var row = UiKit.Node(key, parent);
-            UiKit.VStack(row, 0);
-            var line = UiKit.Node("Line", row);
-            UiKit.HStack(line, 20, new RectOffset(0, 0, 12, 12), TextAnchor.MiddleLeft);
-            UiKit.Size(UiKit.Label(line, key, 30, UiKit.PaperMuted), prefW: keyW, minW: keyW);
-            var value = UiKit.Label(line, "", 36, UiKit.PaperInk, mono: mono);
+            h.Count.text = $"오늘 {r.Number}/{r.Of}건";
+            h.DocNo.text = r.DocNo;
+            h.Item.text = r.Item;
+            h.Vendor.text = r.Vendor;
+            SetStamp(h.Stamp, r.Verdict);
+        }
+
+        // 품목·업체 한 줄 (시안 .rows div: 이름 3em | 값, 아래 점선)
+        static Text ItemRow(Component parent, string key)
+        {
+            var wrap = UiKit.Node(key, parent);
+            UiKit.VStack(wrap, 0);
+            var line = UiKit.Node("Line", wrap);
+            UiKit.HStack(line, 14, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);     // 작은 이름과 값의 아래 끝(글자 바닥)을 맞춘다
+            var k = UiKit.Label(line, key, 22, UiKit.PaperMuted);
+            UiKit.Size(k, prefW: 66, minW: 66);
+            var value = UiKit.Label(line, "", 28, UiKit.PaperInk, bold: true);
             UiKit.Size(value, flexW: 1, prefW: 0);
-            UiKit.DottedLine(row, UiKit.Rule, 4);
+            UiKit.DottedLine(wrap, UiKit.Rule, 4);
             return value;
         }
 
-        // 변화 한 칸: 이름 … 값 (시안 .delta). stacked 면 이름 아래에 값 (P03 은 세 칸이라 한 줄에 들지 않는다)
-        static Text Delta(Component parent, string label, bool stacked = false)
+        // 이유 한 줄: 문장 | 줄 끝 점수, 아래 점선
+        static ReasonRow ReasonLine(Component parent)
         {
-            var box = Bordered(label, parent, UiKit.Paper, UiKit.PaperInk, 4);
-            var pad = new RectOffset(18, 18, 12, 12);
-            if (stacked) UiKit.VStack(box, 2, pad);
-            else UiKit.HStack(box, 12, pad, TextAnchor.MiddleLeft);
-            UiKit.Size(box, flexW: 1, prefW: 0);
-            UiKit.Label(box, label, 28, UiKit.PaperMuted);
-            if (!stacked) UiKit.Spacer(box);
-            var value = UiKit.Label(box, "", 40, UiKit.PaperInk, stacked ? TextAnchor.UpperRight : TextAnchor.MiddleRight, mono: true);
-            value.horizontalOverflow = HorizontalWrapMode.Overflow;
-            return value;
+            var wrap = UiKit.Node("Reason", parent);
+            UiKit.VStack(wrap, 0);
+            var row = UiKit.Node("Row", wrap);
+            UiKit.HStack(row, 18, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);
+            var text = UiKit.Label(row, "", 25, UiKit.PaperInk);
+            UiKit.Size(text, flexW: 1, prefW: 0);
+            var pts = UiKit.Label(row, "", 25, UiKit.PaperInk, TextAnchor.LowerRight, bold: true);     // 문장과 같은 글꼴·크기, 굵게
+            UiKit.DottedLine(wrap, UiKit.Rule, 4);
+            return new ReasonRow { Root = wrap.gameObject, Text = text, Points = pts };
         }
 
-        static Text Column(Component parent, string label, int size, Color color, bool mono)
+        // 오늘 n/m건 칩 (시안 .count: 어두운 칸 · 3px 테두리 · 강조색 글자)
+        static Text Count(Component parent)
         {
-            var col = UiKit.Node(label, parent);
-            UiKit.VStack(col, 6);
-            UiKit.Size(col, flexW: 1, prefW: 0);
-            UiKit.Label(col, label, 26, UiKit.PanelMuted);
-            return UiKit.Label(col, "", size, color, bold: !mono, mono: mono);
+            var chip = UiKit.Plate("Count", parent, UiKit.Panel, 3, 0);
+            UiKit.HStack(chip, 0, new RectOffset(14, 14, 2, 12), TextAnchor.MiddleCenter);   // 상하 가운데 (10/30 사용자 확정값 — 시안 위 8·아래 5 는 OS 글꼴에서 아래로 쏠림)
+            return UiKit.Label(chip, "", 28, UiKit.Accent, bold: true);
         }
 
         // 채운 칸에 테두리 고리를 덮는다 (테두리 색이 검정이 아닐 때)
@@ -347,15 +279,15 @@ namespace Jodal.PressLab.Room
             return img;
         }
 
-        // 판정 도장 (시안 .res-stamp: 6px 테두리, 옅게 깐 바탕, 8도 기울임)
+        // 판정 도장 (시안 .vstamp: 6px 테두리, 옅게 깐 바탕, 8도 기울임, 제목 글꼴 54)
         static Stamp BuildStamp(Component parent)
         {
             var fill = UiKit.Box("Stamp", parent, UiKit.Paper);
-            UiKit.HStack(fill, 0, new RectOffset(22, 22, 14, 10), TextAnchor.MiddleCenter);
+            UiKit.HStack(fill, 0, new RectOffset(26, 26, 18, 14), TextAnchor.MiddleCenter);
             var ring = UiKit.Ring("Ring", fill, UiKit.Pass, 6);
             ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Stretch(ring.rectTransform);
-            var word = UiKit.Label(fill, "", 58, UiKit.Pass, TextAnchor.MiddleCenter, bold: true);
+            var word = UiKit.Title(UiKit.Label(fill, "", 54, UiKit.Pass, TextAnchor.MiddleCenter, bold: true));
             word.horizontalOverflow = HorizontalWrapMode.Overflow;
             fill.rectTransform.localRotation = Quaternion.Euler(0, 0, 8);
             return new Stamp { Rt = fill.rectTransform, Fill = fill, Ring = ring, Word = word };
@@ -368,6 +300,12 @@ namespace Jodal.PressLab.Room
             s.Word.color = c;
             s.Ring.color = c;
             s.Fill.color = UiKit.Mix(c, 0.09f, UiKit.Paper);
+        }
+
+        void StampIn(VerdictHead h)
+        {
+            if (h.Routine != null) StopCoroutine(h.Routine);
+            h.Routine = StartCoroutine(StampIn(h.Stamp.Rt));
         }
 
         // 크게 기울어져 나타나 줄어들며 찍힌다 (압착실 시험 도장과 같은 움직임, ArtDirection 3.4). 창이 다 내려온 뒤 찍는다
@@ -383,25 +321,10 @@ namespace Jodal.PressLab.Room
             });
         }
 
-        void SheetButton(Component parent, string label, Action onClick, out Text text)
-        {
-            var b = UiKit.Button(parent, label, 40, UiKit.Panel, UiKit.PanelInk, 104, out text);
-            var img = (Image)b.targetGraphic;
-            img.pixelsPerUnitMultiplier = 2f / 5;
-            img.GetComponent<Shadow>().effectDistance = new Vector2(0, -8);
-            b.onClick.AddListener(() => onClick());
-        }
-
-        static string ButtonText(string main, string small) => $"{main}<size=28><color={Muted}>   {small}</color></size>";
-
         static void SetSigned(Text t, long n, string unit)
         {
             t.text = (n > 0 ? "+" : n < 0 ? Minus : "") + Math.Abs(n).ToString("N0", CultureInfo.InvariantCulture) + unit;
             t.color = n > 0 ? UiKit.Pass : n < 0 ? UiKit.Fail : UiKit.PaperInk;
         }
-
-        static string Num(int n) => (n < 0 ? Minus : "") + Mathf.Abs(n);
-
-        static string Warn(int n) => new string('●', Mathf.Min(3, n)) + new string('○', Mathf.Max(0, 3 - n));
     }
 }

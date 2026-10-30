@@ -8,7 +8,7 @@ namespace Jodal.PressLab.Room
 {
     // R02 압착실 (T-032). 배치는 Figma 압착실 화면(파일 1UDk6dTBqeYUvAtZYgyNLe, 프레임 31:63 "R02-lab-press 1"),
     // 그림체는 아티팩트 "조달 압축시험실 2D" (PressBay2D·Worker2D·UiKit). 직원을 걸려 클립보드(P02)에서 업체를 고르고,
-    // 프레스(T01)로 시험하거나 시험 없이 승인하면 판정(P03)이 뜬다. 판정을 닫으면 사무실 문이 빛나고, 문으로 사무실(R01)에 돌아간다.
+    // 프레스(T01)로 시험하거나 시험 없이 승인하면 판정(P03)이 뜬다. 판정을 닫으면 안내 문구가 바뀌고, 문으로 사무실(R01)에 돌아간다 (문 빛남은 10/30 사용자 요청으로 뺐다).
     // 요청서·일차·점수는 RoomGame 이 갖고, 업체·판정 규칙(Rules)·압착 시험(PressTest)은 2D 시험실 것을 그대로 쓴다.
     // 좌표는 Figma 960×540 을 3으로 나눈 도트(320×180, 왼쪽 위 원점, 아래로 +y, 1유닛 = 1도트).
     public sealed class PressRoom : MonoBehaviour
@@ -21,7 +21,6 @@ namespace Jodal.PressLab.Room
         // Figma 상자 (도트)
         public const int FloorY = 134;                                      // 바닥 선 (Figma y 402)
         static readonly RectInt Door = new RectInt(14, 90, 24, 44);         // 사무실 문
-        static readonly RectInt DoorFrame = new RectInt(13, 89, 26, 45);    // 문틀 상자 (빛남 테두리를 이 둘레에 그린다)
         static readonly RectInt Board = new RectInt(86, 87, 16, 22);        // 클립보드 (벽)
         static readonly RectInt PressArea = new RectInt(156, 18, 116, 116); // 레버와 프레스: 누르면 시험하러 간다
 
@@ -61,7 +60,6 @@ namespace Jodal.PressLab.Room
         bool atPress;               // 직원이 레버 앞에 서 있다 (판정 뒤에도 걷기 전까지는 계속 눌러 부숴 볼 수 있다)
         RoomWalker walker;
         bool keyHeld, pointerHeld, buttonHeld;
-        PixelLayer doorGlow;
         Verdict lastVerdict;
         readonly List<Finding> marks = new List<Finding>();     // 이 요청서에서 AI 분석기가 표시한 칸
 
@@ -72,7 +70,6 @@ namespace Jodal.PressLab.Room
         public float FootX => walker.Foot;
         public bool Walking => walker.Walking;
         public bool Locked => locked;
-        public bool DoorGlowing => doorGlow.Renderer.enabled;
         Career Career => game.Career;
 
         void Awake()
@@ -110,13 +107,6 @@ namespace Jodal.PressLab.Room
             var door = PixelLayer.Create("Office Door", transform, Door.x - 2, Door.y - 2, Door.width + 4, Door.height + 2, 1, material);
             PaintDoor(door);
             door.Apply();
-
-            // 판정(P03)을 닫으면 빛난다 (Screens 2.4). 빛남은 코드가 그린다 (ArtRequests 1장)
-            var b = PixelLayer.GlowBounds(DoorFrame);
-            doorGlow = PixelLayer.Create("Office Door Glow", transform, b.x, b.y, b.width, b.height, 1, material);
-            doorGlow.Glow(DoorFrame.x, DoorFrame.y, DoorFrame.width, DoorFrame.height);
-            doorGlow.Apply();
-            doorGlow.Renderer.enabled = false;
 
             var board = PixelLayer.Create("Clipboard", transform, Board.x - 1, Board.y - 2, Board.width + 2, Board.height + 3, 1, material);
             PaintClipboard(board);
@@ -206,7 +196,7 @@ namespace Jodal.PressLab.Room
             phase = Phase.Walk;
         }
 
-        void FillClipboard() => ui.FillClipboard(round, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
+        void FillClipboard() => ui.FillClipboard(round, Career.RequestInDay, Career.Plan.Requests, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
             Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks);
 
         // AI 분석기 (상점에서 산 뒤, 하루 2회): 함정 업체의 단서 칸 중 아직 표시하지 않은 하나를 노랗게 칠하고 이유를 붙인다.
@@ -288,7 +278,7 @@ namespace Jodal.PressLab.Room
             }
         }
 
-        // 판정 뒤 부숴 보기가 끝나면 제어반을 닫는다. 제어반이 왼쪽 아래의 사무실 문(빛남)을 가리기 때문이다
+        // 판정 뒤 부숴 보기가 끝나면 제어반을 닫는다. 제어반이 왼쪽 아래의 사무실 문을 가리기 때문이다
         IEnumerator CloseConsoleLater(Round r)
         {
             yield return UiKit.Wait(ConsoleLinger);
@@ -323,15 +313,16 @@ namespace Jodal.PressLab.Room
             var stillPressing = atPress && test.Passed && test.Current != PressTest.State.Broken;
             if (!stillPressing) ui.HideConsole();
             // 뒤의 방에서 직원이 결과에 맞는 동작을 한다 (Screens P03 연출)
+            // 승진했으면 기쁨(음표)을 더 길게 (Screens 2.5 "직원 기쁨 동작")
             test.Mood = lastVerdict.Tone == Tone.Fail ? WorkerPose.Sad : WorkerPose.Joy;
-            if (lastVerdict.Tone != Tone.Fail) test.Cheer(1.2f);
+            if (lastVerdict.Tone != Tone.Fail) test.Cheer(game.Last.Promoted ? 2.6f : 1.2f);
             else test.StopCheer();
             hud.HideBubble();
             hud.HidePrompt();
             game.ShowVerdict();
         }
 
-        // 판정 창의 다음: 실험실로 돌아와 사무실 문이 빛난다. 레버 앞에서 제어반이 열려 있으면 계속 눌러 부숴 볼 수 있다
+        // 판정 창의 다음: 실험실로 돌아와 사무실로 갈 차례다. 레버 앞에서 제어반이 열려 있으면 계속 눌러 부숴 볼 수 있다
         public void AfterVerdict()
         {
             phase = Phase.Done;
@@ -479,7 +470,6 @@ namespace Jodal.PressLab.Room
             ReadKeyboard();
             Walk(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
             test.SetHeld((keyHeld || pointerHeld || buttonHeld) && CanPress);
-            doorGlow.Renderer.enabled = phase == Phase.Done;
             UpdateHud();
         }
 

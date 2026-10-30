@@ -8,12 +8,17 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // 압착실에만 있는 창: P02 클립보드, T01 압착 제어반, 시험 도장. 공통 글자(안내 문구·일차·표시·말풍선)와 판정 창(P03)은 RoomUI 가 맡고,
-    // 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다. 모양은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)의 서류·제어반·도장을 따른다.
+    // 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다. 제어반·도장은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)를 따른다.
+    // P02 는 펼침 창 넷 시안(Prototypes/screens/P01-P04_popups.html 4판, T-041)의 "업체 선정서": 하루 앞뒤 화면과 같은 문서 상자(RoomUI.Doc)를 가로로 넓힌 1180×1024 에
+    // 요청서 요약 머리 · 업체 서류 표(업체가 열, 줄마다 위에 얇은 이름 띠 — B안, 세 업체를 한 줄에서 대조) · 함정 체크리스트 · "시험을 시작하면 남은 시험 −1" 한 줄 ·
+    // 아래 고정 버튼 줄(AI 분석 · 시험 없이 승인 · 닫기). 장비 사용 방법(손동작)은 스포일러라 뺐다 (10/30 사용자, 브레인 (다)안 — 지시서 6장).
     [RequireComponent(typeof(RoomUI))]
     public sealed class PressRoomUI : MonoBehaviour
     {
         const float Margin = 40, ConsoleW = 620;
         static readonly Vector2 StampAt = new Vector2(396, 90);    // 프레스 가운데 (화면 가운데 기준, 방 도트 (226, 75))
+        // P02: 폭은 오른쪽 위 일차·일시정지를 가리지 않는 가장 넓은 폭(시안 보고 1장), 높이는 다른 문서와 같은 1024
+        const float ClipW = 1180;
 
         // 함정 체크리스트 (Issue 순서). 그날까지 나온 것만 보인다 (Campaign.IssueDay)
         static readonly string[] TrapChecks =
@@ -41,31 +46,32 @@ namespace Jodal.PressLab.Room
         HoldButton hold;
         string lastLoad;
 
-        GameObject clipRoot;
-        RectTransform clipWin;
-        CanvasGroup clipGroup;
-        Text clipTests, clipWarn, sumName, sumBudget, sumCriterion, approveText;
-        GameObject[] trapChips;
-        Card[] cards;
+        RoomUI.Doc clip;
+        Text sumKicker, sumName, sumBudget, sumCriterion, clipTests, clipWarn, checkDay, approveText, aiText;
+        RectTransform checks;
+        Column[] cols;
         Button approve, aiButton;
-        Text aiText;
 
-        Coroutine stampRoutine, consoleRoutine, clipRoutine;
+        Coroutine stampRoutine, consoleRoutine;
 
-        sealed class Card
+        // 업체 한 곳의 열: 머리 칸(이름 · "선정" 도장) · 여섯 줄(이름 띠 칸 + 값 칸) · 선정 버튼 칸
+        sealed class Column
         {
-            public Image Plate;
+            public Image Head, PickCell;
             public Text Name, PickText;
+            public GameObject Stamp;
+            public Image[] Caps;        // 이름 띠 칸 (고른 업체 열의 파랑이 띠까지 이어진다)
+            public Text[] CapNotes;     // 이름 띠 칸의 AI 표시 글자 — 값 아래에 붙이면 그 줄만 높아져서 띠에 둔다 (10/30 사용자 "줄 간격을 같게")
+            public Image[] Cells;       // 값 칸 바탕 (고른 업체 열은 파랗게, AI 분석기가 표시한 칸은 주황으로)
             public Text[] Values;
-            public Image[] Rows;        // 칸 바탕 (AI 분석기가 수상한 칸을 노랗게 칠한다)
             public Button Pick;
             public Image PickImg;
         }
 
-        static readonly Color Chosen = UiKit.Hex(0xfff1c2);    // 고른 업체 카드의 종이색
-        static readonly Color Suspicious = UiKit.Hex(0xf0a020, 0.32f);     // AI 분석기가 표시한 칸 (옛 씬 LabUI 와 같다)
+        static readonly Color ChosenFill = UiKit.Mix(UiKit.Pass, 0.08f, UiKit.Paper);       // 고른 업체 열 (시안 --pass 8%)
+        static readonly Color Suspicious = UiKit.Mix(UiKit.Warn, 0.32f, UiKit.Paper);       // AI 분석기가 표시한 칸 (시안 --warn 32%, 옛 씬 LabUI 와 같은 값)
 
-        public bool ClipboardOpen => clipRoot.activeSelf;
+        public bool ClipboardOpen => clip.Root.activeSelf;
         public bool ConsoleOpen => console.gameObject.activeSelf;
         public bool HoldDown => hold.IsDown;
 
@@ -96,7 +102,7 @@ namespace Jodal.PressLab.Room
             UiKit.Stretch(fill.rectTransform);
             stampRing = UiKit.Ring("Ring", stamp, UiKit.Pass, 14);
             UiKit.Stretch(stampRing.rectTransform);
-            stampWord = UiKit.Label(stamp, "합격", 150, UiKit.Pass, TextAnchor.MiddleCenter, bold: true);
+            stampWord = UiKit.Title(UiKit.Label(stamp, "합격", 150, UiKit.Pass, TextAnchor.MiddleCenter, bold: true));
             UiKit.Stretch(stampWord.rectTransform);
             stampWord.horizontalOverflow = HorizontalWrapMode.Overflow;
 
@@ -261,215 +267,279 @@ namespace Jodal.PressLab.Room
             if (quitText.text != q) quitText.text = q;
         }
 
-        // ---------- P02 클립보드 ----------
+        // ---------- P02 클립보드 · 업체 선정서 ----------
 
         void BuildClipboard()
         {
-            // 뒤의 방은 어둡게 하고 누르지 못하게 막는다 (Screens 5장)
-            var dim = UiKit.Box("Clipboard", hud.Slot(RoomUI.Layer.Window), UiKit.Dim, raycast: true);
-            UiKit.Stretch(dim.rectTransform);
-            clipRoot = dim.gameObject;
-            clipGroup = clipRoot.AddComponent<CanvasGroup>();
+            var d = clip = hud.NewDoc("P02 Clipboard", RoomUI.Layer.Window, "업체 선정서", ClipW, RoomUI.BoxH, false, true);
 
-            var win = UiKit.Plate("Window", dim, UiKit.Panel, UiKit.Border, 12);
-            clipWin = win.rectTransform;
-            UiKit.Anchor(clipWin, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1800, 0));
-            UiKit.VStack(win, 14, new RectOffset(30, 30, 22, 26));
-            UiKit.FitHeight(win);
+            // 머리 (시안 .p2head): 구매요청서 요약 — 품명·규격 · 예정가격 · 합격기준(1) | 어두운 칸 — 남은 시험(9) · 경고(10).
+            // 네 칸 모두 작은 이름 위 · 값 아래, 같은 글자 단계(SmallSize · ValueSize, 숫자도 본문 글꼴)이고 값은 한 줄에 든다 (10/30 3층 사용자)
+            var head = UiKit.Node("Summary", d.Head);
+            UiKit.HStack(head, 0, null, TextAnchor.MiddleLeft).childForceExpandHeight = true;
+            UiKit.Size(head).flexibleHeight = 0;    // 칸 높이를 맞추려고 켠 늘리기가 종이의 남는 높이를 머리로 끌어오지 않게
+            sumName = Sum(head, 1.1f, "", 0, out sumKicker);
+            UiKit.DottedLineV(head, UiKit.Rule, 4);
+            sumBudget = Sum(head, 0.8f, "예정가격", 18, out _);
+            UiKit.DottedLineV(head, UiKit.Rule, 4);
+            sumCriterion = Sum(head, 1.2f, "합격기준", 18, out _);
+            var status = UiKit.Plate("Status", head, UiKit.Panel, 4, 5);
+            UiKit.Size(status, flexW: 0);
+            UiKit.HStack(status, 22, new RectOffset(18, 18, 10, 12), TextAnchor.MiddleLeft);
+            clipTests = Stat(status, "남은 시험");
+            clipWarn = Stat(status, "경고");
+            clipWarn.color = UiKit.PanelInk;
 
-            // 제목 · AI 분석기(5, 산 뒤에만) · 남은 시험 횟수(9) · 경고(10) · 닫기(8)
-            var head = UiKit.Node("Head", clipWin);
-            UiKit.HStack(head, 16, null, TextAnchor.MiddleLeft);
-            UiKit.Label(head, "클립보드", 40, UiKit.PanelInk, bold: true);
-            UiKit.Label(head, "압착실 · 업체 선정서", 22, UiKit.PanelMuted);
-            UiKit.Spacer(head);
-            aiButton = UiKit.Button(head, "", 24, UiKit.Accent, UiKit.AccentInk, 64, out aiText);
-            UiKit.Size(aiButton, prefW: 290, minW: 290, prefH: 64, minH: 64);
-            aiButton.onClick.AddListener(() => AiPressed?.Invoke());
-            aiButton.gameObject.SetActive(false);
-            clipTests = Chip(head);
-            clipWarn = Chip(head);
-            var close = UiKit.Button(head, "닫기" + Key("Esc"), 26, UiKit.Panel2, UiKit.PanelInk, 64, out _);
-            UiKit.Size(close, prefW: 200, prefH: 64, minW: 200, minH: 64);
-            close.onClick.AddListener(() => ClosePressed?.Invoke());
+            BuildTable(RoomUI.Block(d.Content));
 
-            // 요청서 요약(1): 품명, 예정가격, 합격기준
-            var sum = UiKit.Plate("Request", clipWin, UiKit.Paper, 4, 0);
-            UiKit.HStack(sum, 40, new RectOffset(24, 24, 12, 14), TextAnchor.MiddleLeft);
-            UiKit.Label(sum, "구매요청서", 22, UiKit.PaperMuted, bold: true);
-            sumName = Field(sum, "품명", false);
-            sumBudget = Field(sum, "예정가격", true);
-            sumCriterion = Field(sum, "합격기준", false);
+            // 함정 체크리스트(3): 그날까지 나온 함정 항목만, 표 바로 아래 두 단
+            RoomUI.Secbar(d.Content, "함정 체크리스트", out checkDay);
+            checks = RoomUI.Block(d.Content, spacing: 2);
 
-            // 함정 체크리스트(3): 그날까지 나온 함정만
-            var checks = UiKit.Node("Checks", clipWin);
-            UiKit.HStack(checks, 10, null, TextAnchor.MiddleLeft);
-            UiKit.Label(checks, "함정 체크리스트", 22, UiKit.PanelMuted, bold: true);
-            trapChips = new GameObject[TrapChecks.Length];
-            for (var i = 0; i < TrapChecks.Length; i++)
-            {
-                var pill = UiKit.Ring("Trap", checks, UiKit.Fail, 3);
-                UiKit.HStack(pill, 0, new RectOffset(16, 16, 6, 8));
-                UiKit.Label(pill, TrapChecks[i], 21, UiKit.PanelInk);
-                trapChips[i] = pill.gameObject;
-            }
-            var best = UiKit.Ring("Best", checks, UiKit.Accent, 3);
-            UiKit.HStack(best, 0, new RectOffset(16, 16, 6, 8));
-            UiKit.Label(best, "함정이 없는 업체 중 최저가를 고른다", 21, UiKit.Accent, bold: true);
+            // 장비 사용 방법(4)은 시험 횟수 규칙 한 줄만 (브레인 (다)안 — 손동작은 시험 제어반의 상태 줄과 첫날 안내가 알려 준다)
+            UiKit.Label(RoomUI.Block(d.Content, bottom: 4), "시험을 시작하면 남은 시험 −1", SmallSize, UiKit.PaperMuted);
 
-            BuildCards();
+            // 아래 고정 줄: AI 분석(5, 산 뒤에만) · 시험 없이 승인(7) · 닫기(8) — 판단을 내리는 버튼끼리 한 줄
+            var foot = UiKit.Node("Buttons", d.Foot);
+            UiKit.HStack(foot, 14);
+            aiText = RoomUI.FootButton(foot, () => AiPressed?.Invoke(), 30, out aiButton);
+            UiKit.Size(aiButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            approveText = RoomUI.FootButton(foot, () => ApprovePressed?.Invoke(), 30, out approve);
+            UiKit.Size(approve, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            RoomUI.FootButton(foot, () => ClosePressed?.Invoke(), 30, out var close).text = "닫기" + Key("Esc");
+            UiKit.Size(close, prefW: 260, prefH: 84, flexW: 0, minW: 260, minH: 84);
 
-            // 장비 사용 방법(4) · 시험 없이 승인(7)
-            var foot = UiKit.Node("Foot", clipWin);
-            UiKit.HStack(foot, 20, null, TextAnchor.UpperLeft);
-            var how = UiKit.Plate("Method", foot, UiKit.Paper, 4, 0);
-            UiKit.Size(how, flexW: 1, prefW: 0);
-            UiKit.VStack(how, 4, new RectOffset(22, 22, 12, 14));
-            UiKit.Label(how, "장비 사용 방법 · 유압 프레스 (압착)", 20, UiKit.PaperMuted, bold: true);
-            UiKit.Label(how, "누르는 힘에 얼마나 버티는지(강도)를 확인해요. 업체를 고른 뒤 프레스 앞에서 가압 버튼을 누르고 있으면 직원이 레버를 당겨 시료를 눌러요. 시험을 시작하면 남은 시험 횟수가 1 줄어요.", 23, UiKit.PaperInk);
-            var side = UiKit.Node("Approve", foot);
-            UiKit.VStack(side, 8);
-            UiKit.Size(side, prefW: 460, flexW: 0, minW: 460);   // 남는 폭은 장비 사용 방법 칸이 가져간다
-            approve = UiKit.Button(side, "", 28, UiKit.Paper, UiKit.PaperInk, 88, out approveText);
-            approve.onClick.AddListener(() => ApprovePressed?.Invoke());
-            UiKit.Label(side, "시험 횟수를 쓰지 않아요. 실제 물품이 기준에 못 미치면 다음 날 사고 소식이 와요. 기관명·업체명은 가상입니다.", 19, UiKit.PanelMuted);
-
-            clipRoot.SetActive(false);
+            clip.Root.SetActive(false);
         }
 
-        // 업체 선정서(2)와 업체 선정 버튼(6): 업체 3곳을 나란히 놓아 같은 칸끼리 비교한다 (LabUI 업체 카드와 같은 모양)
-        void BuildCards()
+        // P02 글자 단계 (10/30 3층 사용자 "크기·정렬이 제멋대로" — 칸마다 다르던 크기·글꼴을 넷으로): 작은 이름 · 머리 값 · 표 값 · 표의 작은 줄
+        const int SmallSize = 19, ValueSize = 26, CellSize = 22, NoteSize = 17;
+
+        // 요약 한 칸 (시안 .sum): 작은 이름 위 · 값 아래. left: 왼쪽 여백 (첫 칸은 0)
+        static Text Sum(Component parent, float flex, string key, int left, out Text label)
         {
-            var row = UiKit.Node("Cards", clipWin);
-            var h = UiKit.HStack(row, 20, new RectOffset(0, 8, 0, 8), TextAnchor.UpperLeft);
-            h.childForceExpandWidth = true;
-            h.childForceExpandHeight = true;
-            cards = new Card[3];
+            var s = UiKit.Node("Sum", parent);
+            UiKit.VStack(s, 6, new RectOffset(left, 18, 0, 0), TextAnchor.MiddleLeft);
+            UiKit.Size(s, prefW: 0, flexW: flex);
+            label = UiKit.Label(s, key, SmallSize, UiKit.PaperMuted, bold: true);
+            return UiKit.Label(s, "", ValueSize, UiKit.PaperInk, bold: true);
+        }
+
+        // 어두운 칸의 한 칸 (시안 .status): 작은 이름 위, 값 아래 — 요약 칸과 같은 단계
+        static Text Stat(Component parent, string key)
+        {
+            var s = UiKit.Node(key, parent);
+            UiKit.VStack(s, 6);
+            UiKit.Size(s, flexW: 0);        // 세로 묶음은 스스로 늘어나기 1 을 내서 요약 칸 폭을 빼앗는다
+            UiKit.Label(s, key, SmallSize, UiKit.PanelMuted, bold: true);
+            var v = UiKit.Label(s, "", ValueSize, UiKit.Accent, bold: true);
+            v.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return v;
+        }
+
+        // 업체 서류 표(2)와 업체 선정 버튼(6) (시안 4판 .vt.t-b — 사용자가 고른 B안): 4px 테두리, 머리 줄 갈색 업체 이름, 업체 세 열 사이 4px 세로선.
+        // 칸 이름은 맨 왼쪽 열 대신 줄마다 위에 얇은 이름 띠(종이 색, 회색 굵은 17) — 띠도 열마다 한 칸이라(이름은 첫 열에만) 세로선이 띠를 지나 위 점선까지 이어진다
+        void BuildTable(Component parent)
+        {
             string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
-            bool[] mono = { true, true, false, false, true, true };
-            for (var i = 0; i < 3; i++)
+            var table = UiKit.Plate("Vendors", parent, UiKit.Paper, 4, 0);
+            UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
+            cols = new Column[3];
+            for (var i = 0; i < cols.Length; i++)
+                cols[i] = new Column { Caps = new Image[keys.Length], CapNotes = new Text[keys.Length], Cells = new Image[keys.Length], Values = new Text[keys.Length] };
+
+            // 머리 줄: 업체 이름 (고르면 "선정" 도장)
+            var hr = TableRow(table);
+            for (var i = 0; i < cols.Length; i++)
             {
-                var paper = UiKit.Plate("Card", row, UiKit.Paper, UiKit.Border, 6);
-                UiKit.Size(paper, flexW: 1, prefW: 0);
-                UiKit.VStack(paper, 0, new RectOffset(20, 20, 14, 18));
-                var card = new Card { Plate = paper, Values = new Text[keys.Length], Rows = new Image[keys.Length] };
+                if (i > 0) ColumnLine(hr, UiKit.Edge);
+                var c = cols[i];
+                c.Head = Cell(hr, RoomUI.BoxEdge, new RectOffset(14, 14, 8, 10), TextAnchor.MiddleLeft);
+                c.Name = UiKit.Label(c.Head, "", 28, UiKit.Paper, bold: true);
+                c.Stamp = PickStamp(c.Head);
+            }
+            UiKit.Line(table, UiKit.Edge, 4);
 
-                var top = UiKit.Node("Head", paper);
-                UiKit.HStack(top, 8, new RectOffset(0, 0, 0, 8), TextAnchor.LowerLeft);
-                card.Name = UiKit.Label(top, "", 30, UiKit.PaperInk, bold: true);
-                UiKit.Spacer(top);
-                UiKit.Label(top, "가상 업체", 18, UiKit.PaperMuted, TextAnchor.LowerRight);
-                UiKit.Line(paper, UiKit.PaperInk, 5);
-
-                for (var k = 0; k < keys.Length; k++)
+            for (var k = 0; k < keys.Length; k++)
+            {
+                // 이름 띠 (시안 .cap: 위 점선 3px — 첫 줄은 머리 줄 아래 선이 있어 없다). 아래 여백을 두어 글자 꼬리가 아래 값 칸 바탕에 덮이지 않게 한다.
+                // 칸마다 이름(첫 열만) 옆에 AI 표시 자리를 둔다
+                var band = TableRow(table);
+                for (var i = 0; i < cols.Length; i++)
                 {
-                    if (k > 0) UiKit.Line(paper, UiKit.Rule, 2);
-                    var r = UiKit.Node("Row", paper);
-                    UiKit.HStack(r, 8, new RectOffset(4, 4, 6, 6), TextAnchor.UpperLeft);
-                    card.Rows[k] = r.gameObject.AddComponent<Image>();
-                    card.Rows[k].color = Color.clear;
-                    card.Rows[k].raycastTarget = false;
-                    UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 120, minW: 120);
-                    card.Values[k] = UiKit.Label(r, "", 23, UiKit.PaperInk, mono: mono[k]);
-                    UiKit.Size(card.Values[k], flexW: 1, prefW: 0);
+                    if (i > 0) ColumnLine(band, UiKit.PaperInk);
+                    var cap = cols[i].Caps[k] = UiKit.Box("Cap", band, UiKit.Paper);
+                    UiKit.HStack(cap, 10, new RectOffset(14, 14, 5, 4), TextAnchor.LowerLeft);
+                    UiKit.Size(cap, prefW: 0, flexW: 1, minW: 0);
+                    if (k > 0) TopDots(cap);
+                    if (i == 0) UiKit.Label(cap, keys[k], NoteSize, UiKit.PaperMuted, bold: true);
+                    var note = cols[i].CapNotes[k] = UiKit.Label(cap, "", NoteSize, UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk), bold: true);
+                    UiKit.Size(note, prefW: 0, flexW: 1);
                 }
+                // 값 줄 (칸에는 값만, 띠 바로 아래). 값은 모두 본문 글꼴 한 크기 — 숫자만 고정폭이던 것을 맞췄다
+                var row = TableRow(table);
+                for (var i = 0; i < cols.Length; i++)
+                {
+                    if (i > 0) ColumnLine(row, UiKit.PaperInk);
+                    var cell = cols[i].Cells[k] = Cell(row, UiKit.Paper, new RectOffset(14, 14, 0, 8), TextAnchor.UpperLeft);
+                    cols[i].Values[k] = UiKit.Label(cell, "", CellSize, UiKit.PaperInk);
+                }
+            }
+            UiKit.Line(table, UiKit.PaperInk, 4);
 
-                var gap = UiKit.Node("Gap", paper);
-                UiKit.Size(gap, prefH: 14, minH: 14).flexibleHeight = 1;   // 카드 높이가 달라도 버튼을 바닥에 맞춘다
-                card.Pick = UiKit.Button(paper, "", 26, UiKit.Panel2, UiKit.PanelInk, 84, out card.PickText);
-                card.PickImg = (Image)card.Pick.targetGraphic;
+            // 선정 줄: 업체마다 버튼 (시안 .pick-btn: 높이 68, 4px 테두리, 6px 그림자)
+            var pr = TableRow(table);
+            for (var i = 0; i < cols.Length; i++)
+            {
+                if (i > 0) ColumnLine(pr, UiKit.PaperInk);
+                var c = cols[i];
+                c.PickCell = Cell(pr, UiKit.Paper, new RectOffset(10, 10, 8, 14), TextAnchor.MiddleLeft);
+                c.Pick = UiKit.Button(c.PickCell, "", 24, UiKit.Panel, UiKit.PanelInk, 68, out c.PickText);
+                c.PickImg = (Image)c.Pick.targetGraphic;
+                c.PickImg.pixelsPerUnitMultiplier = 2f / 4;
                 var index = i;
-                card.Pick.onClick.AddListener(() => PickVendor?.Invoke(index));
-                cards[i] = card;
+                c.Pick.onClick.AddListener(() => PickVendor?.Invoke(index));
             }
         }
 
-        static Text Field(Component parent, string key, bool mono)
+        static RectTransform TableRow(Component table)
         {
-            var node = UiKit.Node(key, parent);
-            UiKit.HStack(node, 10, null, TextAnchor.LowerLeft);
-            UiKit.Label(node, key, 20, UiKit.PaperMuted);
-            return UiKit.Label(node, "", 27, UiKit.PaperInk, bold: true, mono: mono);
+            var row = UiKit.Node("Row", table);
+            UiKit.HStack(row, 0, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
+            return row;
         }
 
-        static Text Chip(Component parent)
+        // 표 한 칸. 업체 세 열이 폭을 똑같이 나눈다 — 최소 폭을 0 으로 묶어 칸 안 내용이 달라도 줄마다 세로선 자리가 같다
+        static Image Cell(Component row, Color fill, RectOffset pad, TextAnchor align)
         {
-            var img = UiKit.Plate("Chip", parent, UiKit.Panel2, 4, 0);
-            UiKit.HStack(img, 0, new RectOffset(18, 18, 8, 10));
-            return UiKit.Label(img, "", 24, UiKit.PanelInk, mono: true);
+            var c = UiKit.Box("Cell", row, fill);
+            UiKit.VStack(c, 0, pad, align);
+            UiKit.Size(c, prefW: 0, flexW: 1, minW: 0);
+            return c;
         }
 
-        public void OpenClipboard()
+        // 업체 열 왼쪽의 4px 선
+        static void ColumnLine(Component row, Color color) => UiKit.Size(UiKit.Box("Line", row, color), prefW: 4, minW: 4);
+
+        // 칸 위 끝의 3px 점선 (시안 .vt > div border-top: 3px dotted). 레이아웃 밖이라 칸 높이를 바꾸지 않는다
+        static void TopDots(Component cell)
         {
-            hud.ReleaseTouch();
-            clipRoot.SetActive(true);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(clipWin);
-            Restart(ref clipRoutine, UiKit.Tween(0.28f, t =>
-            {
-                var s = UiKit.Steps(t, 4);
-                clipWin.anchoredPosition = new Vector2(0, 18 * (1 - s));
-                clipGroup.alpha = Mathf.Lerp(0.3f, 1, s);
-            }));
+            var dots = UiKit.DottedLine(cell, UiKit.Rule, 3);
+            dots.GetComponent<LayoutElement>().ignoreLayout = true;
+            var rt = dots.rectTransform;
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 1);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0, 3);
         }
 
-        public void CloseClipboard() => clipRoot.SetActive(false);
+        // 고른 업체 이름 옆의 파란 "선정" 도장 (시안 .pick-stamp: 3px 테두리, 종이 바탕, 8도 기울임, 제목 글꼴 23)
+        static GameObject PickStamp(Component head)
+        {
+            var img = UiKit.Box("Stamp", head, UiKit.Paper);
+            img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Anchor(img.rectTransform, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), Vector2.zero);
+            img.rectTransform.localRotation = Quaternion.Euler(0, 0, 8);
+            UiKit.HStack(img, 0, new RectOffset(11, 11, 8, 6), TextAnchor.MiddleCenter);
+            UiKit.FitBoth(img);
+            var ring = UiKit.Ring("Edge", img, UiKit.Pass, 3);
+            ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Stretch(ring.rectTransform);
+            UiKit.Title(UiKit.Label(img, "선정", 23, UiKit.Pass, TextAnchor.MiddleCenter, bold: true));
+            img.gameObject.SetActive(false);
+            return img.gameObject;
+        }
 
-        // 클립보드 내용을 지금 상태로 채운다. chosen: 고른 업체 번호(없으면 −1), locked: 첫 시험을 시작해 업체를 바꿀 수 없음,
+        // 함정 체크리스트 한 줄 (시안 .checks li): 20px 네모 칸 · 글자 23
+        static void Check(Component parent, string text)
+        {
+            var row = UiKit.Node("Check", parent);
+            UiKit.HStack(row, 12, null, TextAnchor.MiddleLeft);
+            UiKit.Size(row, prefW: 0, flexW: 1);
+            var box = UiKit.Ring("Box", row, UiKit.PaperInk, 3);
+            UiKit.Size(box, prefW: 20, prefH: 20, minW: 20, minH: 20);
+            UiKit.Size(UiKit.Label(row, text, CellSize, UiKit.PaperInk), prefW: 0, flexW: 1);
+        }
+
+        public void OpenClipboard() => hud.OpenDoc(clip, true, true);
+
+        public void CloseClipboard() => clip.Root.SetActive(false);
+
+        // 클립보드 내용을 지금 상태로 채운다. n·of: 오늘 몇 번째 요청서 · 오늘 몇 건, chosen: 고른 업체 번호(없으면 −1), locked: 첫 시험을 시작해 업체를 바꿀 수 없음,
         // aiUses: AI 분석기 오늘 남은 횟수(사지 않았으면 −1, 버튼이 없다), marks: 이 요청서에서 AI 분석기가 표시한 칸
-        public void FillClipboard(Round round, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
+        public void FillClipboard(Round round, int n, int of, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
             int aiUses, IReadOnlyList<Finding> marks)
         {
             var spec = round.Spec;
+            sumKicker.text = $"구매요청서 · 오늘 {n}/{of}건";
             sumName.text = spec.Buy;
             sumBudget.text = Rules.Won(spec.Budget);
             sumCriterion.text = spec.Criterion;
-            for (var i = 0; i < trapChips.Length; i++) trapChips[i].SetActive(Campaign.IssueDay[i] <= day);
-
-            clipTests.text = $"오늘 남은 시험 {testsLeft}/{testsPerDay}";
+            clipTests.text = $"{testsLeft}/{testsPerDay}회";
             clipTests.color = testsLeft > 0 ? UiKit.Accent : UiKit.Fail;
-            clipWarn.text = "경고 " + Warn(warnings);
-            clipWarn.color = warnings > 0 ? UiKit.Fail : UiKit.PanelInk;
+            clipWarn.text = RoomUI.Dots(warnings, UiKit.PanelInk);
 
             var muted = UiKit.HexOf(UiKit.PaperMuted);
-            for (var i = 0; i < cards.Length; i++)
+            for (var i = 0; i < cols.Length; i++)
             {
                 var v = round.Vendors[i];
-                var c = cards[i];
+                var c = cols[i];
+                var picked = i == chosen;
                 c.Name.text = v.Name;
-                c.Values[0].text = $"{Rules.Won(v.Bid)}\n<size=18><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
+                c.Stamp.SetActive(picked);
+                // 예정가격 대비는 가격 오른쪽에, 가격 글자의 90% (10/30 사용자 확정값 — 전에는 아래 줄 17)
+                c.Values[0].text = $"{Rules.Won(v.Bid)}  <size={CellSize * 9 / 10}><color={muted}>예정가격의 {v.Rate * 100:F1}%</color></size>";
                 c.Values[1].text = Rules.FormatPerf(v.Claim, spec);
                 c.Values[2].text = v.Factory ? "직접생산 (자체 공장)" : "유통 (외부 제품 구매)";
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";
                 c.Values[4].text = $"{v.Record}건";
                 c.Values[5].text = v.Terminal;
-                foreach (var row in c.Rows) row.color = Color.clear;
+                // 고른 업체 열은 이름 띠·값·선정 칸까지 한 줄기로 파랗게 (시안 3판)
+                var fill = picked ? ChosenFill : UiKit.Paper;
+                foreach (var cap in c.Caps) cap.color = fill;
+                foreach (var note in c.CapNotes) note.text = "";
+                foreach (var cell in c.Cells) cell.color = fill;
+                c.PickCell.color = fill;
 
-                var picked = i == chosen;
-                c.Plate.color = picked ? Chosen : UiKit.Paper;
                 c.Pick.interactable = picked || !locked;    // 고른 업체 버튼은 흐려지지 않게 둔다 (눌러도 아무 일 없음)
-                c.PickImg.color = picked ? UiKit.Accent : UiKit.Panel2;
+                c.PickImg.color = picked ? UiKit.Accent : UiKit.Panel;
                 c.PickText.color = picked ? UiKit.AccentInk : UiKit.PanelInk;
-                c.PickText.text = picked ? "선정한 업체" : locked ? "시험을 시작해 바꿀 수 없어요"
+                c.PickText.text = picked ? "선정한 업체" : locked ? "바꿀 수 없어요"
                     : (chosen >= 0 ? "이 업체로 바꾸기" : "이 업체 선정") + Key((i + 1).ToString());
             }
-            approve.interactable = chosen >= 0;
-            approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
 
-            // AI 분석기 (옛 씬 LabUI 와 같은 표시): 고른 칸을 노랗게 칠하고 이유를 붙인다
+            // AI 분석기 (옛 씬 LabUI 와 같은 동작): 표시한 칸(이름 띠 + 값)을 주황으로 칠하고 이름 띠에 이유를 붙인다. 창 안의 표시라 물건 빛남과 별개다.
+            // 이유는 값 아래가 아니라 띠에 둬 줄 높이가 늘지 않는다 ("AI 표시 · " 를 "AI · " 로 줄여 첫 열의 칸 이름 옆에도 한 줄에 든다)
             foreach (var m in marks)
             {
-                var c = cards[m.Vendor];
-                c.Rows[m.Row].color = Suspicious;
-                c.Values[m.Row].text += $"\n<size=17><color=#b25a00><b>AI 표시 · {m.Note}</b></color></size>";
+                var c = cols[m.Vendor];
+                c.Caps[m.Row].color = c.Cells[m.Row].color = Suspicious;
+                c.CapNotes[m.Row].text = $"AI · {m.Note}";
             }
+
+            checkDay.text = $"{day}일차까지";
+            RoomUI.Clear(checks);
+            var shown = new List<string>();
+            for (var i = 0; i < TrapChecks.Length; i++)
+                if (Campaign.IssueDay[i] <= day) shown.Add(TrapChecks[i]);
+            for (var i = 0; i < shown.Count; i += 2)
+            {
+                var row = UiKit.Node("Checks", checks);
+                UiKit.HStack(row, 24, null, TextAnchor.UpperLeft);
+                Check(row, shown[i]);
+                if (i + 1 < shown.Count) Check(row, shown[i + 1]);
+                else UiKit.Size(UiKit.Node("Empty", row), prefW: 0, flexW: 1);
+            }
+
             aiButton.gameObject.SetActive(aiUses >= 0);
             aiButton.interactable = aiUses > 0;
-            aiText.text = (aiUses > 0 ? $"AI 분석 · 남은 {aiUses}회" : "AI 분석 · 오늘 끝") + (aiUses > 0 ? Key("A") : "");
+            aiText.text = aiUses > 0 ? $"AI 분석 · 남은 {aiUses}회" + Key("A") : "AI 분석 · 오늘 끝";
+            approve.interactable = chosen >= 0;
+            approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
         }
 
         // ---------- 공통 ----------
-
-        static string Warn(int n) => new string('●', Mathf.Min(3, n)) + new string('○', Mathf.Max(0, 3 - n));
 
         // 창이 위(dir 1) 또는 아래(dir −1)에서 계단식으로 미끄러져 들어온다 (LabUI.ShowDock 과 같다)
         static IEnumerator SlideIn(RectTransform rt, CanvasGroup group, Vector2 home, int dir) => UiKit.Tween(0.24f, t =>

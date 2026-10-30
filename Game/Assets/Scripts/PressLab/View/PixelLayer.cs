@@ -115,18 +115,6 @@ namespace Jodal.PressLab
             }
         }
 
-        // 빛남 테두리 (사무실 시안 glow): 물건 상자 (x, y, w, h) 의 외곽선 바깥에 강조색 1도트와 옅은 1도트.
-        // 바닥·받침에 닿는 아래 변은 그리지 않는다. 그리는 범위는 (x − 3, y − 3) 에서 w + 6 × h + 3 이다 (GlowBounds).
-        public void Glow(int x, int y, int gw, int gh)
-        {
-            var soft = Hex(0xf2c94c, 0.35f);
-            var acc = Hex(0xf2c94c);
-            R(x - 3, y - 3, gw + 6, 1, soft); R(x - 3, y - 2, 1, gh + 2, soft); R(x + gw + 2, y - 2, 1, gh + 2, soft);
-            R(x - 2, y - 2, gw + 4, 1, acc); R(x - 2, y - 1, 1, gh + 1, acc); R(x + gw + 1, y - 1, 1, gh + 1, acc);
-        }
-
-        public static RectInt GlowBounds(RectInt r) => new RectInt(r.x - 3, r.y - 3, r.width + 6, r.height + 3);
-
         static Color32 Over(Color32 d, Color32 s)
         {
             if (d.a == 0) return s;

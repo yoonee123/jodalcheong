@@ -4,7 +4,8 @@ using UnityEngine.InputSystem;
 namespace Jodal.PressLab.Room
 {
     // R01 사무실 (T-032). 배치·그림·상태·문구는 사무실 시안(Prototypes/screens/R01_office.html, 10/29 사용자 확인)과 같다: 왼쪽부터 팩스 · 책상 · 문 문 문.
-    // 새 요청서가 오면 팩스가 울리고 빛난다 → 직원이 자동으로 걸어가 받는다(그동안 다른 입력은 받지 않는다) → P01 이 열린다 → 닫으면 그 실험실 문이 빛난다.
+    // 새 요청서가 오면 팩스가 울린다(흔들림·울림 표시) → 플레이어가 직원을 걸려 팩스를 쓰면 받는다 → P01 이 열린다 → 닫으면 그 실험실로 간다.
+    // 자동 이동과 물건 빛남은 없다 (10/30 사용자: "직접 가서 상호작용하게 해 어차피 울리는 건 보이니까", "노란 하이라이트는 다 빼"). 갈 곳은 왼쪽 위 안내 문구가 알려 준다.
     // 받은 요청서는 책상에 놓여 언제든 다시 본다. 실험실에서 판정을 마치고 돌아오면 P04 요청서 결과가 뜬다 (Screens R01).
     // 이동은 압착실과 같다: 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 쓰고, 범위 밖이면 범위에 들 때까지만 걸어가 쓴다 (지시서 6-2).
     // 키보드 A·D(←→)·E(Space) 는 보조.
@@ -21,11 +22,8 @@ namespace Jodal.PressLab.Room
 
         // 걷기·팩스 (초기값)
         const float WalkSpeed = 72;                 // 압착실과 같다 (GameDesign 3.9 "걸음은 빠르게")
-        const float AutoSpeed = 110;                // 팩스로 자동으로 걸어가는 속도. 이동은 짧게 (Screens R01 예외, 초기안)
         const float FirstWait = 1.0f;               // 하루를 시작하고 팩스가 울리기까지
         const float NextWait = 1.2f;                // 요청서 결과(P04)를 닫고 다음 팩스가 울리기까지
-        const float RingTime = 0.8f;                // 팩스가 울린 뒤 직원이 걸어가기까지
-        const float TakeTime = 0.25f;               // 팩스 앞에 닿아 요청서를 받는 동안
         const float RingFrame = 0.16f;              // 울림 두 프레임이 바뀌는 간격 (시안)
         const float Range = 16;                     // ⚠ 물건 그림 상자 가로 범위에서 양옆 이만큼 안이면 쓸 수 있다 (초기값, 압착실과 같다)
         const float Pad = 4;                        // 물건을 누르는 판정 여유 (압착실과 같다)
@@ -38,12 +36,10 @@ namespace Jodal.PressLab.Room
 
         RoomWalker walker;
         float timer, clock;
-        bool taking;                // 팩스 앞에 닿아 요청서를 받는 중
         int opening = -1;           // 지나가려고 연 문
 
         public float FootX => walker.Foot;
         public bool Walking => walker.Walking;
-        public bool AutoWalking => walker.Auto;
         public Office2D Art => art;
 
         void Awake()
@@ -60,7 +56,6 @@ namespace Jodal.PressLab.Room
         {
             walker.Place(fromLab ? DoorX[game.Lab] : StartX, fromLab);
             opening = -1;
-            taking = false;
             hud.ShowPlates(true);
             UpdateArt();
             DrawWorker(0);
@@ -83,41 +78,18 @@ namespace Jodal.PressLab.Room
         public void ResetDay()
         {
             timer = FirstWait;
-            taking = false;
             opening = -1;
         }
 
         public void WaitForFax() => timer = NextWait;
 
-        // ---------- 팩스 시간표 ----------
+        // ---------- 팩스 시간표: 기다렸다가 울린다. 울린 팩스는 플레이어가 받을 때까지 계속 울린다 ----------
 
         void Tick(float dt)
         {
-            if (game.Busy || hud.SheetOpen) return;
-            switch (game.Now)
-            {
-                case RoomGame.Step.Waiting:
-                    timer -= dt;
-                    if (timer <= 0) { game.NextRequest(); timer = RingTime; }
-                    break;
-                case RoomGame.Step.Ringing:
-                    timer -= dt;
-                    if (timer <= 0) Fetch();
-                    break;
-                case RoomGame.Step.Fetching:
-                    if (!taking) break;
-                    timer -= dt;
-                    if (timer <= 0) { taking = false; game.Receive(); }
-                    break;
-            }
-        }
-
-        // 직원이 자동으로 팩스로 걸어간다 (그동안 다른 입력을 받지 않는다)
-        void Fetch()
-        {
-            game.StartFetching();
-            hud.HideBubble();
-            walker.AutoTo((int)Spot.Fax, FaxX, AutoSpeed);
+            if (game.Busy || hud.SheetOpen || game.Now != RoomGame.Step.Waiting) return;
+            timer -= dt;
+            if (timer <= 0) game.NextRequest();
         }
 
         // ---------- 물건 ----------
@@ -165,7 +137,7 @@ namespace Jodal.PressLab.Room
         }
 
         bool HasPaper => game.Now >= RoomGame.Step.Reading;     // 받은 요청서가 책상에 있다 (P04 를 닫을 때까지)
-        bool Free => !game.Busy && !walker.Auto && !hud.SheetOpen && game.Now != RoomGame.Step.Fetching;
+        bool Free => !game.Busy && !hud.SheetOpen;
 
         // 물건을 쓴다. 지금 할 수 없으면 직원이 말풍선으로 이유를 말한다 (Screens 2.3·R01 예외, 문구는 초기안)
         void Use(Spot s)
@@ -173,8 +145,7 @@ namespace Jodal.PressLab.Room
             switch (s)
             {
                 case Spot.Fax:
-                    if (game.Now == RoomGame.Step.Ringing) Fetch();       // 울리는 팩스를 먼저 누르면 바로 받으러 간다
-                    else if (game.Now == RoomGame.Step.Fetching) { taking = true; timer = TakeTime; }
+                    if (game.Now == RoomGame.Step.Ringing) { hud.HideBubble(); game.Receive(); }   // 울리는 팩스를 쓰면 그 자리에서 받는다
                     else hud.Say("아직 새 요청서가 없어요");
                     break;
                 case Spot.Desk:
@@ -275,17 +246,13 @@ namespace Jodal.PressLab.Room
         void UpdateArt()
         {
             var now = game.Now;
-            var ring = now == RoomGame.Step.Ringing;
-            var waiting = now == RoomGame.Step.Fetching && !taking;     // 받은 요청서가 나와 있다
-            art.SetFax(ring ? Office2D.FaxState.Ring : waiting ? Office2D.FaxState.Glow : Office2D.FaxState.Idle, Mathf.FloorToInt(clock / RingFrame) % 2);
-            art.SetFaxGlow(ring || waiting);
+            art.SetFax(now == RoomGame.Step.Ringing ? Office2D.FaxState.Ring : Office2D.FaxState.Idle, Mathf.FloorToInt(clock / RingFrame) % 2);
             art.SetDesk(HasPaper, Labs.Color[game.Lab]);
             for (var i = 0; i < 3; i++)
             {
                 // 이번 요청서의 실험실 문만 열린다. 낙하실·내열실은 1·2일차 요청서가 모두 압착이라 늘 잠김이다
                 var state = i != game.Lab ? Office2D.DoorState.Locked : opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed;
                 art.SetDoor(i, state);
-                art.SetDoorGlow(i, i == game.Lab && now == RoomGame.Step.ToLab && opening != i);
                 var p = Office2D.Plate(i);
                 hud.SetPlate(i, Labs.Names[i], p.center.x, p.center.y, state == Office2D.DoorState.Locked);
             }

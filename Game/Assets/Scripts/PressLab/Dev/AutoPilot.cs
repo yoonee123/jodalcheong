@@ -78,6 +78,7 @@ namespace Jodal.PressLab.Dev
                     case RoomGame.Place.Office:
                         if (hud.RequestOpen) room.CloseRequest();
                         else if (hud.ResultOpen) room.ConfirmResult();
+                        else if (room.Now == RoomGame.Step.Ringing) room.Office.UseNow(OfficeRoom.Spot.Fax);
                         else if (room.Now == RoomGame.Step.ToLab) room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab);
                         break;
 
