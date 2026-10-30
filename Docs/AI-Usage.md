@@ -27,3 +27,4 @@
 | 2026-10-30 | 개발 | Claude (Claude Code) | 펼침 창 넷을 문서 상자로(구매요청서·업체 선정서 표·판정서·요청서 결과), 제목 글꼴 자리, 판정 이유 문장, 팩스 직접 받기·빛남 빼기, 하루 정산 아침 사고 줄, 승진 알림, 인사위원회 걸어 나가기(도트 걷기 두 박자) | `Game/Assets/Scripts/PressLab/Room/`, `Game/Assets/Scripts/PressLab/View/`, `Game/Assets/Scripts/PressLab/UI/UiKit.cs`, `Game/Assets/Scripts/PressLab/ProcurementRules.cs`, `Game/Assets/Scenes/LabRoomProto.unity` |
 | 2026-10-30 | 개발 | Claude (Claude Code) | 시안 글자 역할 정리와 겹쳐 보기 도구 | `Prototypes/tools/ui-compare/` |
 | 2026-10-30 | 개발 | Claude (Claude Code) | UI 글자 역할 표 코드 | `Game/Assets/Scripts/PressLab/UI/UiKit.cs` |
+| 2026-10-30 | 개발 | Claude (Claude Code) | 화면 시안 Figma 용 SVG 뽑기 | `Prototypes/screens/svg/` |
