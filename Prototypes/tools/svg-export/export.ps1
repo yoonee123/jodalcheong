@@ -1,18 +1,23 @@
 ﻿<#
 .SYNOPSIS
-  디자인 시안 HTML 의 화면·상태를 Figma 로 가져와 고칠 수 있는 SVG 한 장(1920×1080)으로 뽑는다.
+  디자인 시안 HTML 의 화면·상태를 Figma 로 가져와 고칠 수 있는 SVG 한 장(1920×1080 × 배율)으로 뽑는다.
 
 .DESCRIPTION
   1. Microsoft Edge 헤드리스로 시안을 찍기 모드(?shot=<화면>&state=<상태>)로 열고 <html data-ready="1"> 를 기다린다.
      찍기 모드가 없는 시안(T01)은 presets.js 의 함수로 그 상태를 띄운다 (시안 파일은 고치지 않는다).
   2. 그 상태를 1920×1080 PNG 로 찍고(확인용), dom2svg.js 를 넣어 SVG 로 바꾼다 — 글자는 <text>, 상자·선은 벡터, 도트 그림은 PNG <image>.
+     시안은 1920×1080 그대로 재고, 좌표·크기·글자 크기·선 굵기·그림자·변환을 모두 -Scale 배율로 곱해 쓴다
+     (기본 0.5 → viewBox·크기 960×540, 도트 그림은 320×180 의 3배 — 디자이너 전달용 크기, 루트 CLAUDE.md H6. 1920×1080 은 -Scale 1).
   3. (확인, -NoCheck 로 끈다) SVG 를 같은 글꼴로 다시 그려 찍고, 시안 그림과 나란히·겹침·차이 그림을 만든다.
+     배율이 1 이 아니면 시안 그림을 출력 크기로 줄여(정수배는 칸 평균) 같은 크기끼리 비교한다.
   제목 글꼴(티몬 몬소리체)의 family 이름과 글자 목록(cmap)은 Game/Assets/Art/Fonts/font_tmonmonsori.otf 에서 직접 읽는다.
   더 설치하지 않는다 — Windows PowerShell 5.1 (System.Drawing) + Edge 만 쓴다. Edge·그림 코드는 ui-compare/compare.ps1 을 바탕으로 했다.
   이 파일은 UTF-8 BOM 으로 저장한다 (Windows PowerShell 5.1 이 한글을 읽게).
 
 .EXAMPLE
-  .\export.ps1                                    # shots.csv 의 전부 → Prototypes/screens/svg/
+  .\export.ps1                                    # shots.csv 의 전부 → Prototypes/screens/svg/ (960×540)
+.EXAMPLE
+  .\export.ps1 -Scale 1 -OutDir $env:TEMP\svg1920 # 1920×1080 판 (사용자가 따로 말할 때만)
 .EXAMPLE
   .\export.ps1 -Only P02*,T01_testing             # 이름으로 골라서
 .EXAMPLE
@@ -27,6 +32,7 @@ param(
   [string]$State,
   [string]$Preset,
   [string]$Name,
+  [ValidateRange(0.05, 4)][double]$Scale = 0.5,
   [string]$OutDir = (Join-Path $PSScriptRoot '..\..\screens\svg'),
   [string]$CheckDir = (Join-Path $env:TEMP 'svg-export'),
   [switch]$NoCheck,
@@ -46,9 +52,16 @@ $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $utf8 = New-Object System.Text.UTF8Encoding $false
 $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
 $ser.MaxJsonLength = [int]::MaxValue
+# 시안은 1920×1080 으로 재고, SVG 는 배율을 곱한 크기로 쓴다
+$pageW = 1920; $pageH = 1080
+$outW = [int][Math]::Round($pageW * $Scale); $outH = [int][Math]::Round($pageH * $Scale)
+$scaleJson = $Scale.ToString('R', [Globalization.CultureInfo]::InvariantCulture)
 
 # ---------- 그림·글꼴 다루기 (C#) ----------
-if (-not ('SvgExport.Img' -as [type])) {
+# 같은 PowerShell 창에 예전 판 C# 코드가 올라 있으면 다시 올릴 수 없다 (Add-Type 은 한 번뿐)
+$oldType = 'SvgExport.Img' -as [type]
+if ($oldType -and -not $oldType.GetMethod('Shrink')) { throw '이 PowerShell 창에는 예전 판 도구의 C# 코드가 올라 있다 — 새 PowerShell 창에서 다시 실행한다.' }
+if (-not $oldType) {
   Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -67,6 +80,37 @@ namespace SvgExport {
         using (var g = Graphics.FromImage(dst)) g.DrawImageUnscaled(src, 0, 0);
         return dst;
       }
+    }
+
+    // w×h 로 줄인다: 정수배면 칸 평균(같은 색 도트 칸은 색 그대로), 아니면 GDI+ 고품질 bicubic
+    public static Bitmap Shrink(Bitmap a, int w, int h) {
+      if (a.Width == w && a.Height == h) return (Bitmap)a.Clone();
+      var dst = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+      if (a.Width % w == 0 && a.Height % h == 0) {
+        int fx = a.Width / w, fy = a.Height / h, cnt = fx * fy;
+        var da = a.LockBits(new Rectangle(0, 0, a.Width, a.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+        int sa = da.Stride; var pa = new byte[sa * a.Height];
+        Marshal.Copy(da.Scan0, pa, 0, pa.Length); a.UnlockBits(da);
+        var dd = dst.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+        int so = dd.Stride; var po = new byte[so * h];
+        for (int y = 0; y < h; y++)
+          for (int x = 0; x < w; x++)
+            for (int c = 0; c < 4; c++) {
+              int sum = 0;
+              for (int j = 0; j < fy; j++) for (int i = 0; i < fx; i++) sum += pa[(y * fy + j) * sa + (x * fx + i) * 4 + c];
+              po[y * so + x * 4 + c] = (byte)((sum + cnt / 2) / cnt);
+            }
+        Marshal.Copy(po, 0, dd.Scan0, po.Length); dst.UnlockBits(dd);
+        return dst;
+      }
+      using (var g = Graphics.FromImage(dst))
+      using (var attr = new ImageAttributes()) {
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        attr.SetWrapMode(WrapMode.TileFlipXY);
+        g.DrawImage(a, new Rectangle(0, 0, w, h), 0, 0, a.Width, a.Height, GraphicsUnit.Pixel, attr);
+      }
+      return dst;
     }
 
     // 왼쪽 a · 오른쪽 b, 아래 48px 이름 띠
@@ -227,6 +271,20 @@ if ($Html) {
 }
 if (-not $entries.Count) { throw '뽑을 화면이 없다 (-Only 이름을 확인).' }
 foreach ($e in $entries) { if ($e.name -notmatch '^[A-Za-z0-9_-]+$') { throw "파일 이름에는 영문·숫자·하이픈·밑줄만: $($e.name)" } }
+# -Scale 을 주지 않았는데 덮어쓸 파일의 크기가 다르면 멈춘다 (기본 배율로 다른 크기 판을 모르고 덮지 않게)
+if (-not $PSBoundParameters.ContainsKey('Scale')) {
+  foreach ($e in $entries) {
+    $old = Join-Path $OutDir "$($e.name).svg"
+    if (-not (Test-Path -LiteralPath $old)) { continue }
+    $head = ''
+    $sr = New-Object IO.StreamReader $old
+    try { $buf = New-Object char[] 600; $head = New-Object string ($buf, 0, $sr.Read($buf, 0, 600)) } finally { $sr.Dispose() }
+    $m = [regex]::Match($head, '<svg[^>]*\swidth="([\d.]+)"')
+    if ($m.Success -and [double]$m.Groups[1].Value -ne $outW) {
+      throw ("{0} 은(는) 너비 {1} 판이다 — 같은 크기로 다시 뽑으려면 -Scale {2} 를, 크기를 바꾸려면 -Scale 을 직접 준다." -f $old, $m.Groups[1].Value, ([double]$m.Groups[1].Value / $pageW).ToString([Globalization.CultureInfo]::InvariantCulture))
+    }
+  }
+}
 
 # ---------- 제목 글꼴 ----------
 $font = [SvgExport.FontInfo]::Read($fontPath)
@@ -312,6 +370,10 @@ function Wait-Flag($ws, [string]$what) {
   }
 }
 
+function Set-Viewport($ws, [int]$w, [int]$h) {
+  $null = Invoke-Cdp $ws 'Emulation.setDeviceMetricsOverride' @{ width = $w; height = $h; deviceScaleFactor = 1; mobile = $false }
+}
+
 function Save-Shot($ws, [string]$png) {
   $res = Invoke-Cdp $ws 'Page.captureScreenshot' @{ format = 'png'; fromSurface = $true }
   $m = [regex]::Match($res, '"data":"([^"]+)"')
@@ -322,7 +384,7 @@ function Save-Shot($ws, [string]$png) {
 $dom2svg = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'dom2svg.js'), $utf8)
 $presets = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'presets.js'), $utf8)
 $familyJson = ($titleFamily | ConvertTo-Json)
-$optsBase = '{"width":1920,"height":1080,"familyMap":{"TmonMonsori":' + $familyJson + '},"weights":{"TmonMonsori":' + $font.Weight + '},"cmaps":{"TmonMonsori":' + $font.RangesJson() + '}'
+$optsBase = '{"width":' + $pageW + ',"height":' + $pageH + ',"scale":' + $scaleJson + ',"familyMap":{"TmonMonsori":' + $familyJson + '},"weights":{"TmonMonsori":' + $font.Weight + '},"cmaps":{"TmonMonsori":' + $font.RangesJson() + '}'
 $fontUrl = ([Uri]$fontPath).AbsoluteUri
 
 # SVG 를 시안과 같은 글꼴로 다시 그리는 확인 쪽 (구글 글꼴 + 로컬 제목 글꼴)
@@ -373,12 +435,14 @@ try {
   if (-not $target) { throw 'Edge 에 열린 페이지가 없다.' }
   $ws = New-Object System.Net.WebSockets.ClientWebSocket
   $null = $ws.ConnectAsync([Uri]$target.webSocketDebuggerUrl, [Threading.CancellationToken]::None).GetAwaiter().GetResult()
-  $null = Invoke-Cdp $ws 'Emulation.setDeviceMetricsOverride' @{ width = 1920; height = 1080; deviceScaleFactor = 1; mobile = $false }
+  Set-Viewport $ws $pageW $pageH
   $null = Invoke-Cdp $ws 'Runtime.enable'
   $null = Invoke-Cdp $ws 'Page.enable'
+  Write-Output ("SVG 크기: {0}×{1} (배율 {2})" -f $outW, $outH, $scaleJson)
 
   foreach ($e in $entries) {
     $script:pageErrors.Clear()
+    if ($Scale -ne 1) { Set-Viewport $ws $pageW $pageH }   # 앞 화면의 확인 쪽이 출력 크기로 바꿔 두었다
     $htmlPath = if ([IO.Path]::IsPathRooted($e.html)) { $e.html } else { Join-Path $screensDir $e.html }
     $url = ([Uri]$htmlPath).AbsoluteUri
     if ($e.shot) { $url += '?shot=' + [Uri]::EscapeDataString($e.shot) + $(if ($e.state) { '&state=' + [Uri]::EscapeDataString($e.state) } else { '' }) }
@@ -421,12 +485,20 @@ try {
     if (-not $NoCheck) {
       $checkHtml = Join-Path $CheckDir "$($e.name)_check.html"
       New-CheckPage $res['svg'] $checkHtml
+      if ($Scale -ne 1) { Set-Viewport $ws $outW $outH }   # SVG 를 제 크기로 그려 그 크기로 찍는다
       Open-Page $ws ([Uri]$checkHtml).AbsoluteUri
       Wait-Flag $ws "$($e.name) 확인 쪽"
       $svgPng = Join-Path $CheckDir "$($e.name)_svg.png"
       Save-Shot $ws $svgPng
       $a = [SvgExport.Img]::Load($htmlPng); $b = [SvgExport.Img]::Load($svgPng)
-      $side = [SvgExport.Img]::Side($a, $b, "◀ 시안  $($e.name)", "SVG 다시 그림 ▶")
+      $leftLabel = "◀ 시안  $($e.name)"
+      if ($a.Width -ne $outW -or $a.Height -ne $outH) {
+        # 시안 그림(1920×1080)을 출력 크기로 줄여 같은 크기끼리 비교한다. 줄인 것을 _html.png 로 남긴다
+        $small = [SvgExport.Img]::Shrink($a, $outW, $outH); $a.Dispose(); $a = $small
+        $a.Save($htmlPng, [Drawing.Imaging.ImageFormat]::Png)
+        $leftLabel = "◀ 시안 (${outW}×${outH} 로 줄임)  $($e.name)"
+      }
+      $side = [SvgExport.Img]::Side($a, $b, $leftLabel, "SVG 다시 그림 ▶")
       $side.Save((Join-Path $CheckDir "$($e.name)_side.png"), [Drawing.Imaging.ImageFormat]::Png)
       $over = [SvgExport.Img]::Overlay($a, $b)
       $over.Save((Join-Path $CheckDir "$($e.name)_overlay.png"), [Drawing.Imaging.ImageFormat]::Png)
@@ -443,4 +515,4 @@ try {
   if (-not $proc.WaitForExit(5000)) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
 }
 $summary | Export-Csv -LiteralPath (Join-Path $CheckDir 'summary.csv') -NoTypeInformation -Encoding UTF8
-Write-Output ("끝: SVG {0}장 → {1} · 확인 그림 → {2}" -f $summary.Count, $OutDir, $CheckDir)
+Write-Output ("끝: SVG {0}장 ({3}×{4}) → {1} · 확인 그림 → {2}" -f $summary.Count, $OutDir, $CheckDir, $outW, $outH)
