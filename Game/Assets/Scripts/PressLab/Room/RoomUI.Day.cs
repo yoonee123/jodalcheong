@@ -134,7 +134,7 @@ namespace Jodal.PressLab.Room
             paper.rectTransform.localRotation = Quaternion.Euler(0, 0, 1);
             var mast = UiKit.Node("Mast", paper);
             UiKit.HStack(mast, 12, null, TextAnchor.LowerLeft);
-            UiKit.Text(mast, "검수일보", TextRole.Label, UiKit.PaperInk);
+            UiKit.Text(mast, "검수일보", TextRole.Title, UiKit.PaperInk);      // 신문 제호 (Screens 7.1 Title)
             UiKit.Spacer(mast);
             UiKit.Text(mast, "가상 기사 · 기관·업체는 가상입니다", TextRole.Caption, UiKit.PaperMuted, TextAnchor.LowerRight);
             var rule = UiKit.Node("Rule", paper);
@@ -367,7 +367,7 @@ namespace Jodal.PressLab.Room
             var clip = UiKit.Plate("Clip", b, NewsPaper, 3, 4);
             UiKit.HStack(clip, 12, new RectOffset(17, 17, 10, 10), TextAnchor.MiddleLeft);
             clip.rectTransform.localRotation = Quaternion.Euler(0, 0, 0.6f);
-            UiKit.Text(clip, "검수일보", TextRole.Label, UiKit.PaperInk);
+            UiKit.Text(clip, "검수일보", TextRole.Label, UiKit.PaperInk);     // 오림의 작은 제호 — Title(64)은 한 줄 오림에 들지 않아 꼬리표 크기로 둔다 (보고서 "브레인이 정할 것")
             Tag(clip, "납품 뒤 사고", UiKit.Fail, 8, 4);
             var t = UiKit.Text(clip, title, TextRole.Label, UiKit.PaperInk);
             UiKit.Size(t, prefW: 0, flexW: 1);

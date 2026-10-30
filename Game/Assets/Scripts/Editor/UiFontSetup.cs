@@ -132,6 +132,26 @@ namespace Jodal.PressLab.EditorTools
                 var tagged = g2.GetPreferredWidth("<b>" + latin + "</b>", bs);
                 var file = g2.GetPreferredWidth(latin, Settings(strong, TextAnchor.UpperLeft));
                 sb.AppendLine($"굵게: BodyStrong 글꼴 {strong.font.name} · 굵게 칠함 {strong.fontStyle == FontStyle.Bold} | 영문 폭: 본문 {plain:0.#} · 본문+<b> {tagged:0.#} · Bold 파일 {file:0.#}");
+
+                // 줄 바꿈 (Screens 7.1 "띄어쓰기에서만"): 긴 한글 문장을 좁은 칸에 늘어놓아 낱말 가운데서 바뀐 줄을 센다
+                var ws = Settings(body, TextAnchor.UpperLeft);
+                ws.horizontalOverflow = HorizontalWrapMode.Wrap;
+                foreach (var width in new[] { 240f, 360f, 480f })
+                {
+                    ws.generationExtents = new Vector2(width, 2000);
+                    var text = Rules.AccidentPolicy;
+                    g2.Populate(text, ws);
+                    int lines = g2.lineCount, mid = 0;
+                    var where = new StringBuilder();
+                    for (var i = 1; i < g2.lineCount; i++)
+                    {
+                        var at = g2.lines[i].startCharIdx;
+                        if (at <= 0 || at >= text.Length || text[at - 1] == ' ' || text[at - 1] == '\n' || text[at] == ' ') continue;
+                        mid++;
+                        where.Append($" '{text.Substring(Math.Max(0, at - 3), Math.Min(6, text.Length - Math.Max(0, at - 3)))}'");
+                    }
+                    sb.AppendLine($"줄 바꿈 (본문, 칸 {width}): {lines}줄 중 낱말 가운데서 바뀐 곳 {mid}{where}");
+                }
                 Debug.Log(sb.ToString());
             }
             finally

@@ -110,7 +110,7 @@ namespace Jodal.PressLab.Room
             UiKit.Anchor(cap.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, -16), Vector2.zero);
             UiKit.HStack(cap, 0, new RectOffset(18, 18, 7, 7));
             UiKit.FitBoth(cap);
-            stampCap = UiKit.Text(cap, "", TextRole.Number, UiKit.PaperInk);       // 시안 .stamp-cap (숫자 글꼴)
+            stampCap = UiKit.Text(cap, "", TextRole.Body, UiKit.PaperInk);       // "기준 … 도달" — 한글 문구라 본문 역할 (Screens 7.1, 시안 .stamp-cap 은 숫자 글꼴)
             stamp.gameObject.SetActive(false);
         }
 
@@ -172,7 +172,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(head, 12, null, TextAnchor.LowerLeft);
             UiKit.Text(head, "압착 시험", TextRole.Heading, UiKit.PanelInk);
             UiKit.Spacer(head);
-            consoleCount = UiKit.Text(head, "", TextRole.Number, UiKit.Accent, TextAnchor.LowerRight);
+            consoleCount = UiKit.Text(head, "", TextRole.Body, UiKit.Accent, TextAnchor.LowerRight);      // "남은 시험 n/m회" — 한글 문구라 본문 역할
             consoleItem = UiKit.Text(console, "", TextRole.Caption, UiKit.PanelMuted);
 
             // 하중 계기 큰 숫자: 역할 표에 계기 숫자가 없어 칸 안의 큰 값(NumberLarge)으로 둔다 (시안 T01 .value 76 — 보고서 "브레인이 정할 것")
@@ -184,7 +184,7 @@ namespace Jodal.PressLab.Room
             loadText.horizontalOverflow = HorizontalWrapMode.Overflow;
             unitText = UiKit.Text(readout, "kN", TextRole.Number, UiKit.PanelMuted, TextAnchor.LowerLeft);
             UiKit.Size(unitText, prefW: 44, minW: 44);
-            subText = UiKit.Text(readout, "", TextRole.Code, UiKit.PanelMuted, TextAnchor.LowerRight);
+            subText = UiKit.Text(readout, "", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerRight);    // "… MPa · 기준 …" — 한글이 섞여 본문 역할
             UiKit.Size(subText, flexW: 1, prefW: 0);
 
             // 하중 막대: 끝이 합격기준의 1.5배, 기준선은 2/3 자리
@@ -336,7 +336,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 업체 서류 표(2)와 업체 선정 버튼(6) (시안 4판 .vt.t-b — 사용자가 고른 B안): 4px 테두리, 머리 줄 갈색 업체 이름(표 머리 역할), 업체 세 열 사이 4px 세로선.
-        // 칸 이름은 맨 왼쪽 열 대신 줄마다 위에 얇은 이름 띠(종이 색, 칸 머리의 작은 글) — 띠도 열마다 한 칸이라(이름은 첫 열에만) 세로선이 띠를 지나 위 점선까지 이어진다
+        // 칸 이름은 맨 왼쪽 열 대신 줄마다 위에 얇은 이름 띠(종이 색, 이름 띠 역할 Tag) — 띠도 열마다 한 칸이라(이름은 첫 열에만) 세로선이 띠를 지나 위 점선까지 이어진다
         void BuildTable(Component parent)
         {
             string[] keys = { "입찰가", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
@@ -372,8 +372,8 @@ namespace Jodal.PressLab.Room
                     UiKit.HStack(cap, 10, new RectOffset(14, 14, 5, 4), TextAnchor.LowerLeft);
                     UiKit.Size(cap, prefW: 0, flexW: 1, minW: 0);
                     if (k > 0) TopDots(cap);
-                    if (i == 0) UiKit.Text(cap, keys[k], TextRole.CaptionStrong, UiKit.PaperMuted);
-                    var note = cols[i].CapNotes[k] = UiKit.Text(cap, "", TextRole.CaptionStrong, UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk));
+                    if (i == 0) UiKit.Text(cap, keys[k], TextRole.Tag, UiKit.PaperMuted);
+                    var note = cols[i].CapNotes[k] = UiKit.Text(cap, "", TextRole.Tag, UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk));
                     UiKit.Size(note, prefW: 0, flexW: 1);
                 }
                 // 값 줄 (칸에는 값만, 띠 바로 아래)

@@ -193,7 +193,10 @@ namespace Jodal.PressLab.Room
                 var s = gearSlots[i];
                 s.Icon.sprite = st == GearState.Soon ? iconSoon?[i] : st == GearState.Poor ? iconPoor?[i] : iconNormal?[i];
                 s.Plate.color = st == GearState.Soon ? SoonFill : UiKit.Paper;
-                s.Price.text = st == GearState.Soon ? "준비 중" : st == GearState.Owned ? "보유" : Rules.Won(c.PriceOf(g));
+                // 가격은 숫자, "준비 중"·"보유" 같은 한글 문구는 작은 글 역할 (Screens 7.1 — 숫자 역할에는 숫자·기호·단위만)
+                var priced = st != GearState.Soon && st != GearState.Owned;
+                UiKit.Apply(s.Price, priced ? TextRole.Number : TextRole.Caption);
+                s.Price.text = !priced ? (st == GearState.Soon ? "준비 중" : "보유") : Rules.Won(c.PriceOf(g));
                 s.Price.color = st == GearState.Poor ? UiKit.Fail : UiKit.PaperMuted;
                 s.Selected.SetActive(g == pick);
                 s.Own.SetActive(st == GearState.Owned);

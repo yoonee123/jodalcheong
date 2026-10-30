@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.UI
 {
     // 글자 역할 (Docs/Design/Screens.md 7.1 — 시안 CSS 의 .t-hero … .t-code 와 같은 이름·같은 값). 값은 UiKit.Spec 한 곳에
-    public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Number, NumberLarge, Code }
+    public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Tag, Number, NumberLarge, Code }
 
     // 임시 UI 를 코드로 짜기 위한 도우미. 2D 시제품처럼 각진 테두리와 딱딱한 그림자를 쓴다.
     // 디자이너 시안이 들어오면 스프라이트·색만 바꾸거나 통째로 갈아 끼운다.
@@ -74,15 +74,16 @@ namespace Jodal.PressLab.UI
         // Screens 7.1 의 값 그대로 — 표의 값은 여기 한 곳에만 적는다. 크기는 모두 ⚠ 초기값 (통합 즉석 조정 대상, 바인딩 H8 — 바꾸면 그 역할의 모든 글자가 바뀐다)
         static RoleSpec Spec(TextRole role) => role switch
         {
-            TextRole.Hero => new RoleSpec(Face.Display, 120, 1.0f),           // 아주 큰 글자 — 아침 브리핑의 일차, 엔딩·인사위원회의 큰 글자
-            TextRole.Title => new RoleSpec(Face.Display, 64, 1.0f),           // 문서·화면 제목
-            TextRole.Heading => new RoleSpec(Face.Display, 46, 1.05f),        // 제목 패, 판정 낱말·도장, 큰 버튼 글자, 합격기준
+            TextRole.Hero => new RoleSpec(Face.Display, 120, 1.0f),           // 아주 큰 글자 — 하루 앞뒤 화면 머리의 일차, 엔딩·인사위원회의 큰 글자
+            TextRole.Title => new RoleSpec(Face.Display, 64, 1.0f),           // 제목 패 밖의 큰 화면 제목 (게임 제목, 신문 제호 등)
+            TextRole.Heading => new RoleSpec(Face.Display, 46, 1.05f),        // 제목 패 글자, 판정 낱말·도장, 제목체 큰 버튼, P01 합격기준 칸, 방 안내 문구
             TextRole.Label => new RoleSpec(Face.Display, 32, 1.1f),           // 칸 띠·표 머리, 꼬리표, 명패, 작은 도장
             TextRole.Body => new RoleSpec(Face.Body, 26, 1.35f),              // 문장, 줄 내용, 말풍선
-            TextRole.BodyStrong => new RoleSpec(Face.BodyBold, 26, 1.35f),    // 줄 값, 강조, 보통 버튼 글자
+            TextRole.BodyStrong => new RoleSpec(Face.BodyBold, 26, 1.35f),    // 줄 값, 강조, 문서 아래 버튼 글자
             TextRole.Caption => new RoleSpec(Face.Body, 21, 1.3f),            // 설명·안내·작은 글, 가상 표기
             TextRole.CaptionStrong => new RoleSpec(Face.BodyBold, 21, 1.3f),  // 칸 머리의 작은 글, 키 이름
-            TextRole.Number => new RoleSpec(Face.Data, 28, 1.15f),            // 금액·점수·횟수·백분율 (줄 안)
+            TextRole.Tag => new RoleSpec(Face.BodyBold, 17, 1.1f),            // 표의 얇은 이름 띠 (P02 업체 표)
+            TextRole.Number => new RoleSpec(Face.Data, 28, 1.15f),            // 금액·점수·횟수·백분율 (줄 안). 숫자·기호·단위만 — 한글 문구는 본문 역할로
             TextRole.NumberLarge => new RoleSpec(Face.Data, 44, 1.0f),        // 칸 안의 큰 값 (점수 변화, 종합 점수)
             TextRole.Code => new RoleSpec(Face.Data, 21, 1.2f),               // 문서 번호, 키 표시
             _ => new RoleSpec(Face.Body, 26, 1.35f),
