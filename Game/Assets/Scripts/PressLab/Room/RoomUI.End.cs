@@ -52,7 +52,7 @@ namespace Jodal.PressLab.Room
             comWhy = UiKit.Text(why, "", TextRole.BodyStrong, UiKit.PaperInk);
             comWhySmall = UiKit.Text(why, "", TextRole.Caption, UiKit.PaperMuted);
             UiKit.Line(table, UiKit.PaperInk, 4);
-            UiKit.Text(TableRow(table, "결과"), "권고사직", TextRole.Hero, UiKit.Fail);      // 인사위원회의 큰 글자 (Screens 7.1 Hero)
+            UiKit.Text(TableRow(table, "결과"), "권고사직", TextRole.Heading, UiKit.Fail);      // 판정 낱말 (시안 .dismiss)
 
             UiKit.Text(body, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
             comRecord = Cells(body, RecordKeys, true);
@@ -95,7 +95,7 @@ namespace Jodal.PressLab.Room
             var th = UiKit.Box("Head", row, ThFill);
             UiKit.VStack(th, 0, new RectOffset(14, 14, 10, 10), TextAnchor.MiddleLeft);
             UiKit.Size(th, prefW: 97, flexW: 0, minW: 97);     // 늘어나지 않게 (세로 묶음은 스스로 늘어나기 1 을 낸다)
-            UiKit.Text(th, head, TextRole.CaptionStrong, UiKit.PaperMuted);
+            UiKit.Text(th, head, TextRole.Label, UiKit.PaperMuted);      // 표 머리
             UiKit.Size(UiKit.Box("Line", row, UiKit.PaperInk), prefW: 4, minW: 4);
             var td = UiKit.Node("Cell", row);
             UiKit.VStack(td, 2, new RectOffset(16, 16, 10, 10), TextAnchor.MiddleLeft);
@@ -176,7 +176,7 @@ namespace Jodal.PressLab.Room
             // 직급 사다리 (시안 .ladder: 지난 것 · 지금(노랑) · 남은 것(흐리게), 사이 짧은 막대)
             endLadder = UiKit.Node("Ladder", d.Content);
             UiKit.HStack(endLadder, 0, null, TextAnchor.MiddleCenter);
-            endNext = UiKit.Text(Block(d.Content), "", TextRole.Body, UiKit.PaperMuted, TextAnchor.UpperCenter);
+            endNext = UiKit.Text(Block(d.Content), "", TextRole.Caption, UiKit.PaperMuted, TextAnchor.UpperCenter);
 
             Secbar(d.Content, "근무 기록", out _);
             endRecord = Cells(Block(d.Content, bottom: 4), RecordKeys, true);

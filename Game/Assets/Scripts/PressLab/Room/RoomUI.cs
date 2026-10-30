@@ -354,7 +354,7 @@ namespace Jodal.PressLab.Room
             UiKit.Anchor(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(40, 40, 17, 17));
             UiKit.FitBoth(img);
-            toastText = UiKit.Text(img, "", TextRole.BodyStrong, UiKit.AccentInk);
+            toastText = UiKit.Text(img, "", TextRole.Heading, UiKit.AccentInk);      // 시안 .toast
             toastGroup = img.gameObject.AddComponent<CanvasGroup>();
             toastGroup.blocksRaycasts = false;
             img.gameObject.SetActive(false);
