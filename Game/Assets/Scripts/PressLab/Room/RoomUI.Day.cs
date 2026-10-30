@@ -501,7 +501,8 @@ namespace Jodal.PressLab.Room
             var top = Mathf.Max(0, Mathf.RoundToInt(UiKit.InkInset(TextRole.Hero) - UiKit.InkInset(TextRole.CaptionStrong)));
             var bottom = Mathf.Max(0, Mathf.RoundToInt(UiKit.InkInset(TextRole.Hero) - UiKit.InkInset(metaRole)));
             UiKit.VStack(m, 0, new RectOffset(0, 0, top, bottom), TextAnchor.UpperRight).childForceExpandWidth = false;
-            UiKit.Size(m, minH: UiKit.LineHeight(TextRole.Hero));
+            // 아래 Gap 이 늘어나는 칸이라도 머리 줄은 늘어나지 않는다 — 종이의 남는 높이는 가운데 넘김 칸이 갖는다
+            UiKit.Size(m, minH: UiKit.LineHeight(TextRole.Hero)).flexibleHeight = 0;
             UiKit.Text(m, kicker, TextRole.CaptionStrong, UiKit.PaperMuted, TextAnchor.UpperRight);
             UiKit.Size(UiKit.Node("Gap", m)).flexibleHeight = 1;
             meta = UiKit.Text(m, "", metaRole, UiKit.PaperMuted, TextAnchor.UpperRight);

@@ -130,8 +130,12 @@ namespace Jodal.PressLab.Room
             EdgeLine(tile, UiKit.Edge, 4, false, 0);
             s.Icon = UiKit.Box("Icon", tile, Color.white);
             UiKit.Anchor(s.Icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(112, 96));   // 도트 1 = 4px
-            UiKit.Text(s.Plate, GearNames[(int)g], TextRole.Label, UiKit.PaperInk, TextAnchor.UpperCenter);      // 시안 .slot .nm (제목 글꼴)
-            s.Price = UiKit.Text(s.Plate, "", TextRole.Number, UiKit.PaperMuted, TextAnchor.UpperCenter);     // 시안 .slot .pr
+            // 이름 · 가격은 아이콘 칸 아래 남는 칸의 상하 가운데 — 이름이 두 줄인 칸이 있으면 네 칸이 같이 높아진다
+            var info = UiKit.Node("Info", s.Plate);
+            UiKit.VStack(info, 6, null, TextAnchor.MiddleCenter);
+            UiKit.Size(info).flexibleHeight = 1;
+            UiKit.Text(info, GearNames[(int)g], TextRole.Label, UiKit.PaperInk, TextAnchor.UpperCenter);      // 시안 .slot .nm (제목 글꼴)
+            s.Price = UiKit.Text(info, "", TextRole.Number, UiKit.PaperMuted, TextAnchor.UpperCenter);     // 시안 .slot .pr
 
             var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 4);
             sel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
