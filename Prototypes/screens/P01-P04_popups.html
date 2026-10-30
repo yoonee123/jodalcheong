@@ -1,11 +1,14 @@
 <title>펼침 창 넷 시안</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--
-  P01 구매요청서 · P02 클립보드(업체 선정서) · P03 판정서 · P04 요청서 결과 — 디자인 시안 (임시 그림, 2026-10-30)
+  P01 구매요청서 · P02 클립보드(업체 선정서) · P03 판정서 · P04 요청서 결과 — 디자인 시안 (임시 그림, 2026-10-30, 2판 같은 날)
   요청서: Docs/Design/Briefs/2026-10-30_Popups.md · 모양 기준: Prototypes/screens/S02-S06_day.html (하루 앞뒤 화면 3판의 A4 문서 상자)
   내용 기준: Prototypes/screens/R01_office.html (P01·P04), 지금 게임 Room/RoomUI.Sheets.cs (P01·P03·P04)·Room/PressRoomUI.cs (P02), 칸의 정본 Docs/Design/Screens.md 5장.
   넷 다 게임에서 이미 돌아간다 — 칸과 흐름은 그대로이고 모양만 하루 앞뒤 화면의 문서(갈색 상자·금색 못·제목 패·칸 띠·종이·아래 고정 버튼 줄)로 바꿨다.
   디자이너 그림이 오면 그 그림이 우선한다. 게임 진행은 없고, 아래 "시안 보기" 도구로 창과 상태를 바꿔 본다.
+  2판 (10/30 사용자 피드백 1회차): P01 노란 실험실 꼬리표·가상 문구를 빼고 칸 띠를 "합격기준 · 압착실"로. P02 업체 표의 왼쪽 제목 열을 없앤 두 안
+  (A 값 앞에 작은 이름 — 기본, B 줄 위 이름 띠)과 비교용 1판, "→ 함정이 없는 업체 중 최저가를 고른다" 줄 뺌. 장비 사용 방법은 "스포일러 같다"는 의견이라
+  뺄지 브레인 결정 대기 — 도구에서 보임/뺌.
 
   ── 도트 그림 ─────────────────────────────────────────────────────────────────────────────
   방 배경 (어둡게 깔림) · 320×180 · drawRoomBg() — 하루 앞뒤 시안과 같은 벽·바닥 틀, 소품 없음. 그 위를 --bg 70% 로 덮는다 (펼침 창 뒤의 방 대신)
@@ -18,13 +21,15 @@
                    나타날 때 위에서 24px 내려오며 0.28초 4계단 (지금 게임 Open 과 같다)
 
   창    · 제목 패     · 크기                         · 칸 (위에서 아래로)
-  P01   · 구매요청서  · 760 × 내용 높이 (791~826)      · 머리: 문서 번호 · 오늘 n/m건 / 칸 띠 "요청 내용": 수요기관 · 품명·규격 · 수량 · 예정가격 (2×2 칸) /
-                                                      칸 띠 "합격기준 · 시험 실험실": 합격기준(크게) + 실험실 꼬리표(실험실 색) / 가상 표기 / 아래: 닫기
+  P01   · 구매요청서  · 760 × 내용 높이 (약 780)       · 머리: 문서 번호 · 오늘 n/m건 / 칸 띠 "요청 내용": 수요기관 · 품명·규격 · 수량 · 예정가격 (2×2 칸) /
+                                                      칸 띠 "합격기준 · 압착실"(시험할 실험실 이름): 합격기준(크게) / 아래: 닫기
   P02   · 업체 선정서 · 1180 × 1024 (가로로 넓은 문서) · 머리: 구매요청서(품명·규격, 오늘 n/m건) · 예정가격 · 합격기준 · 어두운 칸(남은 시험 n/m회 · 경고 ●○○) /
-                                                      업체 서류 표: 업체 3곳 × 6칸 나란히 (입찰가 + 예정가격 대비 %, 제시 성능, 생산 방식, 중대재해, 납품 실적, 입찰한 컴퓨터) + 업체마다 선정 버튼 /
-                                                      칸 띠 "함정 체크리스트"(그날까지, 두 단) / 칸 띠 "장비 사용 방법"(세 칸, 넘겨 읽기) / 아래: AI 분석(산 뒤) · 시험 없이 승인 · 닫기
+                                                      업체 서류 표: 업체 3곳 × 6칸 나란히 (입찰가 + 예정가격 대비 %, 제시 성능, 생산 방식, 중대재해, 납품 실적, 입찰한 컴퓨터) + 업체마다 선정 버튼.
+                                                      칸 이름은 A 값 앞에 작은 회색 이름(입찰가·생산 방식은 없음) / B 줄 위 이름 띠 / 1판 왼쪽 제목 열 /
+                                                      칸 띠 "함정 체크리스트"(그날까지, 두 단) / 칸 띠 "장비 사용 방법"(세 칸, 넘겨 읽기 — 브레인 결정 대기) / 아래: AI 분석(산 뒤) · 시험 없이 승인 · 닫기
                     폭 1180 은 오른쪽 위 일차·일시정지(왼쪽 끝 약 x 1584)를 가리지 않는 가장 넓은 폭이다 (상자 x 370~1550). 높이는 다른 창·하루 앞뒤 화면과 같은 1024.
-                    표와 함정 체크리스트까지는 넘기지 않아도 보이고, 장비 사용 방법만 아래로 넘겨 읽는다 (1600×900 에서 약 175~215px)
+                    A·1판은 표와 함정 체크리스트까지 넘기지 않아도 보이고 장비 사용 방법만 넘겨 읽는다. B 는 표가 약 160px 길어 체크리스트가 넘김 아래로 간다.
+                    장비 사용 방법을 빼면 넘김이 없다
   P03   · 판정서      · 760 × 1024 (A4 세로)           · 머리: 품목 · 업체 | 문서 번호 · 오늘 n/m건 + 판정 도장(크게 떴다가 찍힘) / 칸 띠 "변화": 평가 점수 · 수수료 · 경고 /
                                                       칸 띠 "이유": 이유 줄 + 오른쪽 점수 / "조달청에서는" 정책 카드 / 아래: 다음 (세 번째 경고면 인사위원회로). 넘김 없음
   P04   · 요청서 결과 · 760 × 내용 높이 (856)          · 머리: 품목 · 업체 | 문서 번호 · 오늘 n/m건 + 판정 도장 / 칸 띠 "변화": 평가 점수 · 수수료 /
@@ -57,9 +62,6 @@
     --pass: #3d7dff;
     --fail: #ff5543;
     --warn: #f0a020;
-    --lab-press: #d99f0c;
-    --lab-drop: #3fa39a;
-    --lab-heat: #d8662f;
     --box: #4a3426;
     --box-edge: #7a5531;
     --plaque: #cf9d62;
@@ -192,13 +194,8 @@
   @keyframes stampIn { from { transform: rotate(-16deg) scale(2.3); opacity: 0; } to { transform: rotate(-8deg) scale(1); opacity: 1; } }
 
   /* ---------- P01 구매요청서 ---------- */
-  .keybox { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; padding: 14px 20px 16px; border: 4px solid var(--paper-ink); }
+  .keybox { padding: 14px 20px 16px; border: 4px solid var(--paper-ink); }
   .spec { margin: 0; font-family: var(--font-display); font-size: 46px; line-height: 1.1; }
-  .lab-tag {
-    display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px 6px 12px; font-family: var(--font-display); font-size: 36px; line-height: 1; white-space: nowrap;
-    color: var(--ink); border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line);
-  }
-  .lab-tag i { width: 18px; height: 28px; border: 4px solid var(--ink); background: var(--rule); box-sizing: border-box; }
 
   /* ---------- P02 업체 선정서 ---------- */
   .p2head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1.3fr) auto; gap: 0; align-items: stretch; }
@@ -213,18 +210,28 @@
   .status b.is-out { color: var(--fail); }
   .status b.dots { color: var(--panel-ink); }
 
-  /* 업체 서류 표: 업체 3곳을 세로 열로 나란히, 같은 칸끼리 한 줄 (담합은 두 업체의 입찰한 컴퓨터를 같이 봐야 찾는다) */
-  .vt { display: grid; grid-template-columns: 146px repeat(3, minmax(0, 1fr)); border: 4px solid var(--line); }
+  /* 업체 서류 표: 업체 3곳을 세로 열로 나란히, 같은 칸끼리 한 줄 (담합은 두 업체의 입찰한 컴퓨터를 같이 봐야 찾는다)
+     2판 (10/30 사용자 "맨 왼쪽 제목 열이 있으니 복잡해 보인다"): 제목 열을 없앤 두 안 — A 값 앞에 작은 이름 · B 줄 위에 이름 띠. 1판(제목 열)은 비교용 */
+  .vt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 4px solid var(--line); }
+  .vt.t-v1 { grid-template-columns: 146px repeat(3, minmax(0, 1fr)); }
   .vt > div { position: relative; min-width: 0; padding: 5px 14px 6px; border-top: 3px dotted var(--rule); font-size: 24px; line-height: 1.3; font-weight: 500; }
-  .vt > .c1, .vt > .c2, .vt > .c3 { border-left: 4px solid var(--paper-ink); }
+  .vt > .c2, .vt > .c3, .vt.t-v1 > .c1 { border-left: 4px solid var(--paper-ink); }
   .vt > .k { display: flex; align-items: center; font-size: 21px; font-weight: 700; color: var(--paper-muted); background: color-mix(in srgb, var(--paper-ink) 6%, var(--paper)); }
   .vt > .r-head { border-top: 0; border-bottom: 4px solid var(--line); background: var(--box-edge); color: var(--paper); font-family: var(--font-display); font-weight: 400; font-size: 31px; line-height: 1.1; padding: 7px 14px 5px; }
   .vt > .r-head.c1, .vt > .r-head.c2, .vt > .r-head.c3 { border-left-color: var(--line); }
   .vt > .r-head.k { display: grid; align-content: center; gap: 2px; font-family: var(--font-body); font-size: 21px; font-weight: 700; letter-spacing: 0.06em; color: var(--paper); background: var(--box-edge); }
-  .vt > .r-head.k small { font-size: 16px; font-weight: 500; letter-spacing: 0; color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
-  .vt > div:nth-child(-n + 8) { border-top: 0; }   /* 머리 줄과 첫 칸 줄 (머리 줄 아래 4px 선이 있다) */
+  .vt.t-v1 > div:nth-child(-n + 8), .vt.t-a > div:nth-child(-n + 6) { border-top: 0; }   /* 머리 줄과 첫 칸 줄 (머리 줄 아래 4px 선이 있다) */
   .vt > .r-pick { padding: 8px 10px 12px; border-top: 4px solid var(--paper-ink); }
-  .vt > .r-pick.k { border-top: 4px solid var(--paper-ink); }
+  /* A: 값 앞에 작은 회색 이름 (입찰가·생산 방식은 값만 봐도 알아 이름이 없다) */
+  .vt .lb { margin-right: 8px; font-size: 18px; font-weight: 700; color: var(--paper-muted); white-space: nowrap; }
+  /* B: 줄마다 위에 세 열을 가로지르는 얇은 이름 띠, 칸에는 값만 */
+  .vt.t-b > div:not(.cap) { border-top: 0; }
+  .vt.t-b > .cap {
+    grid-column: 1 / -1; padding: 3px 14px 2px; border-top: 3px dotted var(--rule); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.2;
+    color: var(--paper-muted); background: color-mix(in srgb, var(--paper-ink) 5%, var(--paper));
+  }
+  .vt.t-b > .cap:nth-child(4) { border-top: 0; }
+  .vt.t-b > div.r-pick { border-top: 4px solid var(--paper-ink); }
   .vt .mono { font-size: 25px; }
   .vt small { display: block; font-size: 19px; font-weight: 400; color: var(--paper-muted); }
   .vt > .is-chosen:not(.r-head) { background: color-mix(in srgb, var(--pass) 8%, var(--paper)); }
@@ -246,8 +253,7 @@
   .checks { list-style: none; margin: -4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; }
   .checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: baseline; font-size: 23px; line-height: 1.35; }
   .checks li::before { content: ""; width: 20px; height: 20px; border: 3px solid var(--paper-ink); box-sizing: border-box; transform: translateY(2px); }
-  .checks li.best { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); margin-top: 4px; padding-top: 4px; border-top: 4px solid var(--paper-ink); font-weight: 700; }
-  .checks li.best::before { display: none; }
+  .contents { display: contents; }
   .cells.how dd { font-size: 23px; font-weight: 500; line-height: 1.35; }
   .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
   .foot-row.has-ai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 260px; }
@@ -331,12 +337,10 @@
         <div class="scroll">
           <div class="secbar">요청 내용</div>
           <dl class="cells" id="p1Cells"></dl>
-          <div class="secbar">합격기준 · 시험 실험실</div>
-          <section class="keybox" aria-label="합격기준과 시험 실험실">
+          <div class="secbar" id="p1LabBar"></div>
+          <section class="keybox" aria-label="합격기준">
             <p class="spec" id="p1Spec"></p>
-            <span class="lab-tag" id="p1Lab"><i aria-hidden="true"></i><span></span></span>
           </section>
-          <p class="fine">기관명은 가상이고 일부 기준값은 예시입니다</p>
         </div>
         <div class="foot"><button class="sheet-btn" id="p1Close" type="button">닫기</button></div>
       </div>
@@ -358,12 +362,14 @@
           <div class="vt" id="p2Table" role="table" aria-label="업체 서류 — 업체 3곳 비교"></div>
           <div class="secbar"><span>함정 체크리스트</span><small id="p2CheckDay"></small></div>
           <ul class="checks" id="p2Checks"></ul>
-          <div class="secbar"><span>장비 사용 방법</span><small>유압 프레스 · 압착</small></div>
-          <dl class="cells three how">
-            <div><dt>확인</dt><dd>누르는 힘에 얼마나 버티는지 (강도)</dd></div>
-            <div><dt>손동작</dt><dd>펌프 버튼 연타 · 초록 띠 안의 속도로</dd></div>
-            <div><dt>횟수</dt><dd>시험을 시작하면 남은 시험 −1</dd></div>
-          </dl>
+          <div class="contents" id="p2How">   <!-- 2판: 사용자 "스포일러 같다" — 뺄지는 브레인 결정 대기, 도구에서 보임/뺌 -->
+            <div class="secbar"><span>장비 사용 방법</span><small>유압 프레스 · 압착</small></div>
+            <dl class="cells three how">
+              <div><dt>확인</dt><dd>누르는 힘에 얼마나 버티는지 (강도)</dd></div>
+              <div><dt>손동작</dt><dd>펌프 버튼 연타 · 초록 띠 안의 속도로</dd></div>
+              <div><dt>횟수</dt><dd>시험을 시작하면 남은 시험 −1</dd></div>
+            </dl>
+          </div>
         </div>
         <div class="foot">
           <div class="foot-row" id="p2Foot">
@@ -480,7 +486,7 @@ const won = (n) => `${Math.abs(n).toLocaleString('ko-KR')}원`;
 const signed = (n, unit) => `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(n).toLocaleString('ko-KR')}${unit}`;
 const RANKS = [['주무관', 0], ['사무관', 30], ['서기관', 70], ['부이사관', 115], ['국장', 160]];
 const rankAt = (score) => RANKS.reduce((acc, r, i) => (score >= r[1] ? i : acc), 0);
-const LAB_PRESS = ['압착실', 'var(--lab-press)'];
+const LAB_PRESS = '압착실';
 
 const ITEMS = {
   concrete: { buy: '레미콘 · 25-24-150', qty: '300㎥', budget: 27600000, agency: '○○시 도로관리사업소', crit: '압축강도 24 MPa 이상', lab: LAB_PRESS },
@@ -515,7 +521,8 @@ const ROUNDS = {
     findings: [[1, 'make', '직접생산 확인 안 됨'], [0, 'acc', '중대재해 이력']],
   },
 };
-const VROWS = [['bid', '입찰가'], ['perf', '제시 성능'], ['make', '생산 방식'], ['acc', '중대재해'], ['rec', '납품 실적'], ['pc', '입찰한 컴퓨터']];
+// [칸, 이름, A 안에서 값 앞에 붙이는 이름 — 입찰가(원·%)와 생산 방식(직접생산·유통)은 값만 봐도 알아 붙이지 않는다]
+const VROWS = [['bid', '입찰가', null], ['perf', '제시 성능', '제시 성능'], ['make', '생산 방식', null], ['acc', '중대재해', '중대재해'], ['rec', '납품 실적', '납품 실적'], ['pc', '입찰한 컴퓨터', '입찰한 컴퓨터']];
 // 함정 체크리스트 (지금 게임 PressRoomUI.TrapChecks 그대로, 처음 나오는 날 GameDesign 3.2)
 const TRAPS = [[1, '입찰가가 예정가격의 84.2%보다 낮음'], [2, '생산 방식이 유통 (직접생산 미확인)'], [3, '중대재해 이력 있음'], [4, '다른 업체와 같은 컴퓨터로 입찰 (담합)']];
 const P02_PHASES = {
@@ -573,7 +580,7 @@ const RESULTS = {
 };
 
 /* ---------- 시안 상태 ---------- */
-const S = { screen: 'p02', p01: 'concrete', p02: 'pick0', p02ex: 'd4', p02ai: 'none', p03: 'passT', p04: 'pass' };
+const S = { screen: 'p02', p01: 'concrete', p02: 'pick0', p02ex: 'd4', p02ai: 'none', table: 'a', p02how: 'show', p03: 'passT', p04: 'pass' };
 let clip = null;   // P02 의 지금 상태 (선정 버튼·AI 분석을 누르면 바뀐다)
 const SCREENS = [
   { id: 'p01', name: 'P01 구매요청서', states: [['concrete', '레미콘'], ['block', '보도블록 (긴 규격)'], ['crate', '목재 교구 보관함']] },
@@ -585,9 +592,9 @@ const SCREENS = [
 const ui = {
   frame: $('#frame'), toast: $('#toast'), hudDay: $('#hudDay'),
   scr: Object.fromEntries(SCREENS.map((s) => [s.id, $(`#${s.id}`)])),
-  p1No: $('#p1No'), p1Count: $('#p1Count'), p1Cells: $('#p1Cells'), p1Spec: $('#p1Spec'), p1Lab: $('#p1Lab'),
+  p1No: $('#p1No'), p1Count: $('#p1Count'), p1Cells: $('#p1Cells'), p1Spec: $('#p1Spec'), p1LabBar: $('#p1LabBar'),
   p2Kicker: $('#p2Kicker'), p2Buy: $('#p2Buy'), p2Budget: $('#p2Budget'), p2Crit: $('#p2Crit'), p2Tests: $('#p2Tests'), p2Warn: $('#p2Warn'),
-  p2Table: $('#p2Table'), p2CheckDay: $('#p2CheckDay'), p2Checks: $('#p2Checks'), p2Foot: $('#p2Foot'), p2Ai: $('#p2Ai'), p2Approve: $('#p2Approve'),
+  p2Table: $('#p2Table'), p2CheckDay: $('#p2CheckDay'), p2Checks: $('#p2Checks'), p2How: $('#p2How'), p2Foot: $('#p2Foot'), p2Ai: $('#p2Ai'), p2Approve: $('#p2Approve'),
   p3No: $('#p3No'), p3Count: $('#p3Count'), p3Item: $('#p3Item'), p3Vendor: $('#p3Vendor'), p3Stamp: $('#p3Stamp'), p3Cells: $('#p3Cells'),
   p3Reasons: $('#p3Reasons'), p3Policy: $('#p3Policy'), p3Next: $('#p3Next'),
   p4No: $('#p4No'), p4Count: $('#p4Count'), p4Item: $('#p4Item'), p4Vendor: $('#p4Vendor'), p4Stamp: $('#p4Stamp'), p4Cells: $('#p4Cells'),
@@ -617,9 +624,8 @@ function renderP01() {
     cell('수량', el('dd', 'mono', I.qty)),
     cell('예정가격', el('dd', 'mono', won(I.budget))),
   );
+  ui.p1LabBar.textContent = `합격기준 · ${I.lab}`;   // 시험할 실험실은 칸 띠에 이름으로 (2판 — 노란 꼬리표 없앰)
   ui.p1Spec.textContent = I.crit;
-  ui.p1Lab.style.background = I.lab[1];
-  ui.p1Lab.lastChild.textContent = I.lab[0];
 }
 $('#p1Close').addEventListener('click', () => toast('사무실로 · 압착실 문으로 가요'));
 
@@ -651,10 +657,14 @@ function renderP02() {
   ui.p2Warn.replaceChildren(...dots(X.warns).childNodes);
 
   // 업체 서류 표: 머리 줄(업체 이름) · 여섯 칸 · 선정 버튼 줄. 같은 칸이 한 줄에 놓여 세 업체를 나란히 대조한다
-  const marks = X.findings.slice(0, c.ai);
+  // 칸 이름은 표 모양에 따라 — 1판 왼쪽 제목 열 · A 값 앞에 작은 이름 · B 줄 위에 이름 띠
+  const T = S.table, marks = X.findings.slice(0, c.ai);
   const cells = [];
-  const head = el('div', 'r-head k', '업체 서류'); head.setAttribute('role', 'columnheader');
-  head.append(el('small', null, '업체명은 가상')); cells.push(head);
+  ui.p2Table.className = `vt t-${T}`;
+  if (T === 'v1') {
+    const head = el('div', 'r-head k', '업체 서류'); head.setAttribute('role', 'columnheader');
+    head.append(el('small', null, '업체명은 가상')); cells.push(head);
+  }
   X.vendors.forEach((v, i) => {
     const h = el('div', `r-head c${i + 1}${c.chosen === i ? ' is-chosen' : ''}`, v.name);
     h.setAttribute('role', 'columnheader');
@@ -664,20 +674,22 @@ function renderP02() {
     }
     cells.push(h);
   });
-  for (const [key, label] of VROWS) {
-    const k = el('div', 'k', label); k.setAttribute('role', 'rowheader'); cells.push(k);
+  for (const [key, label, inline] of VROWS) {
+    if (T === 'v1') { const k = el('div', 'k', label); k.setAttribute('role', 'rowheader'); cells.push(k); }
+    if (T === 'b') { const cap = el('div', 'cap', label); cap.setAttribute('role', 'rowheader'); cells.push(cap); }
     X.vendors.forEach((v, i) => {
       const [val, sub, mono] = vendorCell(v, key, I);
       const mark = marks.find(([mi, mk]) => mi === i && mk === key);
       const d = el('div', `c${i + 1}${c.chosen === i ? ' is-chosen' : ''}${mark ? ' is-ai' : ''}`);
       d.setAttribute('role', 'cell');
+      if (T === 'a' && inline) d.append(el('span', 'lb', inline));
       d.append(el('span', mono ? 'mono' : null, val));
       if (sub) d.append(el('small', null, sub));
       if (mark) d.append(el('span', 'ai-note', `AI 표시 · ${mark[2]}`));
       cells.push(d);
     });
   }
-  const pk = el('div', 'r-pick k', '선정'); pk.setAttribute('role', 'rowheader'); cells.push(pk);
+  if (T === 'v1') { const pk = el('div', 'r-pick k', '선정'); pk.setAttribute('role', 'rowheader'); cells.push(pk); }
   X.vendors.forEach((v, i) => {
     const d = el('div', `r-pick c${i + 1}${c.chosen === i ? ' is-chosen' : ''}`);
     const picked = c.chosen === i;
@@ -692,7 +704,8 @@ function renderP02() {
 
   const day = X.day;
   ui.p2CheckDay.textContent = `${day}일차까지`;
-  ui.p2Checks.replaceChildren(...TRAPS.filter(([d]) => d <= day).map(([, t]) => el('li', null, t)), el('li', 'best', '→ 함정이 없는 업체 중 최저가를 고른다'));
+  ui.p2Checks.replaceChildren(...TRAPS.filter(([d]) => d <= day).map(([, t]) => el('li', null, t)));   // 2판: "→ 함정이 없는 업체 중 최저가를 고른다" 줄 뺌 (사용자)
+  ui.p2How.hidden = S.p02how === 'hide';
 
   // 아래 고정 줄: AI 분석(산 뒤에만) · 시험 없이 승인 · 닫기
   ui.p2Ai.hidden = !c.owned;
@@ -810,7 +823,9 @@ function refreshTool() {
   };
   const groups = [group('상태', sc.states, (v) => S[sc.id] === v, (v) => go(sc.id, v))];
   if (S.screen === 'p02') {
+    groups.push(group('업체 표 모양', [['a', 'A 값 앞에 작은 이름'], ['b', 'B 줄 위 이름 띠'], ['v1', '1판 왼쪽 제목 열']], (v) => S.table === v, (v) => { S.table = v; update(); }));
     groups.push(group('업체 예시', [['d4', '4일차 · 담합'], ['d3', '3일차 · 중대재해·유통']], (v) => S.p02ex === v, (v) => { S.p02ex = v; resetClip(); update(); }));
+    groups.push(group('장비 사용 방법 (브레인 결정 대기)', [['show', '보임'], ['hide', '뺌']], (v) => S.p02how === v, (v) => { S.p02how = v; update(); }));
     if (S.p02 !== 'ai') groups.push(group('AI 분석기', [['none', '안 삼'], ['have', '있음']], (v) => S.p02ai === v, (v) => { S.p02ai = v; resetClip(); update(); }));
   }
   ui.states.replaceChildren(...groups);
