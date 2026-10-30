@@ -11,6 +11,7 @@
   뺄지 브레인 결정 대기 — 도구에서 보임/뺌.
   3판 (10/30 사용자 피드백 2회차): 업체 표는 B 로 정함 — 이름 띠의 회색 바탕을 빼 칸과 같은 종이 색(점선이 이미 나눈다, 글자 색은 그대로).
   고른 업체의 옅은 파랑은 이름 띠까지 한 줄기로 잇는다. 장비 사용 방법은 브레인 결정 (다)안대로 "시험을 시작하면 남은 시험 −1" 한 줄만 (1판 세 칸·모두 뺌은 도구에서 비교).
+  4판 (10/30 사용자 피드백 3회차): 이름 띠를 더 얇게(높이 약 21, 글자 17), 업체 사이 검은 세로선을 이름 띠 줄까지(바로 위 점선까지) 잇는다.
 
   ── 도트 그림 ─────────────────────────────────────────────────────────────────────────────
   방 배경 (어둡게 깔림) · 320×180 · drawRoomBg() — 하루 앞뒤 시안과 같은 벽·바닥 틀, 소품 없음. 그 위를 --bg 70% 로 덮는다 (펼침 창 뒤의 방 대신)
@@ -30,7 +31,7 @@
                                                       칸 이름은 B(3판 기본) 줄 위 이름 띠 — 종이 색, 회색 글자 / 비교용 A 값 앞에 작은 회색 이름 · 1판 왼쪽 제목 열 /
                                                       칸 띠 "함정 체크리스트"(그날까지, 두 단) / "시험을 시작하면 남은 시험 −1" 한 줄 / 아래: AI 분석(산 뒤) · 시험 없이 승인 · 닫기
                     폭 1180 은 오른쪽 위 일차·일시정지(왼쪽 끝 약 x 1584)를 가리지 않는 가장 넓은 폭이다 (상자 x 370~1550). 높이는 다른 창·하루 앞뒤 화면과 같은 1024.
-                    B 는 표가 약 576(AI 표시 603)이라 체크리스트 첫 줄까지 보이고 나머지는 넘겨 읽는다 (1600×900 에서 92~132px). A·1판은 체크리스트까지 한 장
+                    B(4판)는 표가 약 532(AI 표시 559)라 체크리스트까지 넘기지 않아도 보이고, "남은 시험 −1" 줄만 넘겨 읽는다 (1600×900 에서 49~88px)
   P03   · 판정서      · 760 × 1024 (A4 세로)           · 머리: 품목 · 업체 | 문서 번호 · 오늘 n/m건 + 판정 도장(크게 떴다가 찍힘) / 칸 띠 "변화": 평가 점수 · 수수료 · 경고 /
                                                       칸 띠 "이유": 이유 줄 + 오른쪽 점수 / "조달청에서는" 정책 카드 / 아래: 다음 (세 번째 경고면 인사위원회로). 넘김 없음
   P04   · 요청서 결과 · 760 × 내용 높이 (856)          · 머리: 품목 · 업체 | 문서 번호 · 오늘 n/m건 + 판정 도장 / 칸 띠 "변화": 평가 점수 · 수수료 /
@@ -226,13 +227,14 @@
   .vt > .r-pick { padding: 8px 10px 12px; border-top: 4px solid var(--paper-ink); }
   /* A: 값 앞에 작은 회색 이름 (입찰가·생산 방식은 값만 봐도 알아 이름이 없다) */
   .vt .lb { margin-right: 8px; font-size: 18px; font-weight: 700; color: var(--paper-muted); white-space: nowrap; }
-  /* B: 줄마다 위에 세 열을 가로지르는 얇은 이름 띠, 칸에는 값만 */
-  .vt.t-b > div:not(.cap) { border-top: 0; padding-top: 2px; }
+  /* B: 줄마다 위에 얇은 이름 띠, 칸에는 값만. 4판 (10/30 사용자): 띠를 더 얇게, 업체 사이 검은 세로선을 띠 줄까지(바로 위 점선까지) 잇는다 —
+     띠도 열마다 한 칸씩(이름은 첫 열 칸에만) 두어 세로선이 끊기지 않는다 */
+  .vt.t-b > div:not(.cap) { border-top: 0; padding-top: 0; }
   .vt.t-b > .cap {
-    grid-column: 1 / -1; padding: 4px 14px 0; border-top: 3px dotted var(--rule); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.2;
-    color: var(--paper-muted);
+    padding: 2px 14px 0; border-top: 3px dotted var(--rule); font-size: 17px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.1;
+    color: var(--paper-muted); white-space: nowrap;
   }
-  .vt.t-b > .cap:nth-child(4) { border-top: 0; }
+  .vt.t-b > .cap:nth-child(-n + 6) { border-top: 0; }
   .vt.t-b > div.r-pick { border-top: 4px solid var(--paper-ink); padding-top: 8px; }
   /* A·B: 고른 업체 열은 표 바탕에 칠해 이름 띠까지 한 줄기로 이어지게 (칸마다 칠하면 이름 띠에서 끊긴다) */
   .vt.t-a > .is-chosen:not(.r-head):not(.is-ai), .vt.t-b > .is-chosen:not(.r-head):not(.is-ai) { background: none; }
@@ -685,7 +687,14 @@ function renderP02() {
   });
   for (const [key, label, inline] of VROWS) {
     if (T === 'v1') { const k = el('div', 'k', label); k.setAttribute('role', 'rowheader'); cells.push(k); }
-    if (T === 'b') { const cap = el('div', 'cap', label); cap.setAttribute('role', 'rowheader'); cells.push(cap); }
+    if (T === 'b') {
+      // 이름 띠는 열마다 한 칸 — 이름은 첫 열에만, 나머지 칸은 세로선을 잇는 빈 칸
+      for (let j = 0; j < 3; j++) {
+        const cap = el('div', `cap c${j + 1}`, j === 0 ? label : null);
+        if (j === 0) cap.setAttribute('role', 'rowheader'); else cap.setAttribute('aria-hidden', 'true');
+        cells.push(cap);
+      }
+    }
     X.vendors.forEach((v, i) => {
       const [val, sub, mono] = vendorCell(v, key, I);
       const mark = marks.find(([mi, mk]) => mi === i && mk === key);
