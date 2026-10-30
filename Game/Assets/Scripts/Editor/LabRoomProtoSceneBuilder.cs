@@ -8,8 +8,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace Jodal.PressLab.EditorTools
 {
-    // 압착실(R02) 씬을 처음부터 다시 만든다: Figma 압착실 배치에 아티팩트 그림체, 클립보드(P02)·압착(T01)·판정까지 (T-032).
-    // 방·프레스·직원 그림은 실행할 때 코드로 그린다 (PressRoom·PressBay2D·Worker2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
+    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(사무실 시안 그림)과 R02 압착실(Figma 압착실 배치에 아티팩트 그림체)을 한 씬에 두고,
+    // RoomGame 이 지금 방만 켠다 (T-032). 요청서 한 건이 사무실에서 시작해 압착실을 거쳐 사무실로 돌아온다.
+    // 방·프레스·직원 그림은 실행할 때 코드로 그린다 (Office2D·PressRoom·PressBay2D·Worker2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
     // 렌더러·도트 머티리얼은 2D 시험실 씬 메뉴가 만들어 둔 것을 그대로 쓰고, 빌드 목록에는 넣지 않는다 (빌드 설정은 바꾸지 않는다).
     public static class LabRoomProtoSceneBuilder
     {
@@ -18,7 +19,7 @@ namespace Jodal.PressLab.EditorTools
         const string FontFolder = "Assets/Art/Fonts", FontName = "TmonMonsori";     // UI 글꼴. 아직 없으면 OS 글꼴로 돈다
         static readonly Color Letterbox = new Color(20 / 255f, 24 / 255f, 33 / 255f);
 
-        [MenuItem("Tools/조달 검수/시제품: 압착실 이동 씬 다시 만들기")]
+        [MenuItem("Tools/조달 검수/시제품: 사무실·압착실 씬 다시 만들기")]
         public static void Build()
         {
             if (EditorApplication.isPlaying) { Debug.LogWarning("Play Mode 에서는 씬을 만들 수 없습니다."); return; }
@@ -28,9 +29,37 @@ namespace Jodal.PressLab.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = BuildCamera();
 
-            // 프레스·직원은 2D 시험실 좌표로 그리므로 오브젝트째 Figma 자리로 옮긴다 (y 는 위가 + 라 부호가 바뀐다)
+            // 화면 글자와 창: 방들이 함께 쓰는 RoomUI 와 압착실 창(PressRoomUI)
+            var uiGo = new GameObject("UI");
+            var hud = uiGo.AddComponent<RoomUI>();
+            var font = FindFont();
+            if (font != null) Assign(hud, "font", font);
+            var pressUi = uiGo.AddComponent<PressRoomUI>();
+            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+            es.transform.SetParent(uiGo.transform, false);
+
+            var game = new GameObject("Game").AddComponent<RoomGame>();
+
+            // R01 사무실. 직원 그림은 2D 시험실 바닥(144) 기준이라 사무실 바닥(134)에 맞게 한 칸 위 부모에서 올린다
+            var officeGo = new GameObject("Office");
+            var art = officeGo.AddComponent<Office2D>();
+            Assign(art, "material", mat);
+            var lift = new GameObject("Worker Offset").transform;
+            lift.SetParent(officeGo.transform, false);
+            lift.localPosition = new Vector3(0, PressBay2D.FloorY - Office2D.FloorY, 0);
+            var officeWorker = new GameObject("Worker").AddComponent<Worker2D>();
+            officeWorker.transform.SetParent(lift, false);
+            var office = officeGo.AddComponent<OfficeRoom>();
+            Assign(office, "game", game);
+            Assign(office, "art", art);
+            Assign(office, "worker", officeWorker);
+            Assign(office, "hud", hud);
+
+            // R02 압착실. 프레스·직원은 2D 시험실 좌표로 그리므로 오브젝트째 Figma 자리로 옮긴다 (y 는 위가 + 라 부호가 바뀐다)
+            var pressGo = new GameObject("Press Room");
             var bay = new GameObject("Press Bay").AddComponent<PressBay2D>();
-            bay.transform.position = new Vector3(PressRoom.BayOffset.x, -PressRoom.BayOffset.y, 0);
+            bay.transform.SetParent(pressGo.transform, false);
+            bay.transform.localPosition = new Vector3(PressRoom.BayOffset.x, -PressRoom.BayOffset.y, 0);
             var so = new SerializedObject(bay);
             so.FindProperty("material").objectReferenceValue = mat;
             so.FindProperty("backdrop").boolValue = false;
@@ -40,25 +69,25 @@ namespace Jodal.PressLab.EditorTools
             worker.transform.SetParent(bay.transform, false);
 
             var test = new GameObject("Press Test").AddComponent<PressTest>();
+            test.transform.SetParent(pressGo.transform, false);
             Assign(test, "bay", bay);
             Assign(test, "worker", worker);
             Assign(test, "cam", cam);
 
-            var uiGo = new GameObject("UI");
-            var ui = uiGo.AddComponent<PressRoomUI>();
-            var font = FindFont();
-            if (font != null) Assign(ui, "font", font);
-            var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            es.transform.SetParent(uiGo.transform, false);
-
-            var room = new GameObject("Press Room").AddComponent<PressRoom>();
+            var room = pressGo.AddComponent<PressRoom>();
             Assign(room, "material", mat);
+            Assign(room, "game", game);
             Assign(room, "test", test);
             Assign(room, "worker", worker);
-            Assign(room, "ui", ui);
+            Assign(room, "hud", hud);
+            Assign(room, "ui", pressUi);
+
+            Assign(game, "office", office);
+            Assign(game, "press", room);
+            Assign(game, "hud", hud);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            Debug.Log($"압착실 씬을 만들었습니다: {ScenePath}" + (font != null ? $" (글꼴 {font.name})" : " (글꼴 없음: OS 글꼴)"));
+            Debug.Log($"사무실·압착실 씬을 만들었습니다: {ScenePath}" + (font != null ? $" (글꼴 {font.name})" : " (글꼴 없음: OS 글꼴)"));
         }
 
         // 2D 시험실 씬과 같은 카메라 하나: Pixel Perfect 320×180, 1도트 = 1유닛, 자르지 않고 여백은 배경색. 흔들림은 PixelCamera

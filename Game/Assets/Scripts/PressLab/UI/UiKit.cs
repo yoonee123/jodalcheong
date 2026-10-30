@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +10,7 @@ namespace Jodal.PressLab.UI
     public static class UiKit
     {
         // 시제품(Prototypes/press-test-lab-2d.html)의 색
+        public static readonly Color Ink = Hex(0x11141a);     // 도트 외곽선 색 (사무실 시안 --ink)
         public static readonly Color Panel = Hex(0x1b1f28);
         public static readonly Color Panel2 = Hex(0x262c38);
         public static readonly Color PanelInk = Hex(0xeef1f4);
@@ -54,11 +57,37 @@ namespace Jodal.PressLab.UI
             }
         }
 
-        static Sprite framed, outline;
+        static Sprite framed, outline, dotted, tail;
 
         // 9-slice: 테두리(검정)와 속(흰색)이 함께 든 판, 테두리만 있는 고리. 색은 Image.color 로 입힌다 (검은 테두리는 그대로 검다).
         public static Sprite Framed => framed != null ? framed : framed = MakeFrame(fill: true);
         public static Sprite Outline => outline != null ? outline : outline = MakeFrame(fill: false);
+
+        // 점선 한 칸(켬·끔)과 아래를 향한 세모. 색은 Image.color 로 입힌다
+        public static Sprite Dotted => dotted != null ? dotted : dotted = MakeDotted();
+        public static Sprite Tail => tail != null ? tail : tail = MakeTail();
+
+        static Sprite MakeDotted()
+        {
+            var tex = new Texture2D(2, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat, name = "UiDotted" };
+            tex.SetPixels32(new[] { new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 0) });
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, 2, 1), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+        }
+
+        // 20×10 계단 세모 (위가 넓다). 늘려 쓰면 도트처럼 계단이 진다
+        static Sprite MakeTail()
+        {
+            const int w = 20, h = 10;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "UiTail" };
+            var px = new Color32[w * h];
+            for (var r = 0; r < h; r++)
+            for (var x = 0; x < w; x++)
+                px[(h - 1 - r) * w + x] = x >= r && x <= w - 1 - r ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 1), 100, 0, SpriteMeshType.FullRect);
+        }
 
         static Sprite MakeFrame(bool fill)
         {
@@ -140,6 +169,30 @@ namespace Jodal.PressLab.UI
             s.effectDistance = new Vector2(dx, -dy);
             s.effectColor = Edge;
             s.useGraphicAlpha = true;
+        }
+
+        // 글자 둘레 여덟 방향에 px 만큼 딱딱한 외곽 (사무실 시안 안내 문구의 text-shadow)
+        public static void HardOutline(Graphic g, float px, Color color)
+        {
+            for (var i = 0; i < 8; i++)
+            {
+                var a = i * Mathf.PI / 4;
+                var s = g.gameObject.AddComponent<Shadow>();
+                s.effectDistance = new Vector2(Mathf.Round(Mathf.Cos(a)) * px, Mathf.Round(Mathf.Sin(a)) * px);
+                s.effectColor = color;
+                s.useGraphicAlpha = true;
+            }
+        }
+
+        // 가로 점선 (CSS dotted 아래 테두리). thickness px 짜리 네모 점과 같은 폭의 틈
+        public static Image DottedLine(Component parent, Color color, float thickness)
+        {
+            var img = Box("Dots", parent, color);
+            img.sprite = Dotted;
+            img.type = Image.Type.Tiled;
+            img.pixelsPerUnitMultiplier = 1 / thickness;
+            Size(img, prefH: thickness, minH: thickness);
+            return img;
         }
 
         public static Text Label(Component parent, string text, int size, Color color, TextAnchor align = TextAnchor.UpperLeft,
@@ -244,5 +297,28 @@ namespace Jodal.PressLab.UI
             new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
 
         public static string HexOf(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
+
+        // CSS color-mix(in srgb, a t, b)
+        public static Color Mix(Color a, float t, Color b) => Color.Lerp(b, a, t);
+
+        // ---------- 움직임 (실제 시간 기준이라 히트스톱·슬로모션에 묶이지 않는다) ----------
+
+        public static IEnumerator Tween(float duration, Action<float> step)
+        {
+            for (var t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            {
+                step(t / duration);
+                yield return null;
+            }
+            step(1);
+        }
+
+        public static IEnumerator Wait(float seconds)
+        {
+            for (var t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
+        }
+
+        // CSS steps(n, end) 처럼 계단식으로 움직인다
+        public static float Steps(float t, int n) => t >= 1 ? 1 : Mathf.Floor(Mathf.Clamp01(t) * n) / n;
     }
 }

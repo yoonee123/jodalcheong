@@ -112,7 +112,7 @@ namespace Jodal.PressLab.UI
             return v;
         }
 
-        // "실제로는" 정책 카드
+        // "조달청에서는" 정책 카드
         public void Policy(string label, string text)
         {
             var p = UiKit.Plate("Policy", body, Box, 4, 0);
