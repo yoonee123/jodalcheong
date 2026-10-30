@@ -41,12 +41,24 @@
 
   새로 만든 색 (아티팩트에 없던 것): 낙하실 #3fa39a/#6cc7bd, 내열실 #d8662f/#f08a50, 화분 잎 #4f9a5a/#79c27a, 창 하늘 #5a7fa0/#8fb3cf
   나머지 색은 모두 아티팩트의 CSS 변수와 캔버스 색이다 (압착실 문패 #d99f0c/#f2c25a 는 아티팩트 프레스 색).
+
+  ── 글자 (2026-10-30, T-043) ───────────────────────────────────────────────────────────────
+  글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열한 개(.t-hero … .t-code)로만 정한다. 정본은 Docs/Design/Screens.md 7.1 (게임 UiKit 과 같은 표).
+  글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16 (한글은 본문 글꼴로)
+  위 UI 표의 글자 크기(Do Hyeon 44 등)는 역할로 옮기기 전 값이다. P01·P04 의 정본 모양은 Prototypes/screens/P01-P04_popups.html 이다 (이 파일의 두 창은 첫 판).
+
+  ── 찍기 모드 (겹쳐 보기 도구 Prototypes/tools/ui-compare/ 가 쓴다) ─────────────────────────
+  주소 ?shot=R01&state=<상태> — 시안 보기 도구 없이 그 장면을 1920×1080 뷰포트에 1:1 로 그린다. 글꼴이 다 오면 <html data-ready="1">.
+  화면 R01 · 상태: idle(대기) · fax-ring(팩스 울림) · read-request(요청서 읽기, 첫 판 P01) · to-press(압착실로, 기본) · desk-again(책상에서 다시 보기)
+                   wrong-door(다른 문을 누름) · door-open(압착실 문 열림) · result(돌아옴 · 결과, 첫 판 P04) · no-request(예외: 받기 전 문)
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
   /* Layout: 320x180 office drawn by whole-pixel scaling, UI on one 1920x1080 reference frame scaled with the room; a dashed design-sheet tool sits at the bottom outside the room */
+  /* 제목 글꼴: 저장소의 티몬 몬소리체를 상대 경로로 먼저 쓴다. 게시본에는 이 파일을 올리지 않는다(라이선스) → 그때는 Do Hyeon */
+  @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
   :root {
     --bg: #141821;
     --panel: #1b1f28;
@@ -65,47 +77,67 @@
     --fail: #ff5543;
     --warn: #f0a020;
     --lab-press: #d99f0c;
-    --font-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-    --font-data: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;   /* 숫자 글꼴에 없는 한글은 본문 글꼴로 */
     color-scheme: dark;
   }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
   body {
     margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
-    font-family: var(--font-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  button { font-family: var(--font-body); }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) ----------
+     게임 UiKit 의 역할과 같은 이름·같은 값. 글자의 글꼴·크기·굵기·줄 간격은 이 열한 클래스로만 정하고, 다른 규칙은 색·맞춤·자리만 정한다.
+     글자가 칸에 안 들어가면 그 글자만 줄이지 않는다 — 칸을 넓히거나 줄을 바꾼다. */
+  .t-hero          { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 1; }
+  .t-title         { font-family: var(--font-display); font-weight: 400; font-size: 64px;  line-height: 1; }
+  .t-heading       { font-family: var(--font-display); font-weight: 400; font-size: 46px;  line-height: 1.05; }
+  .t-label         { font-family: var(--font-display); font-weight: 400; font-size: 32px;  line-height: 1.1; }
+  .t-body          { font-family: var(--font-body);    font-weight: 400; font-size: 26px;  line-height: 1.35; }
+  .t-body-strong   { font-family: var(--font-body);    font-weight: 700; font-size: 26px;  line-height: 1.35; }
+  .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3; }
+  .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3; }
+  .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; }
+  .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1; }
+  .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2; }
+  /* 브라우저 기본 글자 모양(제목·굵게·작게·키·표 머리·버튼)을 지운다 — 역할이 없는 안쪽 글자는 바깥 역할을 그대로 따른다 */
+  h1, h2, b, small, kbd, th, button { font: inherit; }
+
+  /* 찍기 모드 (?shot=): 시안 보기 도구를 숨기고 움직임을 멈춰 게임 화면과 같은 1920×1080 한 장으로 */
+  html[data-shot] .tool { display: none; }
+  html[data-shot] #stage { width: 1920px; height: 1080px; }
+  html[data-shot] *, html[data-shot] *::before, html[data-shot] *::after { animation: none !important; transition: none !important; }
 
   /* ---------- 방 UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
   .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; }
   .frame > * { position: absolute; }
 
   .plate {
-    transform: translate(-50%, -50%); font-family: var(--font-display); font-size: 36px; line-height: 1;
+    transform: translate(-50%, -50%);
     color: var(--ink); white-space: nowrap;
   }
   .plate.is-locked { color: var(--muted); }
 
   .guide {
-    left: 48px; top: 36px; margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 1.2; white-space: nowrap;
+    left: 48px; top: 36px; margin: 0; white-space: nowrap;
     color: var(--panel-ink);
     text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px -4px 0 var(--ink), 4px -4px 0 var(--ink), -4px 4px 0 var(--ink);
   }
-  .guide b { font-weight: 400; color: var(--accent); }
+  .guide b { color: var(--accent); }
 
   .marker {
     transform: translate(-50%, -100%); display: flex; align-items: center; gap: 12px;
     padding: 10px 22px 10px 12px; background: var(--panel); color: var(--panel-ink);
     border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line);
-    font-size: 34px; font-weight: 700; line-height: 1.2; white-space: nowrap;
+    white-space: nowrap;
   }
   .marker kbd {
-    font-family: var(--font-data); font-size: 28px; width: 44px; height: 44px; display: grid; place-items: center;
+    width: 44px; height: 44px; display: grid; place-items: center;
     background: var(--accent); color: var(--accent-ink); border: 3px solid var(--line);
   }
   .marker::before, .marker::after, .bubble::before, .bubble::after {
@@ -117,7 +149,7 @@
   .bubble {
     transform: translate(-50%, -100%); max-width: 720px; margin: 0; padding: 16px 26px;
     background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
-    font-size: 34px; font-weight: 500; line-height: 1.35; white-space: nowrap;
+    white-space: nowrap;
   }
   .bubble::before { margin-left: -20px; border-width: 22px 20px 0; border-color: var(--line) transparent transparent; }
   .bubble::after { margin-left: -13px; border-width: 14px 13px 0; border-color: var(--paper) transparent transparent; }
@@ -126,7 +158,7 @@
 
   .hud { right: 24px; top: 24px; display: flex; gap: 16px; align-items: stretch; z-index: 3; }
   .day {
-    display: grid; place-items: center; padding: 0 30px; font-family: var(--font-display); font-size: 46px; line-height: 1;
+    display: grid; place-items: center; padding: 0 30px;
     background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
   }
   .pause {
@@ -140,52 +172,52 @@
   .sheet {
     left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: auto;
     background: var(--paper); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
-    padding: 36px 46px 40px; display: grid; gap: 20px; font-size: 36px; line-height: 1.45;
+    padding: 36px 46px 40px; display: grid; gap: 20px;
   }
   .sheet.p01 { width: 860px; }
   .sheet.p04 { width: 900px; }
   .sheet.in { animation: sheetIn 0.28s steps(4, end); }
   @keyframes sheetIn { from { transform: translate(-50%, calc(-50% - 24px)); opacity: 0.3; } to { transform: translate(-50%, -50%); opacity: 1; } }
   .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 16px; border-bottom: 6px solid var(--paper-ink); }
-  .sheet h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 68px; line-height: 1; letter-spacing: 0.02em; }
+  .sheet h1 { margin: 0; letter-spacing: 0.02em; }
   .head-meta { display: grid; justify-items: end; gap: 8px; }
   .count {
-    font-family: var(--font-display); font-size: 34px; line-height: 1; padding: 8px 16px 6px;
+    padding: 8px 16px 6px;
     background: var(--panel); color: var(--accent); border: 3px solid var(--line);
   }
-  .docno { font-family: var(--font-data); font-size: 26px; color: var(--paper-muted); white-space: nowrap; }
+  .docno { color: var(--paper-muted); white-space: nowrap; }
   .rows { margin: 0; display: grid; }
-  .row { display: grid; grid-template-columns: 5.4em 1fr; gap: 20px; align-items: baseline; padding: 12px 0; border-bottom: 4px dotted var(--rule); }
-  .row dt { color: var(--paper-muted); font-size: 30px; }
-  .row dd { margin: 0; min-width: 0; font-weight: 500; }
+  .row { display: grid; grid-template-columns: 194px 1fr; gap: 20px; align-items: baseline; padding: 12px 0; border-bottom: 4px dotted var(--rule); }
+  .row dt { color: var(--paper-muted); }
+  .row dd { margin: 0; min-width: 0; }
 
   .keybox {
     display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 24px;
     padding: 18px 22px 20px; border: 5px solid var(--paper-ink);
     background: color-mix(in srgb, var(--accent) 24%, var(--paper));
   }
-  .keybox b { grid-column: 1 / -1; font-size: 26px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.08em; }
-  .spec { margin: 0; font-family: var(--font-display); font-size: 52px; line-height: 1.1; }
+  .keybox b { grid-column: 1 / -1; color: var(--paper-muted); letter-spacing: 0.08em; }
+  .spec { margin: 0; }
   .lab-tag {
     display: inline-flex; align-items: center; gap: 14px; padding: 10px 20px 8px 14px;
-    font-family: var(--font-display); font-size: 42px; line-height: 1; white-space: nowrap;
+    white-space: nowrap;
     background: var(--lab-press); color: var(--ink); border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line);
   }
   .lab-tag i { width: 22px; height: 34px; border: 4px solid var(--ink); background: var(--rule); box-sizing: border-box; }
-  .fine { margin: 0; font-size: 26px; color: var(--paper-muted); }
+  .fine { margin: 0; color: var(--paper-muted); }
 
   .sheet-btn {
     height: 104px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
-    font-size: 40px; font-weight: 700; box-shadow: 0 8px 0 var(--line); cursor: pointer;
+    box-shadow: 0 8px 0 var(--line); cursor: pointer;
   }
-  .sheet-btn small { margin-left: 18px; font-size: 28px; font-weight: 400; color: var(--muted); }
+  .sheet-btn small { margin-left: 18px; color: var(--muted); }
   .sheet-btn:hover { background: var(--accent); color: var(--accent-ink); }
   .sheet-btn:hover small { color: var(--accent-ink); }
   .sheet-btn:active { transform: translateY(8px); box-shadow: none; }
 
   .res-item { display: grid; grid-template-columns: 1fr auto; gap: 28px; align-items: center; }
   .res-stamp {
-    font-family: var(--font-display); font-size: 58px; line-height: 1; padding: 14px 22px 10px; white-space: nowrap;
+    padding: 14px 22px 10px; white-space: nowrap;
     border: 6px solid currentColor; transform: rotate(-8deg); background: color-mix(in srgb, currentColor 9%, var(--paper));
   }
   .res-stamp.pass { color: var(--pass); }
@@ -193,24 +225,23 @@
   .res-stamp.fail { color: var(--fail); }
   .deltas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .delta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 18px; border: 4px solid var(--paper-ink); }
-  .delta span { font-size: 28px; color: var(--paper-muted); }
-  .delta b { font-family: var(--font-data); font-size: 40px; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .delta span { color: var(--paper-muted); }
   .delta b.up { color: var(--pass); }
   .delta b.down { color: var(--fail); }
   .total { display: grid; gap: 16px; padding: 22px 26px 24px; background: var(--panel); color: var(--panel-ink); border: 5px solid var(--line); }
-  .total h2 { margin: 0; font-size: 26px; font-weight: 700; color: var(--muted); letter-spacing: 0.08em; }
+  .total h2 { margin: 0; color: var(--muted); letter-spacing: 0.08em; }
   .tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
   .tot div { display: grid; gap: 6px; }
-  .tot span { font-size: 26px; color: var(--muted); }
-  .tot b { font-family: var(--font-data); font-size: 64px; font-weight: 400; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
-  .tot b small { margin-left: 6px; font-family: var(--font-body); font-size: 28px; color: var(--muted); }
-  .tot b.rank { font-family: var(--font-display); font-size: 58px; color: var(--panel-ink); }
+  .tot span { color: var(--muted); }
+  .tot b { color: var(--accent); }
+  .tot b small { margin-left: 6px; color: var(--muted); }
+  .tot b.rank { color: var(--panel-ink); }
   .bar { position: relative; height: 28px; background: var(--panel-2); border: 4px solid var(--line); }
   .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
-  .next-rank p { margin: 10px 0 0; font-size: 28px; color: var(--muted); }
+  .next-rank p { margin: 10px 0 0; color: var(--muted); }
   .next-rank p b { color: var(--panel-ink); }
 
-  /* ---------- 시안 보기 도구 (게임 UI 가 아니다) ---------- */
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다 — 1920 틀 밖의 작은 도구라 역할 표를 쓰지 않는다. 찍기 모드에서는 숨긴다) ---------- */
   .tool {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; pointer-events: none;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -218,7 +249,7 @@
   }
   .tool-box {
     pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
-    display: grid; gap: 8px; padding: 10px 12px 12px; font-size: 12px;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-family: var(--font-body); font-size: 12px;
     background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
   }
   .tool.is-collapsed { justify-content: flex-start; }
@@ -249,67 +280,67 @@
 <canvas id="stage" aria-label="도트 그래픽 사무실: 실험실 문 세 개, 팩스, 책상과 직원"></canvas>
 
 <div class="frame" id="frame">
-  <span class="plate" data-door="0">압착실</span>
-  <span class="plate" data-door="1">낙하실</span>
-  <span class="plate" data-door="2">내열실</span>
-  <p class="guide" id="guide"></p>
-  <div class="marker" id="marker" hidden><kbd>E</kbd><span id="markerText"></span></div>
-  <p class="bubble" id="bubble" hidden></p>
+  <span class="plate t-label" data-door="0">압착실</span>
+  <span class="plate t-label" data-door="1">낙하실</span>
+  <span class="plate t-label" data-door="2">내열실</span>
+  <p class="guide t-heading" id="guide"></p>
+  <div class="marker t-body-strong" id="marker" hidden><kbd class="t-code">E</kbd><span id="markerText"></span></div>
+  <p class="bubble t-body" id="bubble" hidden></p>
   <div class="dim" id="dim" hidden></div>
 
   <article class="sheet p01" id="p01" role="dialog" aria-labelledby="p01Title" hidden>
     <header class="sheet-head">
-      <h1 id="p01Title">구매요청서</h1>
-      <div class="head-meta"><span class="count">오늘 2/3건</span><span class="docno">No. QA-2026-0412</span></div>
+      <h1 class="t-title" id="p01Title">구매요청서</h1>
+      <div class="head-meta"><span class="count t-label">오늘 2/3건</span><span class="docno t-code">No. QA-2026-0412</span></div>
     </header>
     <dl class="rows">
-      <div class="row"><dt>수요기관</dt><dd>○○시 도로관리사업소</dd></div>
-      <div class="row"><dt>품명·규격</dt><dd>레미콘 · 25-24-150</dd></div>
-      <div class="row"><dt>수량</dt><dd class="mono">300㎥</dd></div>
-      <div class="row"><dt>예정가격</dt><dd class="mono">27,600,000원</dd></div>
+      <div class="row"><dt class="t-caption">수요기관</dt><dd class="t-body-strong">○○시 도로관리사업소</dd></div>
+      <div class="row"><dt class="t-caption">품명·규격</dt><dd class="t-body-strong">레미콘 · 25-24-150</dd></div>
+      <div class="row"><dt class="t-caption">수량</dt><dd class="t-number">300㎥</dd></div>
+      <div class="row"><dt class="t-caption">예정가격</dt><dd class="t-number">27,600,000원</dd></div>
     </dl>
     <section class="keybox" aria-label="합격기준과 시험 실험실">
-      <b>합격기준 · 시험 실험실</b>
-      <p class="spec">압축강도 24 MPa 이상</p>
-      <span class="lab-tag"><i aria-hidden="true"></i>압착실</span>
+      <b class="t-caption-strong">합격기준 · 시험 실험실</b>
+      <p class="spec t-heading">압축강도 24 MPa 이상</p>
+      <span class="lab-tag t-label"><i aria-hidden="true"></i>압착실</span>
     </section>
-    <p class="fine">기관명은 가상이고 일부 기준값은 예시입니다</p>
-    <button class="sheet-btn" id="p01Close" type="button">닫기</button>
+    <p class="fine t-caption">기관명은 가상이고 일부 기준값은 예시입니다</p>
+    <button class="sheet-btn t-body-strong" id="p01Close" type="button">닫기</button>
   </article>
 
   <article class="sheet p04" id="p04" role="dialog" aria-labelledby="p04Title" hidden>
     <header class="sheet-head">
-      <h1 id="p04Title">요청서 결과</h1>
-      <div class="head-meta"><span class="count">오늘 2/3건</span><span class="docno">No. QA-2026-0412</span></div>
+      <h1 class="t-title" id="p04Title">요청서 결과</h1>
+      <div class="head-meta"><span class="count t-label">오늘 2/3건</span><span class="docno t-code">No. QA-2026-0412</span></div>
     </header>
     <section class="res-item">
       <dl class="rows">
-        <div class="row"><dt>품목</dt><dd>레미콘 · 25-24-150</dd></div>
-        <div class="row"><dt>업체</dt><dd>가람레미콘 (가상)</dd></div>
+        <div class="row"><dt class="t-caption">품목</dt><dd class="t-body-strong">레미콘 · 25-24-150</dd></div>
+        <div class="row"><dt class="t-caption">업체</dt><dd class="t-body-strong">가람레미콘 (가상)</dd></div>
       </dl>
-      <div class="res-stamp pass" id="p04Stamp">계약 체결</div>
+      <div class="res-stamp t-heading pass" id="p04Stamp">계약 체결</div>
     </section>
     <div class="deltas">
-      <div class="delta"><span>평가 점수</span><b class="up" id="p04Score">+15점</b></div>
-      <div class="delta"><span>조달수수료</span><b class="up" id="p04Fee">+121,400원</b></div>
+      <div class="delta"><span class="t-caption">평가 점수</span><b class="t-number-lg up" id="p04Score">+15점</b></div>
+      <div class="delta"><span class="t-caption">조달수수료</span><b class="t-number-lg up" id="p04Fee">+121,400원</b></div>
     </div>
     <section class="total" aria-labelledby="totTitle">
-      <h2 id="totTitle">종합 점수</h2>
+      <h2 class="t-caption-strong" id="totTitle">종합 점수</h2>
       <div class="tot">
-        <div><span>오늘</span><b id="totToday">25<small>점</small></b></div>
-        <div><span>누적</span><b id="totAll">65<small>점</small></b></div>
-        <div><span>직급</span><b class="rank" id="totRank">사무관</b></div>
+        <div><span class="t-caption">오늘</span><b class="t-number-lg" id="totToday">25<small class="t-caption">점</small></b></div>
+        <div><span class="t-caption">누적</span><b class="t-number-lg" id="totAll">65<small class="t-caption">점</small></b></div>
+        <div><span class="t-caption">직급</span><b class="rank t-heading" id="totRank">사무관</b></div>
       </div>
       <div class="next-rank">
         <div class="bar" aria-hidden="true"><div class="fill" id="rankFill"></div></div>
-        <p id="rankText"></p>
+        <p class="t-caption" id="rankText"></p>
       </div>
     </section>
-    <button class="sheet-btn" id="p04Ok" type="button">확인<small>다음 요청서가 팩스로 와요</small></button>
+    <button class="sheet-btn t-body-strong" id="p04Ok" type="button">확인<small class="t-caption">다음 요청서가 팩스로 와요</small></button>
   </article>
 
   <div class="hud">
-    <span class="day">1일차</span>
+    <span class="day t-heading">1일차</span>
     <button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button>
   </div>
 </div>
@@ -330,6 +361,12 @@
 <script>
 (() => {
 const $ = (s) => document.querySelector(s);
+
+/* ---------- 찍기 모드: ?shot=R01&state=<상태> (맨 위 주석의 id 목록). 도구 없이 1920×1080 에 1:1 ---------- */
+const QS = new URLSearchParams(location.search);
+const SHOT = (QS.get('shot') || '').toLowerCase() || null;
+const SHOT_STATE = (QS.get('state') || '').toLowerCase() || null;
+if (SHOT) document.documentElement.dataset.shot = SHOT;
 
 /* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
 const W = 320, H = 180;
@@ -561,16 +598,17 @@ const S = {
 const ALL_CLOSED = { door0: 'closed', door1: 'closed', door2: 'closed' };
 const PRESS_ONLY = { door0: 'glow', door1: 'locked', door2: 'locked' };
 const CALM = { marker: 'none', bubble: 'none', sheet: 'none' };
+// id 는 찍기 모드의 상태 id (?state=)
 const SCENES = [
-  { name: '대기', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'empty', spot: 'start', guide: 0 } },
-  { name: '팩스 울림', set: { ...CALM, ...ALL_CLOSED, fax: 'ring', desk: 'empty', spot: 'start', guide: 0 } },
-  { name: '요청서 읽기 (P01)', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'paper', spot: 'fax', guide: 0, sheet: 'p01' } },
-  { name: '압착실로', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'door0', marker: 'door0', guide: 1 } },
-  { name: '책상에서 다시 보기', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'desk', marker: 'desk', guide: 1 } },
-  { name: '다른 문을 누름', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'door1', bubble: 'wrongLab', guide: 1 } },
-  { name: '압착실 문 열림', set: { ...CALM, ...PRESS_ONLY, door0: 'open', fax: 'idle', desk: 'paper', spot: 'door0', guide: 1 } },
-  { name: '돌아옴 · 결과 (P04)', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'paper', spot: 'door0', guide: 2, sheet: 'p04' } },
-  { name: '예외: 받기 전 문', set: { ...CALM, ...ALL_CLOSED, fax: 'glow', desk: 'empty', spot: 'door1', bubble: 'noRequest', guide: 0 } },
+  { id: 'idle', name: '대기', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'empty', spot: 'start', guide: 0 } },
+  { id: 'fax-ring', name: '팩스 울림', set: { ...CALM, ...ALL_CLOSED, fax: 'ring', desk: 'empty', spot: 'start', guide: 0 } },
+  { id: 'read-request', name: '요청서 읽기 (P01)', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'paper', spot: 'fax', guide: 0, sheet: 'p01' } },
+  { id: 'to-press', name: '압착실로', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'door0', marker: 'door0', guide: 1 } },
+  { id: 'desk-again', name: '책상에서 다시 보기', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'desk', marker: 'desk', guide: 1 } },
+  { id: 'wrong-door', name: '다른 문을 누름', set: { ...CALM, ...PRESS_ONLY, fax: 'idle', desk: 'paper', spot: 'door1', bubble: 'wrongLab', guide: 1 } },
+  { id: 'door-open', name: '압착실 문 열림', set: { ...CALM, ...PRESS_ONLY, door0: 'open', fax: 'idle', desk: 'paper', spot: 'door0', guide: 1 } },
+  { id: 'result', name: '돌아옴 · 결과 (P04)', set: { ...CALM, ...ALL_CLOSED, fax: 'idle', desk: 'paper', spot: 'door0', guide: 2, sheet: 'p04' } },
+  { id: 'no-request', name: '예외: 받기 전 문', set: { ...CALM, ...ALL_CLOSED, fax: 'glow', desk: 'empty', spot: 'door1', bubble: 'noRequest', guide: 0 } },
 ];
 const DOOR_OPTS = [['closed', '닫힘'], ['open', '열림'], ['locked', '잠김'], ['glow', '빛남']];
 const CONTROLS = [
@@ -625,7 +663,7 @@ function pin(node, xDot, topDot) {
   node.style.setProperty('--tail', `${clamp(cx - (left - w / 2), 36, w - 36)}px`);
 }
 
-function setNum(b, n) { b.replaceChildren(document.createTextNode(String(n)), el('small', null, '점')); }
+function setNum(b, n) { b.replaceChildren(document.createTextNode(String(n)), el('small', 't-caption', '점')); }
 
 function updateRoomUi() {
   ui.plates.forEach((p, i) => {
@@ -652,9 +690,9 @@ function updateRoomUi() {
   ui.dim.hidden = S.sheet === 'none';
 
   const v = VERDICTS[S.verdict];
-  ui.p04Stamp.textContent = v.stamp; ui.p04Stamp.className = `res-stamp ${v.cls}`;
-  ui.p04Score.textContent = v.score; ui.p04Score.className = v.scoreCls;
-  ui.p04Fee.textContent = v.fee; ui.p04Fee.className = v.feeCls;
+  ui.p04Stamp.textContent = v.stamp; ui.p04Stamp.className = `res-stamp t-heading ${v.cls}`;
+  ui.p04Score.textContent = v.score; ui.p04Score.className = `t-number-lg ${v.scoreCls}`;
+  ui.p04Fee.textContent = v.fee; ui.p04Fee.className = `t-number-lg ${v.feeCls}`;
   setNum(ui.totToday, v.today); setNum(ui.totAll, v.total);
   ui.totRank.textContent = RANK_NOW.name;
   const f = clamp((v.total - RANK_NOW.min) / (RANK_NEXT.min - RANK_NOW.min), 0, 1);
@@ -716,10 +754,11 @@ window.addEventListener('keydown', (e) => {
 const view = { x: 0, y: 0, s: 1 };
 function layout() {
   syncTool();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const Wc = window.innerWidth, Hc = window.innerHeight;
+  // 찍기 모드는 창 크기와 상관없이 1920×1080 · 배율 1 (방 6배 = UI 틀 1:1)
+  const dpr = SHOT ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = SHOT ? 1920 : window.innerWidth, Hc = SHOT ? 1080 : window.innerHeight;
   canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
-  const freeH = ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
+  const freeH = SHOT || ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
   let s = Math.min(Wc / W, freeH / H) * dpr;
   if (s >= 2) s = Math.floor(s);
   view.s = s;
@@ -736,7 +775,7 @@ function render(t) {
   g = bufCtx;
   g.drawImage(bgCanvas, 0, 0);
   for (let i = 0; i < 3; i++) { drawDoorPlate(i, S[`door${i}`]); drawDoor(i, S[`door${i}`]); }
-  drawFax(S.fax, Math.floor(t / (reduceMotion ? 0.5 : 0.16)) % 2);
+  drawFax(S.fax, SHOT ? 0 : Math.floor(t / (reduceMotion ? 0.5 : 0.16)) % 2);   // 찍기 모드는 첫 프레임에 멈춘다
   drawDesk(S.desk);
   drawWorker(SPOTS[S.spot]);
 
@@ -751,14 +790,33 @@ function render(t) {
 }
 function frame(now) { requestAnimationFrame(frame); render(now / 1000); }
 
+/* ---------- 글꼴이 다 오면 <html data-ready="1"> (겹쳐 보기 도구가 기다린다). data-title-font = 제목 글꼴로 실제 쓰인 것 ---------- */
+function markReady() {
+  const root = document.documentElement;
+  const tmon = [...document.fonts].find((f) => f.family.replace(/["']/g, '') === 'TmonMonsori');
+  const title = tmon ? tmon.load().then(() => 'TmonMonsori', () => 'Do Hyeon') : Promise.resolve('Do Hyeon');
+  const faces = ['46px "Do Hyeon"', '26px "IBM Plex Sans KR"', '700 26px "IBM Plex Sans KR"', '28px DotGothic16'];
+  Promise.all([title, ...faces.map((f) => document.fonts.load(f, '가A0').catch(() => null))])
+    .then(([t]) => document.fonts.ready.then(() => {
+      root.dataset.titleFont = t;
+      update();
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = '1'; }));
+    }));
+}
+
 /* ---------- Boot ---------- */
 function start(data) {
   if (data && typeof data === 'object') for (const k of Object.keys(S)) if (k in data) S[k] = data[k];
+  if (SHOT) {
+    const sc = SHOT === 'r01' && (SHOT_STATE ? SCENES.find((x) => x.id === SHOT_STATE) : SCENES.find((x) => x.id === 'to-press'));
+    if (sc) Object.assign(S, sc.set);
+    else document.documentElement.dataset.shotError = `없는 화면·상태: ${SHOT} · ${SHOT_STATE ?? '(기본)'}`;
+  }
   drawOfficeBg();
   buildTool();
   layout();
   update();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+  if (document.fonts) markReady();
   requestAnimationFrame(frame);
 }
 window.claude?.hot?.snapshot?.(() => ({ ...S }));

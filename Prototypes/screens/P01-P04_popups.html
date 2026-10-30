@@ -41,12 +41,27 @@
   새로 만든 색: 없음. 섞은 색만 — 고른 업체 열 --pass 8%, AI 분석기가 표시한 칸 --warn 32% (지금 게임과 같은 값. 창 안의 표시, 물건 빛남 아님)
   장비 사용 방법의 손동작은 10/30 GameDesign 4장 "펌프 연타 · 초록 띠"를 따랐다 (지금 게임은 아직 누르고 있기)
   값(금액·점수·업체)은 예시다. 규칙은 GameDesign 3.2~3.6 (직급 기준 Campaign 값 0·30·70·115·160), 문구는 지금 게임(ProcurementRules)의 것.
+
+  ── 글자 (2026-10-30, T-043) ───────────────────────────────────────────────────────────────
+  글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열한 개(.t-hero … .t-code)로만 정한다. 정본은 Docs/Design/Screens.md 7.1 (게임 UiKit 과 같은 표).
+  글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16 (한글은 본문 글꼴로)
+  위 표의 글자 크기(Do Hyeon 40, 본문 23~28px 등)는 역할로 옮기기 전 값이다.
+
+  ── 찍기 모드 (겹쳐 보기 도구 Prototypes/tools/ui-compare/ 가 쓴다) ─────────────────────────
+  주소 ?shot=<화면>&state=<상태> — 시안 보기 도구 없이 그 창 하나를 1920×1080 뷰포트에 1:1 로 그린다 (어둡게 덮은 방 위). 글꼴이 다 오면 <html data-ready="1">.
+  상태를 빼면 첫 상태. P02 의 다른 고르기(업체 표 B · 4일차 예시 · 장비 사용 방법 한 줄 · AI 분석기 안 삼)는 기본값 그대로다.
+  P01 · concrete(레미콘) · block(보도블록, 긴 규격) · crate(목재 교구 보관함)
+  P02 · before-pick(업체 고르기 전) · after-pick(고른 뒤) · locked(시험 시작 뒤, 바꾸기 잠김) · ai-used(AI 분석기 쓴 뒤) · judged(판정 뒤)
+  P03 · pass-tested(계약 체결, 시험 합격) · pass-untested(계약 체결, 시험 없이 승인) · reject(납품 반려) · audit(감사 지적) · audit-warn3(감사 지적 · 경고 3회)
+  P04 · pass(계약 체결) · reject(납품 반려) · audit(감사 지적) · last-of-day(그날 마지막 → 하루 정산으로)
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
   /* Layout: a dimmed 320x180 room scaled by whole pixels behind one 1920x1080 UI frame; each pop-up window is one document box (title plaque, brown frame, paper split by brown section bars) with the day chip and pause button kept above; design-sheet tool at the bottom outside the frame */
+  /* 제목 글꼴: 저장소의 티몬 몬소리체를 상대 경로로 먼저 쓴다. 게시본에는 이 파일을 올리지 않는다(라이선스) → 그때는 Do Hyeon */
+  @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
   :root {
     --bg: #141821;
     --panel: #1b1f28;
@@ -69,21 +84,41 @@
     --plaque: #cf9d62;
     --plaque-hi: #e0b47a;
     --gold: #d4a72c;
-    --font-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-    --font-data: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;   /* 숫자 글꼴에 없는 한글은 본문 글꼴로 */
     color-scheme: dark;
   }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
   body {
     margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
-    font-family: var(--font-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  button { font-family: var(--font-body); }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .mono { font-family: var(--font-data); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+  /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) ----------
+     게임 UiKit 의 역할과 같은 이름·같은 값. 글자의 글꼴·크기·굵기·줄 간격은 이 열한 클래스로만 정하고, 다른 규칙은 색·맞춤·자리만 정한다.
+     글자가 칸에 안 들어가면 그 글자만 줄이지 않는다 — 칸을 넓히거나 줄을 바꾼다. */
+  .t-hero          { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 1; }
+  .t-title         { font-family: var(--font-display); font-weight: 400; font-size: 64px;  line-height: 1; }
+  .t-heading       { font-family: var(--font-display); font-weight: 400; font-size: 46px;  line-height: 1.05; }
+  .t-label         { font-family: var(--font-display); font-weight: 400; font-size: 32px;  line-height: 1.1; }
+  .t-body          { font-family: var(--font-body);    font-weight: 400; font-size: 26px;  line-height: 1.35; }
+  .t-body-strong   { font-family: var(--font-body);    font-weight: 700; font-size: 26px;  line-height: 1.35; }
+  .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3; }
+  .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3; }
+  .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; }
+  .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1; }
+  .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2; }
+  /* 브라우저 기본 글자 모양(제목·굵게·작게·키·표 머리·버튼)을 지운다 — 역할이 없는 안쪽 글자는 바깥 역할을 그대로 따른다 */
+  h1, h2, b, small, kbd, th, button { font: inherit; }
+
+  /* 찍기 모드 (?shot=): 시안 보기 도구를 숨기고 움직임을 멈춰 게임 화면과 같은 1920×1080 한 장으로 */
+  html[data-shot] .tool { display: none; }
+  html[data-shot] #stage { width: 1920px; height: 1080px; }
+  html[data-shot] *, html[data-shot] *::before, html[data-shot] *::after { animation: none !important; transition: none !important; }
 
   /* ---------- UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
   .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; }
@@ -93,7 +128,6 @@
   .hud { position: absolute; right: 24px; top: 24px; z-index: 3; display: flex; gap: 16px; align-items: stretch; }
   .day {
     display: grid; place-items: center; height: 120px; box-sizing: border-box; padding: 0 30px;
-    font-family: var(--font-display); font-size: 46px; line-height: 1;
     background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
   }
   .pause {
@@ -121,13 +155,12 @@
   @keyframes boxIn { from { transform: translate(-50%, calc(-50% - 24px)); opacity: 0.3; } to { transform: translate(-50%, -50%); opacity: 1; } }
   .plaque {
     position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 1;
-    padding: 9px 44px 12px; white-space: nowrap; font-family: var(--font-display); font-size: 40px; line-height: 1; letter-spacing: 0.04em;
+    padding: 9px 44px 12px; white-space: nowrap; letter-spacing: 0.04em;
     background: var(--plaque); color: var(--ink); border: 5px solid var(--line); box-shadow: inset 0 4px 0 var(--plaque-hi), inset 0 -4px 0 var(--box-edge), 0 6px 0 var(--line);
   }
   .paper {
     flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
     padding: 20px 24px 22px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
-    font-size: 27px; line-height: 1.4;
   }
   .scroll {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
@@ -138,29 +171,29 @@
   .secbar {
     display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 -24px; padding: 9px 24px 12px;
     background: var(--box-edge); color: var(--paper); border-block: 4px solid var(--line);
-    font-size: 23px; font-weight: 700; letter-spacing: 0.06em; line-height: 1.2;
+    letter-spacing: 0.06em;
   }
-  .secbar small { font-size: 21px; font-weight: 500; letter-spacing: 0; color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
+  .secbar small { letter-spacing: 0; color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
   .meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .docno { font-family: var(--font-data); font-size: 21px; color: var(--paper-muted); white-space: nowrap; }
+  .docno { color: var(--paper-muted); white-space: nowrap; }
   .count {
-    font-family: var(--font-display); font-size: 28px; line-height: 1; padding: 8px 14px 5px; white-space: nowrap;
+    padding: 8px 14px 5px; white-space: nowrap;
     background: var(--panel); color: var(--accent); border: 3px solid var(--line);
   }
-  .fine { margin: 0; font-size: 21px; color: var(--paper-muted); }
+  .fine { margin: 0; color: var(--paper-muted); }
   .sheet-btn {
     width: 100%; height: 84px; flex: none; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
-    font-size: 34px; font-weight: 700; box-shadow: 0 7px 0 var(--line); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap;
+    box-shadow: 0 7px 0 var(--line); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap;
   }
   .sheet-btn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
   .sheet-btn:active:not(:disabled) { transform: translateY(7px); box-shadow: none; }
   .sheet-btn:disabled { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
   .up { color: var(--pass); }
   .down { color: var(--fail); }
-  .dots { font-family: var(--font-data); letter-spacing: 0.06em; white-space: nowrap; }
+  .dots { letter-spacing: 0.06em; white-space: nowrap; }
   .dots i { font-style: normal; color: var(--fail); }
   .dots s { text-decoration: none; opacity: 0.45; }
-  .dots small { margin-left: 4px; font-family: var(--font-body); font-size: 0.62em; font-weight: 700; letter-spacing: 0; color: var(--fail); }
+  .dots small { margin-left: 4px; letter-spacing: 0; color: var(--fail); }
   .policy, .reasons li, .checks li, .how dd { text-wrap: pretty; }
 
   /* 칸 (하루 앞뒤 시안의 .cells). 기본 2×2, .three 는 한 줄 세 칸 */
@@ -168,13 +201,13 @@
   .cells div { display: grid; gap: 2px; align-content: start; padding: 9px 14px 10px; min-width: 0; }
   .cells div:nth-child(even) { border-left: 4px dotted var(--rule); }
   .cells div:nth-child(n + 3) { border-top: 4px dotted var(--rule); }
-  .cells dt { font-size: 21px; color: var(--paper-muted); }
-  .cells dd { margin: 0; font-weight: 700; font-size: 27px; line-height: 1.3; }
-  .cells dd.mono { font-size: 30px; }
-  .cells.delta dd { font-family: var(--font-data); font-weight: 400; font-size: 38px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .cells dt { color: var(--paper-muted); }
+  .cells dd { margin: 0; }
+  .cells.delta dd { white-space: nowrap; }
   .cells.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cells.three div { border: 0; }
   .cells.three div + div { border-left: 4px dotted var(--rule); }
+  .cells.three.delta { grid-template-columns: auto auto auto; }   /* 큰 숫자(44px) 금액이 넘치지 않게 칸 폭을 내용에 맞춰 나눈다 (10/30) */
 
   /* 판정 도장 (지금 게임 BuildStamp: 6px 테두리, 옅게 깐 바탕, 기울임 — 크게 떴다가 찍힌다) */
   .vhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; }
@@ -182,11 +215,11 @@
   .vside .meta { flex-direction: column; align-items: flex-end; gap: 6px; }
   .rows dd { text-wrap: balance; }
   .rows { margin: 0; display: grid; }
-  .rows div { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
-  .rows dt { font-size: 22px; color: var(--paper-muted); }
-  .rows dd { margin: 0; min-width: 0; font-size: 28px; font-weight: 700; line-height: 1.3; }
+  .rows div { display: grid; grid-template-columns: 81px minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
+  .rows dt { color: var(--paper-muted); }
+  .rows dd { margin: 0; min-width: 0; }
   .vstamp {
-    margin-right: 6px; font-family: var(--font-display); font-size: 54px; line-height: 1; padding: 12px 20px 8px; white-space: nowrap;
+    margin-right: 6px; padding: 12px 20px 8px; white-space: nowrap;
     border: 6px solid currentColor; transform: rotate(-8deg); background: color-mix(in srgb, currentColor 9%, var(--paper));
   }
   .vstamp.pass { color: var(--pass); }
@@ -197,18 +230,19 @@
 
   /* ---------- P01 구매요청서 ---------- */
   .keybox { padding: 14px 20px 16px; border: 4px solid var(--paper-ink); }
-  .spec { margin: 0; font-family: var(--font-display); font-size: 46px; line-height: 1.1; }
+  .spec { margin: 0; }
 
   /* ---------- P02 업체 선정서 ---------- */
-  .p2head { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1.3fr) auto; gap: 0; align-items: stretch; }
+  /* 예정가격 칸은 금액 폭만큼(줄 바꿈 없이), 남는 폭을 품명·합격기준이 나눈다. 길면 띄어쓰기에서 줄을 바꾼다 (역할 글자 크기로 바꾼 뒤, 10/30) */
+  .p2head { display: grid; grid-template-columns: minmax(0, 1.25fr) auto minmax(0, 1.3fr) auto; gap: 0; align-items: stretch; }
   .sum { display: grid; gap: 4px; align-content: center; min-width: 0; padding: 0 18px; border-left: 4px dotted var(--rule); }
   .sum:first-child { padding-left: 0; border-left: 0; }
-  .sum span { font-size: 20px; font-weight: 700; letter-spacing: 0.04em; color: var(--paper-muted); white-space: nowrap; }
-  .sum b { font-family: var(--font-display); font-weight: 400; font-size: 31px; line-height: 1.1; }
-  .sum b.mono { font-size: 29px; }
+  .sum span { letter-spacing: 0.04em; color: var(--paper-muted); white-space: nowrap; }
+  .sum b { word-break: keep-all; }
+  .sum b.t-number { white-space: nowrap; }
   .status { display: grid; grid-template-columns: auto auto; gap: 2px 18px; align-content: center; padding: 8px 18px 10px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 5px 5px 0 var(--line); }
-  .status span { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
-  .status b { font-family: var(--font-data); font-weight: 400; font-size: 31px; line-height: 1.05; color: var(--accent); white-space: nowrap; }
+  .status span { letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+  .status b { color: var(--accent); white-space: nowrap; }
   .status b.is-out { color: var(--fail); }
   .status b.dots { color: var(--panel-ink); }
 
@@ -217,21 +251,22 @@
      3판 (10/30 사용자): B 로 정함. 이름 띠의 회색 바탕을 빼고 칸과 같은 종이 색 (점선이 이미 나눈다. 글자 색은 그대로) */
   .vt { --pick: color-mix(in srgb, var(--pass) 8%, var(--paper)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 4px solid var(--line); background: var(--paper); }
   .vt.t-v1 { grid-template-columns: 146px repeat(3, minmax(0, 1fr)); }
-  .vt > div { position: relative; min-width: 0; padding: 5px 14px 6px; border-top: 3px dotted var(--rule); font-size: 24px; line-height: 1.3; font-weight: 500; }
+  .vt > div { position: relative; min-width: 0; padding: 5px 14px 6px; border-top: 3px dotted var(--rule); }
   .vt > .c2, .vt > .c3, .vt.t-v1 > .c1 { border-left: 4px solid var(--paper-ink); }
-  .vt > .k { display: flex; align-items: center; font-size: 21px; font-weight: 700; color: var(--paper-muted); background: color-mix(in srgb, var(--paper-ink) 6%, var(--paper)); }
-  .vt > .r-head { border-top: 0; border-bottom: 4px solid var(--line); background: var(--box-edge); color: var(--paper); font-family: var(--font-display); font-weight: 400; font-size: 31px; line-height: 1.1; padding: 7px 14px 5px; }
+  .vt > .k { display: flex; align-items: center; color: var(--paper-muted); background: color-mix(in srgb, var(--paper-ink) 6%, var(--paper)); }
+  .vt > .r-head { border-top: 0; border-bottom: 4px solid var(--line); background: var(--box-edge); color: var(--paper); padding: 7px 14px 5px; }
   .vt > .r-head.c1, .vt > .r-head.c2, .vt > .r-head.c3 { border-left-color: var(--line); }
-  .vt > .r-head.k { display: grid; align-content: center; gap: 2px; font-family: var(--font-body); font-size: 21px; font-weight: 700; letter-spacing: 0.06em; color: var(--paper); background: var(--box-edge); }
+  .vt > .r-head.k { display: grid; align-content: center; gap: 2px; letter-spacing: 0.06em; color: var(--paper); background: var(--box-edge); }
   .vt.t-v1 > div:nth-child(-n + 8), .vt.t-a > div:nth-child(-n + 6) { border-top: 0; }   /* 머리 줄과 첫 칸 줄 (머리 줄 아래 4px 선이 있다) */
   .vt > .r-pick { padding: 8px 10px 12px; border-top: 4px solid var(--paper-ink); }
   /* A: 값 앞에 작은 회색 이름 (입찰가·생산 방식은 값만 봐도 알아 이름이 없다) */
-  .vt .lb { margin-right: 8px; font-size: 18px; font-weight: 700; color: var(--paper-muted); white-space: nowrap; }
+  .vt .lb { margin-right: 8px; color: var(--paper-muted); white-space: nowrap; }
   /* B: 줄마다 위에 얇은 이름 띠, 칸에는 값만. 4판 (10/30 사용자): 띠를 더 얇게, 업체 사이 검은 세로선을 띠 줄까지(바로 위 점선까지) 잇는다 —
      띠도 열마다 한 칸씩(이름은 첫 열 칸에만) 두어 세로선이 끊기지 않는다 */
   .vt.t-b > div:not(.cap) { border-top: 0; padding-top: 0; }
+  .vt.t-b > div.r-head { padding-top: 7px; }   /* 제목 글꼴(티몬 몬소리체)의 윗부분이 넘김 칸 위 끝에 잘리지 않게 (10/30) */
   .vt.t-b > .cap {
-    padding: 2px 14px 0; border-top: 3px dotted var(--rule); font-size: 17px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.1;
+    padding: 2px 14px 0; border-top: 3px dotted var(--rule); letter-spacing: 0.04em;
     color: var(--paper-muted); white-space: nowrap;
   }
   .vt.t-b > .cap:nth-child(-n + 6) { border-top: 0; }
@@ -241,64 +276,61 @@
   .vt.t-a.ch-0, .vt.t-b.ch-0 { background: linear-gradient(to right, var(--pick) 33.333%, var(--paper) 0); }
   .vt.t-a.ch-1, .vt.t-b.ch-1 { background: linear-gradient(to right, var(--paper) 33.333%, var(--pick) 0 66.667%, var(--paper) 0); }
   .vt.t-a.ch-2, .vt.t-b.ch-2 { background: linear-gradient(to right, var(--paper) 66.667%, var(--pick) 0); }
-  .vt .mono { font-size: 25px; }
-  .vt small { display: block; font-size: 19px; font-weight: 400; color: var(--paper-muted); }
+  .vt small { display: block; color: var(--paper-muted); }
   .vt > .is-chosen:not(.r-head) { background: color-mix(in srgb, var(--pass) 8%, var(--paper)); }
   .vt > .is-ai, .vt > .is-ai.is-chosen { background: color-mix(in srgb, var(--warn) 32%, var(--paper)); }   /* 지금 게임 PressRoomUI.Suspicious 와 같다 */
-  .ai-note { display: block; margin-top: 3px; font-size: 19px; font-weight: 700; line-height: 1.25; color: color-mix(in srgb, var(--warn) 62%, var(--paper-ink)); }
+  .ai-note { display: block; margin-top: 3px; color: color-mix(in srgb, var(--warn) 62%, var(--paper-ink)); }
   .pick-stamp {
-    position: absolute; right: 10px; top: 50%; transform: translateY(-50%) rotate(-8deg); font-family: var(--font-display); font-size: 23px; line-height: 1;
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%) rotate(-8deg);
     padding: 5px 8px 3px; border: 3px solid currentColor; background: var(--paper); white-space: nowrap;
   }
   .pick-stamp.pass { color: var(--pass); }
   .pick-stamp.warn { color: var(--warn); }
   .pick-stamp.fail { color: var(--fail); }
-  .pick-btn { height: 68px; font-size: 25px; box-shadow: 0 6px 0 var(--line); border-width: 4px; }
+  .pick-btn { height: 68px; box-shadow: 0 6px 0 var(--line); border-width: 4px; }
   .pick-btn:active:not(:disabled) { transform: translateY(6px); }
   .pick-btn:disabled { transform: translateY(6px); }
   .pick-btn.is-chosen, .pick-btn.is-chosen:disabled { background: var(--accent); color: var(--accent-ink); border-color: var(--line); }
 
   /* 함정 체크리스트: 표 바로 아래 전체 폭 두 단 (넘기지 않아도 보이게), 장비 사용 방법은 그 아래 세 칸 */
   .checks { list-style: none; margin: -4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 24px; }
-  .checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: baseline; font-size: 23px; line-height: 1.35; }
+  .checks li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; align-items: baseline; }
   .checks li::before { content: ""; width: 20px; height: 20px; border: 3px solid var(--paper-ink); box-sizing: border-box; transform: translateY(2px); }
   .contents { display: contents; }
-  .cells.how dd { font-size: 23px; font-weight: 500; line-height: 1.35; }
   .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
   .foot-row.has-ai { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 260px; }
-  .foot-row .sheet-btn { font-size: 30px; }
   .ai-btn i { width: 34px; height: 26px; border: 4px solid currentColor; box-sizing: border-box; position: relative; }
   .ai-btn i::after { content: ""; position: absolute; left: 4px; right: 4px; top: 7px; height: 4px; background: currentColor; }
 
   /* ---------- P03 판정서 ---------- */
   .reasons { list-style: none; margin: -6px 0 0; padding: 0; display: grid; }
-  .reasons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); font-size: 25px; line-height: 1.35; font-weight: 500; }
-  .reasons b { font-family: var(--font-data); font-weight: 400; font-size: 29px; white-space: nowrap; }
-  .policy { margin: 0; padding: 12px 18px 14px; font-size: 23px; line-height: 1.5; border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--rule) 35%, var(--paper)); }
-  .policy b { display: block; font-size: 21px; color: var(--paper-muted); letter-spacing: 0.06em; margin-bottom: 2px; }
+  .reasons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
+  .reasons b { white-space: nowrap; }
+  .policy { margin: 0; padding: 12px 18px 14px; border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--rule) 35%, var(--paper)); }
+  .policy b { display: block; color: var(--paper-muted); letter-spacing: 0.06em; margin-bottom: 2px; }
 
   /* ---------- P04 요청서 결과: 종합 점수 (하루 정산 S03 평가 칸과 같은 꼴) ---------- */
   .total { display: grid; gap: 10px; padding: 14px 18px 16px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); }
   .evals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .evals div { display: grid; gap: 2px; min-width: 0; }
-  .evals span { font-size: 20px; color: var(--muted); }
-  .evals b { font-family: var(--font-data); font-weight: 400; font-size: 46px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .evals b small { margin-left: 4px; font-family: var(--font-body); font-size: 20px; color: var(--muted); }
+  .evals span { color: var(--muted); }
+  .evals b { color: var(--accent); white-space: nowrap; }
+  .evals b small { margin-left: 4px; color: var(--muted); }
   .evals b.down { color: var(--fail); }
-  .evals b.rank { font-family: var(--font-display); font-size: 46px; color: var(--panel-ink); }
+  .evals b.rank { color: var(--panel-ink); }
   .bar { position: relative; height: 20px; background: var(--panel-2); border: 4px solid var(--line); }
   .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
-  .bar-text { margin: 6px 0 0; font-size: 22px; color: var(--muted); }
+  .bar-text { margin: 6px 0 0; color: var(--muted); }
   .bar-text b { color: var(--panel-ink); }
 
   /* ---------- 토스트 (버튼을 누르면 어디로 가는지 잠깐 알린다 — 시안 전용) ---------- */
   .toast {
     position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; pointer-events: none;
     background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
-    padding: 14px 36px 12px; font-family: var(--font-display); font-size: 44px; white-space: nowrap;
+    padding: 14px 36px 12px; white-space: nowrap;
   }
 
-  /* ---------- 시안 보기 도구 (게임 UI 가 아니다, 하루 앞뒤 시안과 같다) ---------- */
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다 — 1920 틀 밖의 작은 도구라 역할 표를 쓰지 않는다. 찍기 모드에서는 숨긴다) ---------- */
   .tool {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; pointer-events: none;
     padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -306,7 +338,7 @@
   }
   .tool-box {
     pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
-    display: grid; gap: 8px; padding: 10px 12px 12px; font-size: 12px;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-family: var(--font-body); font-size: 12px;
     background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
   }
   .tool.is-collapsed { justify-content: flex-start; }
@@ -340,18 +372,18 @@
   <!-- P01 구매요청서 (사무실) -->
   <section class="scr" id="p01" aria-label="P01 구매요청서" hidden>
     <article class="box fit" role="dialog" aria-labelledby="p1Title">
-      <span class="plaque" id="p1Title">구매요청서</span>
+      <span class="plaque t-heading" id="p1Title">구매요청서</span>
       <div class="paper">
-        <div class="meta"><span class="docno" id="p1No"></span><span class="count" id="p1Count"></span></div>
+        <div class="meta"><span class="docno t-code" id="p1No"></span><span class="count t-label" id="p1Count"></span></div>
         <div class="scroll">
-          <div class="secbar">요청 내용</div>
+          <div class="secbar t-label">요청 내용</div>
           <dl class="cells" id="p1Cells"></dl>
-          <div class="secbar" id="p1LabBar"></div>
+          <div class="secbar t-label" id="p1LabBar"></div>
           <section class="keybox" aria-label="합격기준">
-            <p class="spec" id="p1Spec"></p>
+            <p class="spec t-heading" id="p1Spec"></p>
           </section>
         </div>
-        <div class="foot"><button class="sheet-btn" id="p1Close" type="button">닫기</button></div>
+        <div class="foot"><button class="sheet-btn t-body-strong" id="p1Close" type="button">닫기</button></div>
       </div>
     </article>
   </section>
@@ -359,34 +391,34 @@
   <!-- P02 클립보드 · 업체 선정서 (실험실) -->
   <section class="scr" id="p02" aria-label="P02 클립보드" hidden>
     <article class="box wide" role="dialog" aria-labelledby="p2Title">
-      <span class="plaque" id="p2Title">업체 선정서</span>
+      <span class="plaque t-heading" id="p2Title">업체 선정서</span>
       <div class="paper">
         <header class="p2head">
-          <div class="sum"><span id="p2Kicker"></span><b id="p2Buy"></b></div>
-          <div class="sum"><span>예정가격</span><b class="mono" id="p2Budget"></b></div>
-          <div class="sum"><span>합격기준</span><b id="p2Crit"></b></div>
-          <div class="status" aria-label="남은 시험 횟수와 경고"><span>남은 시험</span><span>경고</span><b id="p2Tests"></b><b class="dots" id="p2Warn"></b></div>
+          <div class="sum"><span class="t-caption-strong" id="p2Kicker"></span><b class="t-label" id="p2Buy"></b></div>
+          <div class="sum"><span class="t-caption-strong">예정가격</span><b class="t-number" id="p2Budget"></b></div>
+          <div class="sum"><span class="t-caption-strong">합격기준</span><b class="t-label" id="p2Crit"></b></div>
+          <div class="status" aria-label="남은 시험 횟수와 경고"><span class="t-caption-strong">남은 시험</span><span class="t-caption-strong">경고</span><b class="t-number" id="p2Tests"></b><b class="dots t-number" id="p2Warn"></b></div>
         </header>
         <div class="scroll" id="p2Scroll">
           <div class="vt" id="p2Table" role="table" aria-label="업체 서류 — 업체 3곳 비교"></div>
-          <div class="secbar"><span>함정 체크리스트</span><small id="p2CheckDay"></small></div>
+          <div class="secbar t-label"><span>함정 체크리스트</span><small class="t-caption" id="p2CheckDay"></small></div>
           <ul class="checks" id="p2Checks"></ul>
           <!-- 장비 사용 방법: 사용자 "스포일러 같다" → 브레인 결정 (다)안 — 손동작·확인 칸은 빼고 시험 횟수 규칙 한 줄만 (통합 지시서 T-041 6장). 1판 세 칸은 도구에서 비교용 -->
-          <p class="fine" id="p2HowLine">시험을 시작하면 남은 시험 −1</p>
+          <p class="fine t-caption" id="p2HowLine">시험을 시작하면 남은 시험 −1</p>
           <div class="contents" id="p2How">
-            <div class="secbar"><span>장비 사용 방법</span><small>유압 프레스 · 압착</small></div>
+            <div class="secbar t-label"><span>장비 사용 방법</span><small class="t-caption">유압 프레스 · 압착</small></div>
             <dl class="cells three how">
-              <div><dt>확인</dt><dd>누르는 힘에 얼마나 버티는지 (강도)</dd></div>
-              <div><dt>손동작</dt><dd>펌프 버튼 연타 · 초록 띠 안의 속도로</dd></div>
-              <div><dt>횟수</dt><dd>시험을 시작하면 남은 시험 −1</dd></div>
+              <div><dt class="t-caption">확인</dt><dd class="t-body">누르는 힘에 얼마나 버티는지 (강도)</dd></div>
+              <div><dt class="t-caption">손동작</dt><dd class="t-body">펌프 버튼 연타 · 초록 띠 안의 속도로</dd></div>
+              <div><dt class="t-caption">횟수</dt><dd class="t-body">시험을 시작하면 남은 시험 −1</dd></div>
             </dl>
           </div>
         </div>
         <div class="foot">
           <div class="foot-row" id="p2Foot">
-            <button class="sheet-btn ai-btn" id="p2Ai" type="button" hidden><i aria-hidden="true"></i><span></span></button>
-            <button class="sheet-btn" id="p2Approve" type="button"></button>
-            <button class="sheet-btn" id="p2Close" type="button">닫기</button>
+            <button class="sheet-btn ai-btn t-body-strong" id="p2Ai" type="button" hidden><i aria-hidden="true"></i><span></span></button>
+            <button class="sheet-btn t-body-strong" id="p2Approve" type="button"></button>
+            <button class="sheet-btn t-body-strong" id="p2Close" type="button">닫기</button>
           </div>
         </div>
       </div>
@@ -396,23 +428,23 @@
   <!-- P03 판정서 (실험실) -->
   <section class="scr" id="p03" aria-label="P03 판정서" hidden>
     <article class="box" role="dialog" aria-labelledby="p3Title">
-      <span class="plaque" id="p3Title">판정서</span>
+      <span class="plaque t-heading" id="p3Title">판정서</span>
       <div class="paper">
         <header class="vhead">
-          <dl class="rows"><div><dt>품목</dt><dd id="p3Item"></dd></div><div><dt>업체</dt><dd id="p3Vendor"></dd></div></dl>
+          <dl class="rows"><div><dt class="t-caption">품목</dt><dd class="t-body-strong" id="p3Item"></dd></div><div><dt class="t-caption">업체</dt><dd class="t-body-strong" id="p3Vendor"></dd></div></dl>
           <div class="vside">
-            <div class="meta"><span class="docno" id="p3No"></span><span class="count" id="p3Count"></span></div>
-            <div class="vstamp" id="p3Stamp"></div>
+            <div class="meta"><span class="docno t-code" id="p3No"></span><span class="count t-label" id="p3Count"></span></div>
+            <div class="vstamp t-heading" id="p3Stamp"></div>
           </div>
         </header>
         <div class="scroll">
-          <div class="secbar">변화</div>
+          <div class="secbar t-label">변화</div>
           <dl class="cells three delta" id="p3Cells"></dl>
-          <div class="secbar">이유</div>
+          <div class="secbar t-label">이유</div>
           <ul class="reasons" id="p3Reasons"></ul>
-          <p class="policy" id="p3Policy"><b></b><span></span></p>
+          <p class="policy t-body" id="p3Policy"><b class="t-caption-strong"></b><span></span></p>
         </div>
-        <div class="foot"><button class="sheet-btn" id="p3Next" type="button">다음</button></div>
+        <div class="foot"><button class="sheet-btn t-body-strong" id="p3Next" type="button">다음</button></div>
       </div>
     </article>
   </section>
@@ -420,31 +452,31 @@
   <!-- P04 요청서 결과 (사무실) -->
   <section class="scr" id="p04" aria-label="P04 요청서 결과" hidden>
     <article class="box fit" role="dialog" aria-labelledby="p4Title">
-      <span class="plaque" id="p4Title">요청서 결과</span>
+      <span class="plaque t-heading" id="p4Title">요청서 결과</span>
       <div class="paper">
         <header class="vhead">
-          <dl class="rows"><div><dt>품목</dt><dd id="p4Item"></dd></div><div><dt>업체</dt><dd id="p4Vendor"></dd></div></dl>
+          <dl class="rows"><div><dt class="t-caption">품목</dt><dd class="t-body-strong" id="p4Item"></dd></div><div><dt class="t-caption">업체</dt><dd class="t-body-strong" id="p4Vendor"></dd></div></dl>
           <div class="vside">
-            <div class="meta"><span class="docno" id="p4No"></span><span class="count" id="p4Count"></span></div>
-            <div class="vstamp" id="p4Stamp"></div>
+            <div class="meta"><span class="docno t-code" id="p4No"></span><span class="count t-label" id="p4Count"></span></div>
+            <div class="vstamp t-heading" id="p4Stamp"></div>
           </div>
         </header>
         <div class="scroll">
-          <div class="secbar">변화</div>
+          <div class="secbar t-label">변화</div>
           <dl class="cells delta" id="p4Cells"></dl>
-          <div class="secbar">종합 점수</div>
+          <div class="secbar t-label">종합 점수</div>
           <section class="total" aria-label="종합 점수">
             <div class="evals" id="p4Evals"></div>
-            <div><div class="bar" aria-hidden="true"><div class="fill" id="p4Fill"></div></div><p class="bar-text" id="p4BarText"></p></div>
+            <div><div class="bar" aria-hidden="true"><div class="fill" id="p4Fill"></div></div><p class="bar-text t-caption" id="p4BarText"></p></div>
           </section>
         </div>
-        <div class="foot"><button class="sheet-btn" id="p4Ok" type="button">확인</button></div>
+        <div class="foot"><button class="sheet-btn t-body-strong" id="p4Ok" type="button">확인</button></div>
       </div>
     </article>
   </section>
 
-  <div class="hud"><span class="day" id="hudDay">3일차</span><button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button></div>
-  <div class="toast" id="toast" hidden></div>
+  <div class="hud"><span class="day t-heading" id="hudDay">3일차</span><button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button></div>
+  <div class="toast t-heading" id="toast" hidden></div>
 </div>
 
 <aside class="tool" id="tool" aria-label="시안 보기 도구">
@@ -463,6 +495,12 @@
 <script>
 (() => {
 const $ = (s) => document.querySelector(s);
+
+/* ---------- 찍기 모드: ?shot=<화면>&state=<상태> (맨 위 주석의 id 목록). 도구 없이 1920×1080 에 1:1 ---------- */
+const QS = new URLSearchParams(location.search);
+const SHOT = (QS.get('shot') || '').toLowerCase() || null;
+const SHOT_STATE = (QS.get('state') || '').toLowerCase() || null;
+if (SHOT) document.documentElement.dataset.shot = SHOT;
 
 /* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
 const W = 320, H = 180;
@@ -593,11 +631,12 @@ const RESULTS = {
 /* ---------- 시안 상태 ---------- */
 const S = { screen: 'p02', p01: 'concrete', p02: 'pick0', p02ex: 'd4', p02ai: 'none', table: 'b', p02how: 'line', p03: 'passT', p04: 'pass' };
 let clip = null;   // P02 의 지금 상태 (선정 버튼·AI 분석을 누르면 바뀐다)
+// 상태: [안쪽 값, 도구 단추 이름, 찍기 모드의 상태 id (?state=)]
 const SCREENS = [
-  { id: 'p01', name: 'P01 구매요청서', states: [['concrete', '레미콘'], ['block', '보도블록 (긴 규격)'], ['crate', '목재 교구 보관함']] },
-  { id: 'p02', name: 'P02 클립보드', states: [['pick0', '업체 고르기 전'], ['picked', '고른 뒤'], ['locked', '시험 시작 뒤 (바꾸기 잠김)'], ['ai', 'AI 분석기 쓴 뒤'], ['done', '판정 뒤']] },
-  { id: 'p03', name: 'P03 판정서', states: [['passT', '계약 체결 (시험 합격)'], ['passU', '계약 체결 (시험 없이 승인)'], ['reject', '납품 반려'], ['audit', '감사 지적'], ['audit3', '감사 지적 · 경고 3회']] },
-  { id: 'p04', name: 'P04 요청서 결과', states: [['pass', '계약 체결'], ['reject', '납품 반려'], ['audit', '감사 지적'], ['last', '그날 마지막 → 하루 정산으로']] },
+  { id: 'p01', name: 'P01 구매요청서', states: [['concrete', '레미콘', 'concrete'], ['block', '보도블록 (긴 규격)', 'block'], ['crate', '목재 교구 보관함', 'crate']] },
+  { id: 'p02', name: 'P02 클립보드', states: [['pick0', '업체 고르기 전', 'before-pick'], ['picked', '고른 뒤', 'after-pick'], ['locked', '시험 시작 뒤 (바꾸기 잠김)', 'locked'], ['ai', 'AI 분석기 쓴 뒤', 'ai-used'], ['done', '판정 뒤', 'judged']] },
+  { id: 'p03', name: 'P03 판정서', states: [['passT', '계약 체결 (시험 합격)', 'pass-tested'], ['passU', '계약 체결 (시험 없이 승인)', 'pass-untested'], ['reject', '납품 반려', 'reject'], ['audit', '감사 지적', 'audit'], ['audit3', '감사 지적 · 경고 3회', 'audit-warn3']] },
+  { id: 'p04', name: 'P04 요청서 결과', states: [['pass', '계약 체결', 'pass'], ['reject', '납품 반려', 'reject'], ['audit', '감사 지적', 'audit'], ['last', '그날 마지막 → 하루 정산으로', 'last-of-day']] },
 ];
 
 const ui = {
@@ -617,10 +656,11 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 function dots(n, plus, tag = 'span') {
   const span = el(tag, 'dots');
   for (let i = 0; i < 3; i++) span.append(i < n ? el('i', null, '●') : el('s', null, '○'));
-  if (plus) span.append(el('small', null, ' +1'));
+  if (plus) span.append(el('small', 't-caption-strong', ' +1'));
   return span;
 }
-function cell(dt, dd) { const d = el('div'); d.append(el('dt', null, dt), dd); return d; }
+function cell(dt, dd) { const d = el('div'); d.append(el('dt', 't-caption', dt), dd); return d; }
+const tone = (n) => (n > 0 ? 'up' : n < 0 ? 'down' : '');
 function restamp(node) { node.classList.remove('in'); void node.offsetWidth; node.classList.add('in'); }
 
 /* ---------- P01 구매요청서 ---------- */
@@ -630,10 +670,10 @@ function renderP01() {
   ui.p1No.textContent = Q.no;
   ui.p1Count.textContent = `오늘 ${Q.n}/${Q.of}건`;
   ui.p1Cells.replaceChildren(
-    cell('수요기관', el('dd', null, I.agency)),
-    cell('품명·규격', el('dd', null, I.buy)),
-    cell('수량', el('dd', 'mono', I.qty)),
-    cell('예정가격', el('dd', 'mono', won(I.budget))),
+    cell('수요기관', el('dd', 't-body-strong', I.agency)),
+    cell('품명·규격', el('dd', 't-body-strong', I.buy)),
+    cell('수량', el('dd', 't-number', I.qty)),
+    cell('예정가격', el('dd', 't-number', won(I.budget))),
   );
   ui.p1LabBar.textContent = `합격기준 · ${I.lab}`;   // 시험할 실험실은 칸 띠에 이름으로 (2판 — 노란 꼬리표 없앰)
   ui.p1Spec.textContent = I.crit;
@@ -673,24 +713,24 @@ function renderP02() {
   const cells = [];
   ui.p2Table.className = `vt t-${T}${c.chosen >= 0 ? ` ch-${c.chosen}` : ''}`;
   if (T === 'v1') {
-    const head = el('div', 'r-head k', '업체 서류'); head.setAttribute('role', 'columnheader');
-    head.append(el('small', null, '업체명은 가상')); cells.push(head);
+    const head = el('div', 'r-head k t-caption-strong', '업체 서류'); head.setAttribute('role', 'columnheader');
+    head.append(el('small', 't-caption', '업체명은 가상')); cells.push(head);
   }
   X.vendors.forEach((v, i) => {
-    const h = el('div', `r-head c${i + 1}${c.chosen === i ? ' is-chosen' : ''}`, v.name);
+    const h = el('div', `r-head t-label c${i + 1}${c.chosen === i ? ' is-chosen' : ''}`, v.name);
     h.setAttribute('role', 'columnheader');
     if (c.chosen === i) {
       const [word, tone] = c.done ? verdictOf(X, i) : ['선정', 'pass'];
-      h.append(el('span', `pick-stamp ${tone}`, word));
+      h.append(el('span', `pick-stamp t-label ${tone}`, word));
     }
     cells.push(h);
   });
   for (const [key, label, inline] of VROWS) {
-    if (T === 'v1') { const k = el('div', 'k', label); k.setAttribute('role', 'rowheader'); cells.push(k); }
+    if (T === 'v1') { const k = el('div', 'k t-caption-strong', label); k.setAttribute('role', 'rowheader'); cells.push(k); }
     if (T === 'b') {
       // 이름 띠는 열마다 한 칸 — 이름은 첫 열에만, 나머지 칸은 세로선을 잇는 빈 칸
       for (let j = 0; j < 3; j++) {
-        const cap = el('div', `cap c${j + 1}`, j === 0 ? label : null);
+        const cap = el('div', `cap t-caption-strong c${j + 1}`, j === 0 ? label : null);
         if (j === 0) cap.setAttribute('role', 'rowheader'); else cap.setAttribute('aria-hidden', 'true');
         cells.push(cap);
       }
@@ -698,20 +738,20 @@ function renderP02() {
     X.vendors.forEach((v, i) => {
       const [val, sub, mono] = vendorCell(v, key, I);
       const mark = marks.find(([mi, mk]) => mi === i && mk === key);
-      const d = el('div', `c${i + 1}${c.chosen === i ? ' is-chosen' : ''}${mark ? ' is-ai' : ''}`);
+      const d = el('div', `t-body c${i + 1}${c.chosen === i ? ' is-chosen' : ''}${mark ? ' is-ai' : ''}`);
       d.setAttribute('role', 'cell');
-      if (T === 'a' && inline) d.append(el('span', 'lb', inline));
-      d.append(el('span', mono ? 'mono' : null, val));
-      if (sub) d.append(el('small', null, sub));
-      if (mark) d.append(el('span', 'ai-note', `AI 표시 · ${mark[2]}`));
+      if (T === 'a' && inline) d.append(el('span', 'lb t-caption-strong', inline));
+      d.append(el('span', mono ? 't-number' : null, val));
+      if (sub) d.append(el('small', 't-caption', sub));
+      if (mark) d.append(el('span', 'ai-note t-caption-strong', `AI 표시 · ${mark[2]}`));
       cells.push(d);
     });
   }
-  if (T === 'v1') { const pk = el('div', 'r-pick k', '선정'); pk.setAttribute('role', 'rowheader'); cells.push(pk); }
+  if (T === 'v1') { const pk = el('div', 'r-pick k t-caption-strong', '선정'); pk.setAttribute('role', 'rowheader'); cells.push(pk); }
   X.vendors.forEach((v, i) => {
     const d = el('div', `r-pick c${i + 1}${c.chosen === i ? ' is-chosen' : ''}`);
     const picked = c.chosen === i;
-    const b = el('button', `sheet-btn pick-btn${picked ? ' is-chosen' : ''}`,
+    const b = el('button', `sheet-btn pick-btn t-body-strong${picked ? ' is-chosen' : ''}`,
       picked ? '선정한 업체' : c.done ? '판정 끝' : c.locked ? '바꿀 수 없어요' : c.chosen >= 0 ? '이 업체로 바꾸기' : '이 업체 선정');
     b.type = 'button';
     b.disabled = !picked && c.locked;
@@ -722,7 +762,7 @@ function renderP02() {
 
   const day = X.day;
   ui.p2CheckDay.textContent = `${day}일차까지`;
-  ui.p2Checks.replaceChildren(...TRAPS.filter(([d]) => d <= day).map(([, t]) => el('li', null, t)));   // 2판: "→ 함정이 없는 업체 중 최저가를 고른다" 줄 뺌 (사용자)
+  ui.p2Checks.replaceChildren(...TRAPS.filter(([d]) => d <= day).map(([, t]) => el('li', 't-body', t)));   // 2판: "→ 함정이 없는 업체 중 최저가를 고른다" 줄 뺌 (사용자)
   ui.p2How.hidden = S.p02how !== 'show';
   ui.p2HowLine.hidden = S.p02how !== 'line';
 
@@ -747,16 +787,16 @@ function renderP03() {
   ui.p3Count.textContent = `오늘 ${V.n}/${V.of}건`;
   ui.p3Item.textContent = I.buy;
   ui.p3Vendor.textContent = `${V.vendor} (가상)`;
-  ui.p3Stamp.textContent = V.title; ui.p3Stamp.className = `vstamp ${V.tone}`;
-  const warnDd = el('dd'); warnDd.append(dots(V.warns, V.plus));
+  ui.p3Stamp.textContent = V.title; ui.p3Stamp.className = `vstamp t-heading ${V.tone}`;
+  const warnDd = el('dd', 't-number-lg'); warnDd.append(dots(V.warns, V.plus));
   ui.p3Cells.replaceChildren(
-    cell('평가 점수', el('dd', V.score > 0 ? 'up' : V.score < 0 ? 'down' : null, signed(V.score, '점'))),
-    cell('수수료', el('dd', V.fee > 0 ? 'up' : V.fee < 0 ? 'down' : null, signed(V.fee, '원'))),
+    cell('평가 점수', el('dd', `t-number-lg ${tone(V.score)}`, signed(V.score, '점'))),
+    cell('수수료', el('dd', `t-number-lg ${tone(V.fee)}`, signed(V.fee, '원'))),
     cell('경고', warnDd),
   );
   ui.p3Reasons.replaceChildren(...V.lines.map(([text, pts]) => {
-    const li = el('li'); li.append(el('span', null, text));
-    if (pts != null) li.append(el('b', pts > 0 ? 'up' : 'down', signed(pts, '')));
+    const li = el('li', 't-body'); li.append(el('span', null, text));
+    if (pts != null) li.append(el('b', `t-number ${tone(pts)}`, signed(pts, '')));
     return li;
   }));
   ui.p3Policy.firstChild.textContent = V.policy[0];
@@ -776,16 +816,16 @@ function renderP04() {
   ui.p4Count.textContent = `오늘 ${Rs.n ?? V.n}/${V.of}건`;
   ui.p4Item.textContent = I.buy;
   ui.p4Vendor.textContent = `${V.vendor} (가상)`;
-  ui.p4Stamp.textContent = V.title; ui.p4Stamp.className = `vstamp ${V.tone}`;
+  ui.p4Stamp.textContent = V.title; ui.p4Stamp.className = `vstamp t-heading ${V.tone}`;
   ui.p4Cells.replaceChildren(
-    cell('평가 점수', el('dd', V.score > 0 ? 'up' : V.score < 0 ? 'down' : null, signed(V.score, '점'))),
-    cell('수수료', el('dd', V.fee > 0 ? 'up' : V.fee < 0 ? 'down' : null, signed(V.fee, '원'))),
+    cell('평가 점수', el('dd', `t-number-lg ${tone(V.score)}`, signed(V.score, '점'))),
+    cell('수수료', el('dd', `t-number-lg ${tone(V.fee)}`, signed(V.fee, '원'))),
   );
   const ri = rankAt(Rs.total), next = RANKS[ri + 1];
-  const ev = (label, b) => { const d = el('div'); d.append(el('span', null, label), b); return d; };
-  const num = (v) => { const b = el('b', null, v); b.append(el('small', null, '점')); return b; };
+  const ev = (label, b) => { const d = el('div'); d.append(el('span', 't-caption', label), b); return d; };
+  const num = (v) => { const b = el('b', 't-number-lg', v); b.append(el('small', 't-caption', '점')); return b; };
   const todayB = num(Rs.today < 0 ? `${MINUS}${-Rs.today}` : String(Rs.today)); if (Rs.today < 0) todayB.classList.add('down');
-  ui.p4Evals.replaceChildren(ev('오늘', todayB), ev('누적', num(String(Rs.total))), ev('직급', el('b', 'rank', RANKS[ri][0])));
+  ui.p4Evals.replaceChildren(ev('오늘', todayB), ev('누적', num(String(Rs.total))), ev('직급', el('b', 'rank t-heading', RANKS[ri][0])));
   const f = next ? clamp((Rs.total - RANKS[ri][1]) / (next[1] - RANKS[ri][1]), 0, 1) : 1;
   ui.p4Fill.style.width = `${Math.round(f * 50) * 2}%`;
   ui.p4BarText.replaceChildren(...(next ? [document.createTextNode(`${next[0]}까지 `), el('b', null, `${next[1] - Rs.total}점`)] : [el('b', null, '가장 높은 직급이에요')]));
@@ -874,10 +914,11 @@ window.addEventListener('keydown', (e) => {
 const view = { x: 0, y: 0, s: 1 };
 function layout() {
   syncTool();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const Wc = window.innerWidth, Hc = window.innerHeight;
+  // 찍기 모드는 창 크기와 상관없이 1920×1080 · 배율 1 (방 6배 = UI 틀 1:1)
+  const dpr = SHOT ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = SHOT ? 1920 : window.innerWidth, Hc = SHOT ? 1080 : window.innerHeight;
   canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
-  const freeH = ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
+  const freeH = SHOT || ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
   let s = Math.min(Wc / W, freeH / H) * dpr;
   if (s >= 2) s = Math.floor(s);
   view.s = s;
@@ -901,15 +942,35 @@ function render() {
   ctx.fillStyle = DIM; ctx.fillRect(0, 0, canvas.width, canvas.height);
 }
 
+/* ---------- 글꼴이 다 오면 <html data-ready="1"> (겹쳐 보기 도구가 기다린다). data-title-font = 제목 글꼴로 실제 쓰인 것 ---------- */
+function markReady() {
+  const root = document.documentElement;
+  const tmon = [...document.fonts].find((f) => f.family.replace(/["']/g, '') === 'TmonMonsori');
+  const title = tmon ? tmon.load().then(() => 'TmonMonsori', () => 'Do Hyeon') : Promise.resolve('Do Hyeon');
+  const faces = ['46px "Do Hyeon"', '26px "IBM Plex Sans KR"', '700 26px "IBM Plex Sans KR"', '28px DotGothic16'];
+  Promise.all([title, ...faces.map((f) => document.fonts.load(f, '가A0').catch(() => null))])
+    .then(([t]) => document.fonts.ready.then(() => {
+      root.dataset.titleFont = t;
+      update();
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = '1'; }));
+    }));
+}
+
 /* ---------- Boot ---------- */
 function start(data) {
   if (data && typeof data === 'object') for (const k of Object.keys(S)) if (k in data) S[k] = data[k];
+  if (SHOT) {
+    const sc = SCREENS.find((x) => x.id === SHOT);
+    const st = sc && sc.states.find((x) => (SHOT_STATE ? x[2] === SHOT_STATE : x[0] === S[sc.id]));
+    if (st) { S.screen = sc.id; S[sc.id] = st[0]; }
+    else document.documentElement.dataset.shotError = `없는 화면·상태: ${SHOT} · ${SHOT_STATE ?? '(기본)'}`;
+  }
   drawRoomBg();
   buildTool();
   resetClip();
   layout();
   update();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+  if (document.fonts) markReady();
 }
 window.claude?.hot?.snapshot?.(() => ({ ...S }));
 window.__pop = { S, go, update, get clip() { return clip; }, screens: SCREENS.map((s) => s.id) };
