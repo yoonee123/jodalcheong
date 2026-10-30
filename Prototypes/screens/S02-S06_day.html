@@ -198,6 +198,14 @@
   .ln-no { font-family: var(--font-data); font-size: 23px; color: var(--paper-muted); }
   .ln-what { min-width: 0; font-weight: 500; }
   .ln-pts { font-family: var(--font-data); font-size: 28px; text-align: right; }
+  /* 5일차 납품 뒤 사고: 취소된 줄 아래에 붙인 일보 오림 (아침 일보와 같은 신문 종이) */
+  .lines li.ln-news {
+    display: flex; align-items: center; gap: 12px; margin: 4px 4px 10px 1.6em; padding: 8px 14px 7px;
+    background: var(--news); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); transform: rotate(-0.6deg);
+  }
+  .ln-news .mast { flex: none; font-size: 24px; }
+  .ln-news .tag { flex: none; font-size: 20px; padding: 4px 8px 3px; }
+  .ln-news b { min-width: 0; font-family: var(--font-display); font-weight: 400; font-size: 27px; line-height: 1.15; }
   .money { margin: -6px 0 0; display: grid; }
   .money div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: 4px dotted var(--rule); }
   .money dt { font-size: 25px; color: var(--paper-muted); }
@@ -384,7 +392,6 @@
           <div class="head-meta"><span class="kicker">하루 정산서</span><span class="docno" id="lNo">No. ST-2026-03</span></div>
         </header>
         <div class="scroll">
-          <p class="alert fail" id="lNews"></p>
           <div class="secbar">평가</div>
           <section class="total" aria-label="평가">
             <div class="evals" id="lEvals"></div>
@@ -733,7 +740,7 @@ const LEDGERS = {
     next: '엔딩 보기', go: ['s06', 'gukjang'],
   },
   fired: {
-    day: 5, news: ['납품 뒤 사고', '교실 교구 보관함 선반 내려앉아 · 든솔가구 계약 취소'],
+    day: 5, news: '교실 교구 보관함 선반 내려앉아',
     lines: [
       ['레미콘 · 동해산업', 'audit', -10],
       ['보도블록 · 한결건자재', 'pass', 15],
@@ -789,7 +796,7 @@ const ui = {
   scr: Object.fromEntries(SCREENS.map((s) => [s.id, $(`#${s.id}`)])),
   bDay: $('#bDay'), bStats: $('#bStats'), bCount: $('#bCount'), bTagDay: $('#bTagDay'), bNews: $('#bNews'), nTitle: $('#nTitle'), nSub: $('#nSub'), nBody: $('#nBody'),
   cRows: $('#cRows'), bPolicy: $('#bPolicy'), bTag: $('#bTag'), bRule: $('#bRule'), bGo: $('#bGo'),
-  lDay: $('#lDay'), lNo: $('#lNo'), lNews: $('#lNews'), lCount: $('#lCount'), lLines: $('#lLines'), lMoney: $('#lMoney'), lEvals: $('#lEvals'),
+  lDay: $('#lDay'), lNo: $('#lNo'), lCount: $('#lCount'), lLines: $('#lLines'), lMoney: $('#lMoney'), lEvals: $('#lEvals'),
   lFill: $('#lFill'), lBarText: $('#lBarText'), lNext: $('#lNext'),
   sKicker: $('#sKicker'), sRank: $('#sRank'), sFee: $('#sFee'), sSlots: $('#sSlots'), sNext: $('#sNext'),
   dName: $('#dName'), dLab: $('#dLab'), dEff: $('#dEff'), dSpecs: $('#dSpecs'), dState: $('#dState'), dBuy: $('#dBuy'),
@@ -856,14 +863,16 @@ function renderS03() {
   const L = LEDGERS[S.s03];
   ui.lDay.textContent = `${L.day}일차`;
   ui.lNo.textContent = `No. ST-2026-0${L.day}`;
-  ui.lNews.hidden = !L.news;
-  if (L.news) ui.lNews.replaceChildren(el('b', null, L.news[0]), document.createTextNode(L.news[1]));
   ui.lCount.textContent = `${L.lines.length}건`;
-  ui.lLines.replaceChildren(...L.lines.map(([what, v, pts], i) => {
+  ui.lLines.replaceChildren(...L.lines.flatMap(([what, v, pts], i) => {
     const li = el('li');
     li.append(el('span', 'ln-no', String(i + 1)), el('span', 'ln-what', what));
     li.append(el('span', `tag ${TAGS[v][1]}`, TAGS[v][0]), el('b', `ln-pts ${pts >= 0 ? 'up' : 'down'}`, signed(pts, '')));
-    return li;
+    if (v !== 'cancel' || !L.news) return [li];
+    // 5일차 납품 뒤 사고: 다음 날 아침 일보가 없어서 취소된 줄 바로 아래에 일보 오림을 붙인다
+    const clip = el('li', 'ln-news');
+    clip.append(el('span', 'mast', '검수일보'), el('span', 'tag fail', '납품 뒤 사고'), el('b', null, L.news));
+    return [li, clip];
   }));
   const sum = L.fee - L.retender - L.claw;
   const m = (dt, val, cls, rowCls) => { const d = cell(dt, el('dd', cls, val)); if (rowCls) d.className = rowCls; return d; };
