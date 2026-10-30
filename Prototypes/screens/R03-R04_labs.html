@@ -1,0 +1,1735 @@
+<title>낙하실·내열실 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  R03 낙하실 · T02 낙하 · R04 내열실 · T03 내열 — 디자인 시안 (임시 그림, 2026-10-30)
+  요청서: Docs/Design/Briefs/2026-10-30_Labs.md · 그림체 기준: Prototypes/press-test-lab-2d.html (아티팩트 "조달 압축시험실 2D")
+  앞 묶음 시안: Prototypes/screens/R01_office.html · S02-S06_day.html — 색 변수·글꼴·오른쪽 위 일차·말풍선·시안 도구를 같게 맞췄다.
+  방 틀은 지금 게임의 압착실(Game/Assets/Scripts/PressLab/Room/PressRoom.cs, View/PressBay2D.cs)과 같다: 바닥 y 134, 벽 가로줄 y 64,
+  천장 조명 x 120·190·260, 사무실 문 14,90 · 클립보드 86,87, 장비는 x 172 오른쪽. 머리 위 [E] 는 게임(Room/RoomUI.cs)의 흰 3×5 도트 글자 그대로.
+  디자이너 그림이 오면 그 그림이 우선한다. 걷기는 없고, 아래 "시안 보기" 도구로 장면을 바꾼다. 낙하·내열 손동작은 "시험 중" 장면에서 직접 해 볼 수 있다.
+
+  ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y. OR() 의 외곽선 1도트는 상자 바깥에 붙는다) ──────────────
+  이름                    · x,y          · w×h       · 상태                              · 그리기 함수
+  실험실 배경 (두 방)      · 0,0          · 320×180   · 1 (방마다)                         · drawLabBg(lab)  압착실 틀 + 벽 아래 띠 윗줄(y 112, 2도트)만 실험실 어두운 색
+    └ 바닥 줄무늬           · 낙하 x 180~271 · 내열 x 186~249, y 138 · 실험실 색 + 검정 4도트씩
+    └ 낙하실 소품           · 예비 안전모 선반 114,92 44×3 · 떨어짐 경고 표지 중심 172,56 · 시험 기록표 278,64 20×26 · 예비 추 받침 270,116 34×18
+    └ 내열실 소품           · 배기 덕트 214,9 16×49 · 후드 198~245, y 58~66 · 내열판 198,70 48×56 · 소화기 124,92~117 · 불 경고 표지 중심 150,56 · 기록표 278,54 · 캐비닛 268,92 36×42
+  사무실 문               · 14,90        · 24×44     · 2 보통 · 빛남 (판정 뒤)            · drawOfficeDoor() (게임 PaintDoor 그대로) · 빛남 glow(13,89,26,45)
+  클립보드                · 86,87        · 16×22     · 1                                  · drawClipboard() (게임 PaintClipboard 그대로)
+  직원                    · 가운데 x, 발 134 · 약 20×37 (y 98~134) · 아래 "직원 연기"           · drawWorker(t, x, pose)
+    직원 자리 (가운데 x): 문 앞 26 · 클립보드 앞 94 · 가운데 128 · 시험 자리 낙하 162 / 내열 172
+  머리 위 [E]             · 직원 x 가운데, 아래 끝 y 93 · 11×7 (외곽 포함) · 보임 · 숨김(터치)   · drawKeyE(x)
+  장비 상자 (누르기·[E])   · 낙하 172,8 92×126 · 내열 148,58 98×76 · 범위는 상자 가로 ±16 (게임과 같다)
+  덮개 (천)               · 낙하: 위 188~264 y 9 → 바닥 182~270 · 내열: 거치대 196~248 y 72 → 192~252, 가스통 147~163 y 92 → 145~165
+                                                       · 2 덮음 · 없음                       · drawCover(lab)
+
+  낙하 시험대 (R03)
+  받침판                  · 190,126      · 72×8      · 1                                  · drawDropStand()  (받침판·기둥·가로보·도르래·모루·머리 모형·높이 눈금)
+  기둥                    · 194,18 / 253,18 · 5×108
+  가로보 (낙하실 색)       · 190,12       · 72×6
+  도르래                  · 가운데 (226,21) r3 · 왼쪽 (201,21) r3 (줄이 직원 쪽으로 내려온다)
+  모루 · 머리 모형         · 모루 212,120 28×6 · 목 223,112 6×8 · 머리 원 (226,107) r7 (나무색)
+  높이 눈금               · 243,40       · 5×61      · y 100 = 0 cm, 1도트 = 2.5 cm, 4도트(10 cm)마다 짧은 눈금, 20도트(50 cm)마다 긴 눈금
+  규격 높이 표시           · 점선 x 214~241, y 60 + 깃발 249,58 5×5 · 2 보통(낙하실 색) · 맞춤(노랑)  · drawSpecMark(on)
+  지금 높이 화살표         · 239, 추 아래 끝 y · 2×3 · 시험 중에만                         · drawSpecMark 안
+  추                      · 가운데 x 226, 아래 끝 y = 100 − 높이(도트) · 몸 16×10 + 타격부 8×2 + 고리 2×3 · drawWeight(h)
+  줄                      · 직원이 잡으면 왼쪽 도르래 → 손 → 바닥에 남는 끝 / 놓으면 왼쪽 도르래에서 늘어짐 · drawRope…()
+  안전모 (시료)            · 돔 (226,111) r11 (위 끝 y 100) + 챙 213,111 26×2 · 4 멀쩡 · 눌림(충돌 0.12초) · 금 감 · 깨짐(조각) · drawHelmet()
+
+  내열 시험대 (R04)
+  거치대                  · 받침 200,128 44×6 · 기둥 220,78 4×50 · 걸이 206,76 32×2 · 1        · drawHeatStand()
+  방화복 (시료)            · 몸통 207,80 30×38 (어깨 3줄 비스듬히) · 소매 201,83 / 237,83 6×29 · 3 멀쩡 · 그을음 · 탐(구멍·녹은 방울·연기) · drawJacket() + drawSoot()
+  표시 구역               · 211,86       · 18×12     · 2 보통(흰 점선) · 대는 중(노랑)        · drawZone(on)   판정 여유 둘레 2도트
+  가스통                  · 150,100 10×34 · 밸브 152,96 6×4 · 2 토치 걸림 · 직원이 듦          · drawGasTank(withTorch)
+  토치                    · 손잡이 3 + 관 13 = 16도트, 직원 앞손에서 겨눈 방향으로              · drawTorch(x, y, angle)
+  불꽃                    · 노즐에서 손가락 쪽으로 최대 40도트, 끝에 튀는 불                    · drawFlame()
+
+  직원 연기 (입력은 즉시, 직원은 뒤따른다 — 루트 CLAUDE.md)
+  낙하: 줄을 잡고 선다 → 끌어 올리는 높이만큼 줄을 당겨 손이 가슴까지 내려오고 몸이 뒤로 젖혀진다(힘주기 1·2·3) → 놓으면 두 손이 벌어지고 → 충돌에 움찔("!")
+  내열: 토치를 들고 손가락 쪽으로 겨눈다(팔은 16/초로 따라옴). 구역에 대면 힘주기 2, 게이지 60% 부터 땀. 타면 움찔("!")
+  판정 뒤: 기쁨(만세 + 음표) — 계약 체결·납품 반려 모두 (아티팩트와 같다)
+
+  ── 좌표·크기 표: UI (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다, R01 과 같다) ──
+  안내 문구 · 48,36 Do Hyeon 44 · 일차·일시정지 · 오른쪽 위 24 · 말풍선 · 직원 위 아래 끝 93×6 = 558
+  시험 제어반 · 왼쪽 아래 여백 40 · 폭 620 (게임 압착 제어반과 같은 자리·크기) · 머리(시험 이름·남은 시험) · 품목·합격기준 · 큰 숫자(높이 cm / 시간 초) · 막대 · 상태 한 줄 · 손동작 안내판 + 그만두기
+  시험 도장 · 장비 가운데 (226,72) → 1356,432 · 합격 파랑 / 불합격 빨강 (아티팩트 도장)
+  클립보드 문구 카드 (P02 4번 초기안) · 가운데 · 폭 980
+
+  ── 손동작 초기값 (통합이 그대로 옮긴다. 모두 초기값, ⚠ 는 예시 기준값) ─────────────────────────────
+  낙하 (DROP)
+  높이 눈금            · 1도트 = 2.5 cm, 0~150 cm (60도트). 막대 끝 = 규격의 1.5배 (압착 막대와 같은 비율)
+  규격 높이 ⚠          · 100 cm (40도트) — 예시 값
+  끌기 감도            · 손가락 1도트 = 추 1도트. 방 어디를 눌러 끌어도 된다 (잡은 자리에서 위아래로 움직인 만큼)
+  맞춤(딸깍)           · 규격 ±3도트(±7.5 cm) 안에 들면 규격 높이에 붙고 눈금이 노랗게, 진동 8ms
+  풀림                 · 손가락이 규격에서 ±6도트(±15 cm) 밖으로 나가야 떨어진다
+  추 쉬는 높이          · 6도트 (15 cm). 시험이 아닐 때·다시 하기 뒤 여기로
+  떨어짐               · 가속 900 도트/s² (아티팩트 램 내려찍기와 같다) → 100 cm 에서 약 0.30초
+  충돌 직전 슬로모션    · 남은 6도트에서 0.3배속 (규격 높이에서 놓았을 때만)
+  히트스톱             · 0.085초 (아티팩트 파괴와 같다)
+  충돌 뒤 슬로모션      · 멀쩡 0.4배속 0.2초→0.3초 · 금 0.3배속 0.3초→0.4초 · 깨짐 0.2배속 0.45초→0.7초 (아티팩트 파괴와 같다)
+  흔들림 · 섬광         · 멀쩡 0.5·0.25 · 금 0.8·0.4 · 깨짐 1.4·0.75
+  진동                 · 멀쩡 15ms · 금 15·20·30 · 깨짐 20·30·70
+  다시 하기 ⚠ 초기안    · 규격 밖에서 놓으면 추가 떨어져 "툭" 하고 판정 없이 다시 (시험 횟수는 그대로). 낮으면 "높이가 모자라요", 높으면 "너무 높아요"
+  직원 손 따라오기      · 14/초 (아티팩트 레버와 같다) · 놓은 뒤 손 벌림 0.25초 · 움찔 0.7초
+  키보드 (보조)         · ↑↓ 로 높이, Space·Enter 로 놓기 (↑ 40도트/초)
+
+  내열 (HEAT)
+  기준 시간 ⚠          · 5.0초 — 예시 값
+  표시 구역            · 18×12도트 (방화복 가슴), 판정 여유 둘레 2도트
+  불꽃 길이            · 노즐에서 최대 40도트 (어깨에서 노즐까지 20도트)
+  겨누기 범위          · 어깨 기준 위 70° ~ 아래 40°, 팔은 16/초로 따라온다 (불꽃 끝은 손가락 자리에 바로)
+  게이지               · 불꽃 끝이 구역 안일 때만 실제 시간으로 찬다. 밖이거나 손을 떼면 멈춘다 (줄지 않는다)
+  그을음               · 불꽃이 닿은 자리 반지름 3도트, 초당 0.9 쌓임 (구역 밖 옷에도)
+  미달이 타는 때 ⚠      · 기준 시간의 40~70% 사이 무작위
+  탐                   · 구멍이 0.5초에 반지름 6도트까지, 가장자리 불씨 1.5초, 옷 위 작은 불 1.2초, 녹은 방울 1초, 연기 2.5초
+  흔들림 · 섬광 · 진동  · 탐 0.6 · 0.3 · 15·25·40ms, 합격은 흔들림 없음
+  키보드 (보조)         · 방향키로 겨누고 Space 를 누르고 있으면 불꽃 (겨누기 50도트/초)
+
+  공통: 시험 도장 = 합격은 바로(내열)·충돌 0.38초 뒤(낙하), 불합격은 0.38초 뒤 · 판정 창(P03)은 그리지 않는다(0.8초에 알림만) · 1.6초에 제어반을 닫고 사무실 문이 빛난다(게임 값)
+
+  ── 새로 만든 색 (아티팩트·R01·S02-S06 에 없던 것) ─────────────────────────────
+  실험실 어두운 색: 낙하 #2c7a73 · 내열 #a84a1f (벽 띠 윗줄·가로보 아래·가스통 그늘)
+  덮개 천: #cbbf9f · 밝은 #ddd3b8 · 어두운 #a89d80 · 접힘 #8a8068
+  방화복: #c9a86a · 밝은 #dcc08a · 어두운 #a88a52 · 그을음 #a08550 / #6e5a3a / #3e3326 · 탄 구멍 속 #252a33
+  나머지는 아티팩트·사무실 문(게임) 색이다: 안전모 #e9edf0/#c9d1d9/#cfd6dc, 머리 모형 #b88a52/#cf9d62, 줄 #d8c4a0, 불꽃 #f08a50/#ffb54a/#ffd36b/#fff1b8/#7cc4de, 소화기 #e24b4a, 연기 #5d6872
+  값(높이·시간·기준)은 예시다. 안전모·방화복 합격기준은 GameDesign 5.2 의 ⚠ 확인 필요.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+  /* Layout: a 320x180 lab drawn by whole-pixel scaling with one 1920x1080 UI frame scaled with it; test console bottom-left like the game's press console; dashed design-sheet tool at the bottom outside the room */
+  :root {
+    --bg: #141821;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --ink: #11141a;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --paper: #edf1f3;
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --pass: #3d7dff;
+    --fail: #ff5543;
+    --warn: #f0a020;
+    --lab-drop: #3fa39a;
+    --lab-heat: #d8662f;
+    --font-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
+    font-family: var(--font-body); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font-family: var(--font-body); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- 방 UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
+  .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; }
+  .frame > * { position: absolute; }
+
+  .guide {
+    left: 48px; top: 36px; margin: 0; font-family: var(--font-display); font-size: 44px; line-height: 1.2; white-space: nowrap;
+    color: var(--panel-ink);
+    text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 4px 4px 0 var(--ink), -4px -4px 0 var(--ink), 4px -4px 0 var(--ink), -4px 4px 0 var(--ink);
+  }
+
+  .bubble {
+    transform: translate(-50%, -100%); max-width: 720px; margin: 0; padding: 16px 26px;
+    background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    font-size: 34px; font-weight: 500; line-height: 1.35; white-space: nowrap;
+  }
+  .bubble::before, .bubble::after { content: ""; position: absolute; top: 100%; left: var(--tail, 50%); width: 0; height: 0; border-style: solid; border-bottom-width: 0; }
+  .bubble::before { margin-left: -20px; border-width: 22px 20px 0; border-color: var(--line) transparent transparent; }
+  .bubble::after { margin-left: -13px; border-width: 14px 13px 0; border-color: var(--paper) transparent transparent; }
+
+  .hud { right: 24px; top: 24px; display: flex; gap: 16px; align-items: stretch; z-index: 3; }
+  .day {
+    display: grid; place-items: center; padding: 0 30px; font-family: var(--font-display); font-size: 46px; line-height: 1;
+    background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+  }
+  .pause {
+    pointer-events: auto; width: 108px; height: 108px; display: flex; align-items: center; justify-content: center; gap: 14px;
+    background: var(--panel); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); cursor: pointer; padding: 0;
+  }
+  .pause i { width: 14px; height: 44px; background: var(--panel-ink); }
+  .pause:active { transform: translate(6px, 6px); box-shadow: none; }
+
+  /* ---------- 시험 제어반: 아티팩트 제어반을 1080p 로 키운 것, 게임 압착 제어반과 같은 자리 (왼쪽 아래, 폭 620) ---------- */
+  .console {
+    --lab: var(--lab-drop);
+    left: 40px; bottom: 40px; width: 620px; box-sizing: border-box; z-index: 2; pointer-events: auto;
+    display: grid; gap: 12px; padding: 20px 28px 26px;
+    background: var(--panel); color: var(--panel-ink); border: 6px solid var(--line); box-shadow: 10px 10px 0 var(--line);
+  }
+  .console.in { animation: dockIn 0.24s steps(4, end); }
+  @keyframes dockIn { from { transform: translateY(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+  .c-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .c-head h2 { margin: 0; display: flex; align-items: center; gap: 14px; font-size: 36px; font-weight: 700; line-height: 1.1; }
+  .c-head h2 i { width: 14px; height: 30px; background: var(--lab); border: 4px solid var(--line); }
+  .c-count { font-family: var(--font-data); font-size: 24px; color: var(--accent); white-space: nowrap; }
+  .c-item { margin: 0; font-size: 21px; line-height: 1.35; color: var(--muted); }
+  .readout { display: flex; align-items: flex-end; gap: 10px; }
+  .readout .label { font-size: 24px; color: var(--muted); padding-bottom: 12px; white-space: nowrap; }
+  .value {
+    min-width: 3.4ch; text-align: right; font-family: var(--font-data); font-size: 84px; line-height: 0.95; color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .unit { font-family: var(--font-data); font-size: 30px; color: var(--muted); padding-bottom: 8px; }
+  .sub { margin-left: auto; font-family: var(--font-data); font-size: 22px; color: var(--muted); padding-bottom: 12px; white-space: nowrap; }
+  .bar { position: relative; height: 26px; margin-top: 30px; background: var(--panel-2); border: 4px solid var(--line); }
+  .band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--lab) 50%, transparent); }
+  .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); }
+  .tick { position: absolute; top: -12px; bottom: -12px; width: 6px; margin-left: -3px; background: var(--panel-ink); }
+  .tick span { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 19px; color: var(--muted); white-space: nowrap; }
+  .tick.at-end { margin-left: -6px; }
+  .tick.at-end span { left: auto; right: 0; transform: none; }
+  .console.is-on .value { color: var(--lab); }
+  .console.is-on .fill { background: var(--lab); }
+  .console.is-on .tick span { color: var(--lab); }
+  .console.is-pass .value { color: var(--pass); }
+  .console.is-pass .fill { background: var(--pass); }
+  .console.is-fail .value { color: var(--fail); }
+  .console.is-fail .fill { background: var(--fail); }
+  .status { margin: 0; min-height: 68px; font-size: 24px; line-height: 1.4; text-wrap: pretty; }
+  .controls { display: flex; gap: 14px; }
+  .howto {
+    flex: 1 1 auto; min-width: 0; height: 104px; box-sizing: border-box; display: flex; align-items: center; gap: 18px; padding: 0 22px;
+    border: 4px dashed var(--muted); color: var(--panel-ink); font-size: 26px; font-weight: 700; line-height: 1.25;
+  }
+  .howto svg { flex: none; width: 54px; height: 54px; color: var(--lab); shape-rendering: crispEdges; }
+  .quit {
+    flex: none; width: 190px; height: 104px; background: var(--panel-2); color: var(--panel-ink); border: 4px solid var(--line);
+    box-shadow: 0 6px 0 var(--line); font-size: 26px; font-weight: 700; cursor: pointer;
+  }
+  .quit:disabled { background: var(--panel); color: color-mix(in srgb, var(--panel-ink) 35%, transparent); box-shadow: none; transform: translateY(6px); cursor: default; }
+  .quit:active:not(:disabled) { transform: translateY(6px); box-shadow: none; }
+  .quit kbd { margin-left: 8px; font-family: var(--font-data); font-size: 18px; padding: 1px 6px; border: 3px solid currentColor; vertical-align: 2px; }
+
+  /* ---------- 시험 도장 (아티팩트 .stamp 를 1080p 로) ---------- */
+  .stamp {
+    left: 1356px; top: 432px; z-index: 3; pointer-events: none;
+    display: grid; justify-items: center; gap: 14px; opacity: 0;
+    transform: translate(-50%, -50%) rotate(-8deg);
+  }
+  .stamp-word {
+    font-family: var(--font-display); font-size: 132px; line-height: 1.05; white-space: nowrap;
+    padding: 0.04em 0.24em 0; border: 0.08em solid currentColor;
+    background: color-mix(in srgb, var(--paper) 78%, transparent);
+  }
+  .stamp-cap { font-family: var(--font-data); font-size: 26px; color: var(--paper-ink); background: var(--paper); border: 4px solid var(--line); padding: 6px 18px; white-space: nowrap; }
+  .stamp.pass { color: var(--pass); }
+  .stamp.fail { color: var(--fail); }
+  .stamp.show { animation: stampIn 0.24s steps(5, end) forwards; }
+  .stamp.show.hide { animation: stampOut 0.3s steps(3, end) forwards; }
+  @keyframes stampIn {
+    from { opacity: 0; transform: translate(-50%, -50%) rotate(-16deg) scale(2.3); }
+    to { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+  }
+  @keyframes stampOut {
+    from { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+    to { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(0.92); }
+  }
+
+  .toast {
+    left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; pointer-events: none;
+    background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    padding: 14px 36px 12px; font-family: var(--font-display); font-size: 40px; white-space: nowrap;
+  }
+
+  /* ---------- 클립보드 문구 카드 (P02 4번 "장비 사용 방법" 초기안, R01 서류 모양) ---------- */
+  .dim { inset: -6000px; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .sheet {
+    left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; pointer-events: auto; width: 980px; box-sizing: border-box;
+    background: var(--paper); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 10px 10px 0 var(--line);
+    padding: 30px 42px 34px; display: grid; gap: 16px; font-size: 28px; line-height: 1.42;
+  }
+  .sheet.in { animation: sheetIn 0.28s steps(4, end); }
+  @keyframes sheetIn { from { transform: translate(-50%, calc(-50% - 24px)); opacity: 0.3; } to { transform: translate(-50%, -50%); opacity: 1; } }
+  .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 14px; border-bottom: 6px solid var(--paper-ink); }
+  .sheet h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 64px; line-height: 1; }
+  .docno { font-family: var(--font-data); font-size: 24px; color: var(--paper-muted); white-space: nowrap; }
+  .howbox { display: grid; gap: 6px; padding: 14px 20px 16px; border: 5px solid var(--paper-ink); background: color-mix(in srgb, var(--accent) 18%, var(--paper)); }
+  .howbox.is-off { background: color-mix(in srgb, var(--rule) 40%, var(--paper)); border-style: dashed; }
+  .howbox > b { font-size: 24px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.08em; }
+  .howbox p { margin: 0; text-wrap: pretty; }
+  .how-head { display: flex; align-items: center; gap: 18px; }
+  .how-what { font-family: var(--font-display); font-size: 38px; line-height: 1.2; }
+  .how-hand { font-weight: 500; }
+  .how-count { font-size: 24px; color: var(--paper-muted); }
+  .lab-tag {
+    display: inline-flex; align-items: center; gap: 12px; padding: 8px 18px 6px 12px;
+    font-family: var(--font-display); font-size: 36px; line-height: 1; white-space: nowrap;
+    color: var(--ink); border: 4px solid var(--line); box-shadow: 4px 4px 0 var(--line);
+  }
+  .lab-tag i { width: 18px; height: 28px; border: 4px solid var(--ink); background: var(--rule); box-sizing: border-box; }
+  .how-eq { font-size: 28px; font-weight: 700; color: var(--paper-muted); }
+  .fine { margin: 0; font-size: 22px; color: var(--paper-muted); text-wrap: pretty; }
+  .sheet-btn {
+    height: 88px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    font-size: 38px; font-weight: 700; box-shadow: 0 8px 0 var(--line); cursor: pointer;
+  }
+  .sheet-btn:hover { background: var(--accent); color: var(--accent-ink); }
+  .sheet-btn:active { transform: translateY(8px); box-shadow: none; }
+
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다, R01 과 같다) ---------- */
+  .tool {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; pointer-events: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  .tool-box {
+    pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-size: 12px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
+  }
+  .tool.is-collapsed { justify-content: flex-end; }   /* 왼쪽 아래는 시험 제어반 자리라 접으면 오른쪽 아래로 */
+  .tool.is-collapsed .tool-box { width: auto; }
+  .tool.is-collapsed .tool-head h2 small { display: none; }
+  .tool.is-collapsed .tool-body { display: none; }
+  .tool-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+  .tool-head h2 { margin: 0; font-family: var(--font-data); font-size: 13px; font-weight: 400; color: var(--accent); }
+  .tool-head h2 small { margin-left: 8px; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
+  .tool-btns { display: flex; gap: 6px; }
+  .tool-body { display: grid; gap: 8px; }
+  .scenes, .groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .scenes { padding-bottom: 8px; border-bottom: 2px dotted var(--panel-2); gap: 6px; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .grp > span { margin-right: 2px; color: var(--muted); white-space: nowrap; }
+  .seg {
+    font-size: 12px; font-weight: 500; line-height: 1.2; padding: 4px 8px; cursor: pointer; white-space: nowrap;
+    background: var(--panel-2); color: var(--panel-ink); border: 2px solid var(--line);
+  }
+  .seg:hover { border-color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .scene { font-weight: 700; }
+  .scene kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .scene[aria-pressed="true"] kbd { color: var(--accent-ink); }
+  .seg.go { border-color: var(--accent); color: var(--accent); }
+
+  @media (hover: none) { .scene kbd, .quit kbd { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet.in, .console.in { animation: none; }
+    .stamp.show, .stamp.show.hide { animation-duration: 0.01s; }
+  }
+</style>
+
+<canvas id="stage" aria-label="도트 그래픽 실험실: 낙하 시험대나 내열 시험대 앞에서 직원이 시험하는 장면"></canvas>
+
+<div class="frame" id="frame">
+  <p class="guide" id="guide"></p>
+  <p class="bubble" id="bubble" hidden></p>
+
+  <section class="console" id="console" aria-label="시험 제어반" hidden>
+    <div class="c-head"><h2><i aria-hidden="true"></i><span id="cTitle">낙하 시험</span></h2><span class="c-count" id="cCount">남은 시험 1/2회</span></div>
+    <p class="c-item" id="cItem"></p>
+    <div class="readout">
+      <span class="label" id="cLabel">높이</span>
+      <output class="value" id="cValue">0</output>
+      <span class="unit" id="cUnit">cm</span>
+      <span class="sub" id="cSub"></span>
+    </div>
+    <div class="bar" aria-hidden="true"><div class="band" id="cBand"></div><div class="fill" id="cFill"></div><div class="tick" id="cTick"><span id="cTickText"></span></div></div>
+    <p class="status" id="cStatus" aria-live="polite"></p>
+    <div class="controls">
+      <div class="howto"><svg id="cIcon" viewBox="0 0 9 9" aria-hidden="true"></svg><span id="cHow"></span></div>
+      <button class="quit" id="cQuit" type="button">그만두기<kbd>Esc</kbd></button>
+    </div>
+  </section>
+
+  <div class="stamp" id="stamp" aria-hidden="true"><span class="stamp-word" id="stampWord">합격</span><span class="stamp-cap" id="stampCap"></span></div>
+
+  <div class="dim" id="dim" hidden></div>
+  <article class="sheet" id="clip" role="dialog" aria-labelledby="clipTitle" hidden>
+    <header class="sheet-head"><h1 id="clipTitle">클립보드</h1><span class="docno">장비 사용 방법 · P02 4번 초기안</span></header>
+    <section class="howbox" aria-label="장비 사용 방법">
+      <b>장비 사용 방법</b>
+      <div class="how-head"><span class="lab-tag" id="clipTag"><i aria-hidden="true"></i><span></span></span><span class="how-eq" id="clipEq"></span></div>
+      <p class="how-what" id="clipWhat"></p>
+      <p class="how-hand" id="clipHand"></p>
+      <p class="how-count">시험을 시작하면 남은 시험 횟수가 1 줄어요.</p>
+    </section>
+    <section class="howbox is-off" aria-label="장비를 사기 전">
+      <b>장비를 사기 전 (덮개)</b>
+      <p id="clipBuy"></p>
+    </section>
+    <p class="fine">압착실(지금 게임): 누르는 힘에 얼마나 버티는지(강도)를 확인해요. 업체를 고른 뒤 프레스 앞에서 가압 버튼을 누르고 있으면 직원이 레버를 당겨 시료를 눌러요.</p>
+    <button class="sheet-btn" id="clipClose" type="button">닫기</button>
+  </article>
+
+  <div class="hud">
+    <span class="day" id="day">3일차</span>
+    <button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<aside class="tool" id="tool" aria-label="시안 보기 도구">
+  <div class="tool-box" id="toolBox">
+    <div class="tool-head">
+      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~6 · "시험 중"에서 방을 끌어 직접 해 보기</small></h2>
+      <div class="tool-btns">
+        <button class="seg go" id="toolRetry" type="button">시험 다시</button>
+        <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
+      </div>
+    </div>
+    <div class="tool-body">
+      <div class="scenes" id="scenes"></div>
+      <div class="groups" id="groups"></div>
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+
+/* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
+const W = 320, H = 180;
+const INK = '#11141a';
+const ACC = '#f2c94c';
+const ROPE = '#d8c4a0';
+const FLOOR_Y = 134;
+const REF = 6; // UI 틀: 1080p 기준에서 도트 1 = 6px
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const buf = makeCanvas(W, H);
+const bufCtx = buf.getContext('2d');
+const bgs = { drop: makeCanvas(W, H), heat: makeCanvas(W, H) };
+const edges = { drop: makeCanvas(1, H), heat: makeCanvas(1, H) };
+let g = bufCtx;
+
+function R(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function OR(x, y, w, h, c) { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c); }
+function thick(x0, y0, x1, y1, t, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy; const o = Math.floor(t / 2);
+  g.fillStyle = c;
+  for (let guard = 0; guard < 400; guard++) {
+    g.fillRect(x0 - o, y0 - o, t, t);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+function disc(cx, cy, r, c) { g.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1); } }
+// 반원 (위쪽 절반). sy 로 위아래를 눌러 그린다
+function dome(cx, by, r, c, sy = 1) {
+  g.fillStyle = c;
+  for (let dy = -r; dy <= 0; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, by + Math.round(dy * sy), dx * 2 + 1, 1); }
+}
+// 빛남: 외곽선 바깥에 강조색 1도트 + 옅은 1도트. 바닥에 닿는 아래 변은 그리지 않는다 (R01 과 같다)
+function glow(x, y, w, h) {
+  const soft = 'rgba(242,201,76,0.35)';
+  R(x - 3, y - 3, w + 6, 1, soft); R(x - 3, y - 2, 1, h + 2, soft); R(x + w + 2, y - 2, 1, h + 2, soft);
+  R(x - 2, y - 2, w + 4, 1, ACC); R(x - 2, y - 1, 1, h + 1, ACC); R(x + w + 1, y - 1, 1, h + 1, ACC);
+}
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const randInt = (a, b) => Math.floor(rand(a, b + 1));
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionK = reduceMotion ? 0.25 : 1;
+let quiet = false; // 결과 장면을 미리 돌릴 때는 진동·흔들림을 끈다
+function vibrate(p) {
+  if (quiet) return;
+  try {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    navigator.vibrate && navigator.vibrate(p);
+  } catch (e) {}
+}
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* ---------- 실험실 (맨 위 주석의 좌표·크기 표와 같다) ---------- */
+const LAB = {
+  drop: {
+    key: 'drop', name: '낙하실', c: '#3fa39a', hi: '#6cc7bd', lo: '#2c7a73', css: 'var(--lab-drop)', day: 3,
+    title: '낙하 시험', equip: '낙하 시험대', item: '안전모 · 합격기준 100 cm에서 떨어뜨려 깨짐·금 없음 (예시)',
+    testX: 162, area: { x: 172, y: 8, w: 92, h: 126 },
+    guide: '추를 끌어 올렸다 놓으세요', howto: '추를 위로 끌어 눈금에 맞추고 손 떼기',
+    buy: '상점에서 낙하 시험대를 사야 쓸 수 있어요',
+    what: '떨어지는 물건에 부딪혀도 깨지거나 금이 가지 않는지(충격)를 확인해요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 추를 위로 끌어 규격 높이 눈금에 맞추고 손을 떼면 추가 떨어져요. 규격 높이가 아닌 곳에서 놓으면 다시 해요.',
+    before: '아직 장비가 천으로 덮여 있어요. 상점에서 낙하 시험대를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
+  },
+  heat: {
+    key: 'heat', name: '내열실', c: '#d8662f', hi: '#f08a50', lo: '#a84a1f', css: 'var(--lab-heat)', day: 4,
+    title: '내열 시험', equip: '내열 토치', item: '방화복 · 합격기준 불꽃 5초에 타거나 녹지 않음 (예시)',
+    testX: 172, area: { x: 148, y: 58, w: 98, h: 76 },
+    guide: '불꽃을 표시 구역에 대세요', howto: '토치 불꽃을 끌어 표시 구역에 대고 있기',
+    buy: '상점에서 내열 토치를 사야 쓸 수 있어요',
+    what: '불에 닿아도 타거나 녹지 않는지(내열)를 확인해요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 토치 불꽃을 끌어 옷의 표시 구역에 대고 있으면 시간이 차요. 구역 밖으로 나가거나 손을 떼면 멈춰요.',
+    before: '아직 장비가 천으로 덮여 있어요. 상점에서 내열 토치를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
+  },
+};
+const DOOR = { x: 14, y: 90, w: 24, h: 44 };
+const BOARD = { x: 86, y: 87, w: 16, h: 22 };
+const SPOTS = { door: 26, clip: 94, mid: 128 };
+const RANGE = 16, PAD = 4;
+const KEY_BOTTOM = FLOOR_Y - 41; // 머리 위 [E]·말풍선 아래 끝 (게임 BubbleBottom)
+
+// 손동작 초기값 (맨 위 주석의 표와 같다)
+const DROP = {
+  cx: 226, top: 100, max: 60, cm: 2.5, spec: 40, rest: 6, snapIn: 3, snapOut: 6, gain: 1,
+  g: 900, preSlow: 6, preScale: 0.3, keyRate: 40, follow: 14, ropeLen: 160,
+};
+const HEAT = {
+  zone: { x: 211, y: 86, w: 18, h: 12 }, pad: 2, need: 5.0, reach: 20, flameMax: 40,
+  aimMin: -70, aimMax: 40, restAng: 24, follow: 16, keyRate: 50,
+  failMin: 0.4, failMax: 0.7, holeR: 6, holeTime: 0.5, sootR: 3, sootRate: 0.9,
+};
+
+/* ---------- 실험실 배경: 게임 압착실과 같은 벽·바닥 틀 (PressBay2D.PaintRoom, 바닥 134) + 방마다 다른 색·소품 ---------- */
+function paintRoom(L) {
+  R(0, 0, W, FLOOR_Y, '#273041');
+  R(0, 0, W, 4, '#1b2130');
+  for (const lx of [120, 190, 260]) { R(lx - 14, 4, 28, 3, '#3d475a'); R(lx - 12, 7, 24, 2, '#f1efd2'); }
+  for (let x = 0; x < W; x += 32) { R(x, 9, 1, 103, '#212938'); R(x + 1, 9, 1, 103, '#303b50'); }
+  R(0, 64, W, 1, '#212938'); R(0, 65, W, 1, '#303b50');
+  R(0, 112, W, 22, '#1f2633'); R(0, 112, W, 2, L.lo);   // 벽 아래 띠 윗줄만 실험실 색 (압착실은 #3a4559)
+  R(0, FLOOR_Y, W, H - FLOOR_Y, '#3a4250'); R(0, FLOOR_Y, W, 2, '#4b5567');
+  for (let x = 14; x < W; x += 28) R(x, FLOOR_Y + 2, 1, H - FLOOR_Y - 2, '#333a47');
+  R(0, 158, W, 1, '#333a47');
+}
+function floorStripes(L, x0, x1) { for (let x = x0; x < x1; x += 8) { R(x, FLOOR_Y + 4, 4, 3, L.c); R(x + 4, FLOOR_Y + 4, 4, 3, '#16181c'); } }
+// 아티팩트 벽 경고 표지 (노란 세모) + 안의 그림
+function warnSign(sx, sy, glyph) {
+  for (let i = 0; i < 15; i++) { const hw = Math.floor(i * 0.62); R(sx - hw - 1, sy + i, hw * 2 + 3, 1, INK); }
+  for (let i = 1; i < 14; i++) { const hw = Math.floor((i - 1) * 0.62); R(sx - hw, sy + i, hw * 2 + 1, 1, ACC); }
+  glyph(sx, sy);
+}
+// 시험 기록표 (아티팩트 벽 그림)
+function testChart(x, y) {
+  OR(x, y, 20, 26, '#e9edf0');
+  for (let i = 0; i < 5; i++) R(x + 3, y + 5 + i * 4, 14, 1, '#9aa5b1');
+  R(x + 3, y + 5, 8, 1, '#3d7dff'); R(x + 3, y + 9, 11, 1, '#3d7dff');
+}
+
+// 사무실 문 (게임 PressRoom.PaintDoor 그대로)
+function drawOfficeDoor() {
+  const r = DOOR;
+  OR(r.x - 1, r.y - 1, r.w + 2, r.h + 1, '#3d475a');
+  R(r.x, r.y, r.w, r.h, '#4b5567'); R(r.x, r.y, r.w, 1, '#5a6578');
+  OR(r.x + 6, r.y + 5, r.w - 12, 8, '#9fc4dc'); R(r.x + 7, r.y + 6, 3, 2, '#d9ecf5');
+  OR(r.x + 4, r.y + 18, r.w - 8, 9, '#435064'); OR(r.x + 4, r.y + 30, r.w - 8, 10, '#435064');
+  OR(r.x + r.w - 6, r.y + 22, 3, 2, '#d99f0c');
+  R(r.x - 1, r.y + r.h, r.w + 2, 1, 'rgba(0,0,0,0.35)');
+}
+// 클립보드 (게임 PressRoom.PaintClipboard 그대로)
+function drawClipboard() {
+  const r = BOARD;
+  OR(r.x, r.y, r.w, r.h, '#8a6640'); R(r.x, r.y, r.w, 1, '#a57d4f');
+  R(r.x + 2, r.y + 3, r.w - 4, r.h - 5, '#e9edf0');
+  for (let i = 0; i < 4; i++) R(r.x + 4, r.y + 7 + i * 3, r.w - 8, 1, '#9aa5b1');
+  R(r.x + 4, r.y + 7, 5, 1, '#3d7dff'); R(r.x + 4, r.y + 10, 7, 1, '#3d7dff');
+  OR(r.x + 5, r.y - 1, r.w - 10, 3, '#c9d1d9'); R(r.x + 6, r.y - 1, r.w - 12, 1, '#eef2f5');
+}
+
+function drawLabBg(key) {
+  const L = LAB[key];
+  g = bgs[key].getContext('2d');
+  paintRoom(L);
+  edges[key].getContext('2d').drawImage(bgs[key], 2, 0, 1, H, 0, 0, 1, H);   // 소품 전 벽·바닥 한 줄 (방 바깥을 이을 때)
+  if (key === 'drop') {
+    floorStripes(L, 180, 272);
+    // 예비 안전모 선반
+    OR(114, 92, 44, 3, '#8a6640'); R(114, 92, 44, 1, '#a57d4f');
+    R(118, 95, 2, 4, '#5a6578'); R(152, 95, 2, 4, '#5a6578');
+    for (const cx of [122, 136, 150]) {
+      dome(cx, 90, 7, INK); dome(cx, 90, 6, '#e9edf0');
+      R(cx + 3, 86, 2, 4, '#c9d1d9'); R(cx - 3, 86, 2, 1, '#ffffff');
+      R(cx - 7, 90, 14, 1, INK); R(cx - 6, 90, 12, 1, '#cfd6dc');
+    }
+    // 떨어짐 경고 표지 (아래 화살표 + 물건)
+    warnSign(172, 56, (sx, sy) => { R(sx, sy + 4, 1, 4, INK); R(sx - 1, sy + 7, 3, 1, INK); R(sx - 2, sy + 10, 5, 2, INK); });
+    testChart(278, 64);
+    // 예비 추 받침
+    OR(270, 116, 34, 18, '#3a4250'); R(270, 116, 34, 1, '#5a6578'); R(272, 124, 30, 1, '#2e343e');
+    for (const wx of [274, 289]) { OR(wx, 108, 12, 7, '#353d45'); R(wx, 108, 12, 1, '#5a6578'); R(wx, 110, 12, 2, L.c); R(wx + 5, 106, 2, 2, '#9aa5b1'); }
+  } else {
+    floorStripes(L, 186, 250);
+    // 배기 덕트와 후드
+    OR(214, 9, 16, 49, '#3d475a'); R(214, 9, 1, 49, '#4b5567'); R(229, 9, 1, 49, '#2e343e');
+    for (const jy of [24, 42]) R(214, jy, 16, 1, '#2e343e');
+    OR(204, 58, 36, 5, '#5a6578'); R(204, 58, 36, 1, '#8d99a6');
+    OR(198, 63, 48, 3, '#4b5567'); R(198, 63, 48, 1, L.c);
+    // 내열판 (그을린 쇠판)
+    OR(198, 70, 48, 56, '#2e343e');
+    for (const [rx, ry] of [[200, 72], [243, 72], [200, 123], [243, 123], [221, 72]]) R(rx, ry, 1, 1, '#5a6578');
+    R(210, 74, 22, 3, '#252a33'); R(206, 77, 10, 2, '#252a33'); R(228, 78, 8, 2, '#252a33');
+    // 소화기
+    R(121, 100, 13, 2, '#5a6578');
+    OR(124, 98, 8, 20, '#e24b4a'); R(125, 99, 2, 18, '#f09595'); R(125, 104, 6, 5, '#edf1f3'); R(126, 106, 4, 1, '#e24b4a');
+    OR(125, 94, 6, 3, '#353d45'); R(126, 92, 5, 1, INK);
+    thick(131, 95, 134, 104, 2, INK); R(133, 104, 2, 2, INK);
+    // 불 경고 표지
+    warnSign(150, 56, (sx, sy) => { R(sx, sy + 4, 1, 2, INK); R(sx - 1, sy + 6, 2, 2, INK); R(sx - 1, sy + 8, 3, 2, INK); R(sx - 2, sy + 10, 5, 2, INK); });
+    testChart(278, 54);
+    // 캐비닛 (예비 방화복)
+    OR(268, 92, 36, 42, '#4b5567'); R(268, 92, 36, 1, '#5a6578'); R(286, 93, 1, 41, '#3a4250');
+    R(283, 110, 2, 5, '#9aa5b1'); R(288, 110, 2, 5, '#9aa5b1');
+    R(272, 96, 10, 3, L.c); R(291, 96, 10, 3, L.c);
+  }
+  drawOfficeDoor();
+  drawClipboard();
+  g = bufCtx;
+}
+
+/* ---------- 덮개 (천): 상점에서 사기 전 장비를 덮는다. 위는 평평하고 아래로 갈수록 퍼진다 ---------- */
+const CLOTH = { c: '#cbbf9f', hi: '#ddd3b8', lo: '#a89d80', fold: '#8a8068' };
+function cloth(top, l0, r0, l1, r1, tieY) {
+  const rows = FLOOR_Y - top;
+  const edgeAt = (y) => { const k = (y - top) / rows; return [Math.round(l0 + (l1 - l0) * k), Math.round(r0 + (r1 - r0) * k)]; };
+  R(l0 + 1, top - 1, r0 - l0 - 2, 1, INK);
+  for (let y = top; y < FLOOR_Y; y++) {
+    let [l, r] = edgeAt(y);
+    if (y === top) { l += 2; r -= 2; } else if (y === top + 1) { l += 1; r -= 1; }
+    R(l - 1, y, r - l + 2, 1, INK);
+    R(l, y, r - l, 1, CLOTH.c);
+    const w = r - l;
+    if (y > top + 3) for (const f of [0.22, 0.48, 0.74]) { const fx = l + Math.round(w * f); R(fx, y, 1, 1, CLOTH.fold); R(fx + 1, y, 1, 1, CLOTH.hi); }
+    R(l, y, 1, 1, CLOTH.hi); R(r - 2, y, 2, 1, CLOTH.lo);
+  }
+  R(l0 + 2, top, r0 - l0 - 4, 1, CLOTH.hi);
+  // 아래 단: 물결진 그늘
+  const [bl, br] = edgeAt(FLOOR_Y - 1);
+  for (let x = bl; x < br; x++) if ((x >> 2) & 1) R(x, FLOOR_Y - 2, 1, 2, CLOTH.lo);
+  // 묶은 끈
+  if (tieY) { const [tl, tr] = edgeAt(tieY); R(tl - 1, tieY - 1, tr - tl + 2, 3, INK); R(tl, tieY, tr - tl, 1, ROPE); }
+  return edgeAt;
+}
+function drawCover(key) {
+  if (key === 'drop') {
+    const at = cloth(9, 188, 264, 182, 270, 46);
+    // 끈에 매단 "준비 중" 꼬리표 (글자 없이 주황 줄)
+    const [, tr] = at(46);
+    thick(tr - 8, 47, tr - 6, 52, 1, INK);
+    OR(tr - 10, 52, 7, 9, '#edf1f3'); R(tr - 9, 54, 5, 1, '#f0a020'); R(tr - 9, 56, 4, 1, '#9aa5b1');
+  } else {
+    cloth(72, 196, 248, 192, 252, 98);
+    cloth(92, 147, 163, 145, 165, 110);
+  }
+}
+
+/* ---------- 낙하 시험대 ---------- */
+function drawDropStand() {
+  const L = LAB.drop;
+  OR(190, 126, 72, FLOOR_Y - 126, '#2e343e');
+  for (let x = 192; x < 260; x += 6) R(x, 129, 3, 3, L.c);
+  for (const px of [194, 253]) { OR(px, 18, 5, 108, '#c9d1d9'); R(px + 1, 18, 1, 108, '#eef2f5'); R(px + 4, 18, 1, 108, '#9aa5b1'); }
+  OR(190, 12, 72, 6, L.c); R(190, 12, 72, 1, L.hi); R(190, 17, 72, 1, L.lo);
+  for (let x = 196; x < 258; x += 10) R(x, 14, 1, 1, L.lo);
+  // 모루와 머리 모형 (안전모를 씌우는 받침)
+  OR(212, 120, 28, 6, '#9aa5b1'); R(212, 120, 28, 1, '#cfd6dc'); R(212, 125, 28, 1, '#5a6578');
+  OR(223, 112, 6, 8, '#8d99a6'); R(223, 112, 1, 8, '#9aa5b1');
+  disc(226, 107, 8, INK); disc(226, 107, 7, '#b88a52'); R(221, 102, 3, 2, '#cf9d62'); R(230, 108, 2, 4, '#8a6640');
+  // 높이 눈금: y 100 = 0 cm, 4도트(10 cm)마다
+  OR(243, 40, 5, 61, '#e9edf0');
+  for (let i = 0; i <= DROP.max; i += 4) R(243, DROP.top - i, i % 20 === 0 ? 4 : 2, 1, '#5d6872');
+}
+function drawPulleys() {
+  for (const px of [201, 226]) { disc(px, 21, 3, INK); disc(px, 21, 2, '#9aa5b1'); R(px, 21, 1, 1, INK); }
+  R(202, 18, 24, 1, ROPE);
+}
+function drawSpecMark(on, h, showNow) {
+  const L = LAB.drop, y = DROP.top - DROP.spec, c = on ? ACC : L.c;
+  for (let x = 214; x < 242; x += 3) R(x, y, 2, 1, c);
+  if (on) { g.globalAlpha = 0.35; R(212, y - 1, 32, 3, ACC); g.globalAlpha = 1; }
+  OR(250, y - 2, 4, 5, c); R(249, y, 1, 1, c);
+  if (showNow) { const b = Math.round(DROP.top - h); OR(239, b - 1, 2, 3, ACC); }
+}
+// 추: 가운데 x 226, 아래 끝 y = 100 − h
+function drawWeight(h) {
+  const b = Math.round(DROP.top - h), x = DROP.cx;
+  R(x - 1, 23, 3, b - 16 - 23, INK); R(x, 23, 1, b - 16 - 23, ROPE);   // 가운데 도르래에서 내려오는 줄
+  OR(x - 1, b - 15, 2, 3, '#9aa5b1');
+  OR(x - 8, b - 12, 16, 10, '#353d45');
+  R(x - 8, b - 12, 16, 1, '#5a6578'); R(x - 7, b - 11, 2, 7, '#4b5567');
+  R(x - 8, b - 9, 16, 2, LAB.drop.c); R(x - 8, b - 4, 16, 2, '#2b3240');
+  OR(x - 4, b - 2, 8, 2, '#9aa5b1'); R(x - 4, b - 2, 8, 1, '#cfd6dc');
+}
+// 직원이 줄을 놓았을 때: 왼쪽 도르래에서 늘어진다 (줄 길이는 그대로라 추가 내려갈수록 짧아진다)
+function drawRopeHanging(h) {
+  const b = DROP.top - h, free = DROP.ropeLen - (b - 15 - 22);
+  const end = Math.min(125, Math.round(22 + free));
+  R(198, 22, 3, end - 22, INK); R(199, 22, 1, end - 22, ROPE);
+  if (22 + free > 125) { R(196, 124, 8, 2, INK); R(197, 124, 6, 1, ROPE); }
+}
+// 직원이 줄을 잡았을 때: 왼쪽 도르래 → 앞손, 뒷손 아래로 남는 끝이 바닥에 감겨 있다
+function drawRopeHeld(h1, h2) {
+  thick(199, 22, h2.x, h2.y, 3, INK); thick(199, 22, h2.x, h2.y, 1, ROPE);
+  const tx = h1.x - 6, ty = FLOOR_Y - 2;
+  thick(h1.x, h1.y, tx, ty, 3, INK); thick(h1.x, h1.y, tx, ty, 1, ROPE);
+  R(tx - 8, ty - 1, 10, 3, INK); R(tx - 7, ty, 8, 1, ROPE);
+}
+// 안전모 시료 (돔 r11, 위 끝 y 100). 금 감은 금 무늬, 깨짐은 조각(frags)으로 따로
+function drawHelmet() {
+  if (!D.pop || D.helmet === 'broken') return;
+  const p = easeOutBack(Math.min(1, D.pop));
+  const r = Math.max(2, Math.round(11 * p)), sy = D.squash > 0 ? 0.8 : 1;
+  const cx = DROP.cx, by = 111;
+  dome(cx, by, r + 1, INK, sy);
+  dome(cx, by, r, '#e9edf0', sy);
+  for (let dy = -r; dy <= 0; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); if (dx >= 3) R(cx + dx - 2, by + Math.round(dy * sy), 2, 1, '#c9d1d9'); }
+  if (r >= 8) {
+    R(cx - 1, by - Math.round((r - 1) * sy), 2, Math.round((r - 3) * sy), '#cfd6dc');
+    R(cx - 6, by - Math.round(8 * sy), 3, 1, '#ffffff'); R(cx - 8, by - Math.round(6 * sy), 2, 2, '#ffffff');
+  }
+  const bw = Math.round(26 * p);
+  OR(cx - Math.round(bw / 2), by, bw, 2, '#cfd6dc'); R(cx - Math.round(bw / 2), by, bw, 1, '#ffffff');
+  if (D.helmet === 'crack') {
+    R(cx - 2, by - r, 4, 1, '#c9d1d9');
+    const n = Math.floor(D.crackT * D.cracks.length);
+    for (let i = 0; i < n; i++) R(cx + D.cracks[i][0], by + D.cracks[i][1], 1, 1, '#3a2e28');
+  }
+}
+function makeCracks() {
+  const pts = [];
+  for (const dir of [-1, 1]) {
+    let x = 0;
+    for (let y = -10; y <= -1; y++) {
+      const lim = Math.floor(Math.sqrt(121 - y * y)) - 2;
+      x = clamp(x + dir * pick([0, 1, 1, 2]), -lim, lim);
+      pts.push([x, y]);
+      if (y === -6) pts.push([x - dir, y + 1], [x - dir * 2, y + 2]);
+    }
+  }
+  return pts.sort((a, b) => a[1] - b[1]);
+}
+
+/* ---------- 내열 시험대 ---------- */
+function drawHeatStand() {
+  const L = LAB.heat;
+  OR(200, 128, 44, FLOOR_Y - 128, '#2e343e'); for (let x = 202; x < 242; x += 6) R(x, 130, 3, 2, L.c);
+  OR(220, 78, 4, 50, '#c9d1d9'); R(220, 78, 1, 50, '#eef2f5'); R(223, 78, 1, 50, '#9aa5b1');
+  OR(206, 76, 32, 2, '#9aa5b1'); R(206, 76, 32, 1, '#cfd6dc');
+  OR(221, 72, 2, 4, '#9aa5b1');
+}
+const JK = { c: '#c9a86a', hi: '#dcc08a', lo: '#a88a52' };
+// 방화복 모양: 줄(y)마다 [왼쪽 x, 오른쪽 x]. 어깨는 비스듬히 깎고, 소매는 몸통 양옆에 따로
+const JROWS = {
+  left: (y) => (y < 83 || y > 111 ? null : y === 83 ? [203, 206] : y === 84 ? [202, 206] : [201, 206]),
+  right: (y) => (y < 83 || y > 111 ? null : y === 83 ? [237, 240] : y === 84 ? [237, 241] : [237, 242]),
+  torso: (y) => (y < 80 || y > 117 ? null : y === 80 ? [212, 231] : y === 81 ? [210, 233] : y === 82 ? [208, 235] : [207, 236]),
+};
+function onJacket(x, y) {
+  x = Math.round(x); y = Math.round(y);
+  return Object.values(JROWS).some((f) => { const s = f(y); return s && x >= s[0] && x <= s[1]; });
+}
+function shapeRows(f, oy, c) {
+  for (let y = 78; y <= 119; y++) { const s = f(y); if (s) R(s[0] - 1, y - 1 + oy, s[1] - s[0] + 3, 3, INK); }
+  for (let y = 78; y <= 119; y++) { const s = f(y); if (s) R(s[0], y + oy, s[1] - s[0] + 1, 1, c); }
+}
+function drawJacket() {
+  if (!J.pop) return;
+  const oy = -Math.round((1 - easeOutBack(Math.min(1, J.pop))) * 10);
+  shapeRows(JROWS.left, oy, JK.c); shapeRows(JROWS.right, oy, JK.c);
+  R(201, 85 + oy, 1, 23, JK.hi); R(242, 85 + oy, 1, 23, JK.lo);
+  for (const sx of [201, 237]) { R(sx, 102 + oy, 6, 2, '#e9edf0'); R(sx, 108 + oy, 6, 4, JK.lo); }
+  shapeRows(JROWS.torso, oy, JK.c);
+  R(208, 83 + oy, 2, 34, JK.hi); R(234, 83 + oy, 2, 34, JK.lo);
+  R(215, 80 + oy, 14, 2, JK.lo); R(219, 82 + oy, 6, 2, JK.lo); R(220, 84 + oy, 4, 1, JK.lo);   // 깃
+  R(221, 85 + oy, 2, 32, JK.lo);                                                             // 지퍼
+  R(207, 106 + oy, 30, 3, '#e9edf0'); R(207, 106 + oy, 30, 1, ACC); R(207, 108 + oy, 30, 1, ACC);   // 반사띠
+  OR(209, 111 + oy, 9, 5, JK.lo); OR(226, 111 + oy, 9, 5, JK.lo);                            // 주머니
+}
+// 그을음과 탄 구멍 (옷 위에서만). 격자는 옷 상자 200~243 × 79~118
+const SG = { x: 200, y: 79, w: 44, h: 40 };
+function drawSoot(t) {
+  if (J.pop < 1) return;
+  for (let j = 0; j < SG.h; j++) for (let i = 0; i < SG.w; i++) {
+    const x = SG.x + i, y = SG.y + j;
+    if (!onJacket(x, y)) continue;
+    if (J.hole) {
+      const d = Math.hypot(x - J.hole.x, y - J.hole.y);
+      if (d < J.holeR - 0.5) { R(x, y, 1, 1, '#252a33'); continue; }
+      if (J.holeR > 0 && d < J.holeR + 1) { R(x, y, 1, 1, J.emberT > 0 ? (Math.random() < 0.5 * motionK ? '#ffb54a' : '#f08a50') : '#3a2e28'); continue; }
+    }
+    const s = J.soot[j * SG.w + i];
+    if (s > 0.7) R(x, y, 1, 1, '#3e3326');
+    else if (s > 0.4) R(x, y, 1, 1, '#6e5a3a');
+    else if (s > 0.15) R(x, y, 1, 1, '#a08550');
+  }
+  if (J.flameT > 0 && J.hole) {
+    for (const [ox, k] of [[-3, 0.8], [0, 1], [3, 0.7]]) {
+      const hgt = Math.round((3 + Math.random() * 3 * motionK) * k * Math.min(1, J.flameT / 0.4));
+      const fx = J.hole.x + ox, fy = J.hole.y - J.holeR;
+      for (let i = 0; i < hgt; i++) R(fx, fy - i, 1, 1, i < hgt / 2 ? '#f08a50' : '#ffd36b');
+    }
+  }
+}
+function addSoot(x, y, dt) {
+  const r = HEAT.sootR;
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+    const gx = Math.round(x) + i - SG.x, gy = Math.round(y) + j - SG.y;
+    if (gx < 0 || gy < 0 || gx >= SG.w || gy >= SG.h) continue;
+    const d = Math.hypot(i, j); if (d > r) continue;
+    const k = gy * SG.w + gx;
+    J.soot[k] = Math.min(1, J.soot[k] + HEAT.sootRate * dt * (1 - d / (r + 1)) * (1 + Math.random() * 0.5));
+  }
+}
+function drawZone(on) {
+  const z = HEAT.zone, c = on ? ACC : '#edf1f3';
+  if (on) { g.globalAlpha = 0.22; R(z.x, z.y, z.w, z.h, ACC); g.globalAlpha = 1; }
+  for (let x = z.x; x < z.x + z.w; x += 3) { R(x, z.y, 2, 1, c); R(x, z.y + z.h - 1, 2, 1, c); }
+  for (let y = z.y; y < z.y + z.h; y += 3) { R(z.x, y, 1, 2, c); R(z.x + z.w - 1, y, 1, 2, c); }
+  for (const [cx, cy, sx, sy] of [[z.x - 1, z.y - 1, 1, 1], [z.x + z.w, z.y - 1, -1, 1], [z.x - 1, z.y + z.h, 1, -1], [z.x + z.w, z.y + z.h, -1, -1]]) {
+    R(Math.min(cx, cx + sx * 3), cy, 4, 1, INK); R(cx, Math.min(cy, cy + sy * 3), 1, 4, INK);
+  }
+}
+// 가스 호스: 두 점 사이를 처지게 이은 선
+function hose(x0, y0, x1, y1, sag) {
+  const mx = (x0 + x1) / 2, my = Math.max(y0, y1) + sag;
+  let px = x0, py = y0;
+  for (let i = 1; i <= 8; i++) {
+    const t = i / 8, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const x = a * x0 + b * mx + c * x1, y = a * y0 + b * my + c * y1;
+    thick(px, py, x, y, 3, INK); px = x; py = y;
+  }
+  px = x0; py = y0;
+  for (let i = 1; i <= 8; i++) {
+    const t = i / 8, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const x = a * x0 + b * mx + c * x1, y = a * y0 + b * my + c * y1;
+    thick(px, py, x, y, 1, '#353d45'); px = x; py = y;
+  }
+}
+function drawGasTank(withTorch) {
+  const L = LAB.heat;
+  OR(150, 100, 10, 34, L.c); R(150, 100, 10, 1, L.hi); R(151, 101, 2, 32, L.hi); R(158, 101, 2, 32, L.lo);
+  R(150, 112, 10, 3, '#edf1f3');
+  OR(152, 96, 6, 4, '#9aa5b1'); R(153, 96, 3, 1, '#cfd6dc');
+  disc(158, 94, 2, INK); disc(158, 94, 1, '#eef1f2');
+  if (withTorch) {
+    R(160, 104, 3, 1, '#9aa5b1');
+    hose(155, 96, 162, 104, 3);
+    thick(162, 104, 162, 110, 4, INK); thick(162, 110, 162, 122, 3, INK);
+    thick(162, 104, 162, 110, 2, '#5a6578'); thick(162, 110, 162, 122, 1, '#cfd6dc');
+    R(161, 122, 2, 2, '#353d45');
+  }
+}
+// 토치: 앞손(hx, hy)에서 겨눈 방향으로. 노즐 자리를 돌려준다 (호스는 heatWorker 가 직원 뒤에 먼저 그린다)
+function drawTorch(hx, hy, ang) {
+  const ux = Math.cos(ang), uy = Math.sin(ang);
+  const bx = hx - ux * 3, by = hy - uy * 3, mx = hx + ux * 3, my = hy + uy * 3, nx = hx + ux * 13, ny = hy + uy * 13;
+  thick(bx, by, mx, my, 4, INK); thick(mx, my, nx, ny, 3, INK);
+  thick(bx, by, mx, my, 2, '#5a6578'); thick(mx, my, nx, ny, 1, '#cfd6dc');
+  R(Math.round(nx) - 1, Math.round(ny) - 1, 2, 2, '#353d45');
+  return { x: nx, y: ny, ux, uy };
+}
+// 불꽃: 노즐에서 끝까지 굵어지는 불꽃, 안쪽은 노랑·흰색, 노즐 가까이는 파란 불
+function drawFlame(n, tip, t) {
+  const dx = tip.x - n.x, dy = tip.y - n.y, len = Math.hypot(dx, dy);
+  if (len < 1.5) return;
+  const steps = Math.ceil(len / 1.5);
+  const fl = () => (Math.random() - 0.5) * 1.2 * motionK;
+  for (const [layer, col] of [[0, '#f08a50'], [1, '#ffb54a'], [2, '#ffd36b']]) {
+    for (let i = 0; i <= steps; i++) {
+      const k = i / steps, r = Math.round(0.6 + k * 2.4 + fl()) - layer;
+      if (r < 0) continue;
+      disc(Math.round(n.x + dx * k), Math.round(n.y + dy * k), r, col);
+    }
+  }
+  thick(n.x, n.y, n.x + dx * 0.85, n.y + dy * 0.85, 1, '#fff1b8');
+  thick(n.x, n.y, n.x + dx * Math.min(1, 4 / len), n.y + dy * Math.min(1, 4 / len), 1, '#7cc4de');
+}
+function drawPilot(n, t) {
+  const f = Math.floor(t * 12) % 2;
+  R(Math.round(n.x + n.ux), Math.round(n.y + n.uy) - 1, 1, 1, '#7cc4de');
+  R(Math.round(n.x + n.ux * 2), Math.round(n.y + n.uy * 2) - 1 - f, 1, 1 + f, '#f08a50');
+}
+
+/* ---------- 머리 위 [E]: 게임 RoomUI 의 흰 3×5 도트 글자 + 1도트 검정 외곽, 상자 없음 ---------- */
+const KEY_DOTS = ['##.###.##', '#..#....#', '#..##...#', '#..#....#', '##.###.##'];
+function drawKeyE(cx) {
+  const x0 = Math.round(cx) - 4, y0 = KEY_BOTTOM - 6;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) {
+      if (KEY_DOTS[j][i] !== '#') continue;
+      if (pass === 0) R(x0 + i - 1, y0 + j - 1, 3, 3, INK); else R(x0 + i, y0 + j, 1, 1, '#eef1f4');
+    }
+  }
+}
+
+/* ---------- 직원: 아티팩트의 도트 직원. 손 자리와 얼굴만 시험마다 다르다 ---------- */
+function face(hx, hy, pose, eff) {
+  const ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;
+  if (pose === 'flinch') {
+    for (const ex of [ex1, ex2]) { R(ex - 1, ey - 1, 4, 4, '#ffffff'); R(ex, ey, 2, 2, INK); }
+    R(hx + 7, hy + 10, 2, 2, INK);
+  } else if (pose === 'joy') {
+    for (const ex of [ex1, ex2]) { R(ex, ey + 1, 1, 1, INK); R(ex + 1, ey, 1, 1, INK); R(ex + 2, ey + 1, 1, 1, INK); }
+    R(hx + 6, hy + 9, 4, 2, '#9c3f36'); R(hx + 7, hy + 9, 2, 1, '#ffffff');
+  } else if (pose === 'sad') {
+    for (const ex of [ex1, ex2]) R(ex, ey + 1, 2, 1, INK);
+    R(hx + 3, hy + 4, 2, 1, INK); R(hx + 11, hy + 4, 2, 1, INK);
+    R(hx + 6, hy + 11, 1, 1, INK); R(hx + 7, hy + 10, 2, 1, INK); R(hx + 9, hy + 11, 1, 1, INK);
+    R(hx + 2, hy + 3, 12, 2, 'rgba(90,120,200,0.35)');
+  } else if (eff === 3) {
+    R(ex1, ey, 1, 1, INK); R(ex1 + 1, ey + 1, 1, 1, INK); R(ex1, ey + 2, 1, 1, INK);
+    R(ex2 + 1, ey, 1, 1, INK); R(ex2, ey + 1, 1, 1, INK); R(ex2 + 1, ey + 2, 1, 1, INK);
+    R(hx + 5, hy + 9, 6, 1, INK); R(hx + 5, hy + 10, 6, 2, '#ffffff'); R(hx + 7, hy + 10, 1, 2, INK); R(hx + 9, hy + 10, 1, 2, INK); R(hx + 5, hy + 12, 6, 1, INK);
+  } else if (eff === 2) {
+    for (const ex of [ex1, ex2]) R(ex, ey, 2, 2, INK);
+    R(hx + 6, hy + 9, 4, 1, INK); R(hx + 6, hy + 10, 4, 1, '#ffffff'); R(hx + 6, hy + 11, 4, 1, INK);
+  } else {
+    for (const ex of [ex1, ex2]) { R(ex, ey, 2, 3, INK); R(ex, ey, 1, 1, '#ffffff'); }
+    R(hx + 7, hy + 10, 2, 1, '#b0574d');
+  }
+  R(hx + 2, hy + 9, 2, 1, '#f2a39a'); R(hx + 12, hy + 9, 2, 1, '#f2a39a');
+}
+function bubble(x, y, kind) {
+  OR(x, y, 9, 9, '#ffffff');
+  R(x + 2, y + 9, 3, 1, '#ffffff'); R(x + 1, y + 9, 1, 1, INK); R(x + 5, y + 9, 1, 1, INK); R(x + 2, y + 10, 3, 1, INK);
+  if (kind === '!') { R(x + 4, y + 1, 1, 5, '#e24b4a'); R(x + 4, y + 7, 1, 1, '#e24b4a'); }
+  else { R(x + 5, y + 1, 1, 5, INK); R(x + 6, y + 1, 2, 1, INK); R(x + 3, y + 5, 3, 2, INK); }
+}
+// o: { pose, eff, lean, hands(bx, by) → {h1, h2}, mid(h1, h2) 몸과 앞팔 사이에 그릴 것, sweat, mark: '!' | 'note' }
+function drawWorker(t, WX, o) {
+  const pose = o.pose, eff = o.eff || 0;
+  let lean = o.lean || 0;
+  if (pose === 'flinch' && !o.hands) lean = -3;
+  const bob = pose === 'joy' ? -(Math.floor(t * 6) % 2) : 0;
+  const breath = pose === 'idle' || pose === 'sad' ? Math.floor(t * 1.6) % 2 : 0;
+  const by = FLOOR_Y - 19 + breath + bob + (pose === 'sad' ? 1 : 0);
+  const bx = WX - 6 + lean;
+  const hx = bx - 2, hy = by - 13 + (pose === 'sad' ? 1 : 0);
+
+  R(WX - 9, FLOOR_Y, 18, 2, 'rgba(0,0,0,0.35)');
+  const backLegX = WX - 6 - (eff >= 2 ? 1 : 0), frontLegX = WX + 1 + (eff >= 2 ? 1 : 0);
+  const legTop = FLOOR_Y - 8 + bob;
+  OR(backLegX, legTop, 4, FLOOR_Y - legTop, '#39465a'); OR(frontLegX, legTop, 4, FLOOR_Y - legTop, '#39465a');
+  R(backLegX - 1, FLOOR_Y - 2, 5, 2, '#15181d'); R(frontLegX, FLOOR_Y - 2, 5, 2, '#15181d');
+
+  const sh1 = { x: bx + 2, y: by + 2 }, sh2 = { x: bx + 10, y: by + 2 };
+  let h1, h2;
+  if (o.hands) ({ h1, h2 } = o.hands(bx, by));
+  else if (pose === 'joy') { h1 = { x: bx - 3, y: by - 7 }; h2 = { x: bx + 15, y: by - 7 }; }
+  else if (pose === 'flinch') { h1 = { x: bx + 1, y: by - 4 }; h2 = { x: bx + 11, y: by - 4 }; }
+  else { h1 = { x: bx - 1, y: by + 9 }; h2 = { x: bx + 13, y: by + 9 }; }
+
+  thick(sh1.x, sh1.y, h1.x, h1.y, 4, INK); thick(sh1.x, sh1.y, h1.x, h1.y, 2, '#dfe4e8');
+  OR(bx, by, 12, 11, '#f4f6f8'); R(bx + 5, by, 2, 7, '#2f6fb5'); R(bx + 5, by + 7, 2, 1, '#244f86'); R(bx + 1, by + 4, 2, 3, '#3d7dff'); R(bx, by + 9, 12, 1, '#2b3240');
+  OR(hx, hy, 16, 13, '#f6d3b3');
+  R(hx, hy, 16, 3, '#4a3426'); R(hx, hy + 3, 2, 4, '#4a3426'); R(hx + 14, hy + 3, 2, 4, '#4a3426');
+  face(hx, hy, pose, eff);
+  OR(hx, hy - 4, 16, 4, '#f2c94c'); R(hx + 3, hy - 3, 4, 1, '#fbe29a'); R(hx + 7, hy - 4, 2, 4, '#e2b33a'); OR(hx - 2, hy, 20, 1, '#d4a72c');
+  if (o.mid) o.mid(h1, h2);
+  thick(sh2.x, sh2.y, h2.x, h2.y, 4, INK); thick(sh2.x, sh2.y, h2.x, h2.y, 2, '#f4f6f8');
+  OR(h1.x - 1, h1.y - 1, 3, 3, '#f6d3b3'); OR(h2.x - 1, h2.y - 1, 3, 3, '#f6d3b3');
+
+  if (eff >= 2 || pose === 'sad' || o.sweat) {
+    const d = Math.floor(t * 14) % 6;
+    R(hx + 17, hy + 2 + d, 1, 2, '#7cc4de');
+    if (eff === 3) R(hx - 2, hy + 4 + ((d + 3) % 6), 1, 2, '#7cc4de');
+  }
+  if (o.mark) bubble(hx + 13, hy - 16, o.mark);
+  return { h1, h2 };
+}
+
+/* ---------- 파편·입자 (아티팩트와 같은 단순 물리) ---------- */
+let frags = [], parts = [], drips = [];
+const ANVIL = { l: 212, r: 240, top: 120 };
+function shatterHelmet() {
+  const rect = { x: DROP.cx - 13, y: 100, w: 26, h: 12 }, pal = ['#e9edf0', '#c9d1d9', '#cfd6dc', '#ffffff'];
+  for (let yy = rect.y; yy < rect.y + rect.h;) {
+    const ph = randInt(2, 3);
+    for (let xx = rect.x; xx < rect.x + rect.w;) {
+      const pw = randInt(2, 4);
+      const cx = xx + pw / 2 - DROP.cx;
+      if (Math.abs(cx) > Math.sqrt(Math.max(0, 140 - (yy - 111) * (yy - 111)))) { xx += pw; continue; }
+      const f = { x: xx, y: yy, w: pw, h: ph, c: pick(pal), rest: false, onAnvil: true };
+      const dir = Math.abs(cx) < 1 ? pick([-1, 1]) : Math.sign(cx);
+      f.vx = dir * rand(30, 95) * (0.6 + Math.abs(cx) / 14) + rand(-12, 12);
+      f.vy = -rand(40, 120);
+      f.ground = FLOOR_Y + randInt(1, 14);
+      frags.push(f);
+      xx += pw;
+    }
+    yy += ph;
+  }
+}
+function puff(x, y, n, c, spread) {
+  for (let i = 0; i < n; i++) parts.push({ x: x + rand(-spread, spread), y: y + rand(-2, 2), vx: rand(-40, 40), vy: rand(-30, -2), life: 0, max: rand(0.6, 1.3), c, s: randInt(1, 2), grow: 2, grav: -6, drag: 2.2, a: 0.7 });
+}
+function chips(x, y, n, cols, sp0, sp1) {
+  for (let i = 0; i < n; i++) { const a = rand(-Math.PI * 0.95, -Math.PI * 0.05), sp = rand(sp0, sp1); parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(0.4, 1.0), c: pick(cols), s: 1, grav: 320, drag: 0.4, a: 1 }); }
+}
+function updateFrags(dt) {
+  for (const f of frags) {
+    if (f.rest || dt === 0) continue;
+    f.vy += 330 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+    let ground = f.ground;
+    if (f.onAnvil && f.x + f.w > ANVIL.l && f.x < ANVIL.r && f.y + f.h <= ANVIL.top + 3 && f.vy > 0) ground = ANVIL.top;
+    else if (f.y + f.h > ANVIL.top + 3) f.onAnvil = false;
+    if (f.y + f.h >= ground) {
+      f.y = ground - f.h;
+      if (Math.abs(f.vy) < 30) { f.vy = 0; f.vx *= 0.55; if (Math.abs(f.vx) < 5) { f.vx = 0; f.rest = true; } }
+      else { f.vy *= -0.32; f.vx *= 0.7; }
+    }
+    if (f.x < 0) { f.x = 0; f.vx = Math.abs(f.vx) * 0.5; }
+    if (f.x + f.w > W) { f.x = W - f.w; f.vx = -Math.abs(f.vx) * 0.5; }
+  }
+  for (const d of drips) {
+    if (d.rest || dt === 0) continue;
+    d.vy += 220 * dt; d.y += d.vy * dt;
+    const ground = d.x >= 200 && d.x <= 243 ? 127 : FLOOR_Y + 1;
+    if (d.y >= ground) { d.y = ground; d.rest = true; }
+  }
+}
+function updateParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i];
+    p.life += dt;
+    const damp = Math.max(0, 1 - p.drag * dt);
+    p.vx *= damp; p.vy = p.vy * damp + p.grav * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.y > FLOOR_Y + 12 && p.grav > 0) { p.y = FLOOR_Y + 12; p.vy *= -0.3; p.vx *= 0.6; }
+    if (p.life >= p.max) parts.splice(i, 1);
+  }
+}
+function drawFrags() {
+  for (const f of frags) { R(f.x, f.y, f.w, f.h, f.c); R(f.x, f.y + f.h - 1, f.w, 1, 'rgba(0,0,0,0.25)'); }
+  for (const d of drips) R(d.x, d.y, d.rest ? 2 : 1, d.rest ? 1 : 2, d.rest ? '#3a2e28' : (d.y % 4 < 2 ? '#f08a50' : '#ffb54a'));
+}
+function drawParts() {
+  for (const p of parts) {
+    const k = p.life / p.max;
+    g.globalAlpha = Math.max(0, p.a * (1 - Math.pow(k, 1.6)));
+    const s = Math.round(p.s + (p.grow || 0) * k);
+    R(p.x, p.y, s, s, p.c);
+  }
+  g.globalAlpha = 1;
+}
+
+/* ---------- 시험 상태 ---------- */
+let D, J;
+function freshDrop() {
+  return { phase: 'idle', h: DROP.rest, raw: DROP.rest, grabY: 0, h0: 0, cap: false, valid: false, vel: 0, pre: false, pop: 0,
+    helmet: 'ok', squash: 0, crackT: 0, cracks: [], pull: 0, relT: 0, bAmp: 0, bDur: 0, bt: 0, next: 'done', dropH: 0, bigHit: false, keyDir: 0, capFlash: 0 };
+}
+function freshHeat() {
+  return { phase: 'idle', pop: 0, aiming: false, keyFire: false, keys: { x: 0, y: 0 }, target: { x: 214, y: 128 }, ang: HEAT.restAng * Math.PI / 180,
+    time: 0, failAt: HEAT.need * rand(HEAT.failMin, HEAT.failMax), tip: null, inZone: false, lit: false,
+    soot: new Float32Array(SG.w * SG.h), hole: null, holeR: 0, burnT: -1, emberT: 0, flameT: 0 };
+}
+D = freshDrop(); J = freshHeat();
+
+let hitstop = 0, slowT = -1, slowScale = 1, slowHold = 0, slowRamp = 1, timeScale = 1;
+let shake = 0, flashA = 0, flinchT = 0, cheerT = 0, mood = null, clock = 0;
+let events = [];
+function later(sec, fn) { events.push({ t: sec, fn }); }
+function runLater(dt) {
+  for (const e of [...events]) { e.t -= dt; if (e.t <= 0) { events.splice(events.indexOf(e), 1); e.fn(); } }
+}
+function slow(scale, hold, ramp) { slowT = 0; slowScale = scale; slowHold = hold; slowRamp = ramp; timeScale = scale; }
+
+/* ---------- 시안 상태 ---------- */
+const S = {
+  lab: 'drop', mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', keyE: !matchMedia('(hover: none)').matches,
+  sheet: 'none', outcome: { drop: 'pass', heat: 'pass' }, speed: 1, scene: 'room1',
+};
+const SCENES = [
+  { id: 'room0', name: '방 · 업체 고르기 전', set: { mode: 'room', vendor: false, cover: false, spot: 'clip', bubble: 'none', sheet: 'none' } },
+  { id: 'room1', name: '방 · 업체 고른 뒤', set: { mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', sheet: 'none' } },
+  { id: 'cover', name: '장비 덮개 (사기 전)', set: { mode: 'room', vendor: true, cover: true, spot: 'equip', bubble: 'buy', sheet: 'none' } },
+  { id: 'test', name: '시험 중 (직접 해 보기)' },
+  { id: 'result', name: '결과 (판정 뒤)' },
+  { id: 'clip', name: '클립보드 문구', set: { mode: 'room', vendor: true, cover: false, spot: 'clip', bubble: 'none', sheet: 'clip' } },
+];
+const OUTCOMES = {
+  drop: [['pass', '합격 · 멀쩡함'], ['crack', '미달 · 금 감'], ['break', '미달 · 깨짐']],
+  heat: [['pass', '합격 · 그을음만'], ['burn', '미달 · 타고 녹음']],
+};
+const BUBBLES = {
+  vendor: () => '먼저 업체를 골라야 해요',
+  buy: () => LAB[S.lab].buy,
+  tests: () => '오늘 시험 횟수를 다 썼어요',
+  quit: () => '시험을 그만뒀어요. 횟수는 돌아오지 않아요',
+  done: () => '이 요청서는 끝났어요',
+};
+let sayText = null, sayUntil = 0;
+function say(text) { sayText = text; sayUntil = clock + 1.2; updateRoomUi(); }   // 말풍선 1.2초 (사용자 확정값)
+
+function workerX() { return S.spot === 'equip' || S.mode !== 'room' ? LAB[S.lab].testX : SPOTS[S.spot]; }
+function boxOf(name) {
+  if (name === 'door') return DOOR;
+  if (name === 'clip') return BOARD;
+  return LAB[S.lab].area;
+}
+function nearby(x) {
+  let best = null, bestD = Infinity;
+  for (const n of ['door', 'clip', 'equip']) {
+    const b = boxOf(n);
+    if (x < b.x - RANGE || x > b.x + b.w + RANGE) continue;
+    const d = Math.abs(x - (b.x + b.w / 2));
+    if (d < bestD) { best = n; bestD = d; }
+  }
+  return best;
+}
+function hitTest(p) {
+  for (const n of ['door', 'clip', 'equip']) {
+    const b = boxOf(n);
+    if (p.x >= b.x - PAD && p.x <= b.x + b.w + PAD && p.y >= b.y - PAD && p.y <= b.y + b.h + PAD) return n;
+  }
+  return null;
+}
+
+/* ---------- UI ---------- */
+const ui = {
+  frame: $('#frame'), guide: $('#guide'), bubble: $('#bubble'), day: $('#day'), toast: $('#toast'), dim: $('#dim'),
+  console: $('#console'), cTitle: $('#cTitle'), cCount: $('#cCount'), cItem: $('#cItem'), cLabel: $('#cLabel'), cValue: $('#cValue'), cUnit: $('#cUnit'), cSub: $('#cSub'),
+  cBand: $('#cBand'), cFill: $('#cFill'), cTick: $('#cTick'), cTickText: $('#cTickText'), cStatus: $('#cStatus'), cIcon: $('#cIcon'), cHow: $('#cHow'), cQuit: $('#cQuit'),
+  stamp: $('#stamp'), stampWord: $('#stampWord'), stampCap: $('#stampCap'),
+  clip: $('#clip'), clipTag: $('#clipTag'), clipEq: $('#clipEq'), clipWhat: $('#clipWhat'), clipHand: $('#clipHand'), clipBuy: $('#clipBuy'),
+  tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), toolRetry: $('#toolRetry'), scenes: $('#scenes'), groups: $('#groups'),
+};
+// 손동작 안내판 그림 (9×9 도트): 낙하 = 위 화살표 + 추, 내열 = 불꽃
+const ICONS = {
+  drop: ['....#....', '...###...', '..#####..', '....#....', '....#....', '.#######.', '.#######.', '.#######.', '...###...'],
+  heat: ['....#....', '....##...', '...###...', '..####.#.', '..######.', '.#######.', '.###.###.', '.##...##.', '..#####..'],
+};
+function setIcon(key) {
+  const ns = 'http://www.w3.org/2000/svg';
+  ui.cIcon.replaceChildren(...ICONS[key].flatMap((row, y) => [...row].map((ch, x) => {
+    if (ch !== '#') return null;
+    const r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', 1); r.setAttribute('height', 1); r.setAttribute('fill', 'currentColor');
+    return r;
+  }).filter(Boolean)));
+}
+const clampN = (v, a, b) => Math.min(b, Math.max(a, v));
+function pin(node, xDot, topDot) {
+  node.style.left = '0px';
+  const w = node.offsetWidth, cx = xDot * REF;
+  const left = clampN(cx, w / 2 + 24, 1920 - w / 2 - 24);
+  node.style.left = `${left}px`;
+  node.style.top = `${topDot * REF}px`;
+  node.style.setProperty('--tail', `${clampN(cx - (left - w / 2), 36, w - 36)}px`);
+}
+const shown = {};
+function setText(node, key, text) { if (shown[key] !== text) { shown[key] = text; node.textContent = text; } }
+function setStatus(text) { setText(ui.cStatus, 'status', text); }
+
+function guideText() {
+  if (S.mode === 'test') return LAB[S.lab].guide;
+  if (S.mode === 'result') return '사무실로 돌아가세요';
+  return S.vendor ? '시험하거나 시험 없이 승인하세요' : '클립보드에서 업체를 고르세요!';
+}
+function bubbleText() {
+  if (sayText && clock < sayUntil) return sayText;
+  return S.bubble !== 'none' && BUBBLES[S.bubble] ? BUBBLES[S.bubble]() : null;
+}
+function updateRoomUi() {
+  const L = LAB[S.lab];
+  ui.day.textContent = `${L.day}일차`;
+  ui.guide.textContent = guideText();
+  const b = bubbleText();
+  ui.bubble.hidden = !b;
+  if (b) { ui.bubble.textContent = b; pin(ui.bubble, workerX(), KEY_BOTTOM); }
+  const on = S.sheet === 'clip';
+  if (on && ui.clip.hidden) { ui.clip.hidden = false; ui.clip.classList.remove('in'); void ui.clip.offsetWidth; ui.clip.classList.add('in'); }
+  else if (!on) ui.clip.hidden = true;
+  ui.dim.hidden = !on;
+  ui.clipTag.style.background = L.css; ui.clipTag.lastChild.textContent = L.name;
+  ui.clipEq.textContent = L.equip;
+  ui.clipWhat.textContent = L.what; ui.clipHand.textContent = L.hand; ui.clipBuy.textContent = L.before;
+}
+
+// 제어반 (시험 중에만). 머리·품목·안내판은 시험을 열 때 한 번, 숫자·막대·상태는 매 프레임
+function openConsole() {
+  const L = LAB[S.lab];
+  ui.console.style.setProperty('--lab', L.css);
+  ui.console.classList.remove('is-on', 'is-pass', 'is-fail');
+  ui.cTitle.textContent = L.title;
+  ui.cCount.textContent = '남은 시험 1/2회';
+  ui.cItem.textContent = L.item;
+  ui.cHow.textContent = L.howto;
+  setIcon(S.lab);
+  const drop = S.lab === 'drop';
+  ui.cLabel.textContent = drop ? '높이' : '시간';
+  ui.cUnit.textContent = drop ? 'cm' : '초';
+  ui.cSub.textContent = drop ? `규격 ${DROP.spec * DROP.cm} cm` : `기준 ${HEAT.need.toFixed(1)}초`;
+  ui.cTickText.textContent = drop ? '규격 높이' : '기준 시간';
+  ui.cTick.classList.toggle('at-end', !drop);
+  ui.cTick.style.left = drop ? `${(DROP.spec / DROP.max) * 100}%` : '100%';
+  ui.cBand.hidden = !drop;
+  if (drop) { ui.cBand.style.left = `${((DROP.spec - DROP.snapIn) / DROP.max) * 100}%`; ui.cBand.style.width = `${((DROP.snapIn * 2) / DROP.max) * 100}%`; }
+  ui.cQuit.disabled = false;
+  shown.status = null; shown.value = null;
+  if (ui.console.hidden) { ui.console.hidden = false; ui.console.classList.remove('in'); void ui.console.offsetWidth; ui.console.classList.add('in'); }
+}
+function closeConsole() { ui.console.hidden = true; }
+function updateConsole() {
+  if (ui.console.hidden) return;
+  if (S.lab === 'drop') {
+    setText(ui.cValue, 'value', String(Math.round(D.h * DROP.cm)));
+    ui.cFill.style.width = `${Math.round((D.h / DROP.max) * 50) * 2}%`;
+    ui.console.classList.toggle('is-on', D.cap && (D.phase === 'drag' || D.phase === 'fall'));
+  } else {
+    setText(ui.cValue, 'value', J.time.toFixed(1));
+    ui.cFill.style.width = `${Math.round((J.time / HEAT.need) * 50) * 2}%`;
+    ui.console.classList.toggle('is-on', J.lit && J.inZone && J.phase === 'ready');
+  }
+  const done = S.lab === 'drop' ? D.phase === 'done' || (D.phase === 'bounce' && D.next === 'done') : J.phase === 'done';
+  ui.cQuit.disabled = done;
+}
+
+let stampTimer = 0;
+function showStamp(pass, cap) {
+  ui.stamp.classList.remove('show', 'hide', 'pass', 'fail');
+  void ui.stamp.offsetWidth;
+  ui.stampWord.textContent = pass ? '합격' : '불합격';
+  ui.stampCap.textContent = cap;
+  ui.stamp.classList.add(pass ? 'pass' : 'fail', 'show');
+  ui.console.classList.toggle('is-pass', pass); ui.console.classList.toggle('is-fail', !pass);
+  vibrate(15);
+  clearTimeout(stampTimer);
+  stampTimer = setTimeout(() => ui.stamp.classList.add('hide'), 1700 / S.speed);
+}
+function hideStamp() { clearTimeout(stampTimer); ui.stamp.classList.remove('show', 'hide'); }
+let toastTimer = 0;
+function toast(msg) {
+  ui.toast.textContent = msg; ui.toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2200 / S.speed);
+}
+
+/* ---------- 시험 흐름 ---------- */
+function resetLab() {
+  events = []; frags = []; parts = []; drips = [];
+  D = freshDrop(); J = freshHeat();
+  hitstop = 0; slowT = -1; timeScale = 1; shake = 0; flashA = 0; flinchT = 0; cheerT = 0; mood = null;
+  sayText = null; pointerId = null;
+  hideStamp(); closeConsole();
+}
+function startTest() {
+  resetLab();
+  Object.assign(S, { mode: 'test', vendor: true, cover: false, spot: 'equip', bubble: 'none', sheet: 'none', scene: 'test' });
+  openConsole();
+  setStatus('시료를 올리는 중');
+  if (S.lab === 'drop') D.phase = 'loading'; else J.phase = 'loading';
+  update();
+}
+// 결과 뒤: 판정 창(P03)은 지금 게임 것 — 시안은 0.8초에 알림만, 1.6초에 제어반을 닫고 사무실 문이 빛난다 (게임 값)
+function afterResult() {
+  later(0.8, () => toast('판정 창(P03)은 지금 게임 화면을 써요'));
+  later(1.6, () => { closeConsole(); S.mode = 'result'; S.scene = 'result'; mood = 'joy'; cheerT = 1.2; update(); });
+}
+function quitTest() {
+  if (S.mode !== 'test') return;
+  if (ui.cQuit.disabled) return;
+  resetLab();
+  Object.assign(S, { mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', sheet: 'none', scene: null });
+  say(BUBBLES.quit());
+  update();
+}
+function useEquip() {
+  if (S.mode === 'result') { say(BUBBLES.done()); return; }
+  if (S.cover) { say(BUBBLES.buy()); return; }
+  if (!S.vendor) { say(BUBBLES.vendor()); return; }
+  startTest();
+}
+
+// ----- 낙하 -----
+function dropApply(raw) {
+  raw = clamp(raw, 0, DROP.max);
+  const d = Math.abs(raw - DROP.spec);
+  if (!D.cap && d <= DROP.snapIn) { D.cap = true; D.capFlash = 0.25; vibrate(8); }
+  else if (D.cap && d > DROP.snapOut) D.cap = false;
+  D.raw = raw;
+  D.h = D.cap ? DROP.spec : raw;
+}
+function dropGrab(y) {
+  if (D.phase !== 'ready') return;
+  D.phase = 'drag'; D.grabY = y; D.h0 = D.h; D.raw = D.h; D.cap = false;
+  setStatus('추를 끌어 올리는 중 · 규격 높이 눈금에 맞추세요');
+}
+function dropMove(y) { if (D.phase === 'drag') dropApply(D.h0 + (D.grabY - y) * DROP.gain); }
+function dropRelease() {
+  if (D.phase !== 'drag') return;
+  D.keyDir = 0;
+  if (!D.cap && Math.abs(D.h - DROP.rest) < 1.5) { D.phase = 'ready'; D.h = DROP.rest; setStatus('추를 위로 끌어 규격 높이 눈금에 맞추고 손을 떼세요'); return; }
+  D.valid = D.cap; D.dropH = D.h; D.vel = 0; D.pre = false; D.phase = 'fall'; D.relT = 0.25;
+  setStatus(D.valid ? '떨어지는 중' : '떨어지는 중 · 규격 높이가 아니에요');
+}
+function dropImpact() {
+  D.h = 0; D.pre = false;
+  if (!D.valid) {
+    shake = Math.max(shake, 0.25); puff(DROP.cx, 100, 6, '#d0ccc4', 6); vibrate(8);
+    D.phase = 'bounce'; D.bAmp = 2; D.bDur = 0.18; D.bt = 0; D.next = 'rise';
+    setStatus(D.dropH < DROP.spec ? '높이가 모자라요. 규격 높이 눈금까지 끌어 올렸다 놓으세요' : '너무 높아요. 규격 높이 눈금에 맞춰 놓으세요');
+    return;
+  }
+  const o = S.outcome.drop, cm = Math.round(DROP.spec * DROP.cm);
+  hitstop = 0.085; flinchT = 0.7; D.bigHit = true;
+  if (o === 'pass') {
+    D.squash = 0.12; puff(DROP.cx, 101, 14, '#d0ccc4', 12);
+    shake = Math.min(1.8, shake + 0.5); flashA = reduceMotion ? 0.1 : 0.25; vibrate(15); slow(0.4, 0.2, 0.3);
+    D.bAmp = 4; D.bDur = 0.22;
+  } else if (o === 'crack') {
+    D.helmet = 'crack'; D.cracks = makeCracks(); D.crackT = 0; D.squash = 0.08;
+    puff(DROP.cx, 101, 18, '#d0ccc4', 12); chips(DROP.cx, 101, 10, ['#e9edf0', '#c9d1d9'], 50, 120);
+    shake = Math.min(1.8, shake + 0.8); flashA = reduceMotion ? 0.15 : 0.4; vibrate([15, 20, 30]); slow(0.3, 0.3, 0.4);
+    D.bAmp = 2; D.bDur = 0.16;
+  } else {
+    D.helmet = 'broken'; shatterHelmet();
+    puff(DROP.cx, 104, 40, '#d0ccc4', 13); chips(DROP.cx, 104, 26, ['#e9edf0', '#c9d1d9', '#ffffff'], 60, 160);
+    shake = Math.min(1.8, shake + 1.4); flashA = reduceMotion ? 0.2 : 0.75; vibrate([20, 30, 70]); slow(0.2, 0.45, 0.7);
+    D.bAmp = 0;
+  }
+  D.phase = D.bAmp > 0 ? 'bounce' : 'done'; D.bt = 0; D.next = 'done';
+  const cap = { pass: '멀쩡해요', crack: '금이 갔어요', break: '깨졌어요' }[o];
+  setStatus(o === 'pass' ? `${cm} cm에서 떨어뜨려도 멀쩡해서 합격이에요` : `${cm} cm 낙하에 ${cap}. 기준 미달이라 불합격이에요`);
+  later(0.38, () => showStamp(o === 'pass', `${cm} cm 낙하 · ${cap}`));
+  if (o === 'pass') later(0.5, () => { cheerT = 0.9; });
+  afterResult();
+}
+function updateDrop(dt, realDt) {
+  if (D.phase === 'loading') {
+    D.pop = Math.min(1, D.pop + realDt / 0.32);
+    if (D.pop >= 1) { D.phase = 'ready'; setStatus('추를 위로 끌어 규격 높이 눈금에 맞추고 손을 떼세요'); }
+  }
+  if (D.phase === 'drag' && D.keyDir) dropApply(D.raw + D.keyDir * DROP.keyRate * realDt);
+  if (D.phase === 'fall') {
+    D.vel += DROP.g * dt; D.h -= D.vel * dt;
+    if (D.valid && !D.pre && D.h <= DROP.preSlow) D.pre = true;
+    if (D.h <= 0) dropImpact();
+  } else if (D.phase === 'bounce') {
+    D.bt += dt;
+    D.h = D.bAmp * Math.sin(Math.min(1, D.bt / D.bDur) * Math.PI);
+    if (D.bt >= D.bDur) { D.h = 0; D.phase = D.next; }
+  } else if (D.phase === 'rise') {
+    D.h = Math.min(DROP.rest, D.h + 40 * dt);
+    if (D.h >= DROP.rest) D.phase = 'ready';
+  }
+  const holding = D.phase === 'ready' || D.phase === 'drag' || D.phase === 'rise';
+  D.pull += ((holding ? D.h / DROP.max : 0) - D.pull) * Math.min(1, realDt * DROP.follow);
+  D.squash = Math.max(0, D.squash - realDt);
+  D.relT = Math.max(0, D.relT - realDt);
+  D.capFlash = Math.max(0, D.capFlash - realDt);
+  if (D.helmet === 'crack') D.crackT = Math.min(1, D.crackT + realDt / 0.15);
+  if (D.phase === 'drag') setStatus(D.cap ? '규격 높이예요. 손을 떼면 떨어져요' : '추를 끌어 올리는 중 · 규격 높이 눈금에 맞추세요');
+}
+
+// ----- 내열 -----
+const SH = () => ({ x: LAB.heat.testX - 6 + 10, y: FLOOR_Y - 19 + 2 });   // 직원 앞어깨 (시험 자리에서 고정)
+function aimAt(p) {
+  const sh = SH();
+  let ang = Math.atan2(p.y - sh.y, p.x - sh.x) * 180 / Math.PI;
+  ang = clamp(ang, HEAT.aimMin, HEAT.aimMax) * Math.PI / 180;
+  const dist = Math.hypot(p.x - sh.x, p.y - sh.y);
+  const len = HEAT.reach + clamp(dist - HEAT.reach, 0, HEAT.flameMax);
+  const tip = { x: sh.x + Math.cos(ang) * len, y: sh.y + Math.sin(ang) * len };
+  const z = HEAT.zone, pad = HEAT.pad;
+  const inZone = len > HEAT.reach + 1 && tip.x >= z.x - pad && tip.x <= z.x + z.w + pad && tip.y >= z.y - pad && tip.y <= z.y + z.h + pad;
+  return { ang, tip, inZone, len };
+}
+function heatPass() {
+  J.phase = 'done'; J.lit = false; J.aiming = false; J.keyFire = false; J.time = HEAT.need;
+  cheerT = 0.9;
+  showStamp(true, `${HEAT.need.toFixed(1)}초 버팀 · 그을음만 남았어요`);
+  setStatus('기준 시간을 버텨서 합격이에요. 그을음만 남았어요');
+  afterResult();
+}
+function heatIgnite() {
+  const z = HEAT.zone, tip = J.tip || { x: z.x + z.w / 2, y: z.y + z.h / 2 };
+  J.phase = 'done'; J.lit = false; J.aiming = false; J.keyFire = false;
+  J.hole = { x: Math.round(clamp(tip.x, z.x + 4, z.x + z.w - 5)), y: Math.round(clamp(tip.y, z.y + 3, z.y + z.h - 4)) };
+  J.burnT = 0; J.emberT = 1.5; J.flameT = 1.2;
+  shake = Math.min(1.8, shake + 0.6); flashA = reduceMotion ? 0.12 : 0.3; flinchT = 0.7; vibrate([15, 25, 40]);
+  chips(J.hole.x, J.hole.y, 14, ['#ffd36b', '#ffb54a', '#fff1b8'], 40, 110);
+  const t = J.time.toFixed(1);
+  setStatus(`${t}초 만에 타서 구멍이 났어요. 기준 미달이라 불합격이에요`);
+  later(0.38, () => showStamp(false, `${t}초 · 타서 구멍이 났어요`));
+  afterResult();
+}
+function updateHeat(dt, realDt) {
+  if (J.phase === 'loading') {
+    J.pop = Math.min(1, J.pop + realDt / 0.32);
+    if (J.pop >= 1) { J.phase = 'ready'; setStatus('토치 불꽃을 끌어 표시 구역에 대고 있으세요'); }
+  }
+  if (J.keys.x || J.keys.y) {
+    J.target.x = clamp(J.target.x + J.keys.x * HEAT.keyRate * realDt, 0, W);
+    J.target.y = clamp(J.target.y + J.keys.y * HEAT.keyRate * realDt, 0, H);
+  }
+  const firing = J.phase === 'ready' && (J.aiming || J.keyFire);
+  J.lit = firing;
+  let aT = HEAT.restAng * Math.PI / 180;
+  J.tip = null; J.inZone = false;
+  if (firing) {
+    const a = aimAt(J.target);
+    aT = a.ang; J.tip = a.tip; J.inZone = a.inZone; J.len = a.len;
+    if (a.len > HEAT.reach + 1 && onJacket(a.tip.x, a.tip.y)) {
+      addSoot(a.tip.x, a.tip.y, dt);
+      if (Math.random() < dt * 40 * motionK) chips(a.tip.x, a.tip.y, 1, ['#ffd36b', '#fff1b8'], 20, 60);
+    }
+    if (J.inZone && dt > 0) {
+      J.time = Math.min(HEAT.need, J.time + dt);
+      if (S.outcome.heat === 'burn' && J.time >= J.failAt) heatIgnite();
+      else if (J.time >= HEAT.need) heatPass();
+    }
+  }
+  if (J.phase === 'ready') {
+    if (!firing) setStatus(J.time > 0 ? '손을 떼서 멈췄어요. 다시 대면 이어서 차요' : '토치 불꽃을 끌어 표시 구역에 대고 있으세요');
+    else setStatus(J.inZone ? `가열 중이에요. ${HEAT.need.toFixed(1)}초 버티면 합격` : '불꽃이 표시 구역 밖이라 멈췄어요');
+  }
+  J.ang += (aT - J.ang) * Math.min(1, realDt * HEAT.follow);
+  if (J.burnT >= 0) {
+    J.burnT += dt;
+    J.holeR = HEAT.holeR * Math.min(1, J.burnT / HEAT.holeTime);
+    if (J.burnT < 1.0 && Math.random() < dt * 14) drips.push({ x: J.hole.x + randInt(-Math.floor(J.holeR), Math.floor(J.holeR)), y: J.hole.y + J.holeR, vy: rand(0, 20), rest: false });
+    if (J.burnT < 2.5 && Math.random() < dt * 22 * motionK) parts.push({ x: J.hole.x + rand(-3, 3), y: J.hole.y - 2, vx: rand(-6, 6), vy: rand(-22, -10), life: 0, max: rand(1.0, 1.8), c: '#5d6872', s: 1, grow: 3, grav: -4, drag: 0.8, a: 0.55 });
+  }
+  J.emberT = Math.max(0, J.emberT - dt); J.flameT = Math.max(0, J.flameT - dt);
+}
+
+/* ---------- 프레임 ---------- */
+function step(realDt) {
+  realDt *= S.speed;
+  clock += realDt;
+  runLater(realDt);
+  let dt;
+  if (hitstop > 0) { hitstop -= realDt; dt = 0; }
+  else {
+    if (slowT >= 0) {
+      slowT += realDt;
+      timeScale = slowT < slowHold ? slowScale : Math.min(1, slowScale + ((slowT - slowHold) / slowRamp) * (1 - slowScale));
+      if (timeScale >= 1) { slowT = -1; timeScale = 1; }
+    }
+    dt = realDt * timeScale * (S.lab === 'drop' && D.pre ? DROP.preScale : 1);
+  }
+  if (S.lab === 'drop') updateDrop(dt, realDt); else updateHeat(dt, realDt);
+  updateFrags(dt);
+  updateParts(dt);
+  flinchT = Math.max(0, flinchT - realDt); cheerT = Math.max(0, cheerT - realDt); flashA = Math.max(0, flashA - realDt * 4);
+  shake *= Math.exp(-realDt * 6);
+  if (quiet) shake = 0;
+}
+
+function dropWorker(t, WX) {
+  if (S.mode === 'test') {
+    if (flinchT > 0) return drawWorker(t, WX, { pose: 'flinch', mark: D.bigHit ? '!' : null });
+    const holding = D.phase === 'ready' || D.phase === 'drag' || D.phase === 'rise' || D.phase === 'loading';
+    if (holding) {
+      const p = D.pull, eff = D.phase === 'drag' ? (p < 0.34 ? 1 : p < 0.67 ? 2 : 3) : 1;
+      return drawWorker(t, WX, {
+        pose: 'pull', eff, lean: -Math.round(p * 3),
+        hands: (bx, by) => { const h2 = { x: Math.round(bx + 14 - p * 4), y: Math.round(by - 7 + p * 12) }; return { h2, h1: { x: h2.x - 3, y: h2.y + 3 } }; },
+        mid: (h1, h2) => drawRopeHeld(h1, h2),
+      });
+    }
+    if (D.relT > 0) return drawWorker(t, WX, { pose: 'flinch', hands: (bx, by) => ({ h1: { x: bx - 2, y: by - 5 }, h2: { x: bx + 16, y: by - 6 } }) });
+    if (D.phase === 'bounce' && D.next === 'rise') return drawWorker(t, WX, { pose: 'idle', sweat: true });
+  }
+  return drawWorker(t, WX, { pose: mood || 'idle', mark: cheerT > 0 ? 'note' : null });
+}
+function heatWorker(t, WX) {
+  if (S.mode === 'test') {
+    const ang = J.ang;
+    const eff = J.lit ? (J.inZone ? (J.time / HEAT.need > 0.8 ? 3 : 2) : 1) : 0;
+    let nozzle = null;
+    // 호스: 가스통 밸브에서 바닥 쪽으로 처졌다가 토치 손잡이로 (직원 몸 뒤로 지나간다)
+    const sh = SH(), hx = Math.round(sh.x + Math.cos(ang) * 7), hy = Math.round(sh.y + Math.sin(ang) * 7);
+    hose(155, 96, hx - Math.cos(ang) * 3, hy - Math.sin(ang) * 3, 20);
+    drawWorker(t, WX, {
+      pose: flinchT > 0 ? 'flinch' : 'aim', eff, sweat: J.time / HEAT.need > 0.6, mark: flinchT > 0 ? '!' : cheerT > 0 ? 'note' : null,
+      hands: (bx, by) => {
+        const sx = bx + 10, sy = by + 2, ux = Math.cos(ang), uy = Math.sin(ang);
+        const h2 = { x: Math.round(sx + ux * 7), y: Math.round(sy + uy * 7) };
+        return { h2, h1: { x: Math.round(h2.x - ux * 3 - 1), y: Math.round(h2.y - uy * 3 + 2) } };
+      },
+      mid: (h1, h2) => { nozzle = drawTorch(h2.x, h2.y, ang); },
+    });
+    return nozzle;
+  }
+  drawWorker(t, WX, { pose: mood || 'idle', mark: cheerT > 0 ? 'note' : null });
+  return null;
+}
+
+function render(t) {
+  g = bufCtx;
+  const L = LAB[S.lab];
+  g.drawImage(bgs[S.lab], 0, 0);
+  if (S.mode === 'result') glow(13, 89, 26, 45);
+  const WX = workerX();
+  if (S.lab === 'drop') {
+    if (S.cover) drawCover('drop');
+    else {
+      drawDropStand();
+      const testing = S.mode === 'test';
+      drawSpecMark(testing && (D.cap || D.capFlash > 0) && (D.phase === 'drag' || D.phase === 'fall' || D.capFlash > 0), D.h, testing && D.phase !== 'loading');
+      drawHelmet();
+      drawWeight(D.h);
+      drawPulleys();
+      const holding = testing && (D.phase === 'ready' || D.phase === 'drag' || D.phase === 'rise' || D.phase === 'loading') && flinchT <= 0;
+      if (!holding) drawRopeHanging(D.h);
+    }
+    drawFrags();
+    dropWorker(t, WX);
+  } else {
+    if (S.cover) drawCover('heat');
+    else {
+      drawHeatStand();
+      drawJacket();
+      drawSoot(t);
+      if (S.mode === 'test' && J.phase === 'ready') drawZone(J.lit && J.inZone);
+      drawGasTank(S.mode !== 'test');
+    }
+    drawFrags();
+    const n = heatWorker(t, WX);
+    if (n) {
+      if (J.lit && J.tip) drawFlame(n, J.tip, t);
+      else if (J.phase !== 'done') drawPilot(n, t);
+    }
+  }
+  const near = nearby(WX);
+  const showKey = S.keyE && !bubbleText() && S.sheet === 'none' && ((S.mode === 'room' && near) || (S.mode === 'result' && near === 'door'));
+  if (showKey) drawKeyE(WX);
+  drawParts();
+  if (flashA > 0) { g.globalAlpha = flashA; R(0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
+
+  ctx.imageSmoothingEnabled = false;
+  const amt = shake * motionK;
+  const ox = Math.round(rand(-1, 1) * amt * 2) * view.s, oy = Math.round(rand(-1, 1) * amt * 2) * view.s;
+  const x = view.x + ox, y = view.y + oy, right = x + W * view.s, bottom = y + H * view.s;
+  // 방 바깥: 천장 색, 양옆은 배경 끝줄을 늘리고, 아래는 바닥 색 (R01 과 같다)
+  ctx.fillStyle = '#1b2130'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(edges[S.lab], 0, 0, 1, H, 0, y, x, H * view.s);
+  ctx.drawImage(edges[S.lab], 0, 0, 1, H, right, y, canvas.width - right, H * view.s);
+  ctx.fillStyle = '#3a4250'; ctx.fillRect(0, bottom, canvas.width, canvas.height - bottom);
+  ctx.drawImage(buf, x, y, W * view.s, H * view.s);
+}
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const realDt = Math.min((now - last) / 1000, 1 / 20);
+  last = now;
+  const hadBubble = !!(sayText && clock < sayUntil);
+  step(realDt);
+  if (hadBubble && clock >= sayUntil) { sayText = null; updateRoomUi(); }
+  updateConsole();
+  render(clock);
+}
+
+/* ---------- 입력: 마우스와 터치를 같은 포인터 코드로 ---------- */
+const view = { x: 0, y: 0, s: 1 };
+let pointerId = null;
+function toDot(e) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  return { x: (e.clientX * dpr - view.x) / view.s, y: (e.clientY * dpr - view.y) / view.s };
+}
+canvas.addEventListener('pointerdown', (e) => {
+  const p = toDot(e);
+  if (S.mode === 'test') {
+    if (pointerId !== null) return;
+    e.preventDefault();
+    pointerId = e.pointerId;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (S.lab === 'drop') dropGrab(p.y);
+    else { J.target = p; J.aiming = true; }
+    return;
+  }
+  if (S.sheet !== 'none') return;
+  const hit = hitTest(p);
+  if (hit === 'door') toast(S.mode === 'result' ? '사무실로 (사무실 시안 R01)' : '사무실로 — 판정 뒤에 빛나요');
+  else if (hit === 'clip') { if (S.mode === 'result') say(BUBBLES.done()); else { S.sheet = 'clip'; update(); } }
+  else if (hit === 'equip') useEquip();
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== pointerId) return;
+  const p = toDot(e);
+  if (S.lab === 'drop') dropMove(p.y); else J.target = p;
+});
+function endPointer(e) {
+  if (e.pointerId !== pointerId) return;
+  pointerId = null;
+  if (S.lab === 'drop') dropRelease(); else J.aiming = false;
+}
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, endPointer);
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+ui.cQuit.addEventListener('click', quitTest);
+$('#clipClose').addEventListener('click', () => { S.sheet = 'none'; update(); });
+
+const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] };
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (S.mode === 'test') {
+    if (e.key === 'Escape') { quitTest(); return; }
+    if (S.lab === 'drop') {
+      const k = KEYS[e.key];
+      if (k && k[1]) {
+        e.preventDefault();
+        if (D.phase === 'ready') { D.phase = 'drag'; D.raw = D.h; D.cap = false; }
+        if (D.phase === 'drag') D.keyDir = -k[1];
+      } else if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) dropRelease(); }
+    } else {
+      const k = KEYS[e.key];
+      if (k) { e.preventDefault(); if (k[0]) J.keys.x = k[0]; if (k[1]) J.keys.y = k[1]; }
+      else if (e.code === 'Space') { e.preventDefault(); J.keyFire = true; }
+    }
+    return;
+  }
+  if (e.repeat) return;
+  const n = Number(e.key);
+  if (n >= 1 && n <= SCENES.length) applyScene(SCENES[n - 1].id);
+  else if (e.key === 'Escape' && S.sheet !== 'none') { S.sheet = 'none'; update(); }
+  else if ((e.key === 'e' || e.key === 'E') && S.sheet === 'none') {
+    const near = nearby(workerX());
+    if (near === 'equip') useEquip(); else if (near === 'clip') { S.sheet = 'clip'; update(); } else if (near === 'door') toast('사무실로 (사무실 시안 R01)');
+  }
+});
+window.addEventListener('keyup', (e) => {
+  if (S.lab === 'drop') { const k = KEYS[e.key]; if (k && k[1]) D.keyDir = 0; return; }
+  const k = KEYS[e.key];
+  if (k) { if (k[0] && J.keys.x === k[0]) J.keys.x = 0; if (k[1] && J.keys.y === k[1]) J.keys.y = 0; }
+  if (e.code === 'Space') J.keyFire = false;
+});
+window.addEventListener('blur', () => { if (S.lab === 'heat') { J.keyFire = false; J.aiming = false; J.keys = { x: 0, y: 0 }; } else D.keyDir = 0; });
+
+/* ---------- 시안 보기 도구 ---------- */
+// 결과 장면: 시험을 규격대로 한 번 미리 돌려 그 모습을 만든다 (진동·흔들림 없이)
+function makeResult() {
+  startTest();
+  quiet = true;
+  const speed = S.speed; S.speed = 1;
+  const run = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); };
+  run(0.4);
+  if (S.lab === 'drop') {
+    D.phase = 'drag'; D.h0 = D.h; D.grabY = 0; dropApply(DROP.spec); dropRelease();
+    run(2.6);
+  } else {
+    const z = HEAT.zone;
+    J.target = { x: z.x + z.w / 2 - 2, y: z.y + z.h / 2 }; J.aiming = true;
+    for (let i = 0; i < 600 && J.phase !== 'done'; i++) { J.target = { x: z.x + z.w / 2 - 2 + Math.sin(i / 9) * 4, y: z.y + z.h / 2 + Math.cos(i / 13) * 2 }; step(1 / 60); }
+    J.aiming = false;
+    run(2.6);
+  }
+  S.speed = speed;
+  quiet = false; shake = 0; flashA = 0; ui.toast.hidden = true;
+  const o = S.outcome[S.lab], pass = o === 'pass';
+  const cm = Math.round(DROP.spec * DROP.cm);
+  const cap = S.lab === 'drop' ? `${cm} cm 낙하 · ${{ pass: '멀쩡해요', crack: '금이 갔어요', break: '깨졌어요' }[o]}`
+    : pass ? `${HEAT.need.toFixed(1)}초 버팀 · 그을음만 남았어요` : `${J.time.toFixed(1)}초 · 타서 구멍이 났어요`;
+  showStamp(pass, cap);
+  mood = 'joy'; cheerT = 1.2;
+  S.scene = 'result';
+  update();
+}
+function applyScene(id) {
+  const sc = SCENES.find((s) => s.id === id);
+  if (id === 'test') { startTest(); return; }
+  if (id === 'result') { makeResult(); return; }
+  resetLab();
+  Object.assign(S, sc.set, { scene: id });
+  update();
+}
+function buildTool() {
+  ui.scenes.replaceChildren(...SCENES.map((sc, i) => {
+    const btn = el('button', 'seg scene');
+    btn.type = 'button'; btn.dataset.scene = sc.id;
+    btn.append(el('kbd', null, String(i + 1)), document.createTextNode(sc.name));
+    btn.addEventListener('click', () => applyScene(sc.id));
+    return btn;
+  }));
+}
+function group(label, opts, isOn, pickFn) {
+  const grp = el('div', 'grp');
+  grp.append(el('span', null, label));
+  for (const [val, text] of opts) {
+    const btn = el('button', 'seg', text);
+    btn.type = 'button'; btn.setAttribute('aria-pressed', String(isOn(val)));
+    btn.addEventListener('click', () => pickFn(val));
+    grp.append(btn);
+  }
+  return grp;
+}
+function refreshTool() {
+  for (const btn of ui.scenes.querySelectorAll('.scene')) btn.setAttribute('aria-pressed', String(btn.dataset.scene === S.scene));
+  const room = S.mode === 'room';
+  ui.groups.replaceChildren(
+    group('방', [['drop', 'R03 낙하실'], ['heat', 'R04 내열실']], (v) => v === S.lab, (v) => { if (v === S.lab) return; S.lab = v; applyScene(S.scene || 'room1'); }),
+    group('결과 상태', OUTCOMES[S.lab], (v) => v === S.outcome[S.lab], (v) => { S.outcome[S.lab] = v; if (S.mode === 'result') makeResult(); else update(); }),
+    group('직원 자리', [['door', '문 앞'], ['clip', '클립보드 앞'], ['mid', '가운데'], ['equip', '장비 앞']], (v) => room && v === S.spot, (v) => { if (!room) return; S.spot = v; S.scene = matchScene(); update(); }),
+    group('말풍선', [['none', '없음'], ['vendor', '업체 먼저'], ['buy', '장비 사기 전'], ['tests', '횟수 다 씀'], ['quit', '그만둠']], (v) => v === S.bubble, (v) => { S.bubble = v; sayText = null; S.scene = matchScene(); update(); }),
+    group('머리 위 [E]', [[true, '보임'], [false, '숨김 (터치)']], (v) => v === S.keyE, (v) => { S.keyE = v; update(); }),
+    group('속도', [[1, '×1'], [0.25, '×0.25 느리게']], (v) => v === S.speed, (v) => { S.speed = v; update(); }),
+  );
+}
+function matchScene() {
+  if (S.mode !== 'room') return S.scene;
+  const sc = SCENES.find((s) => s.set && Object.keys(s.set).every((k) => S[k] === s.set[k]));
+  return sc ? sc.id : null;
+}
+function update() { updateRoomUi(); refreshTool(); }
+ui.toolRetry.addEventListener('click', () => startTest());
+
+// 접기·펼치기를 누르면 그 선택을 따르고, 그 전에는 낮은 화면(폰 가로 등, 높이 600 미만)에서 접어 둔다
+let toolPinned = null;
+function syncTool() {
+  const c = toolPinned ?? window.innerHeight < 600;
+  ui.tool.classList.toggle('is-collapsed', c);
+  ui.toolToggle.textContent = c ? '펼치기' : '접기';
+  ui.toolToggle.setAttribute('aria-expanded', String(!c));
+}
+ui.toolToggle.addEventListener('click', () => { toolPinned = !ui.tool.classList.contains('is-collapsed'); layout(); });
+
+/* ---------- 배치: 방은 정수배로 키우고, UI 틀은 같은 배율(÷6)로 맞춘다 (R01 과 같다) ---------- */
+function layout() {
+  syncTool();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = window.innerWidth, Hc = window.innerHeight;
+  canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
+  const freeH = ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
+  let s = Math.min(Wc / W, freeH / H) * dpr;
+  if (s >= 2) s = Math.floor(s);
+  view.s = s;
+  view.x = Math.floor((canvas.width - W * s) / 2);
+  view.y = Math.floor((freeH * dpr - H * s) / 2);
+  ui.frame.style.transform = `translate(${view.x / dpr}px, ${view.y / dpr}px) scale(${s / dpr / REF})`;
+}
+window.addEventListener('resize', layout);
+if ('ResizeObserver' in window) new ResizeObserver(() => layout()).observe(ui.toolBox);
+
+/* ---------- Boot ---------- */
+function start(data) {
+  if (data && typeof data === 'object') {
+    if (data.lab === 'drop' || data.lab === 'heat') S.lab = data.lab;
+    if (typeof data.scene === 'string') S.scene = data.scene;
+    if (data.outcome) Object.assign(S.outcome, data.outcome);
+  }
+  drawLabBg('drop');
+  drawLabBg('heat');
+  buildTool();
+  layout();
+  applyScene(SCENES.some((s) => s.id === S.scene) ? S.scene : 'room1');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+  requestAnimationFrame((t) => { last = t; frame(t); });
+}
+window.claude?.hot?.snapshot?.(() => ({ lab: S.lab, scene: S.scene, outcome: { ...S.outcome } }));
+window.__labs = {
+  S, applyScene, startTest, step, update, view,
+  get D() { return D; }, get J() { return J; }, get frags() { return frags.length; },
+  dropTo(h) { if (D.phase === 'ready') { D.phase = 'drag'; D.h0 = D.h; D.grabY = 0; } dropApply(h); }, dropRelease,
+  aim(x, y, on = true) { J.target = { x, y }; J.aiming = on; },
+  advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); render(clock); },
+};
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+})();
+</script>
