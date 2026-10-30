@@ -20,7 +20,11 @@ namespace Jodal.PressLab
         public bool ShowMpa;        // 압축강도(MPa)로 함께 표기
         public string Criterion;    // 합격기준 문구
         public string[] VendorNames;
-        public string Headline;     // 시험 없이 통과한 불량이 다음 날 돌아올 때의 가상 기사 제목 ({0} 수요기관, {1} 업체)
+        public string Short;        // 하루 정산 처리 내역·계약 취소 칸에 쓰는 짧은 품목 이름
+        // 아침 일보 "검수일보" (S02, 하루 앞뒤 화면 시안 3판 문구 초기안): 큰 제목 · 작은 제목({0} 수요기관, {1} 업체) · 본문 한두 줄.
+        // News 는 시험 없이 통과한 불량이 다음 날 돌아온 사고 기사, Good 은 어제 계약한 물품이 쓰여 생긴 좋은 소식 (GameDesign 3.8)
+        public string NewsTitle, NewsSub, NewsBody;
+        public string GoodTitle, GoodSub, GoodBody;
     }
 
     public enum Issue { Lowball, Broker, Accident, Collude }
@@ -105,7 +109,13 @@ namespace Jodal.PressLab
             ShowMpa = true,
             Criterion = "압축강도 24 MPa 이상",
             VendorNames = new[] { "가람레미콘", "동해산업", "누리건자재", "한빛콘크리트", "미르레미콘" },
-            Headline = "{0} 새로 깐 도로 곳곳 균열… 납품 레미콘({1}) 강도 미달 확인",
+            Short = "레미콘",
+            NewsTitle = "새로 깐 도로 곳곳 균열",
+            NewsSub = "{0} · 납품 레미콘({1}) 강도 미달",
+            NewsBody = "어제 시험 없이 승인한 레미콘이 기준에 못 미쳐 계약이 취소됐다.",
+            GoodTitle = "새 도로 막힘 없이 개통",
+            GoodSub = "{0} · 납품 레미콘({1})으로 포장",
+            GoodBody = "어제 납품된 레미콘으로 포장한 도로가 문제없이 개통됐다.",
         };
 
         public static readonly SampleSpec Block = new SampleSpec
@@ -122,7 +132,13 @@ namespace Jodal.PressLab
             ShowMpa = false,
             Criterion = "파괴하중 90 kN 이상",
             VendorNames = new[] { "다온블록", "한결건자재", "새벽콘크리트", "바름산업", "솔빛블록" },
-            Headline = "{0} 공원 보도블록 석 달 만에 깨져… 납품업체({1}) 제품 강도 미달",
+            Short = "보도블록",
+            NewsTitle = "공원 보도블록 곳곳 깨져",       // 전에는 "석 달 만에" — 5일짜리 게임에 맞지 않아 시안이 바꿨다
+            NewsSub = "{0} · 납품업체({1}) 제품 강도 미달",
+            NewsBody = "어제 시험 없이 승인한 보도블록이 기준에 못 미쳐 계약이 취소됐다.",
+            GoodTitle = "공원 산책길 새 단장",
+            GoodSub = "{0} · 보도블록({1}) 교체 마쳐",
+            GoodBody = "어제 납품된 보도블록으로 공원 산책길을 새로 깔았다. 주민들 발걸음이 가벼워졌다.",
         };
 
         public static readonly SampleSpec Crate = new SampleSpec
@@ -139,7 +155,13 @@ namespace Jodal.PressLab
             ShowMpa = false,
             Criterion = "적재하중 12 kN 이상",
             VendorNames = new[] { "숲결목공", "바른목재", "온새미산업", "나무결공방", "든솔가구" },
-            Headline = "{0} 교실 교구 보관함 선반 내려앉아… 납품업체({1}) 적재하중 미달",
+            Short = "목재 교구 보관함",
+            NewsTitle = "교실 교구 보관함 선반 내려앉아",
+            NewsSub = "{0} · 납품업체({1}) 적재하중 미달",
+            NewsBody = "어제 시험 없이 승인한 보관함이 기준에 못 미쳐 계약이 취소됐다. 다친 사람은 없었다.",
+            GoodTitle = "교실마다 새 교구 보관함",
+            GoodSub = "{0} · 목재 교구 보관함({1}) 40개 설치",
+            GoodBody = "어제 납품된 보관함 덕에 교실 정리가 한결 쉬워졌다.",
         };
 
         public static readonly SampleSpec[] Catalog = { Concrete, Block, Crate };
@@ -159,6 +181,12 @@ namespace Jodal.PressLab
         public const string AccidentPolicy = "문제가 납품 뒤에 드러나면 이미 늦어요. 조달청은 2026년부터 품질점검 대상을 안전관리물자 275개 품명에서 단가계약 물품 전체 1,570개 품명으로 넓히고, 점검 주기도 줄여요.";
         public const string AiPolicy = "조달청은 공공조달 AI 전환을 추진하고 있어요. 2026년에는 물품가격 조사·검토 같은 업무부터 AI 에이전트를 먼저 도입해요.";
 
+        // 어제 계약 체결은 없고 납품 반려만 있었던 날의 아침 일보: 검수로 불량 납품을 미리 걸렀다 (GameDesign 3.8, 문구는 통합 초기안).
+        // {0} 수요기관, {1} 업체, {2} 짧은 품목 이름
+        public const string RejectTitle = "검수로 불량 납품 막아";
+        public const string RejectSub = "{0} · 납품업체({1}) 시료 기준 미달";
+        public const string RejectBody = "어제 시험에서 기준에 못 미친 {2} 납품을 미리 막았다.";
+
         public static readonly string[] RuleChips = { "입찰가 예정가격의 84.2% 이상", "직접생산", "중대재해 없음", "담합 없음", "그중 최저가" };
 
         // 5일·15건 구조 기준 (만점 약 225점). 초기값 — GameDesign 3.6
@@ -175,6 +203,10 @@ namespace Jodal.PressLab
         }
 
         public static string RankName(int score) => Ranks[RankIndex(score)].Name;
+
+        // 직급 사다리 (엔딩 S06): 직급 수와 i 번째 직급 이름
+        public static int RankCount => Ranks.Length;
+        public static string RankAt(int i) => Ranks[i].Name;
 
         // 지금 직급의 기준 점수와 다음 직급 (가장 높으면 이름 null). 요청서 결과(P04)의 "다음 직급까지"에 쓴다
         public static (int Min, string NextName, int NextMin) RankSpan(int score)

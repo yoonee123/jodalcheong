@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Jodal.PressLab.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -21,7 +22,7 @@ namespace Jodal.PressLab.Room
         };
 
         public event Action<int> PickVendor;
-        public event Action ApprovePressed, ClosePressed, QuitPressed;
+        public event Action ApprovePressed, ClosePressed, QuitPressed, AiPressed;
         public event Action<bool> HoldChanged;              // 가압 버튼을 누르고 있는지
 
         RoomUI hud;
@@ -46,7 +47,8 @@ namespace Jodal.PressLab.Room
         Text clipTests, clipWarn, sumName, sumBudget, sumCriterion, approveText;
         GameObject[] trapChips;
         Card[] cards;
-        Button approve;
+        Button approve, aiButton;
+        Text aiText;
 
         Coroutine stampRoutine, consoleRoutine, clipRoutine;
 
@@ -55,11 +57,13 @@ namespace Jodal.PressLab.Room
             public Image Plate;
             public Text Name, PickText;
             public Text[] Values;
+            public Image[] Rows;        // 칸 바탕 (AI 분석기가 수상한 칸을 노랗게 칠한다)
             public Button Pick;
             public Image PickImg;
         }
 
         static readonly Color Chosen = UiKit.Hex(0xfff1c2);    // 고른 업체 카드의 종이색
+        static readonly Color Suspicious = UiKit.Hex(0xf0a020, 0.32f);     // AI 분석기가 표시한 칸 (옛 씬 LabUI 와 같다)
 
         public bool ClipboardOpen => clipRoot.activeSelf;
         public bool ConsoleOpen => console.gameObject.activeSelf;
@@ -273,12 +277,16 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(win, 14, new RectOffset(30, 30, 22, 26));
             UiKit.FitHeight(win);
 
-            // 제목 · 남은 시험 횟수(9) · 경고(10) · 닫기(8)
+            // 제목 · AI 분석기(5, 산 뒤에만) · 남은 시험 횟수(9) · 경고(10) · 닫기(8)
             var head = UiKit.Node("Head", clipWin);
             UiKit.HStack(head, 16, null, TextAnchor.MiddleLeft);
             UiKit.Label(head, "클립보드", 40, UiKit.PanelInk, bold: true);
             UiKit.Label(head, "압착실 · 업체 선정서", 22, UiKit.PanelMuted);
             UiKit.Spacer(head);
+            aiButton = UiKit.Button(head, "", 24, UiKit.Accent, UiKit.AccentInk, 64, out aiText);
+            UiKit.Size(aiButton, prefW: 290, minW: 290, prefH: 64, minH: 64);
+            aiButton.onClick.AddListener(() => AiPressed?.Invoke());
+            aiButton.gameObject.SetActive(false);
             clipTests = Chip(head);
             clipWarn = Chip(head);
             var close = UiKit.Button(head, "닫기" + Key("Esc"), 26, UiKit.Panel2, UiKit.PanelInk, 64, out _);
@@ -344,7 +352,7 @@ namespace Jodal.PressLab.Room
                 var paper = UiKit.Plate("Card", row, UiKit.Paper, UiKit.Border, 6);
                 UiKit.Size(paper, flexW: 1, prefW: 0);
                 UiKit.VStack(paper, 0, new RectOffset(20, 20, 14, 18));
-                var card = new Card { Plate = paper, Values = new Text[keys.Length] };
+                var card = new Card { Plate = paper, Values = new Text[keys.Length], Rows = new Image[keys.Length] };
 
                 var top = UiKit.Node("Head", paper);
                 UiKit.HStack(top, 8, new RectOffset(0, 0, 0, 8), TextAnchor.LowerLeft);
@@ -358,6 +366,9 @@ namespace Jodal.PressLab.Room
                     if (k > 0) UiKit.Line(paper, UiKit.Rule, 2);
                     var r = UiKit.Node("Row", paper);
                     UiKit.HStack(r, 8, new RectOffset(4, 4, 6, 6), TextAnchor.UpperLeft);
+                    card.Rows[k] = r.gameObject.AddComponent<Image>();
+                    card.Rows[k].color = Color.clear;
+                    card.Rows[k].raycastTarget = false;
                     UiKit.Size(UiKit.Label(r, keys[k], 19, UiKit.PaperMuted), prefW: 120, minW: 120);
                     card.Values[k] = UiKit.Label(r, "", 23, UiKit.PaperInk, mono: mono[k]);
                     UiKit.Size(card.Values[k], flexW: 1, prefW: 0);
@@ -403,8 +414,10 @@ namespace Jodal.PressLab.Room
 
         public void CloseClipboard() => clipRoot.SetActive(false);
 
-        // 클립보드 내용을 지금 상태로 채운다. chosen: 고른 업체 번호(없으면 −1), locked: 첫 시험을 시작해 업체를 바꿀 수 없음
-        public void FillClipboard(Round round, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings)
+        // 클립보드 내용을 지금 상태로 채운다. chosen: 고른 업체 번호(없으면 −1), locked: 첫 시험을 시작해 업체를 바꿀 수 없음,
+        // aiUses: AI 분석기 오늘 남은 횟수(사지 않았으면 −1, 버튼이 없다), marks: 이 요청서에서 AI 분석기가 표시한 칸
+        public void FillClipboard(Round round, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
+            int aiUses, IReadOnlyList<Finding> marks)
         {
             var spec = round.Spec;
             sumName.text = spec.Buy;
@@ -429,6 +442,7 @@ namespace Jodal.PressLab.Room
                 c.Values[3].text = v.Accident ? $"1건 (2026년 {v.AccidentMonth}월)" : "없음";
                 c.Values[4].text = $"{v.Record}건";
                 c.Values[5].text = v.Terminal;
+                foreach (var row in c.Rows) row.color = Color.clear;
 
                 var picked = i == chosen;
                 c.Plate.color = picked ? Chosen : UiKit.Paper;
@@ -440,6 +454,17 @@ namespace Jodal.PressLab.Room
             }
             approve.interactable = chosen >= 0;
             approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
+
+            // AI 분석기 (옛 씬 LabUI 와 같은 표시): 고른 칸을 노랗게 칠하고 이유를 붙인다
+            foreach (var m in marks)
+            {
+                var c = cards[m.Vendor];
+                c.Rows[m.Row].color = Suspicious;
+                c.Values[m.Row].text += $"\n<size=17><color=#b25a00><b>AI 표시 · {m.Note}</b></color></size>";
+            }
+            aiButton.gameObject.SetActive(aiUses >= 0);
+            aiButton.interactable = aiUses > 0;
+            aiText.text = (aiUses > 0 ? $"AI 분석 · 남은 {aiUses}회" : "AI 분석 · 오늘 끝") + (aiUses > 0 ? Key("A") : "");
         }
 
         // ---------- 공통 ----------

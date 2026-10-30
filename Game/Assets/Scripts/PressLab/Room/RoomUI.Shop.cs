@@ -1,0 +1,242 @@
+using System;
+using Jodal.PressLab.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Jodal.PressLab.Room
+{
+    // S04 상점 (Screens S04, 시안 S04). 장비 칸 넷(아이콘·이름·가격, 보유·준비 중 도장) → 칸을 고르면 아래 "고른 장비" 설명이 바뀌고,
+    // 아래 고정 줄의 구입 버튼("구입 · ○원")을 눌러 산다 — 두 번 누르기 (사용자 피드백 1회차). 돈이 모자라면 알림 띠.
+    // 낙하 시험대·내열 토치는 T-016·T-017 전까지 "준비 중"이라 사지 못한다. 가격·상태는 Career (GameDesign 3.7).
+    public sealed partial class RoomUI
+    {
+        static readonly string[] GearNames = { "시험 횟수 +1", "AI 분석기", "낙하 시험대", "내열 토치" };
+        static readonly string[] GearEffects =
+        {
+            "하루 시험 횟수가 1회 늘어요. 여러 번 살 수 있어요.",
+            "업체 서류에서 수상한 칸 하나를 노랗게 표시하고 이유를 붙여요.",
+            "낙하실에서 낙하·충격 시험을 할 수 있어요. 안전모 같은 품목을 시험해요.",
+            "내열실에서 내열·화재 시험을 할 수 있어요. 방화복 같은 품목을 시험해요.",
+        };
+        static readonly Color SoonFill = UiKit.Mix(UiKit.Rule, 0.45f, UiKit.Paper);
+
+        public event Action<Gear> GearPicked;   // 장비 칸을 골랐다
+        public event Action GearBuy;            // 구입 버튼
+
+        sealed class GearSlot
+        {
+            public Image Plate, Icon;
+            public Text Price;
+            public GameObject Selected, Own, Soon;
+        }
+
+        DayView shop;
+        Text shopKicker, shopRank, shopFee, shopName, shopLabName, shopEff, shopAlert, shopBuy, shopNext;
+        Image shopLabTag, shopAlertFill, shopAlertRing;
+        GameObject shopLock;
+        Button shopBuyButton;
+        readonly Text[] shopSpecs = new Text[2];
+        readonly GearSlot[] gearSlots = new GearSlot[4];
+        Sprite[] iconNormal, iconPoor, iconSoon;
+
+        public Gear ShopSelected { get; private set; }
+
+        // 장비 아이콘 (Gear 순서): 보통 · 돈 모자람 · 준비 중 (Day2D 가 그린다)
+        public void SetGearIcons(Sprite[] normal, Sprite[] poor, Sprite[] soon)
+        {
+            iconNormal = normal;
+            iconPoor = poor;
+            iconSoon = soon;
+        }
+
+        void BuildShop()
+        {
+            var d = shop = NewDay("S04 Shop", "장비 상점");
+
+            // 머리: 일차 · 직급과 점수 | 보유 수수료 (시안 .shop-who · .wallet)
+            var row = UiKit.Node("Row", d.Head);
+            UiKit.HStack(row, 16, null, TextAnchor.LowerLeft);
+            var who = UiKit.Node("Who", row);
+            UiKit.VStack(who, 4, new RectOffset(0, 0, 0, 4));
+            shopKicker = UiKit.Label(who, "", 22, UiKit.PaperMuted, bold: true);
+            shopRank = UiKit.Label(who, "", 44, UiKit.PaperInk, bold: true);
+            UiKit.Spacer(row);
+            var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 5);
+            UiKit.VStack(wallet, 4, new RectOffset(22, 22, 14, 16), TextAnchor.UpperRight).childForceExpandWidth = false;
+            UiKit.Label(wallet, "보유 수수료", 19, UiKit.PanelMuted, TextAnchor.UpperRight, bold: true);
+            shopFee = UiKit.Label(wallet, "", 46, UiKit.Accent, TextAnchor.UpperRight, mono: true);
+
+            Secbar(d.Content, "장비", out var tip);
+            tip.text = "칸을 누르면 아래에 설명이 나와요";
+            var sb = Block(d.Content, 28, 28, 4, 10);       // 고른 칸의 노란 고리(4px)와 그림자가 칸 밖으로 나온다
+            var grid = UiKit.Node("Slots", sb);
+            UiKit.HStack(grid, 12, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
+            for (var i = 0; i < gearSlots.Length; i++) gearSlots[i] = BuildSlot(grid, (Gear)i);
+
+            Secbar(d.Content, "고른 장비", out _);
+            var det = Block(d.Content, bottom: 6, spacing: 8);
+            var head = UiKit.Node("Head", det);
+            UiKit.HStack(head, 14, null, TextAnchor.MiddleLeft);
+            shopName = UiKit.Label(head, "", 46, UiKit.PaperInk, bold: true);
+            // 실험실 꼬리표 (시안 .lab-tag: 실험실 색 칸 + 작은 문 그림)
+            shopLabTag = UiKit.Plate("Lab", head, Labs.Color[Labs.Drop], 4, 0);
+            UiKit.HStack(shopLabTag, 8, new RectOffset(12, 16, 9, 7), TextAnchor.MiddleLeft);
+            var door = Bordered("Door", shopLabTag, UiKit.Rule, UiKit.Ink, 3);
+            UiKit.Size(door, prefW: 12, prefH: 19, minW: 12, minH: 19);
+            shopLabName = UiKit.Label(shopLabTag, "", 26, UiKit.Ink, bold: true);
+            shopEff = UiKit.Label(det, "", 26, UiKit.PaperInk);
+            var specs = UiKit.Node("Specs", det);
+            UiKit.VStack(specs, 2);
+            for (var i = 0; i < shopSpecs.Length; i++) shopSpecs[i] = UiKit.Label(specs, "", 24, UiKit.Pass, bold: true);
+            // 알림 띠 (시안 .alert: 모자람 빨강 · 보유 파랑 · 준비 중 주황, 4px 테두리와 글자가 같은 색)
+            shopAlertFill = UiKit.Box("Alert", det, UiKit.Paper);
+            UiKit.HStack(shopAlertFill, 0, new RectOffset(20, 20, 13, 12));
+            shopAlertRing = UiKit.Ring("Edge", shopAlertFill, UiKit.Fail, 4);
+            shopAlertRing.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Stretch(shopAlertRing.rectTransform);
+            shopAlert = UiKit.Label(shopAlertFill, "", 24, UiKit.Fail, bold: true);
+
+            // 아래 고정 줄: 구입 · 다음 날
+            UiKit.Label(d.Foot, "사지 않고 넘어가도 돼요", 21, UiKit.PaperMuted);
+            var buttons = UiKit.Node("Buttons", d.Foot);
+            UiKit.HStack(buttons, 14);
+            shopBuy = FootButton(buttons, () => GearBuy?.Invoke(), 30, out shopBuyButton);
+            UiKit.Size(shopBuyButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            var colors = shopBuyButton.colors;
+            colors.disabledColor = Color.white;     // 꺼진 모양은 ShowShop 이 직접 칠한다
+            shopBuyButton.colors = colors;
+            shopNext = FootButton(buttons, () => DayNext?.Invoke(), 30, out var next);
+            UiKit.Size(next, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            shopLock = Lock(shopBuyButton);
+            d.Root.SetActive(false);
+        }
+
+        // 장비 칸 (시안 .slot): 아이콘 칸(어두운 바탕 112) · 이름 · 가격. 고르면 테두리 바깥에 노란 고리
+        GearSlot BuildSlot(Component parent, Gear g)
+        {
+            var s = new GearSlot { Plate = UiKit.Plate("Slot", parent, UiKit.Paper, 4, 0, raycast: true) };
+            UiKit.HardShadow(s.Plate, 0, 5);
+            UiKit.Size(s.Plate, prefW: 0, flexW: 1);
+            UiKit.VStack(s.Plate, 6, new RectOffset(4, 4, 4, 12));
+            var b = s.Plate.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            var nav = b.navigation;
+            nav.mode = Navigation.Mode.None;
+            b.navigation = nav;
+            b.onClick.AddListener(() => GearPicked?.Invoke(g));
+
+            var tile = UiKit.Box("Tile", s.Plate, UiKit.Panel2);
+            UiKit.Size(tile, prefH: 112, minH: 112);
+            EdgeLine(tile, UiKit.Edge, 4, false, 0);
+            s.Icon = UiKit.Box("Icon", tile, Color.white);
+            UiKit.Anchor(s.Icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(112, 96));   // 도트 1 = 4px
+            UiKit.Label(s.Plate, GearNames[(int)g], 23, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
+            s.Price = UiKit.Label(s.Plate, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter, mono: true);
+
+            var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 4);
+            sel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            var rt = UiKit.Stretch(sel.rectTransform);
+            rt.offsetMin = new Vector2(-8, -8);
+            rt.offsetMax = new Vector2(8, 8);
+            s.Selected = sel.gameObject;
+            s.Own = SlotStamp(s.Plate, "보유", UiKit.Mix(UiKit.Pass, 0.14f, UiKit.Paper), UiKit.Pass, false);
+            s.Soon = SlotStamp(s.Plate, "준비 중", UiKit.Warn, UiKit.AccentInk, true);
+            return s;
+        }
+
+        // 칸 위의 도장 (시안 .stamp: 아이콘 칸 가운데, −10° 기울임). plate 면 검은 테두리 판(준비 중), 아니면 글자색 테두리(보유)
+        static GameObject SlotStamp(Component parent, string text, Color fill, Color ink, bool plate)
+        {
+            var img = plate ? UiKit.Plate("Stamp", parent, fill, 4, 0) : UiKit.Box("Stamp", parent, fill);
+            img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Anchor(img.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -58), Vector2.zero);
+            img.rectTransform.localRotation = Quaternion.Euler(0, 0, 10);
+            UiKit.HStack(img, 0, new RectOffset(14, 14, 10, 8), TextAnchor.MiddleCenter);
+            UiKit.FitBoth(img);
+            if (!plate)
+            {
+                var ring = UiKit.Ring("Edge", img, ink, 4);
+                ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                UiKit.Stretch(ring.rectTransform);
+            }
+            UiKit.Label(img, text, 28, ink, TextAnchor.MiddleCenter, bold: true);
+            img.gameObject.SetActive(false);
+            return img.gameObject;
+        }
+
+        // 구입 버튼 글자 왼쪽의 자물쇠 (시안 .lock: 몸통 20×15 + 고리)
+        static GameObject Lock(Button b)
+        {
+            var root = UiKit.Node("Lock", b);
+            UiKit.Anchor(root, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-62, -6), new Vector2(20, 28));
+            var body = UiKit.Box("Body", root, UiKit.PaperMuted);
+            UiKit.Anchor(body.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(20, 15));
+            var shackle = UiKit.Ring("Shackle", root, UiKit.PaperMuted, 4);
+            UiKit.Anchor(shackle.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(14, 17));
+            root.gameObject.SetActive(false);
+            return root.gameObject;
+        }
+
+        // fresh: 처음 띄울 때 (창이 내려오고 맨 위로). 칸을 고르거나 살 때는 그대로 다시 채운다
+        public void ShowShop(Career c, Gear pick, bool fresh)
+        {
+            ShopSelected = pick;
+            shopKicker.text = $"{c.Day}일차 정산 뒤";
+            shopRank.text = $"{c.Rank} {c.Score}점";
+            shopFee.text = Rules.Won(c.Fee);
+            shopNext.text = $"다음 날 · {c.Day + 1}일차 시작";     // 버튼 둘이 나란해 키 표시(Enter · Space)는 붙이지 않는다
+
+            for (var i = 0; i < gearSlots.Length; i++)
+            {
+                var g = (Gear)i;
+                var st = c.StateOf(g);
+                var s = gearSlots[i];
+                s.Icon.sprite = st == GearState.Soon ? iconSoon?[i] : st == GearState.Poor ? iconPoor?[i] : iconNormal?[i];
+                s.Plate.color = st == GearState.Soon ? SoonFill : UiKit.Paper;
+                s.Price.text = st == GearState.Soon ? "준비 중" : st == GearState.Owned ? "보유" : Rules.Won(c.PriceOf(g));
+                s.Price.color = st == GearState.Poor ? UiKit.Fail : UiKit.PaperMuted;
+                s.Selected.SetActive(g == pick);
+                s.Own.SetActive(st == GearState.Owned);
+                s.Soon.SetActive(st == GearState.Soon);
+            }
+
+            var state = c.StateOf(pick);
+            var price = c.PriceOf(pick);
+            shopName.text = GearNames[(int)pick];
+            var lab = pick == Gear.Drop ? Labs.Drop : pick == Gear.Heat ? Labs.Heat : -1;
+            shopLabTag.gameObject.SetActive(lab >= 0);
+            if (lab >= 0)
+            {
+                shopLabTag.color = (Color)Labs.Color[lab];
+                shopLabName.text = Labs.Names[lab];
+            }
+            shopEff.text = GearEffects[(int)pick];
+            shopSpecs[0].text = "· " + (pick == Gear.Tests ? $"하루 시험 {c.TestsPerDay}회 → {c.TestsPerDay + 1}회"
+                : pick == Gear.Ai ? $"하루 {Campaign.AiUsesPerDay}회 쓸 수 있어요" : $"{Labs.Names[lab]} 장비가 열려요");
+            shopSpecs[1].text = "· " + (pick == Gear.Tests ? $"살 때마다 +{Rules.Won(Career.TestPriceStep)}"
+                : pick == Gear.Ai ? "한 번 사면 매일 써요" : "한 번 사면 계속 써요");
+
+            shopAlertFill.gameObject.SetActive(state != GearState.Buy);
+            var tone = state == GearState.Poor ? UiKit.Fail : state == GearState.Owned ? UiKit.Pass : UiKit.Mix(UiKit.Warn, 0.7f, UiKit.PaperInk);
+            shopAlertFill.color = state == GearState.Poor ? UiKit.Mix(UiKit.Fail, 0.1f, UiKit.Paper)
+                : state == GearState.Owned ? UiKit.Mix(UiKit.Pass, 0.09f, UiKit.Paper) : UiKit.Mix(UiKit.Warn, 0.16f, UiKit.Paper);
+            shopAlertRing.color = tone;
+            shopAlert.color = tone;
+            shopAlert.text = state == GearState.Poor ? $"가격 {Rules.Won(price)} · 보유 수수료가 {Rules.Won(price - c.Fee)} 모자라요"
+                : state == GearState.Owned ? "이미 들인 장비예요" : "준비 중 · 이 시험은 아직 만드는 중이에요";
+
+            // 살 수 없으면 버튼이 눌린 채 회색 (시안 .sheet-btn:disabled)
+            var can = state == GearState.Buy;
+            shopBuyButton.interactable = can;
+            var img = (Image)shopBuyButton.targetGraphic;
+            img.color = can ? UiKit.Panel : UiKit.Rule;
+            img.GetComponent<Shadow>().enabled = can;
+            shopBuy.color = can ? UiKit.PanelInk : UiKit.PaperMuted;
+            shopBuy.rectTransform.anchoredPosition = new Vector2(state == GearState.Poor ? 16 : 0, 0);
+            shopLock.SetActive(state == GearState.Poor);
+            shopBuy.text = state == GearState.Poor ? "구입" : state == GearState.Owned ? "보유 중" : state == GearState.Soon ? "준비 중"
+                : $"구입 · {Rules.Won(price)}";
+            OpenDay(shop, fresh, fresh);
+        }
+    }
+}

@@ -8,9 +8,9 @@ using UnityEngine.Rendering.Universal;
 
 namespace Jodal.PressLab.EditorTools
 {
-    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(사무실 시안 그림)과 R02 압착실(Figma 압착실 배치에 아티팩트 그림체)을 한 씬에 두고,
-    // RoomGame 이 지금 방만 켠다 (T-032). 요청서 한 건이 사무실에서 시작해 압착실을 거쳐 사무실로 돌아온다.
-    // 방·프레스·직원 그림은 실행할 때 코드로 그린다 (Office2D·PressRoom·PressBay2D·Worker2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
+    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(사무실 시안 그림)과 R02 압착실(Figma 압착실 배치에 아티팩트 그림체), 하루 앞뒤 독립 화면(S02~S06)을
+    // 한 씬에 두고 RoomGame 이 지금 것만 켠다 (T-032, T-040). 하루가 아침 브리핑에서 시작해 요청서를 사무실 → 압착실 → 사무실로 처리하고 정산·상점을 거쳐 다음 날로 간다.
+    // 방·프레스·직원·독립 화면 그림은 실행할 때 코드로 그린다 (Office2D·PressRoom·PressBay2D·Worker2D·Day2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
     // 렌더러·도트 머티리얼은 2D 시험실 씬 메뉴가 만들어 둔 것을 그대로 쓰고, 빌드 목록에는 넣지 않는다 (빌드 설정은 바꾸지 않는다).
     public static class LabRoomProtoSceneBuilder
     {
@@ -82,8 +82,13 @@ namespace Jodal.PressLab.EditorTools
             Assign(room, "hud", hud);
             Assign(room, "ui", pressUi);
 
+            // 하루 앞뒤 독립 화면(S02~S06)의 그림: 소품 없는 방 배경 · 직원 두 자세 · 상점 장비 아이콘 (T-040)
+            var dayArt = new GameObject("Day Screens").AddComponent<Day2D>();
+            Assign(dayArt, "material", mat);
+
             Assign(game, "office", office);
             Assign(game, "press", room);
+            Assign(game, "day", dayArt);
             Assign(game, "hud", hud);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

@@ -103,7 +103,7 @@ namespace Jodal.PressLab
         static void AccidentNews(Sheet s, List<AccidentReport> accidents)
         {
             foreach (var a in accidents)
-                s.News("가상 기사 · 기관·업체는 가상입니다", a.Headline,
+                s.News("가상 기사 · 기관·업체는 가상입니다", $"{a.Title}\n<size=24>{a.Sub}</size>",
                     $"시험 없이 승인한 계약 취소: 평가 −{a.Points}점 · 수수료 −{Rules.Won(a.Clawback)} 회수 · 경고 +1");
             s.Policy(Rules.AccidentPolicyLabel, Rules.AccidentPolicy);
         }
