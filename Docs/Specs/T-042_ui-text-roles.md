@@ -62,7 +62,7 @@ role: S2
 
 - **정본은 `Docs/Design/Screens.md` 7.1.** 역할 이름·글꼴·굵기·크기·줄 간격을 그대로 옮긴다. 표의 값은 `UiKit` 한 곳에만 적는다
 - 모양(권장 — 이름은 S2 가 더 낫게 바꿔도 된다. 바꾸면 보고서에 적는다):
-  - `public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Number, NumberLarge, Code }`
+  - `public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Tag, Number, NumberLarge, Code }` (`Tag` 는 10/30 T-043 결정으로 더함 — Screens 7.1)
   - 새 글자: `UiKit.Text(Component parent, string text, TextRole role, Color color, TextAnchor align = TextAnchor.UpperLeft, string name = "Text")`
   - 이미 만든 글자를 바꿀 때: `UiKit.Apply(Text t, TextRole role)`
   - 버튼: `UiKit.Button(…)` 이 크기 숫자 대신 역할을 받는다
