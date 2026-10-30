@@ -6,7 +6,8 @@ namespace Jodal.PressLab.Room
     // R01 사무실 (T-032). 배치·그림·상태·문구는 사무실 시안(Prototypes/screens/R01_office.html, 10/29 사용자 확인)과 같다: 왼쪽부터 팩스 · 책상 · 문 문 문.
     // 새 요청서가 오면 팩스가 울리고 빛난다 → 직원이 자동으로 걸어가 받는다(그동안 다른 입력은 받지 않는다) → P01 이 열린다 → 닫으면 그 실험실 문이 빛난다.
     // 받은 요청서는 책상에 놓여 언제든 다시 본다. 실험실에서 판정을 마치고 돌아오면 P04 요청서 결과가 뜬다 (Screens R01).
-    // 이동은 압착실과 같다: 바닥을 누르면 그 자리로, 물건을 누르면 걸어가서 바로 쓴다. 키보드 A·D(←→)·E(Space) 는 보조.
+    // 이동은 압착실과 같다: 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 쓰고, 범위 밖이면 범위에 들 때까지만 걸어가 쓴다 (지시서 6-2).
+    // 키보드 A·D(←→)·E(Space) 는 보조.
     public sealed class OfficeRoom : MonoBehaviour
     {
         public enum Spot { None = -1, Fax, Desk, Door0, Door1, Door2 }
@@ -26,7 +27,7 @@ namespace Jodal.PressLab.Room
         const float RingTime = 0.8f;                // 팩스가 울린 뒤 직원이 걸어가기까지
         const float TakeTime = 0.25f;               // 팩스 앞에 닿아 요청서를 받는 동안
         const float RingFrame = 0.16f;              // 울림 두 프레임이 바뀌는 간격 (시안)
-        const float Reach = 18;                     // 서는 자리에서 이만큼 안이면 물건 위에 표시가 뜨고 E 로 쓴다 (압착실과 같다)
+        const float Range = 16;                     // ⚠ 물건 그림 상자 가로 범위에서 양옆 이만큼 안이면 쓸 수 있다 (초기값, 압착실과 같다)
         const float Pad = 4;                        // 물건을 누르는 판정 여유 (압착실과 같다)
         const float BubbleBottom = FloorY - 41;     // 말풍선 몸통 아래 끝 = 직원 머리 위 4도트 (시안 93)
 
@@ -140,14 +141,25 @@ namespace Jodal.PressLab.Room
         static bool Inside(RectInt r, Vector2 p) =>
             p.x >= r.xMin - Pad && p.x <= r.xMax + Pad && p.y >= r.yMin - Pad && p.y <= r.yMax + Pad;
 
+        // 물건 그림 상자 (범위를 재는 가로 폭)
+        static RectInt Box(Spot s) => s == Spot.Fax ? Office2D.Fax : s == Spot.Desk ? Office2D.Desk : Office2D.Door(s - Spot.Door0);
+
+        bool InRange(Spot s)
+        {
+            var b = Box(s);
+            return walker.Foot >= b.xMin - Range && walker.Foot <= b.xMax + Range;
+        }
+
+        // 범위 안의 물건 중 상자 가운데가 가장 가까운 것
         Spot Nearby()
         {
             var best = Spot.None;
-            var bestD = Reach;
+            var bestD = float.MaxValue;
             for (var s = Spot.Fax; s <= Spot.Door2; s++)
             {
-                var d = Mathf.Abs(walker.Foot - StandX(s));
-                if (d <= bestD) { best = s; bestD = d; }
+                if (!InRange(s)) continue;
+                var d = Mathf.Abs(walker.Foot - Box(s).center.x);
+                if (d < bestD) { best = s; bestD = d; }
             }
             return best;
         }
@@ -188,8 +200,8 @@ namespace Jodal.PressLab.Room
         {
             if (!Free) return;
             var s = HitTest(dot);
-            if (s != Spot.None) GoTo(s);
-            else walker.WalkTo(dot.x);
+            if (s == Spot.None) walker.WalkTo(dot.x);
+            else UseOrGo(s);
         }
 
         public void PointerDrag(Vector2 dot)
@@ -199,7 +211,18 @@ namespace Jodal.PressLab.Room
 
         public void PointerUp() { }
 
-        public void GoTo(Spot s) => walker.GoTo((int)s, StandX(s));
+        // 범위 안이면 걷지 않고 바로 쓰고, 밖이면 범위에 들 때까지만 걷는다
+        public void UseOrGo(Spot s)
+        {
+            if (InRange(s)) { walker.Stop(); Use(s); }
+            else GoTo(s);
+        }
+
+        public void GoTo(Spot s)
+        {
+            var b = Box(s);
+            walker.GoTo((int)s, b.xMin - Range, b.xMax + Range);
+        }
 
         // 테스트·디버그용: 서 있는 자리에서 바로 그 물건을 쓴다 (걷지 않고)
         public void UseNow(Spot s)
@@ -245,7 +268,7 @@ namespace Jodal.PressLab.Room
             if (hud.ResultOpen) { if (enter || use) game.ConfirmResult(); return; }
             if (!Free || !(use || space)) return;
             var s = Nearby();
-            if (s != Spot.None) GoTo(s);
+            if (s != Spot.None) { walker.Stop(); Use(s); }
         }
 
         // 물건 상태는 요청서 단계에서 정해진다 (시안의 장면과 같다)
@@ -276,15 +299,12 @@ namespace Jodal.PressLab.Room
                 : now >= RoomGame.Step.Judged || (now == RoomGame.Step.Waiting && game.Round != null) ? "다음 요청서를 기다리세요"
                 : "팩스에서 요청서를 받으세요");
 
-            // 표시는 지금 쓸 수 있는 물건에만 띄운다 (말풍선이 떠 있으면 숨긴다)
+            // 머리 위 [E] 는 범위 안의 물건을 지금 쓸 수 있을 때만 띄운다 (말풍선이 떠 있으면 숨긴다)
             var near = Free && hud.Bubble == null ? Nearby() : Spot.None;
-            if (near == Spot.Fax && now == RoomGame.Step.Ringing) hud.ShowPrompt("요청서 보기", Office2D.Fax.x + 12, Office2D.Fax.y - 4);
-            else if (near == Spot.Desk && HasPaper) hud.ShowPrompt("요청서 보기", Office2D.Desk.x + 25, Office2D.Desk.y - 4);
-            else if (near >= Spot.Door0 && near - Spot.Door0 == game.Lab && now == RoomGame.Step.ToLab)
-            {
-                var d = Office2D.Door(game.Lab);
-                hud.ShowPrompt(Labs.Names[game.Lab] + "로", d.x + 12, Office2D.Plate(game.Lab).y - 4);
-            }
+            var usable = near == Spot.Fax ? now == RoomGame.Step.Ringing
+                : near == Spot.Desk ? HasPaper
+                : near >= Spot.Door0 && near - Spot.Door0 == game.Lab && now == RoomGame.Step.ToLab;
+            if (usable) hud.ShowPrompt(walker.Foot, BubbleBottom);
             else hud.HidePrompt();
             hud.PlaceBubble(walker.Foot, BubbleBottom);
         }

@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace Jodal.PressLab.Room
 {
-    // 걷는 방의 직원 발 자리 (방마다 하나). 바닥을 누른 자리나 물건의 서는 자리까지 걷고, 키보드 A·D(←→)로도 걷는다.
+    // 걷는 방의 직원 발 자리 (방마다 하나). 바닥을 누른 자리나 물건의 범위까지 걷고, 키보드 A·D(←→)로도 걷는다.
     // 입력에 바로 반응한다: 가속·감속 없이 같은 속도로 걷고, 떼거나 닿으면 그 자리에 선다 (압착실 10/29 그대로).
     // 자동 이동(사무실 팩스)은 입력을 받지 않고 끝까지 걷는다. 물건 번호는 방마다의 Spot 을 int 로 받는다 (−1 이면 없음).
     public sealed class RoomWalker
@@ -64,11 +64,12 @@ namespace Jodal.PressLab.Room
             goal = Mathf.Clamp(x, minX, maxX);
         }
 
-        public void GoTo(int spot, float standX)
+        // 물건까지: 발이 그 물건의 범위 [lo, hi] 에 들 때까지만 걷는다 (지시서 6-2). 닿으면 Step 이 그 물건 번호를 돌려준다
+        public void GoTo(int spot, float lo, float hi)
         {
             if (Auto) return;
             Pending = spot;
-            goal = standX;
+            goal = Mathf.Clamp(Foot, lo, hi);
         }
 
         // 바닥을 누른 채 끌면 목표를 따라 옮긴다 (물건으로 가는 중이 아닐 때만)

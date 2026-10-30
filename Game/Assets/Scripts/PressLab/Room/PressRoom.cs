@@ -36,7 +36,7 @@ namespace Jodal.PressLab.Room
 
         // 걷기·가까이 (초기값)
         const float WalkSpeed = 72;         // 도트/초. 문에서 프레스 앞까지 2초쯤 (GameDesign 3.9 "걸음은 빠르게")
-        const float Reach = 18;             // 서는 자리에서 이만큼 안이면 물건 위에 표시가 뜨고 E 로 연다
+        const float Range = 16;             // ⚠ 물건 그림 상자 가로 범위에서 양옆 이만큼 안이면 머리 위에 [E] 가 뜨고 그 자리에서 연다 (초기값, 지시서 6-2)
         const float Pad = 4;                // 물건을 누르는 판정을 손가락 크기로 넓힌다 (도트)
         const float BubbleBottom = FloorY - 41;     // 말풍선 몸통 아래 끝 (직원 머리 위 4도트, 사무실 시안과 같다)
         const float VerdictDelay = 0.8f;    // 시험 도장을 보여 준 뒤 판정 창(P03)이 뜨기까지 (초기값). 그동안은 계속 누를 수 있다
@@ -337,29 +337,39 @@ namespace Jodal.PressLab.Room
         static bool Inside(RectInt r, Vector2 p) =>
             p.x >= r.xMin - Pad && p.x <= r.xMax + Pad && p.y >= r.yMin - Pad && p.y <= r.yMax + Pad;
 
-        // 서는 자리에 가장 가까운 물건 (Reach 안일 때만)
+        // 물건 그림 상자 (범위를 재는 가로 폭). 프레스는 레버와 프레스를 함께 덮는 상자다
+        static RectInt Box(Spot s) => s == Spot.Door ? Door : s == Spot.Clipboard ? Board : PressArea;
+
+        bool InRange(Spot s)
+        {
+            var b = Box(s);
+            return walker.Foot >= b.xMin - Range && walker.Foot <= b.xMax + Range;
+        }
+
+        // 범위 안의 물건 중 상자 가운데가 가장 가까운 것
         Spot Nearby()
         {
             var best = Spot.None;
-            var bestD = Reach;
+            var bestD = float.MaxValue;
             foreach (var s in new[] { Spot.Door, Spot.Clipboard, Spot.Press })
             {
-                var d = Mathf.Abs(walker.Foot - StandX(s));
-                if (d <= bestD) { best = s; bestD = d; }
+                if (!InRange(s)) continue;
+                var d = Mathf.Abs(walker.Foot - Box(s).center.x);
+                if (d < bestD) { best = s; bestD = d; }
             }
             return best;
         }
 
         bool Free => (phase == Phase.Walk || phase == Phase.Done) && !game.Busy;
 
-        // 바닥을 누르면 그 자리로, 물건을 누르면 그 물건까지 걸어가서 바로 연다 (시험 중에는 방을 누르는 것도 가압)
+        // 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 열고, 밖이면 범위에 들 때까지만 걸어가 연다 (시험 중에는 방을 누르는 것도 가압)
         public void PointerDown(Vector2 dot)
         {
             if (phase == Phase.Test) { pointerHeld = true; return; }
             if (!Free) return;
             var s = HitTest(dot);
-            if (s != Spot.None) GoTo(s);
-            else WalkTo(dot.x);
+            if (s == Spot.None) WalkTo(dot.x);
+            else UseOrGo(s);
         }
 
         public void PointerDrag(Vector2 dot)
@@ -371,7 +381,17 @@ namespace Jodal.PressLab.Room
 
         public void WalkTo(float x) => walker.WalkTo(x);
 
-        public void GoTo(Spot s) => walker.GoTo((int)s, StandX(s));
+        public void UseOrGo(Spot s)
+        {
+            if (InRange(s)) { walker.Stop(); Use(s); }
+            else GoTo(s);
+        }
+
+        public void GoTo(Spot s)
+        {
+            var b = Box(s);
+            walker.GoTo((int)s, b.xMin - Range, b.xMax + Range);
+        }
 
         // 물건과 상호작용한다. 지금 할 수 없으면 직원이 말풍선으로 이유를 말한다 (Screens 2.3, 문구는 초기안)
         void Use(Spot s)
@@ -481,7 +501,7 @@ namespace Jodal.PressLab.Room
                     else if (use || space)
                     {
                         var s = Nearby();
-                        if (s != Spot.None) GoTo(s);
+                        if (s != Spot.None) { walker.Stop(); Use(s); }
                     }
                     break;
             }
@@ -495,12 +515,10 @@ namespace Jodal.PressLab.Room
                 : round.Chosen == null ? "클립보드에서 업체를 고르세요!"
                 : "시험하거나 시험 없이 승인하세요");
 
-            // 표시는 지금 할 수 있는 물건에만 띄운다: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 클립보드·프레스에 띄우지 않는다
+            // 머리 위 [E] 는 지금 할 수 있는 물건이 범위 안에 있을 때만: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 클립보드·프레스에 띄우지 않는다
             var near = Free && hud.Bubble == null && !ui.ConsoleOpen ? Nearby() : Spot.None;
             if (phase == Phase.Done && near != Spot.Door) near = Spot.None;
-            if (near == Spot.Door) hud.ShowPrompt("사무실로", Door.center.x, Door.yMin - 4);
-            else if (near == Spot.Clipboard) hud.ShowPrompt("업체 고르기", Board.center.x, Board.yMin - 5);
-            else if (near == Spot.Press) hud.ShowPrompt("시험하기", LeverX + BayOffset.x - 3, 98);
+            if (near != Spot.None) hud.ShowPrompt(walker.Foot, BubbleBottom);
             else hud.HidePrompt();
             hud.PlaceBubble(walker.Foot, BubbleBottom);
 

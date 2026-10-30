@@ -9,7 +9,7 @@ namespace Jodal.PressLab.Room
     // 걷는 방들이 함께 쓰는 화면 글자와 창 (Screens 2장 공통 요소, 5장 펼침 창). 1920×1080 기준으로 짜고 Pixel Perfect Camera 가 그리는 영역(PixelCamera.ViewRect)에 맞춘다.
     // 모양은 사무실 시안(Prototypes/screens/R01_office.html)의 CSS 를 옮겼다: 오른쪽 위 일차·일시정지(2.1, 일시정지는 모양만 — 동작은 11/16),
     // 왼쪽 위 안내 문구(2.2), 직원 말풍선(2.3), 문패 글자, 펼침 창 뒤 어둡게, 방을 바꾸는 페이드, 알림.
-    // 물건 위 상호작용 표시(2.3)는 압착실에서 정한 노란 칩을 그대로 쓴다 (시안의 어두운 칩과 달라 압착실을 기준으로 했다).
+    // 상호작용 표시(2.3)는 직원 머리 위 [E] 하나다 (10/30 사용자 요청, 지시서 6-1): 시안 표시의 E 키 배지에서 글자를 뺀 모양이고, 터치 기기에서는 띄우지 않는다.
     // 펼침 창 P01·P03·P04 는 RoomUI.Sheets.cs, 압착실 창(P02 클립보드·T01 제어반·도장)은 PressRoomUI 가 Slot 에 끼워 넣는다.
     public sealed partial class RoomUI : MonoBehaviour
     {
@@ -34,7 +34,7 @@ namespace Jodal.PressLab.Room
 
         Text guide, day;
         RectTransform prompt, bubble, bubbleTail;
-        Text promptText, bubbleText;
+        Text bubbleText;
         float bubbleT;
         readonly Text[] plates = new Text[3];
 
@@ -45,7 +45,7 @@ namespace Jodal.PressLab.Room
 
         public string Guide => guide.text;
         public string Bubble => bubble.gameObject.activeSelf ? bubbleText.text : null;
-        public string Prompt => prompt.gameObject.activeSelf ? promptText.text : null;
+        public bool PromptShown => prompt.gameObject.activeSelf;
         public float FadeAlpha => fade.gameObject.activeSelf ? fade.color.a : 0;
         public bool SheetOpen => RequestOpen || VerdictOpen || ResultOpen;
 
@@ -173,26 +173,36 @@ namespace Jodal.PressLab.Room
             foreach (var p in plates) p.gameObject.SetActive(on);
         }
 
-        // ---------- 물건 위 상호작용 표시 (압착실의 노란 칩) ----------
+        // ---------- 직원 머리 위 [E] (시안 .marker 의 어두운 칩과 노란 E 키 배지, 글자는 뺐다) ----------
 
         void BuildPrompt()
         {
-            var img = UiKit.Plate("Prompt", Slot(Layer.Room), UiKit.Accent, 4, 0);
-            UiKit.HardShadow(img, 0, 5);
+            var img = UiKit.Plate("Prompt", Slot(Layer.Room), UiKit.Panel, 4, 5);
             prompt = img.rectTransform;
             UiKit.Anchor(prompt, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(18, 18, 8, 10));
+            UiKit.HStack(img, 0, new RectOffset(12, 12, 10, 10));
             UiKit.FitBoth(img);
-            promptText = UiKit.Label(img, "", 26, UiKit.AccentInk, bold: true);
+            var key = UiKit.Plate("Key", img, UiKit.Accent, 3, 0);
+            UiKit.Size(key, prefW: 44, prefH: 44, minW: 44, minH: 44);
+            var e = UiKit.Label(key, "E", 28, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true, mono: true);
+            UiKit.Stretch(e.rectTransform);
+
+            // 꼬리 (시안 .marker::before·after: 바깥 검정 36×18, 안 칩색 22×11)
+            var tail = UiKit.Box("Tail", img, UiKit.Edge);
+            tail.sprite = UiKit.Tail;
+            tail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Anchor(tail.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 1), new Vector2(0, 4), new Vector2(36, 18));
+            var fill = UiKit.Box("Fill", tail, UiKit.Panel);
+            fill.sprite = UiKit.Tail;
+            UiKit.Anchor(fill.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(22, 11));
             img.gameObject.SetActive(false);
         }
 
-        // (x, y): 표시의 아래 가운데 (방 도트)
-        public void ShowPrompt(string label, float x, float y)
+        // (x, bottom): 직원 가운데 x 와 칩 몸통 아래 끝 y (방 도트, 말풍선과 같은 자리). 키보드가 없는 기기(터치)에서는 띄우지 않는다
+        public void ShowPrompt(float x, float bottom)
         {
-            var t = label + Key("E", "#6b5a1e");
-            if (promptText.text != t) promptText.text = t;
-            prompt.anchoredPosition = DotPos(x, y);
+            if (!showKeys) { HidePrompt(); return; }
+            prompt.anchoredPosition = DotPos(x, bottom);
             prompt.gameObject.SetActive(true);
         }
 
