@@ -61,6 +61,7 @@ namespace Jodal.PressLab.Room
             public Text Name, PickText;
             public GameObject Stamp;
             public Image[] Caps;        // 이름 띠 칸 (고른 업체 열의 파랑이 띠까지 이어진다)
+            public Text[] CapNotes;     // 이름 띠 칸의 AI 표시 글자 — 값 아래에 붙이면 그 줄만 높아져서 띠에 둔다 (10/30 사용자 "줄 간격을 같게")
             public Image[] Cells;       // 값 칸 바탕 (고른 업체 열은 파랗게, AI 분석기가 표시한 칸은 주황으로)
             public Text[] Values;
             public Button Pick;
@@ -69,7 +70,6 @@ namespace Jodal.PressLab.Room
 
         static readonly Color ChosenFill = UiKit.Mix(UiKit.Pass, 0.08f, UiKit.Paper);       // 고른 업체 열 (시안 --pass 8%)
         static readonly Color Suspicious = UiKit.Mix(UiKit.Warn, 0.32f, UiKit.Paper);       // AI 분석기가 표시한 칸 (시안 --warn 32%, 옛 씬 LabUI 와 같은 값)
-        static readonly string AiInk = UiKit.HexOf(UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk));
 
         public bool ClipboardOpen => clip.Root.activeSelf;
         public bool ConsoleOpen => console.gameObject.activeSelf;
@@ -345,7 +345,8 @@ namespace Jodal.PressLab.Room
             var table = UiKit.Plate("Vendors", parent, UiKit.Paper, 4, 0);
             UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
             cols = new Column[3];
-            for (var i = 0; i < cols.Length; i++) cols[i] = new Column { Caps = new Image[keys.Length], Cells = new Image[keys.Length], Values = new Text[keys.Length] };
+            for (var i = 0; i < cols.Length; i++)
+                cols[i] = new Column { Caps = new Image[keys.Length], CapNotes = new Text[keys.Length], Cells = new Image[keys.Length], Values = new Text[keys.Length] };
 
             // 머리 줄: 업체 이름 (고르면 "선정" 도장)
             var hr = TableRow(table);
@@ -361,14 +362,19 @@ namespace Jodal.PressLab.Room
 
             for (var k = 0; k < keys.Length; k++)
             {
-                // 이름 띠 (시안 .cap: 위 점선 3px — 첫 줄은 머리 줄 아래 선이 있어 없다). 아래 여백을 두어 글자 꼬리가 아래 값 칸 바탕에 덮이지 않게 한다
+                // 이름 띠 (시안 .cap: 위 점선 3px — 첫 줄은 머리 줄 아래 선이 있어 없다). 아래 여백을 두어 글자 꼬리가 아래 값 칸 바탕에 덮이지 않게 한다.
+                // 칸마다 이름(첫 열만) 옆에 AI 표시 자리를 둔다
                 var band = TableRow(table);
                 for (var i = 0; i < cols.Length; i++)
                 {
                     if (i > 0) ColumnLine(band, UiKit.PaperInk);
-                    var cap = cols[i].Caps[k] = Cell(band, UiKit.Paper, new RectOffset(14, 14, 5, 4), TextAnchor.UpperLeft);
+                    var cap = cols[i].Caps[k] = UiKit.Box("Cap", band, UiKit.Paper);
+                    UiKit.HStack(cap, 10, new RectOffset(14, 14, 5, 4), TextAnchor.LowerLeft);
+                    UiKit.Size(cap, prefW: 0, flexW: 1, minW: 0);
                     if (k > 0) TopDots(cap);
                     if (i == 0) UiKit.Label(cap, keys[k], NoteSize, UiKit.PaperMuted, bold: true);
+                    var note = cols[i].CapNotes[k] = UiKit.Label(cap, "", NoteSize, UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk), bold: true);
+                    UiKit.Size(note, prefW: 0, flexW: 1);
                 }
                 // 값 줄 (칸에는 값만, 띠 바로 아래). 값은 모두 본문 글꼴 한 크기 — 숫자만 고정폭이던 것을 맞췄다
                 var row = TableRow(table);
@@ -403,12 +409,12 @@ namespace Jodal.PressLab.Room
             return row;
         }
 
-        // 표 한 칸. 업체 세 열이 폭을 똑같이 나눈다
+        // 표 한 칸. 업체 세 열이 폭을 똑같이 나눈다 — 최소 폭을 0 으로 묶어 칸 안 내용이 달라도 줄마다 세로선 자리가 같다
         static Image Cell(Component row, Color fill, RectOffset pad, TextAnchor align)
         {
             var c = UiKit.Box("Cell", row, fill);
             UiKit.VStack(c, 0, pad, align);
-            UiKit.Size(c, prefW: 0, flexW: 1);
+            UiKit.Size(c, prefW: 0, flexW: 1, minW: 0);
             return c;
         }
 
@@ -492,6 +498,7 @@ namespace Jodal.PressLab.Room
                 // 고른 업체 열은 이름 띠·값·선정 칸까지 한 줄기로 파랗게 (시안 3판)
                 var fill = picked ? ChosenFill : UiKit.Paper;
                 foreach (var cap in c.Caps) cap.color = fill;
+                foreach (var note in c.CapNotes) note.text = "";
                 foreach (var cell in c.Cells) cell.color = fill;
                 c.PickCell.color = fill;
 
@@ -502,11 +509,13 @@ namespace Jodal.PressLab.Room
                     : (chosen >= 0 ? "이 업체로 바꾸기" : "이 업체 선정") + Key((i + 1).ToString());
             }
 
-            // AI 분석기 (옛 씬 LabUI 와 같은 동작): 표시한 칸을 주황으로 칠하고 이유를 붙인다. 창 안의 표시라 물건 빛남과 별개다
+            // AI 분석기 (옛 씬 LabUI 와 같은 동작): 표시한 칸(이름 띠 + 값)을 주황으로 칠하고 이름 띠에 이유를 붙인다. 창 안의 표시라 물건 빛남과 별개다.
+            // 이유는 값 아래가 아니라 띠에 둬 줄 높이가 늘지 않는다 ("AI 표시 · " 를 "AI · " 로 줄여 첫 열의 칸 이름 옆에도 한 줄에 든다)
             foreach (var m in marks)
             {
-                cols[m.Vendor].Cells[m.Row].color = Suspicious;
-                cols[m.Vendor].Values[m.Row].text += $"\n<size={NoteSize}><color={AiInk}><b>AI 표시 · {m.Note}</b></color></size>";
+                var c = cols[m.Vendor];
+                c.Caps[m.Row].color = c.Cells[m.Row].color = Suspicious;
+                c.CapNotes[m.Row].text = $"AI · {m.Note}";
             }
 
             checkDay.text = $"{day}일차까지";

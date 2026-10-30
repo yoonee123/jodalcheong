@@ -326,7 +326,7 @@ namespace Jodal.PressLab.Room
             Clear(ledgerMoney);
             MoneyRow(ledgerMoney, "계약 수수료", "+" + Rules.Won(t.Income), UiKit.Pass, 0);
             MoneyRow(ledgerMoney, "재공고 비용", t.ReTender > 0 ? Minus + Rules.Won(t.ReTender) : "0원", t.ReTender > 0 ? UiKit.Fail : UiKit.PaperInk, 0);
-            MoneyRow(ledgerMoney, "사고 회수", t.Clawback > 0 ? Minus + Rules.Won(t.Clawback) : "0원", t.Clawback > 0 ? UiKit.Fail : UiKit.PaperInk, 0);
+            MoneyRow(ledgerMoney, "사고 회수", t.Clawback > 0 ? Minus + Rules.Won(t.Clawback) : "0원", t.Clawback > 0 ? UiKit.Fail : UiKit.PaperInk, 2);   // 합계 바로 앞 줄은 점선 없이 (10/30 사용자 확정값)
             var sum = t.Income - t.ReTender - t.Clawback;
             MoneyRow(ledgerMoney, "합계", (sum >= 0 ? "+" : Minus) + Rules.Won(Math.Abs(sum)), sum >= 0 ? UiKit.Pass : UiKit.Fail, 1);
             MoneyRow(ledgerMoney, "보유 수수료", Rules.Won(c.Fee), UiKit.PaperInk, 2);
@@ -373,11 +373,11 @@ namespace Jodal.PressLab.Room
             UiKit.Size(t, prefW: 0, flexW: 1);
         }
 
-        // 수입·지출 한 줄 (시안 .money): kind 0 보통(아래 점선) · 1 합계(위 굵은 선, 아래 두 줄) · 2 보유 수수료(선 없음)
+        // 수입·지출 한 줄 (시안 .money): kind 0 보통(아래 점선) · 1 합계(위 굵은 선, 아래 두 줄) · 2 선 없음(합계 바로 앞 줄 · 보유 수수료)
         static void MoneyRow(Component parent, string key, string value, Color color, int kind)
         {
             var wrap = UiKit.Node(key, parent);
-            UiKit.VStack(wrap, 0, new RectOffset(0, 0, kind == 1 ? 10 : 0, 0));    // 합계 위 굵은 선을 앞 줄 점선과 띄운다 (10/30 사용자 확정값)
+            UiKit.VStack(wrap, 0, new RectOffset(0, 0, kind == 1 ? 4 : 0, 0));     // 합계 위 굵은 선을 앞 줄과 조금 띄운다 (10/30 사용자 확정값)
             if (kind == 1) UiKit.Line(wrap, UiKit.PaperInk, 4);
             var row = UiKit.Node("Row", wrap);
             UiKit.HStack(row, 16, new RectOffset(0, 0, 5, 5), TextAnchor.LowerLeft);
