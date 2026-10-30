@@ -70,26 +70,25 @@ namespace Jodal.PressLab.Room
             // 머리: 문서 번호 | 오늘 n/m건
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
-            reqNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted);
+            reqNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted);
             UiKit.Spacer(meta);
             reqCount = Count(meta);
 
             Secbar(d.Content, "요청 내용", out _);
-            // 값 글자는 시안(27)의 80% (10/30 사용자 확정값 — "내용 글자가 너무 크다"). 수량·예정가격도 같은 본문 글꼴 (숫자만 고정폭이던 것을 맞췄다)
+            // 값은 줄 값(BodyStrong), 수량·예정가격은 숫자(Number) — 시안 dd · dd.mono
             var cells = Cells(Block(d.Content), new[] { "수요기관", "품명·규격", "수량", "예정가격" }, false);
             reqAgency = cells[0];
             reqItem = cells[1];
-            reqQty = cells[2];
-            reqBudget = cells[3];
-            foreach (var c in cells) c.fontSize = 22;
+            reqQty = UiKit.Apply(cells[2], TextRole.Number);
+            reqBudget = UiKit.Apply(cells[3], TextRole.Number);
 
             // 합격기준 · ○○실 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
             // 실험실 색 꼬리표와 가상 문구 줄은 뺐다 (10/30 사용자 — 가상 표기는 타이틀 S01 한 줄, GameDesign 3.5)
             reqLabBar = Secbar(d.Content, "", out _);
             var key = Bordered("Criterion", Block(d.Content, bottom: 4), UiKit.Paper, UiKit.PaperInk, 4);
-            UiKit.VStack(key, 0, new RectOffset(20, 20, 10, 20));      // 상하 가운데 (10/30 사용자 확정값 — 시안 위 14·아래 16)
-            reqCriterion = UiKit.Label(key, "", 37, UiKit.PaperInk, bold: true);     // 시안 46 의 80% (10/30 사용자 확정값)
-            FootButton(d.Foot, () => RequestClosed?.Invoke(), 34, out _).text = "닫기" + Key("Esc");
+            UiKit.VStack(key, 0, new RectOffset(20, 20, 15, 15));
+            reqCriterion = UiKit.Text(key, "", TextRole.Heading, UiKit.PaperInk);
+            FootButton(d.Foot, () => RequestClosed?.Invoke(), out _).text = "닫기" + Key("Esc");
             d.Root.SetActive(false);
         }
 
@@ -131,7 +130,7 @@ namespace Jodal.PressLab.Room
             for (var i = 0; i < verLines.Length; i++) verLines[i] = ReasonLine(lines);
 
             Policy(Block(d.Content, bottom: 4), out verPolicyLabel, out verPolicyText);
-            verNext = FootButton(d.Foot, () => VerdictNext?.Invoke(), 34, out _);
+            verNext = FootButton(d.Foot, () => VerdictNext?.Invoke(), out _);
             d.Root.SetActive(false);
         }
 
@@ -179,9 +178,9 @@ namespace Jodal.PressLab.Room
 
             // 종합 점수: 오늘 · 누적 · 직급과 다음 직급까지 막대 (하루 정산 S03 평가 칸과 같은 꼴, 경고는 없다)
             Secbar(d.Content, "종합 점수", out _);
-            resTotal = TotalPanel(Block(d.Content, bottom: 4), false, 46);
+            resTotal = TotalPanel(Block(d.Content, bottom: 4), false);
 
-            resOk = FootButton(d.Foot, () => ResultConfirmed?.Invoke(), 34, out _);
+            resOk = FootButton(d.Foot, () => ResultConfirmed?.Invoke(), out _);
             d.Root.SetActive(false);
         }
 
@@ -217,7 +216,7 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(side, 26, new RectOffset(0, 6, 0, 0), TextAnchor.UpperRight).childForceExpandWidth = false;
             var meta = UiKit.Node("Meta", side);
             UiKit.VStack(meta, 6, null, TextAnchor.UpperRight).childForceExpandWidth = false;
-            h.DocNo = UiKit.Label(meta, "", 21, UiKit.PaperMuted, TextAnchor.UpperRight);
+            h.DocNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperRight);
             h.Count = Count(meta);
             h.Stamp = BuildStamp(side);
             return h;
@@ -239,9 +238,9 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(wrap, 0);
             var line = UiKit.Node("Line", wrap);
             UiKit.HStack(line, 14, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);     // 작은 이름과 값의 아래 끝(글자 바닥)을 맞춘다
-            var k = UiKit.Label(line, key, 22, UiKit.PaperMuted);
+            var k = UiKit.Text(line, key, TextRole.Caption, UiKit.PaperMuted);
             UiKit.Size(k, prefW: 66, minW: 66);
-            var value = UiKit.Label(line, "", 28, UiKit.PaperInk, bold: true);
+            var value = UiKit.Text(line, "", TextRole.BodyStrong, UiKit.PaperInk);
             UiKit.Size(value, flexW: 1, prefW: 0);
             UiKit.DottedLine(wrap, UiKit.Rule, 4);
             return value;
@@ -254,19 +253,19 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(wrap, 0);
             var row = UiKit.Node("Row", wrap);
             UiKit.HStack(row, 18, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);
-            var text = UiKit.Label(row, "", 25, UiKit.PaperInk);
+            var text = UiKit.Text(row, "", TextRole.Body, UiKit.PaperInk);
             UiKit.Size(text, flexW: 1, prefW: 0);
-            var pts = UiKit.Label(row, "", 25, UiKit.PaperInk, TextAnchor.LowerRight, bold: true);     // 문장과 같은 글꼴·크기, 굵게
+            var pts = UiKit.Text(row, "", TextRole.Number, UiKit.PaperInk, TextAnchor.LowerRight);     // 시안 .reasons b
             UiKit.DottedLine(wrap, UiKit.Rule, 4);
             return new ReasonRow { Root = wrap.gameObject, Text = text, Points = pts };
         }
 
-        // 오늘 n/m건 칩 (시안 .count: 어두운 칸 · 3px 테두리 · 강조색 글자)
+        // 오늘 n/m건 칩 (시안 .count: 어두운 칸 · 3px 테두리 · 강조색 글자, 꼬리표 역할)
         static Text Count(Component parent)
         {
             var chip = UiKit.Plate("Count", parent, UiKit.Panel, 3, 0);
-            UiKit.HStack(chip, 0, new RectOffset(14, 14, 2, 12), TextAnchor.MiddleCenter);   // 상하 가운데 (10/30 사용자 확정값 — 시안 위 8·아래 5 는 OS 글꼴에서 아래로 쏠림)
-            return UiKit.Label(chip, "", 28, UiKit.Accent, bold: true);
+            UiKit.HStack(chip, 0, new RectOffset(14, 14, 7, 7), TextAnchor.MiddleCenter);
+            return UiKit.Text(chip, "", TextRole.Label, UiKit.Accent, TextAnchor.MiddleCenter);
         }
 
         // 채운 칸에 테두리 고리를 덮는다 (테두리 색이 검정이 아닐 때)
@@ -279,15 +278,15 @@ namespace Jodal.PressLab.Room
             return img;
         }
 
-        // 판정 도장 (시안 .vstamp: 6px 테두리, 옅게 깐 바탕, 8도 기울임, 제목 글꼴 54)
+        // 판정 도장 (시안 .vstamp: 6px 테두리, 옅게 깐 바탕, 8도 기울임, 판정 낱말 역할)
         static Stamp BuildStamp(Component parent)
         {
             var fill = UiKit.Box("Stamp", parent, UiKit.Paper);
-            UiKit.HStack(fill, 0, new RectOffset(26, 26, 18, 14), TextAnchor.MiddleCenter);
+            UiKit.HStack(fill, 0, new RectOffset(26, 26, 16, 16), TextAnchor.MiddleCenter);
             var ring = UiKit.Ring("Ring", fill, UiKit.Pass, 6);
             ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Stretch(ring.rectTransform);
-            var word = UiKit.Title(UiKit.Label(fill, "", 54, UiKit.Pass, TextAnchor.MiddleCenter, bold: true));
+            var word = UiKit.Text(fill, "", TextRole.Heading, UiKit.Pass, TextAnchor.MiddleCenter);
             word.horizontalOverflow = HorizontalWrapMode.Overflow;
             fill.rectTransform.localRotation = Quaternion.Euler(0, 0, 8);
             return new Stamp { Rt = fill.rectTransform, Fill = fill, Ring = ring, Word = word };

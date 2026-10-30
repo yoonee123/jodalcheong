@@ -16,7 +16,8 @@ namespace Jodal.PressLab.EditorTools
     {
         const string ScenePath = "Assets/Scenes/LabRoomProto.unity";
         const string MaterialPath = "Assets/Materials/PixelUnlit.mat";
-        // 제목 글꼴 (제목·제목 패·도장·명패만, Screens 7장). 아직 없으면 제목도 OS 글꼴 굵게로 돈다. 본문 글꼴은 따로 정해지기 전까지 OS 글꼴이다 (T-010)
+        // 제목 글꼴 (글자 역할 Hero·Title·Heading·Label, Screens 7장). 아직 없으면 제목도 본문 굵게로 돈다.
+        // 본문 Regular·Bold 와 숫자 글꼴은 개발 폴더 Assets/Fonts 의 임시 글꼴이다 (T-042, 디자이너가 T-010 에서 본문 글꼴을 정하면 바꾼다) — UiFontSetup
         const string FontFolder = "Assets/Art/Fonts", FontName = "TmonMonsori";
         static readonly Color Letterbox = new Color(20 / 255f, 24 / 255f, 33 / 255f);
 
@@ -35,6 +36,14 @@ namespace Jodal.PressLab.EditorTools
             var hud = uiGo.AddComponent<RoomUI>();
             var font = FindFont();
             if (font != null) Assign(hud, "titleFont", font);
+            // 본문·숫자 글꼴: 임포트 설정(대체 글꼴·빌드 포함)을 확인하고 연결한다. 없는 글꼴은 비워 두어 OS 글꼴로 돈다
+            UiFontSetup.Apply();
+            var body = UiFontSetup.Load(UiFontSetup.Regular);
+            var bodyBold = UiFontSetup.Load(UiFontSetup.Bold);
+            var number = UiFontSetup.Load(UiFontSetup.Number);
+            Assign(hud, "bodyFont", body);
+            Assign(hud, "bodyBoldFont", bodyBold);
+            Assign(hud, "numberFont", number);
             var pressUi = uiGo.AddComponent<PressRoomUI>();
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.transform.SetParent(uiGo.transform, false);
@@ -93,8 +102,11 @@ namespace Jodal.PressLab.EditorTools
             Assign(game, "hud", hud);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            Debug.Log($"사무실·압착실 씬을 만들었습니다: {ScenePath}" + (font != null ? $" (제목 글꼴 {font.name})" : " (제목 글꼴 없음: OS 글꼴)"));
+            Debug.Log($"사무실·압착실 씬을 만들었습니다: {ScenePath}" + (font != null ? $" (제목 글꼴 {font.name})" : " (제목 글꼴 없음: 본문 굵게)") +
+                      $" (본문 {Name(body)} · 굵게 {Name(bodyBold)} · 숫자 {Name(number)})");
         }
+
+        static string Name(Font f) => f != null ? f.name : "없음: OS 글꼴";
 
         // 2D 시험실 씬과 같은 카메라 하나: Pixel Perfect 320×180, 1도트 = 1유닛, 자르지 않고 여백은 배경색. 흔들림은 PixelCamera
         static PixelCamera BuildCamera()
@@ -121,7 +133,7 @@ namespace Jodal.PressLab.EditorTools
 
         // Art/Fonts 안에서 파일 이름에 TmonMonsori 가 든 글꼴만 쓴다. 디자이너가 다른 글꼴을 시험 삼아 넣어도 바뀌지 않게 이름으로 좁힌다
         // (글꼴 파일이 들어오면 씬을 다시 만들기만 하면 연결된다. 파일은 받은 그대로 일반 Font 로 쓰고 변환하지 않는다 — Credits.md 라이선스)
-        static Font FindFont()
+        internal static Font FindFont()
         {
             if (!AssetDatabase.IsValidFolder(FontFolder)) return null;
             foreach (var guid in AssetDatabase.FindAssets("t:Font", new[] { FontFolder }))

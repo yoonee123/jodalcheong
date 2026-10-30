@@ -12,7 +12,7 @@ namespace Jodal.PressLab.Room
     // 상호작용 표시(2.3)는 직원 머리 위 [E] 하나다 (10/30 사용자 요청, 지시서 6-1): 시안 표시의 E 키 배지에서 글자를 뺀 모양이고, 터치 기기에서는 띄우지 않는다.
     // 펼침 창 P01·P03·P04 는 RoomUI.Sheets.cs, 압착실 창(P02 클립보드·T01 제어반·도장)은 PressRoomUI 가 Slot 에 끼워 넣는다.
     // 하루 앞뒤 독립 화면 S02~S06 은 RoomUI.Day.cs(펼침 창과 같이 쓰는 문서 상자 틀도 여기) · RoomUI.Shop.cs · RoomUI.End.cs.
-    // 제목·제목 패·도장·명패는 제목 글꼴(UiKit.Title, Screens 7장)이고 나머지 글자는 본문 글꼴이다.
+    // 글자는 모두 글자 역할(UiKit.Text · TextRole, Screens 7.1)로 그린다 — 자리마다 크기·글꼴·굵기를 정하지 않는다 (T-042).
     public sealed partial class RoomUI : MonoBehaviour
     {
         public const float RefW = 1920, RefH = 1080;
@@ -24,8 +24,10 @@ namespace Jodal.PressLab.Room
         // Day 는 하루 앞뒤 독립 화면(S02~S06, RoomUI.Day.cs) — 그때는 방 글자와 오른쪽 위를 숨긴다
         public enum Layer { Touch, Room, Panel, Verdict, Window, Sheet, Day, Fade, Corner, Toast }
 
-        [SerializeField] Font font;         // 지정하면 OS 글꼴 대신 쓴다 (웹 빌드용)
-        [SerializeField] Font titleFont;    // 제목·제목 패·도장·명패에만 쓰는 글꼴 (Screens 7장, 티몬 몬소리체). 씬 메뉴가 Art/Fonts 에서 찾아 넣는다
+        // 글자 역할의 글꼴 (Screens 7장). 씬 메뉴가 찾아 넣는다 — 제목은 Art/Fonts(디자이너), 본문 Regular·Bold 와 숫자는 Fonts(T-042).
+        // 비어 있으면 그 자리는 OS 글꼴로 돈다 (웹 빌드에는 OS 글꼴이 없어 파일이 필요하다)
+        [SerializeField] Font titleFont;
+        [SerializeField] Font bodyFont, bodyBoldFont, numberFont;
 
         public event Action<Vector2> RoomDown, RoomDrag;    // 방을 누른 자리 (방 도트 좌표)
         public event Action RoomUp;
@@ -60,8 +62,10 @@ namespace Jodal.PressLab.Room
         {
             if (built) return;
             built = true;
-            if (font != null) UiKit.FontOverride = font;
             UiKit.TitleFont = titleFont;
+            UiKit.BodyFont = bodyFont;
+            UiKit.BodyBoldFont = bodyBoldFont;
+            UiKit.NumberFont = numberFont;
             showKeys = !Application.isMobilePlatform;
 
             var go = new GameObject("HUD", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -124,8 +128,8 @@ namespace Jodal.PressLab.Room
 
         public static Vector2 DotPos(float x, float y) => new Vector2(x * Px, -y * Px);
 
-        // 키보드 보조 표시 (폰에서는 숨긴다)
-        public string Key(string k, string color = "#8a93a0") => showKeys ? $"  <size=18><color={color}>{k}</color></size>" : "";
+        // 키보드 보조 표시 (폰에서는 숨긴다). 키 표시 역할(Code)의 크기 — 글꼴은 둘레 글자를 따른다 (UiKit.Sized)
+        public string Key(string k, string color = "#8a93a0") => showKeys ? "  " + UiKit.Sized($"<color={color}>{k}</color>", TextRole.Code) : "";
 
         // 안내 문구에서 실험실 이름처럼 강조할 말 (시안 .guide b)
         public static string Accent(string s) => $"<color={UiKit.HexOf(UiKit.Accent)}>{s}</color>";
@@ -148,16 +152,16 @@ namespace Jodal.PressLab.Room
 
         void BuildRoomText()
         {
-            // 상자 없이 글자 한 줄, 둘레 4px 외곽 (시안 .guide: 48,36 · 44px)
-            guide = UiKit.Label(Slot(Layer.Room), "", 44, UiKit.PanelInk, name: "Guide");
+            // 상자 없이 글자 한 줄, 둘레 4px 외곽 (시안 .guide: 48,36)
+            guide = UiKit.Text(Slot(Layer.Room), "", TextRole.Heading, UiKit.PanelInk, name: "Guide");
             guide.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.HardOutline(guide, 4, UiKit.Ink);
             TopLeft(guide.rectTransform, 48, 36, 1200, 56);
 
-            // 문패 이름 (시안 .plate: 36px, 잠기면 회색, 제목 글꼴). 사무실에서만 보인다
+            // 문패 이름 (시안 .plate, 잠기면 회색, 명패 역할). 사무실에서만 보인다
             for (var i = 0; i < plates.Length; i++)
             {
-                plates[i] = UiKit.Title(UiKit.Label(Slot(Layer.Room), "", 36, UiKit.Ink, TextAnchor.MiddleCenter, bold: true, name: "Plate"));
+                plates[i] = UiKit.Text(Slot(Layer.Room), "", TextRole.Label, UiKit.Ink, TextAnchor.MiddleCenter, "Plate");
                 plates[i].horizontalOverflow = HorizontalWrapMode.Overflow;
                 UiKit.Anchor(plates[i].rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50));
                 plates[i].gameObject.SetActive(false);
@@ -246,7 +250,7 @@ namespace Jodal.PressLab.Room
             UiKit.Anchor(bubble, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(26, 26, 16, 16));
             UiKit.FitBoth(img);
-            bubbleText = UiKit.Label(img, "", 34, UiKit.PaperInk);
+            bubbleText = UiKit.Text(img, "", TextRole.Body, UiKit.PaperInk);
 
             // 꼬리: 몸통 아래 테두리 안쪽에서 시작하는 세모 둘 (바깥 검정 40×22, 안 종이 26×14). 안 세모가 아래 테두리를 덮어 몸통과 이어진다
             var tail = UiKit.Box("Tail", img, UiKit.Edge);
@@ -297,7 +301,7 @@ namespace Jodal.PressLab.Room
             var chip = UiKit.Plate("Day", hud, UiKit.Panel, 4, 6);
             UiKit.HStack(chip, 0, new RectOffset(30, 30, 0, 0), TextAnchor.MiddleCenter);
             UiKit.Size(chip, prefH: PauseSize, minH: PauseSize);
-            day = UiKit.Label(chip, "1일차", 46, UiKit.PanelInk, TextAnchor.MiddleCenter, bold: true);
+            day = UiKit.Text(chip, "1일차", TextRole.Heading, UiKit.PanelInk, TextAnchor.MiddleCenter);
 
             // 일시정지는 모양만 (P05 는 11/16). 눌러도 방으로 넘어가지 않게 누르기를 받는다
             var pause = UiKit.Plate("Pause", hud, UiKit.Panel, 4, 6, raycast: true);
@@ -348,9 +352,9 @@ namespace Jodal.PressLab.Room
             var img = UiKit.Plate("Toast", Slot(Layer.Toast), UiKit.Accent, UiKit.Border, 8);
             var rt = img.rectTransform;
             UiKit.Anchor(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(40, 40, 16, 18));
+            UiKit.HStack(img, 0, new RectOffset(40, 40, 17, 17));
             UiKit.FitBoth(img);
-            toastText = UiKit.Label(img, "", 36, UiKit.AccentInk, bold: true);
+            toastText = UiKit.Text(img, "", TextRole.BodyStrong, UiKit.AccentInk);
             toastGroup = img.gameObject.AddComponent<CanvasGroup>();
             toastGroup.blocksRaycasts = false;
             img.gameObject.SetActive(false);
@@ -384,9 +388,9 @@ namespace Jodal.PressLab.Room
         {
             var img = UiKit.Plate("Promotion", Slot(Layer.Toast), UiKit.Accent, 4, 6);
             UiKit.Anchor(img.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, PromoY), Vector2.zero);
-            UiKit.HStack(img, 0, new RectOffset(40, 40, 16, 14), TextAnchor.MiddleCenter);
+            UiKit.HStack(img, 0, new RectOffset(40, 40, 15, 15), TextAnchor.MiddleCenter);
             UiKit.FitBoth(img);
-            promoText = UiKit.Title(UiKit.Label(img, "", 48, UiKit.AccentInk, TextAnchor.MiddleCenter, bold: true));
+            promoText = UiKit.Text(img, "", TextRole.Heading, UiKit.AccentInk, TextAnchor.MiddleCenter);
             promoGroup = img.gameObject.AddComponent<CanvasGroup>();
             promoGroup.blocksRaycasts = false;
             img.gameObject.SetActive(false);

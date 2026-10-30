@@ -58,13 +58,13 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(row, 16, null, TextAnchor.LowerLeft);
             var who = UiKit.Node("Who", row);
             UiKit.VStack(who, 4, new RectOffset(0, 0, 0, 4));
-            shopKicker = UiKit.Label(who, "", 22, UiKit.PaperMuted, bold: true);
-            shopRank = UiKit.Title(UiKit.Label(who, "", 44, UiKit.PaperInk, bold: true));
+            shopKicker = UiKit.Text(who, "", TextRole.CaptionStrong, UiKit.PaperMuted);
+            shopRank = UiKit.Text(who, "", TextRole.Heading, UiKit.PaperInk);
             UiKit.Spacer(row);
             var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 5);
-            UiKit.VStack(wallet, 4, new RectOffset(22, 22, 14, 16), TextAnchor.UpperRight).childForceExpandWidth = false;
-            UiKit.Label(wallet, "보유 수수료", 19, UiKit.PanelMuted, TextAnchor.UpperRight, bold: true);
-            shopFee = UiKit.Label(wallet, "", 42, UiKit.Accent, TextAnchor.UpperRight, bold: true);
+            UiKit.VStack(wallet, 4, new RectOffset(22, 22, 15, 15), TextAnchor.UpperRight).childForceExpandWidth = false;
+            UiKit.Text(wallet, "보유 수수료", TextRole.CaptionStrong, UiKit.PanelMuted, TextAnchor.UpperRight);
+            shopFee = UiKit.Text(wallet, "", TextRole.NumberLarge, UiKit.Accent, TextAnchor.UpperRight);
 
             Secbar(d.Content, "장비", out var tip);
             tip.text = "칸을 누르면 아래에 설명이 나와요";
@@ -77,35 +77,35 @@ namespace Jodal.PressLab.Room
             var det = Block(d.Content, bottom: 6, spacing: 8);
             var head = UiKit.Node("Head", det);
             UiKit.HStack(head, 14, null, TextAnchor.MiddleLeft);
-            shopName = UiKit.Title(UiKit.Label(head, "", 46, UiKit.PaperInk, bold: true));
+            shopName = UiKit.Text(head, "", TextRole.Heading, UiKit.PaperInk);
             // 실험실 꼬리표 (시안 .lab-tag: 실험실 색 칸 + 작은 문 그림)
             shopLabTag = UiKit.Plate("Lab", head, Labs.Color[Labs.Drop], 4, 0);
-            UiKit.HStack(shopLabTag, 8, new RectOffset(12, 16, 9, 7), TextAnchor.MiddleLeft);
+            UiKit.HStack(shopLabTag, 8, new RectOffset(12, 16, 8, 8), TextAnchor.MiddleLeft);
             var door = Bordered("Door", shopLabTag, UiKit.Rule, UiKit.Ink, 3);
             UiKit.Size(door, prefW: 12, prefH: 19, minW: 12, minH: 19);
-            shopLabName = UiKit.Label(shopLabTag, "", 26, UiKit.Ink, bold: true);
-            shopEff = UiKit.Label(det, "", 26, UiKit.PaperInk);
+            shopLabName = UiKit.Text(shopLabTag, "", TextRole.Label, UiKit.Ink, TextAnchor.MiddleLeft);
+            shopEff = UiKit.Text(det, "", TextRole.Body, UiKit.PaperInk);
             var specs = UiKit.Node("Specs", det);
             UiKit.VStack(specs, 2);
-            for (var i = 0; i < shopSpecs.Length; i++) shopSpecs[i] = UiKit.Label(specs, "", 24, UiKit.Pass, bold: true);
+            for (var i = 0; i < shopSpecs.Length; i++) shopSpecs[i] = UiKit.Text(specs, "", TextRole.BodyStrong, UiKit.Pass);
             // 알림 띠 (시안 .alert: 모자람 빨강 · 보유 파랑 · 준비 중 주황, 4px 테두리와 글자가 같은 색)
             shopAlertFill = UiKit.Box("Alert", det, UiKit.Paper);
-            UiKit.HStack(shopAlertFill, 0, new RectOffset(20, 20, 13, 12));
+            UiKit.HStack(shopAlertFill, 0, new RectOffset(20, 20, 12, 12));
             shopAlertRing = UiKit.Ring("Edge", shopAlertFill, UiKit.Fail, 4);
             shopAlertRing.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Stretch(shopAlertRing.rectTransform);
-            shopAlert = UiKit.Label(shopAlertFill, "", 24, UiKit.Fail, bold: true);
+            shopAlert = UiKit.Text(shopAlertFill, "", TextRole.BodyStrong, UiKit.Fail);
 
             // 아래 고정 줄: 구입 · 다음 날
-            UiKit.Label(d.Foot, "사지 않고 넘어가도 돼요", 21, UiKit.PaperMuted);
+            UiKit.Text(d.Foot, "사지 않고 넘어가도 돼요", TextRole.Caption, UiKit.PaperMuted);
             var buttons = UiKit.Node("Buttons", d.Foot);
             UiKit.HStack(buttons, 14);
-            shopBuy = FootButton(buttons, () => GearBuy?.Invoke(), 30, out shopBuyButton);
+            shopBuy = FootButton(buttons, () => GearBuy?.Invoke(), out shopBuyButton);
             UiKit.Size(shopBuyButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
             var colors = shopBuyButton.colors;
             colors.disabledColor = Color.white;     // 꺼진 모양은 ShowShop 이 직접 칠한다
             shopBuyButton.colors = colors;
-            shopNext = FootButton(buttons, () => DayNext?.Invoke(), 30, out var next);
+            shopNext = FootButton(buttons, () => DayNext?.Invoke(), out var next);
             UiKit.Size(next, prefW: 0, prefH: 84, flexW: 1, minH: 84);
             shopLock = Lock(shopBuyButton);
             d.Root.SetActive(false);
@@ -130,8 +130,8 @@ namespace Jodal.PressLab.Room
             EdgeLine(tile, UiKit.Edge, 4, false, 0);
             s.Icon = UiKit.Box("Icon", tile, Color.white);
             UiKit.Anchor(s.Icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(112, 96));   // 도트 1 = 4px
-            UiKit.Label(s.Plate, GearNames[(int)g], 23, UiKit.PaperInk, TextAnchor.UpperCenter, bold: true);
-            s.Price = UiKit.Label(s.Plate, "", 21, UiKit.PaperMuted, TextAnchor.UpperCenter);
+            UiKit.Text(s.Plate, GearNames[(int)g], TextRole.Label, UiKit.PaperInk, TextAnchor.UpperCenter);      // 시안 .slot .nm (제목 글꼴)
+            s.Price = UiKit.Text(s.Plate, "", TextRole.Number, UiKit.PaperMuted, TextAnchor.UpperCenter);     // 시안 .slot .pr
 
             var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 4);
             sel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -151,7 +151,7 @@ namespace Jodal.PressLab.Room
             img.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             UiKit.Anchor(img.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -58), Vector2.zero);
             img.rectTransform.localRotation = Quaternion.Euler(0, 0, 10);
-            UiKit.HStack(img, 0, new RectOffset(14, 14, 10, 8), TextAnchor.MiddleCenter);
+            UiKit.HStack(img, 0, new RectOffset(14, 14, 9, 9), TextAnchor.MiddleCenter);
             UiKit.FitBoth(img);
             if (!plate)
             {
@@ -159,7 +159,7 @@ namespace Jodal.PressLab.Room
                 ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 UiKit.Stretch(ring.rectTransform);
             }
-            UiKit.Title(UiKit.Label(img, text, 28, ink, TextAnchor.MiddleCenter, bold: true));
+            UiKit.Text(img, text, TextRole.Label, ink, TextAnchor.MiddleCenter);
             img.gameObject.SetActive(false);
             return img.gameObject;
         }
