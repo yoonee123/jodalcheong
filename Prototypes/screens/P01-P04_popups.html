@@ -31,7 +31,8 @@
                                                       칸 띠 "종합 점수": 오늘 · 누적 · 직급 + 다음 직급까지 막대 (하루 정산 S03 평가 칸과 같은 꼴) / 아래: 확인 · 그날 마지막이면 하루 정산으로
   본문 23~28px, 작은 글자 19~22px, 버튼 높이 84 (하루 앞뒤 시안과 같다). P02 업체 선정 버튼만 68
 
-  새로 만든 색: 없음. 섞은 색만 — 고른 업체 열 --pass 8%, AI 분석기가 표시한 칸 --accent 34% (창 안의 표시, 물건 빛남 아님)
+  새로 만든 색: 없음. 섞은 색만 — 고른 업체 열 --pass 8%, AI 분석기가 표시한 칸 --warn 32% (지금 게임과 같은 값. 창 안의 표시, 물건 빛남 아님)
+  장비 사용 방법의 손동작은 10/30 GameDesign 4장 "펌프 연타 · 초록 띠"를 따랐다 (지금 게임은 아직 누르고 있기)
   값(금액·점수·업체)은 예시다. 규칙은 GameDesign 3.2~3.6 (직급 기준 Campaign 값 0·30·70·115·160), 문구는 지금 게임(ProcurementRules)의 것.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -227,8 +228,7 @@
   .vt .mono { font-size: 25px; }
   .vt small { display: block; font-size: 19px; font-weight: 400; color: var(--paper-muted); }
   .vt > .is-chosen:not(.r-head) { background: color-mix(in srgb, var(--pass) 8%, var(--paper)); }
-  .vt > .is-ai { background: color-mix(in srgb, var(--accent) 34%, var(--paper)); }
-  .vt > .is-ai.is-chosen { background: color-mix(in srgb, var(--accent) 34%, var(--paper)); }
+  .vt > .is-ai, .vt > .is-ai.is-chosen { background: color-mix(in srgb, var(--warn) 32%, var(--paper)); }   /* 지금 게임 PressRoomUI.Suspicious 와 같다 */
   .ai-note { display: block; margin-top: 3px; font-size: 19px; font-weight: 700; line-height: 1.25; color: color-mix(in srgb, var(--warn) 62%, var(--paper-ink)); }
   .pick-stamp {
     position: absolute; right: 10px; top: 50%; transform: translateY(-50%) rotate(-8deg); font-family: var(--font-display); font-size: 23px; line-height: 1;
@@ -361,7 +361,7 @@
           <div class="secbar"><span>장비 사용 방법</span><small>유압 프레스 · 압착</small></div>
           <dl class="cells three how">
             <div><dt>확인</dt><dd>누르는 힘에 얼마나 버티는지 (강도)</dd></div>
-            <div><dt>손동작</dt><dd>프레스 앞에서 가압 버튼을 누르고 있기</dd></div>
+            <div><dt>손동작</dt><dd>펌프 버튼 연타 · 초록 띠 안의 속도로</dd></div>
             <div><dt>횟수</dt><dd>시험을 시작하면 남은 시험 −1</dd></div>
           </dl>
         </div>
