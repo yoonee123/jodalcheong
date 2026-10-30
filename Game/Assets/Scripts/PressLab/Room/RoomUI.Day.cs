@@ -134,7 +134,8 @@ namespace Jodal.PressLab.Room
             paper.rectTransform.localRotation = Quaternion.Euler(0, 0, 1);
             var mast = UiKit.Node("Mast", paper);
             UiKit.HStack(mast, 12, null, TextAnchor.LowerLeft);
-            UiKit.Text(mast, "검수일보", TextRole.Title, UiKit.PaperInk);      // 신문 제호 (Screens 7.1 Title)
+            // 신문 제호 (Screens 7.1 Title). 칸 폭에 딱 맞는 한 줄이라, 배치 때 픽셀 맞춤으로 폭이 조금 모자라 두 줄로 재지 않게 줄을 바꾸지 않는다
+            UiKit.Text(mast, "검수일보", TextRole.Title, UiKit.PaperInk).horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Spacer(mast);
             UiKit.Text(mast, "가상 기사 · 기관·업체는 가상입니다", TextRole.Caption, UiKit.PaperMuted, TextAnchor.LowerRight);
             var rule = UiKit.Node("Rule", paper);
