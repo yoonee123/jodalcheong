@@ -10,6 +10,11 @@
   펌프 연타를 빼고 **밸브 핸들 돌리기**. 제어반의 핸들을 손가락으로 원을 그리며 돌리면 돌리는 빠르기가 곧 가압 속도다
   (실제 수동 압축 시험기에서 사람이 하중 조절 핸들을 돌려 일정한 속도로 누르는 것). 직원은 레버 대신 프레스 옆 밸브 핸들을 돌린다.
   시험 규칙(과부하가 쌓이면 그 시도 실패, 한 시험에 3번, 판정은 시료의 실제 성능)은 1판과 같다.
+  3판 (10/30 사용자 — "밸브 핸들만 마우스로 직접 돌리게끔(일정 속도가 나오게) 한번 해보고 싶어", 새 브레인이 전함):
+  **일정한 속도를 지켜야만 압력이 오른다.** 바늘이 초록 띠 안에 있는 동안만 정해진 빠르기(띠 안 가압 시간)로 오르고,
+  빨리 돌린다고 더 빨리 오르지 않는다. 느리면 압력이 새고, 너무 빠르면 과부하. 제어반 핸들에 목표 속도로 도는 **속도 안내 점**.
+  **방의 밸브 핸들도 마우스로 직접 잡고 돌릴 수 있다**(시험 중 방 어디를 눌러도 방 핸들 가운데를 기준으로 돈다).
+  목표 속도·띠 폭·가압 시간·빠르거나 느릴 때·안내 점·돌리는 곳은 ⚠ 초기안이라 시안 도구에서 바꿔 본다.
 
   ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y) — 게임 압착실과 같다 (PressBay2D 를 (−24, −10) 옮긴 자리) ──
   이름                · x,y                 · w×h         · 그리기 함수
@@ -30,21 +35,24 @@
   시험 제어반 · 왼쪽 아래 여백 40 · 폭 620 (게임 압착 제어반 자리·크기)
     · 머리(압착 시험·남은 시험) · 품목·합격기준 · 큰 숫자(하중 kN) + 오른쪽에 가압 속도 계기(반원 바늘, 폭 210) · 하중 막대(끝 = 기준 1.5배, 기준선 2/3)
     · 상태 한 줄 · 핸들 칸(높이 216 — 핸들 그림 168 + "돌려서 가압 ↻ 시계 방향으로") + 그만두기 190×132. 폰 가로(배율 2)에서 핸들 그림 56px
-  가압 속도 계기 · 0~2.4 바퀴/초 반원: 회색 0~0.9(느림) · 초록 0.9~1.5(알맞음) · 주황 1.5~1.8 · 빨강 1.8~2.4(과부하) · 바늘 · 아래에 과부하 막대(빨강, 차면 실패)
-                 (1판 0~8 회/초 계기의 칸 비율을 그대로 쓴다)
+  가압 속도 계기 · 기본 0~2.4 바퀴/초 반원: 회색 0~0.9(느림) · 초록 0.9~1.5(알맞음) · 주황 1.5~1.8 · 빨강 1.8~(과부하) · 바늘 · 아래에 과부하 막대(빨강, 차면 실패)
+                 (3판: 칸은 목표 속도 c·띠 폭 w 로 그린다 — 초록 c±w, 주황 c+w~c+2w, 빨강 그 위, 끝 = max(2c, c+3w))
+  속도 안내 점 (3판)  · 제어반 핸들 둘레 점선 위를 목표 속도로 도는 초록 점(지름 8). 방 밸브 핸들 둘레에도 초록 1도트 (시안 도구에서 숨김)
 
   ── 손동작 초기값 (통합이 그대로 옮긴다. 모두 초기값 ⚠) ──────────────────────────────
   핸들 돌리기 (2판)      · 핸들 칸을 누른 채 핸들 둘레로 원을 그린다. 각도는 핸들 가운데를 기준으로 재므로 손가락이 핸들 밖으로 나가도 된다
                           시계 방향만 돈다 (반대로 돌리면 헛돈다 — 래칫). 손가락이 가운데에 너무 가까우면(핸들 반지름의 20% 안) 세지 않는다
                           제어반 핸들은 손가락을 바로 따르고, 방의 밸브 핸들과 직원 손은 14/초로 뒤따른다. 1/4 바퀴마다 진동 5ms (딸깍)
+  방 핸들 직접 (3판)     · 시험 중 방(캔버스)을 누른 채 원을 그리면 방 밸브 핸들 가운데를 기준으로 돈다. 방 핸들은 손가락을 바로 따르고 직원 손은 손잡이에 붙어 간다
+                          제어반 핸들도 같이 돈다. 가운데 빈 곳은 방 핸들 반지름의 20% (최소 6px)
   가압 속도              · 돌린 바퀴/초를 0.25초 시간 상수로 고르게 한 값 (손이 하는 일이라 실제 시간)
-  하중                   · 한 바퀴에 기준(합격 하중)의 32%. 하중이 오를수록 핸들이 무거워져 같은 한 바퀴에 드는 하중이 준다 — 기준에서 75% (무거움 0.25)
-                          → 끝으로 갈수록 조금 더 빨리 돌려야 하고, 그만큼 빨강에 가까워진다
-  램 내려오기            · 시료에 닿기 전에는 한 바퀴에 32도트 내려온다 (레미콘이면 약 1.3바퀴)
-  하중이 샘              · 늘 초당 기준의 10% 씩 샌다 (1판과 같다) → 0.4 바퀴/초 아래로 돌리면 하중이 거의 오르지 않는다
-  초록 띠 (알맞음)        · 0.9~1.5 바퀴/초. 기준 도달 시간은 보고서 13장 표 (레미콘, 1.2 바퀴/초면 약 5.5초)
-  과부하                 · 1.8 바퀴/초를 넘으면 바늘이 빨강. 빨강인 동안 과부하 막대가 차고(초당 1), 초록·주황으로 돌아오면 초당 0.8 씩 빠진다
-                          0.8초가 차면 그 시도는 실패 — "과부하로 시료가 튀었어요" (시료가 옆으로 튀어 떨어지고 프레스가 김을 뿜는다), 시료를 새로 올려 다시 (1판과 같다)
+  목표 속도 ⚠ (3판)      · 가운데 1.2 바퀴/초, 띠 폭 ±0.3 → 초록 0.9~1.5 · 주황 1.5~1.8 · 빨강 1.8 넘음 (도구: 0.8·1.2·1.6 / ±0.2·±0.3·±0.45)
+  압력 오름 ⚠ (3판)      · **바늘이 초록 띠 안일 때만** 기준(합격 하중)까지 5초 걸리는 빠르기로 오른다 (도구: 4·5·7초). 띠 안이면 얼마나 빠른지와 상관없다
+                          주황(조금 빠름)이면 멈춘다
+  너무 느리면 ⚠ (3판)    · 회색이면 초당 기준의 10% 씩 샌다 (도구: "압력만 멈춤")
+  너무 빠르면 ⚠          · 빨강이면 압력이 멈추고 과부하 막대가 찬다(초당 1, 아니면 초당 0.8 빠짐). 0.8초가 차면 그 시도는 실패 — "과부하로 시료가 튀었어요"
+                          (시료가 옆으로 튀어 떨어지고 프레스가 김을 뿜는다), 시료를 새로 올려 다시 (1판과 같다). 도구: "압력만 멈춤"이면 과부하 없음
+  램 내려오기            · 시료에 닿기 전에는 속도와 상관없이 한 바퀴에 32도트 내려온다 (레미콘이면 약 1.3바퀴)
   시도 제한               · 한 시험에 3번 (GameDesign 3.3 ⚠, 시안 도구에서 "없음"도 고름). 세 번 다 과부하면 "시험 실패" 로 방으로 (횟수는 돌아오지 않음)
   판정                   · 기준 하중에 이르면 합격 도장, 기준 전에 부서지면 미달 — 시료의 실제 파괴 하중(도구의 결과 상태)이 정한다. 손동작은 시험이 제대로 됐는지만 바꾼다
   직원                   · 앞손으로 밸브 핸들 손잡이를 잡고 함께 돌리고, 뒷손은 핸들 왼쪽 테두리를 잡는다. 돌리는 동안 하중에 따라 힘주기 1·2·3,
@@ -263,10 +271,10 @@
     <div class="rate" id="rate" aria-label="가압 속도">
       <svg viewBox="0 0 210 120" aria-hidden="true">
         <path class="face" d="M10 112 A95 95 0 0 1 200 112 Z" fill="#262c38" stroke="#0a0c10" stroke-width="4"/>
-        <path d="M21 112 A84 84 0 0 1 72.85 34.39" fill="none" stroke="#5d6872" stroke-width="16"/>
-        <path d="M72.85 34.39 A84 84 0 0 1 137.15 34.39" fill="none" stroke="#5fbf5a" stroke-width="16"/>
-        <path d="M137.15 34.39 A84 84 0 0 1 164.4 52.6" fill="none" stroke="#f0a020" stroke-width="16"/>
-        <path d="M164.4 52.6 A84 84 0 0 1 189 112" fill="none" stroke="#ff5543" stroke-width="16"/>
+        <path id="arcSlow" d="M21 112 A84 84 0 0 1 72.85 34.39" fill="none" stroke="#5d6872" stroke-width="16"/>
+        <path id="arcGood" d="M72.85 34.39 A84 84 0 0 1 137.15 34.39" fill="none" stroke="#5fbf5a" stroke-width="16"/>
+        <path id="arcFast" d="M137.15 34.39 A84 84 0 0 1 164.4 52.6" fill="none" stroke="#f0a020" stroke-width="16"/>
+        <path id="arcOver" d="M164.4 52.6 A84 84 0 0 1 189 112" fill="none" stroke="#ff5543" stroke-width="16"/>
         <g id="needle" class="needle" transform="rotate(-90 105 112)"><line x1="105" y1="112" x2="105" y2="34" stroke="#eef1f4" stroke-width="6" stroke-linecap="square"/></g>
         <rect x="97" y="104" width="16" height="16" fill="#11141a"/>
       </svg>
@@ -281,6 +289,7 @@
           <circle cx="50" cy="50" r="47" fill="#1b1f28" stroke="#0a0c10" stroke-width="3"/>
           <path d="M50 9 A41 41 0 1 1 15.6 27.7" fill="none" stroke="#5d6872" stroke-width="2.5" stroke-dasharray="4 5"/>
           <path d="M12.2 25.5 L19 29.9 L20.5 20.1 Z" fill="#5d6872"/>
+          <circle id="pacer" cx="50" cy="9" r="4.5" fill="#5fbf5a" stroke="#0a0c10" stroke-width="2" hidden/>
           <g id="wheel">
             <g stroke="#0a0c10" stroke-width="8" stroke-linecap="square"><line x1="50" y1="50" x2="50" y2="18"/><line x1="50" y1="50" x2="77.7" y2="66"/><line x1="50" y1="50" x2="22.3" y2="66"/></g>
             <g stroke="#b9c3cb" stroke-width="4" stroke-linecap="square"><line x1="50" y1="50" x2="50" y2="18"/><line x1="50" y1="50" x2="77.7" y2="66"/><line x1="50" y1="50" x2="22.3" y2="66"/></g>
@@ -291,7 +300,7 @@
             <rect x="67.1" y="21.9" width="11" height="11" fill="#353d45" stroke="#0a0c10" stroke-width="3" transform="rotate(45 72.6 27.4)"/>
           </g>
         </svg>
-        <span class="crank-text"><b>돌려서 가압</b><span>↻ 시계 방향으로</span><kbd>Space</kbd></span>
+        <span class="crank-text"><b id="crankTitle">돌려서 가압</b><span id="crankSub">↻ 초록 점과 같은 빠르기로</span><kbd>Space</kbd></span>
       </div>
       <button class="quit" id="cQuit" type="button">그만두기<kbd>Esc</kbd></button>
     </div>
@@ -305,7 +314,7 @@
     <section class="howbox" aria-label="장비 사용 방법">
       <b>장비 사용 방법 · 압착실</b>
       <p class="how-what">누르는 힘에 얼마나 버티는지(강도)를 확인해요.</p>
-      <p>업체를 고른 뒤 프레스 앞에서 시험을 시작해요. 제어반의 핸들을 시계 방향으로 돌리면 직원이 밸브 핸들을 돌려 하중이 올라가요. 가압 속도 바늘을 초록 띠 안에 두세요 — 너무 빨리 돌리면 과부하로 시료가 튀고, 너무 느리면 하중이 새요. 과부하는 한 시험에 세 번까지예요.</p>
+      <p>업체를 고른 뒤 프레스 앞에서 시험을 시작해요. 밸브 핸들을 시계 방향으로 일정하게 돌리세요 — 방의 핸들을 직접 잡아도 되고 제어반 핸들을 돌려도 돼요. 가압 속도 바늘이 초록 띠 안에 있는 동안만 압력이 올라가요. 너무 빨리 돌리면 과부하로 시료가 튀고, 너무 느리면 압력이 새요. 과부하는 한 시험에 세 번까지예요.</p>
       <p class="how-count">시험을 시작하면 남은 시험 횟수가 1 줄어요.</p>
     </section>
     <button class="sheet-btn" id="clipClose" type="button">닫기</button>
@@ -318,7 +327,7 @@
 <aside class="tool" id="tool" aria-label="시안 보기 도구">
   <div class="tool-box" id="toolBox">
     <div class="tool-head">
-      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~4 · "시험 중"에서 제어반 핸들을 돌려 보기 (Space 연타는 보조)</small></h2>
+      <h2>시안 보기<small>장면을 바꿔 보는 도구 · 숫자키 1~4 · "시험 중"에서 방의 밸브 핸들이나 제어반 핸들을 돌려 보기 (Space 연타는 보조) · ⚠ 값은 아래에서 바꿔 본다</small></h2>
       <div class="tool-btns"><button class="seg go" id="toolRetry" type="button">시험 다시</button><button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button></div>
     </div>
     <div class="tool-body"><div class="scenes" id="scenes"></div><div class="groups" id="groups"></div></div>
@@ -376,10 +385,17 @@ const fmt = (kn, T) => (T.mpa ? `${kn.toFixed(1)} kN (${(kn / MPA).toFixed(1)} M
 
 // 손동작 초기값 (맨 위 주석의 표와 같다). 2판: 펌프 연타 대신 핸들 돌리기 — 속도 단위는 바퀴/초
 const CRANK = {
-  gain: 0.32, heavy: 0.25, ramPerTurn: 32, leak: 0.10, smooth: 0.25, deadZone: 0.2,
-  slow: 0.9, good: 1.5, over: 1.8, dialMax: 2.4,
+  ramPerTurn: 32, leak: 0.10, smooth: 0.25, deadZone: 0.2,
   overTime: 0.8, overCool: 0.8, follow: 14, keyTurn: 0.25, keyTime: 0.15,
 };
+// 3판: 일정한 속도를 지켜야만 압력이 오른다. ⚠ 초기안 — 시안 도구에서 바꿔 본다
+//   center·width: 목표 속도(바퀴/초)와 띠 폭 · rise: 띠 안에서 기준 하중까지 걸리는 초 · fast: 빨강이면 'over' 과부하 / 'hold' 멈춤
+//   slow: 회색이면 'leak' 샘 / 'hold' 멈춤 · pacer: 속도 안내 점 · where: 돌리는 곳 'both' 방·제어반 / 'room' 방만 / 'console' 제어반만
+const TUNE = { center: 1.2, width: 0.3, rise: 5, fast: 'over', slow: 'leak', pacer: true, where: 'both' };
+function band() {
+  const lo = TUNE.center - TUNE.width, hi = TUNE.center + TUNE.width, over = hi + TUNE.width;
+  return { lo, hi, over, max: Math.max(TUNE.center * 2, over + TUNE.width) };
+}
 
 /* ---------- 방 배경: 게임 압착실 (PressBay2D.PaintRoom + 문·클립보드) ---------- */
 function drawRoomBg() {
@@ -426,7 +442,7 @@ function drawPressFrame() {
 let P;
 function freshPress() {
   return { state: 'idle', load: 0, pending: 0, passed: false, ramTop: RAM_REST, ramVel: 0, slammed: false, afterSlam: 0, approach: 0,
-    rate: 0, turnAcc: 0, keyTurn: 0, uiAng: 0, roomAng: 0, tick: 0, over: 0, tries: 0, firstContact: true, overT: 0 };
+    rate: 0, turnAcc: 0, keyTurn: 0, uiAng: 0, roomAng: 0, tick: 0, pacer: 0, zone: 'slow', over: 0, tries: 0, firstContact: true, overT: 0 };
 }
 P = freshPress();
 let sample = null, frags = [], parts = [];
@@ -476,19 +492,20 @@ function turn(d) {
 const ui = {
   frame: $('#frame'), guide: $('#guide'), bubble: $('#bubble'), toast: $('#toast'), dim: $('#dim'), clip: $('#clip'),
   console: $('#console'), cItem: $('#cItem'), cValue: $('#cValue'), cFill: $('#cFill'), cSub: $('#cSub'), cStatus: $('#cStatus'),
-  crank: $('#crank'), wheel: $('#wheel'), cQuit: $('#cQuit'), rate: $('#rate'), needle: $('#needle'), rateText: $('#rateText'), overFill: $('#overFill'),
+  crank: $('#crank'), wheel: $('#wheel'), pacer: $('#pacer'), crankTitle: $('#crankTitle'), crankSub: $('#crankSub'), cQuit: $('#cQuit'),
+  arcs: ['#arcSlow', '#arcGood', '#arcFast', '#arcOver'].map((s) => $(s)), rate: $('#rate'), needle: $('#needle'), rateText: $('#rateText'), overFill: $('#overFill'),
   stamp: $('#stamp'), stampWord: $('#stampWord'), stampCap: $('#stampCap'),
   tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), toolRetry: $('#toolRetry'), scenes: $('#scenes'), groups: $('#groups'),
 };
 const shown = {};
 function setText(node, key, text) { if (shown[key] !== text) { shown[key] = text; node.textContent = text; } }
 function setStatus(text) { setText(ui.cStatus, 'status', text); }
-const READY = '핸들을 시계 방향으로 돌리세요. 바늘을 초록 띠 안에 두면 하중이 올라가요';
+const READY = '핸들을 시계 방향으로 돌리세요. 바늘이 초록 띠 안에 있는 동안만 압력이 올라가요';
 
 function resetLab() {
   events = []; frags = []; parts = []; sample = null;
   P = freshPress();
-  hitstop = 0; slowT = -1; timeScale = 1; shake = 0; flashA = 0; flinchT = 0; cheerT = 0; mood = null; sayText = null; grab = null;
+  hitstop = 0; slowT = -1; timeScale = 1; shake = 0; flashA = 0; flinchT = 0; cheerT = 0; mood = null; sayText = null; grab = null; canvas.style.cursor = '';
   hideStamp(); ui.console.hidden = true;
 }
 function startTest() {
@@ -595,16 +612,19 @@ function updatePress(dt, realDt) {
   // 가압 속도 = 바퀴/초를 0.25초 시간 상수로 고르게. 1/4 바퀴마다 딸깍(진동)
   if (realDt > 0) P.rate += (turns / realDt - P.rate) * (1 - Math.exp(-realDt / CRANK.smooth));
   P.tick += turns * 4; if (P.tick >= 1) { P.tick %= 1; vibrate(5); }
-  P.roomAng += (P.uiAng - P.roomAng) * Math.min(1, realDt * CRANK.follow);
-  // 과부하
+  // 방 핸들을 직접 잡고 있으면 방 핸들은 손가락을 바로 따르고(3판), 아니면 제어반 핸들을 14/초로 뒤따른다
+  if (grab && grab.src === 'room') P.roomAng = P.uiAng;
+  else P.roomAng += (P.uiAng - P.roomAng) * Math.min(1, realDt * CRANK.follow);
+  if (canTurn()) P.pacer = (P.pacer + realDt * TUNE.center) % 1;   // 속도 안내 점: 목표 속도로 돈다
+  // 속도 칸 (3판): 회색 느림 · 초록 알맞음 · 주황 조금 빠름 · 빨강 너무 빠름
+  const b = band(), r = rateNow();
+  P.zone = r < b.lo ? 'slow' : r <= b.hi ? 'good' : r <= b.over ? 'fast' : 'over';
   const pumping = P.state === 'ready' || P.state === 'contact';
   if (pumping) {
-    const r = rateNow();
-    if (r > CRANK.over) P.over += realDt; else P.over = Math.max(0, P.over - CRANK.overCool * realDt);
+    if (P.zone === 'over' && TUNE.fast === 'over') P.over += realDt; else P.over = Math.max(0, P.over - CRANK.overCool * realDt);
     if (P.over >= CRANK.overTime) { overload(); return; }
   } else P.rate = Math.max(0, P.rate - realDt * 4);
-  if (P.state === 'ready') P.approach += turns * CRANK.ramPerTurn;
-  else if (P.state === 'contact') P.pending += turns * CRANK.gain * t.R * (1 - CRANK.heavy * Math.min(1, P.load / t.R));   // 하중이 오를수록 무거워진다
+  if (P.state === 'ready') P.approach += turns * CRANK.ramPerTurn;   // 램 내려오기는 속도와 상관없이 돌린 만큼
   if (P.state === 'loading') {
     P.ramTop = Math.max(RAM_REST, P.ramTop - 140 * dt);
     if (P.ramTop <= RAM_REST + 0.5 && !sample) { spawnSample(); }
@@ -619,9 +639,10 @@ function updatePress(dt, realDt) {
       if (P.firstContact) { setStatus(`가압 중이에요. ${fmt(t.R, t)}까지 버티면 합격`); P.firstContact = false; }
     }
   } else if (P.state === 'contact') {
-    const add = P.pending * Math.min(1, dt * 15);   // 돌린 만큼이 약 0.07초에 걸쳐 하중으로
-    P.load += add; P.pending -= add;
-    P.load = Math.max(0, P.load - CRANK.leak * t.R * dt);
+    // 3판: 초록 띠 안일 때만 정해진 빠르기(기준까지 TUNE.rise 초)로 오른다 — 빨리 돌린다고 더 빨리 오르지 않는다
+    // 회색이면 샌다(도구에서 "멈춤"), 주황·빨강이면 멈춘다
+    if (P.zone === 'good') P.load += (t.R / TUNE.rise) * dt;
+    else if (P.zone === 'slow' && TUNE.slow === 'leak') P.load = Math.max(0, P.load - CRANK.leak * t.R * dt);
     const c = clamp(P.load / (1.5 * t.R), 0, 1);
     sample.sy = 1 - t.squash * c; sample.sxz = 1 + t.bulge * c;
     P.ramTop = contactTop();
@@ -644,8 +665,11 @@ function updatePress(dt, realDt) {
   }
   // 상태 한 줄 (가압 중)
   if (P.state === 'contact' && !P.passed && !P.firstContact) {
-    const r = rateNow();
-    setStatus(r > CRANK.over ? '너무 빨라요 · 과부하!' : r < CRANK.slow ? (P.load > 0 ? '너무 느려요 · 하중이 새고 있어요' : READY) : r > CRANK.good ? '조금 빨라요 · 바늘을 초록 띠로' : '알맞은 속도예요 · 이대로 돌려요');
+    const z = P.zone;
+    setStatus(z === 'good' ? '알맞은 속도예요 · 이대로 고르게 돌려요'
+      : z === 'slow' ? (P.load > 0 ? (TUNE.slow === 'leak' ? '너무 느려요 · 압력이 새고 있어요' : '너무 느려요 · 압력이 멈췄어요') : READY)
+      : z === 'fast' ? '조금 빨라요 · 압력이 멈췄어요'
+      : TUNE.fast === 'over' ? '너무 빨라요 · 과부하!' : '너무 빨라요 · 압력이 멈췄어요');
   }
 }
 function updateSample(realDt) {
@@ -750,6 +774,12 @@ function drawValve() {
   const gp = at(-45, r); grip.x = Math.round(gp.x); grip.y = Math.round(gp.y);
   OR(grip.x - 1, grip.y - 1, 3, 3, '#353d45');
 }
+// 속도 안내 점 (3판): 방 핸들을 직접 돌릴 때 보라고 핸들 둘레(반지름 +3)를 목표 속도로 도는 초록 1도트. 직원 팔에 가리지 않게 직원 뒤에 그린다
+function drawPacer() {
+  if (!TUNE.pacer || TUNE.where === 'console' || !canTurn()) return;
+  const q = -Math.PI / 2 + P.pacer * Math.PI * 2, rr = VALVE.r + 3;
+  OR(Math.round(VALVE.x + Math.cos(q) * rr), Math.round(VALVE.y + Math.sin(q) * rr), 1, 1, '#5fbf5a');
+}
 function face(hx, hy, pose, eff) {
   const ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;
   if (pose === 'flinch') { for (const ex of [ex1, ex2]) { R(ex - 1, ey - 1, 4, 4, '#ffffff'); R(ex, ey, 2, 2, INK); } R(hx + 7, hy + 10, 2, 2, INK); }
@@ -828,7 +858,7 @@ function drawParts() {
 function render(t) {
   g = bufCtx;
   g.drawImage(bg, 0, 0);
-  drawSpecimen(); drawFrags(); drawRam(); drawValve(); drawWorker(t);
+  drawSpecimen(); drawFrags(); drawRam(); drawValve(); drawWorker(t); drawPacer();
   if (S.mode === 'room' && S.keyE && !bubbleText() && S.sheet === 'none') drawKeyE(WORKER_X);
   drawParts();
   if (flashA > 0) { g.globalAlpha = flashA; R(0, 0, W, H, '#ffffff'); g.globalAlpha = 1; }
@@ -851,16 +881,25 @@ function updateConsole() {
   const left = S.tries ? ` · 시도 ${Math.min(P.tries + 1, S.tries)}/${S.tries}` : '';
   setText(ui.cSub, 'sub', `${t.mpa ? `${(load / MPA).toFixed(1)} MPa · 기준 24.0 MPa` : `기준 ${t.R.toFixed(1)} kN`}${left}`);
   const r = rateNow();
-  ui.needle.setAttribute('transform', `rotate(${(-90 + 180 * clamp(r / CRANK.dialMax, 0, 1)).toFixed(1)} 105 112)`);
+  const b = band();
+  ui.needle.setAttribute('transform', `rotate(${(-90 + 180 * clamp(r / b.max, 0, 1)).toFixed(1)} 105 112)`);
   setText(ui.rateText, 'rate', r.toFixed(1));
   ui.overFill.style.width = `${Math.round(clamp(P.over / CRANK.overTime, 0, 1) * 100)}%`;
-  ui.rate.classList.toggle('is-red', r > CRANK.over);
+  ui.rate.classList.toggle('is-red', r > b.over);
   ui.cQuit.disabled = P.passed || P.state === 'broken' || P.state === 'over';
   // 제어반 핸들: 손가락을 바로 따라 돈다. 돌릴 수 없을 때(시료 올리는 중·과부하·결과) 흐리게
   ui.wheel.setAttribute('transform', `rotate(${((P.uiAng * 180) / Math.PI % 360).toFixed(1)} 50 50)`);
-  ui.crank.classList.toggle('is-off', !canTurn());
+  const consoleOk = TUNE.where !== 'room';
+  ui.crank.classList.toggle('is-off', !canTurn() || !consoleOk);
   ui.crank.classList.toggle('is-down', !!grab && canTurn());
   ui.crank.setAttribute('aria-valuenow', r.toFixed(1));
+  setText(ui.crankTitle, 'crankTitle', consoleOk ? '돌려서 가압' : '방의 핸들을 돌리세요');
+  setText(ui.crankSub, 'crankSub', TUNE.pacer ? '↻ 초록 점과 같은 빠르기로' : '↻ 시계 방향으로 고르게');
+  // 속도 안내 점 (3판): 핸들 둘레 점선 위를 목표 속도로 돈다
+  ui.pacer.toggleAttribute('hidden', !(TUNE.pacer && canTurn()));
+  const pa = -Math.PI / 2 + P.pacer * Math.PI * 2;
+  ui.pacer.setAttribute('cx', (50 + 41 * Math.cos(pa)).toFixed(1)); ui.pacer.setAttribute('cy', (50 + 41 * Math.sin(pa)).toFixed(1));
+  canvas.style.cursor = S.mode === 'test' && TUNE.where !== 'console' ? (grab && grab.src === 'room' ? 'grabbing' : 'grab') : '';
 }
 let stampTimer = 0;
 function showStamp(pass, cap) {
@@ -883,7 +922,7 @@ function pin(node, xDot, topDot) {
   node.style.setProperty('--tail', `${clampN(cx - (left - w / 2), 36, w - 36)}px`);
 }
 function updateRoomUi() {
-  ui.guide.textContent = S.mode === 'test' ? '핸들을 알맞은 속도로 고르게 돌리세요' : S.mode === 'result' ? '사무실로 돌아가세요' : '시험하거나 시험 없이 승인하세요';
+  ui.guide.textContent = S.mode === 'test' ? '밸브 핸들을 일정한 속도로 돌리세요' : S.mode === 'result' ? '사무실로 돌아가세요' : '시험하거나 시험 없이 승인하세요';
   const b = bubbleText();
   ui.bubble.hidden = !b;
   if (b) { ui.bubble.textContent = b; pin(ui.bubble, WORKER_X, FLOOR_Y - 41); }
@@ -893,24 +932,31 @@ function updateRoomUi() {
 
 /* ---------- 입력: 핸들 돌리기 (마우스·터치 같은 포인터 코드), Space 연타는 보조 ---------- */
 // 핸들 칸을 누른 채 움직이면, 핸들 가운데를 기준으로 잰 각도가 변한 만큼 돈다 — 손가락이 핸들 밖으로 나가도 되고 칸 어디를 눌러도 된다
-let grab = null;   // { id, last }
+// 3판: 시험 중 방(캔버스)을 누른 채 움직이면 방의 밸브 핸들 가운데를 기준으로 돈다 — 방 핸들을 마우스로 직접 돌리기
+let grab = null;   // { id, src: 'console' | 'room', last }
 const wheelSvg = ui.crank.querySelector('svg');
-function wheelAngle(e) {
-  const b = wheelSvg.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-  const dx = e.clientX - cx, dy = e.clientY - cy;
-  // 가운데에 너무 가까우면 각도가 튀므로 세지 않는다 (핸들 반지름의 20% 안)
-  return Math.hypot(dx, dy) < b.width * 0.32 * CRANK.deadZone ? null : Math.atan2(dy, dx);
+// 각도를 재는 가운데와, 그보다 가까우면 각도가 튀어 세지 않는 거리 (핸들 반지름의 20%)
+function grabCenter(src) {
+  if (src === 'room') {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), s = view.s / dpr;
+    return { x: view.x / dpr + (VALVE.x + 0.5) * s, y: view.y / dpr + (VALVE.y + 0.5) * s, dead: Math.max(6, VALVE.r * s * CRANK.deadZone) };
+  }
+  const b = wheelSvg.getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height / 2, dead: b.width * 0.32 * CRANK.deadZone };
 }
-ui.crank.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  if (S.mode !== 'test') return;
-  try { ui.crank.setPointerCapture(e.pointerId); } catch (_) {}
-  grab = { id: e.pointerId, last: wheelAngle(e) };
-});
-ui.crank.addEventListener('pointermove', (e) => {
+function grabAngle(e) {
+  const c = grabCenter(grab.src), dx = e.clientX - c.x, dy = e.clientY - c.y;
+  return Math.hypot(dx, dy) < c.dead ? null : Math.atan2(dy, dx);
+}
+function startGrab(node, e, src) {
+  try { node.setPointerCapture(e.pointerId); } catch (_) {}
+  grab = { id: e.pointerId, src, last: null };
+  grab.last = grabAngle(e);
+}
+function moveGrab(e) {
   if (!grab || e.pointerId !== grab.id) return;
   for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : null) || [e]) {
-    const a = wheelAngle(ev);
+    const a = grabAngle(ev);
     if (a === null) { grab.last = null; continue; }
     if (grab.last !== null) {
       let d = a - grab.last;
@@ -919,8 +965,17 @@ ui.crank.addEventListener('pointermove', (e) => {
     }
     grab.last = a;
   }
+}
+function endGrab(e) { if (grab && e.pointerId === grab.id) grab = null; }
+ui.crank.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  if (S.mode !== 'test' || TUNE.where === 'room') return;
+  startGrab(ui.crank, e, 'console');
 });
-for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ui.crank.addEventListener(ev, (e) => { if (grab && e.pointerId === grab.id) grab = null; });
+for (const node of [ui.crank, canvas]) {
+  node.addEventListener('pointermove', moveGrab);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) node.addEventListener(ev, endGrab);
+}
 ui.crank.addEventListener('contextmenu', (e) => e.preventDefault());
 ui.cQuit.addEventListener('click', quitTest);
 $('#clipClose').addEventListener('click', () => { S.sheet = 'none'; S.scene = 'room'; update(); });
@@ -942,18 +997,19 @@ const view = { x: 0, y: 0, s: 1 };
 function toDot(e) { const dpr = Math.min(window.devicePixelRatio || 1, 2); return { x: (e.clientX * dpr - view.x) / view.s, y: (e.clientY * dpr - view.y) / view.s }; }
 // 방에서 프레스(레버·프레스 상자 156,18 116×116)를 누르면 시험 시작, 클립보드는 문구 카드
 canvas.addEventListener('pointerdown', (e) => {
-  if (S.mode === 'test' || S.sheet !== 'none') return;
+  if (S.mode === 'test') { if (TUNE.where !== 'console') { e.preventDefault(); startGrab(canvas, e, 'room'); } return; }
+  if (S.sheet !== 'none') return;
   const p = toDot(e);
   if (p.x >= 152 && p.x <= 276 && p.y >= 14 && p.y <= 138) { if (S.mode === 'result') say('이 요청서는 끝났어요'); else startTest(); }
   else if (p.x >= 82 && p.x <= 106 && p.y >= 83 && p.y <= 113) { S.sheet = 'clip'; S.scene = 'clip'; update(); }
 });
 
 /* ---------- 시안 보기 도구 ---------- */
-// 결과 장면: 알맞은 속도(1.2 바퀴/초)로 미리 돌려서 결과까지 간다
+// 결과 장면: 목표 속도로 미리 돌려서 결과까지 간다
 function makeResult() {
   startTest(); quiet = true;
   const speed = S.speed; S.speed = 1;
-  for (let i = 0; i < 60 * 20 && S.mode === 'test' && !(P.passed || P.state === 'broken'); i++) { turn((Math.PI * 2 * 1.2) / 60); step(1 / 60); }
+  for (let i = 0; i < 60 * 20 && S.mode === 'test' && !(P.passed || P.state === 'broken'); i++) { turn((Math.PI * 2 * TUNE.center) / 60); step(1 / 60); }
   for (let i = 0; i < 60 * 3; i++) step(1 / 60);
   S.speed = speed; quiet = false; shake = 0; flashA = 0; ui.toast.hidden = true;
   const t = T();
@@ -983,11 +1039,26 @@ function refreshTool() {
     group('시료', [['concrete', '레미콘'], ['block', '보도블록'], ['crate', '목재 보관함']], (v) => v === S.type, (v) => { S.type = v; again(); }),
     group('결과 상태 (시료 실제 성능)', [['pass', '합격'], ['fail', '미달']], (v) => v === S.outcome, (v) => { S.outcome = v; again(); }),
     group('시도 제한 (GameDesign 3.3)', [[3, '3번'], [0, '없음']], (v) => v === S.tries, (v) => { S.tries = v; update(); }),
+    // 3판 ⚠ 초기안: 시험 중에 바꿔도 바로 적용된다
+    group('돌리는 곳', [['both', '방·제어반 둘 다'], ['room', '방 핸들만'], ['console', '제어반만']], (v) => v === TUNE.where, (v) => { TUNE.where = v; update(); }),
+    group('목표 속도 ⚠ (바퀴/초)', [[0.8, '0.8'], [1.2, '1.2'], [1.6, '1.6']], (v) => v === TUNE.center, (v) => { TUNE.center = v; update(); }),
+    group('띠 폭 ⚠', [[0.2, '±0.2'], [0.3, '±0.3'], [0.45, '±0.45']], (v) => v === TUNE.width, (v) => { TUNE.width = v; update(); }),
+    group('띠 안 가압 시간 ⚠', [[4, '4초'], [5, '5초'], [7, '7초']], (v) => v === TUNE.rise, (v) => { TUNE.rise = v; update(); }),
+    group('너무 빠르면 ⚠', [['over', '과부하 → 시도 실패'], ['hold', '압력만 멈춤']], (v) => v === TUNE.fast, (v) => { TUNE.fast = v; update(); }),
+    group('너무 느리면 ⚠', [['leak', '압력이 샘'], ['hold', '압력만 멈춤']], (v) => v === TUNE.slow, (v) => { TUNE.slow = v; update(); }),
+    group('속도 안내 점', [[true, '보임'], [false, '숨김']], (v) => v === TUNE.pacer, (v) => { TUNE.pacer = v; update(); }),
     group('머리 위 [E]', [[true, '보임'], [false, '숨김 (터치)']], (v) => v === S.keyE, (v) => { S.keyE = v; update(); }),
     group('속도', [[1, '×1'], [0.25, '×0.25 느리게']], (v) => v === S.speed, (v) => { S.speed = v; update(); }),
   );
 }
-function update() { updateRoomUi(); refreshTool(); }
+// 계기 칸 (3판): 목표 속도·띠 폭에 맞춰 반원(회색·초록·주황·빨강)을 다시 그린다
+function drawDial() {
+  const b = band();
+  const pt = (v) => { const f = clamp(v / b.max, 0, 1) * Math.PI; return `${(105 - 84 * Math.cos(f)).toFixed(2)} ${(112 - 84 * Math.sin(f)).toFixed(2)}`; };
+  [[0, b.lo], [b.lo, b.hi], [b.hi, b.over], [b.over, b.max]].forEach(([v0, v1], i) => ui.arcs[i].setAttribute('d', `M${pt(v0)} A84 84 0 0 1 ${pt(v1)}`));
+  ui.crank.setAttribute('aria-valuemax', b.max.toFixed(1));
+}
+function update() { updateRoomUi(); refreshTool(); drawDial(); }
 ui.toolRetry.addEventListener('click', startTest);
 let toolPinned = null;
 function syncTool() {
@@ -1027,7 +1098,7 @@ function start(data) {
 }
 window.claude?.hot?.snapshot?.(() => ({ type: S.type, outcome: S.outcome }));
 window.__crank = {
-  S, view, applyScene, startTest, turn, step, rateNow,
+  S, TUNE, band, view, applyScene, startTest, turn, step, rateNow, update,
   get P() { return P; }, get sample() { return sample; },
   advance(sec) { for (let i = 0; i < Math.round(sec * 60); i++) step(1 / 60); updateConsole(); render(clock); },
   // 일정한 속도(바퀴/초)로 sec 초 동안 돌린다. wobble 은 손이 고르지 않은 정도(속도의 비율, 0.5 Hz 흔들림)
