@@ -17,6 +17,9 @@
   추·게이지가 위아래로 출렁인다. 떨림이 띠를 지나는 순간 떼야 한다. 내열은 반짝이는 곳 대신 **움직이는 구역 따라가기** —
   토치가 계속 타고(불꽃 버튼 없음, 손가락 하나로 ▲▼ 만), 위아래로 오가는 구역에 불꽃을 붙여 가스가 떨어지기 전에 5초를 채운다.
   두 시험 모두 한 시험에 3번까지(GameDesign 3.3 ⚠, 시안 도구에서 "없음"도 고를 수 있다).
+  5판 (10/30 교체 뒤 1회차 — 아티팩트로는 6판, 사용자가 직접 · "내열은 픽스"): 낙하의 3번은 규격 띠를 **넘겨서**(너무 높이) 떼었을 때만 센다.
+  넘길 때마다 안전모에 금이 늘고 세 번째에 깨져 시험 실패. 띠보다 낮게 떼면 금 없이 그냥 다시 한다(세지 않음).
+  시험 규칙이 바뀌는 것이라 시안 도구 "시도 제한"에서 4판 방식(띠 밖 모두 3번)·없음도 고를 수 있다. 내열은 4판 그대로.
 
   ── 좌표·크기 표: 방 (도트, 320×180, 왼쪽 위 원점, 아래로 +y. OR() 의 외곽선 1도트는 상자 바깥에 붙는다) ──────────────
   이름                    · x,y          · w×h       · 상태                              · 그리기 함수
@@ -91,8 +94,11 @@
   충돌 뒤 슬로모션      · 멀쩡 0.4배속 0.2초→0.3초 · 금 0.3배속 0.3초→0.4초 · 깨짐 0.2배속 0.45초→0.7초 (아티팩트 파괴와 같다)
   흔들림 · 섬광         · 멀쩡 0.5·0.25 · 금 0.8·0.4 · 깨짐 1.4·0.75
   진동                 · 멀쩡 15ms · 금 15·20·30 · 깨짐 20·30·70
-  다시 하기 ⚠ 초기안    · 띠 밖에서 떼면 추가 떨어져 "툭" 하고 판정 없이 다시 (시험 횟수는 그대로). "○○ cm에서 놓았어요. 높이가 모자라요/너무 높아요"
-  시도 제한 ⚠           · 한 시험에 3번 (GameDesign 3.3, 시안 도구에서 "없음"도 고름). 세 번 다 띠 밖이면 "시험 실패"로 방으로 (횟수는 돌아오지 않음)
+  낮게 놓음 ⚠ (5판)     · 띠보다 낮게 떼면 추가 떨어져 "툭" 하고 판정 없이 다시 — 세지 않는다 (시험 횟수도 그대로). "○○ cm · 높이가 모자라요. 다시 당기세요"
+  높게 놓음 ⚠ (5판)     · 띠를 넘겨 떼면 안전모에 금이 간다 (히트스톱 0.06초 · 움찔 "!" · 흔들림 0.8 · 섬광 0.3 · 진동 15·20·30). 1번째 왼쪽 갈래, 2번째 오른쪽 갈래
+                         3번째에 깨진다 (깨짐 연출 그대로) → "시험 실패"로 방으로 (횟수는 돌아오지 않음). 한 시험에 3번 (GameDesign 3.3 ⚠)
+                         넘김 금은 판정과 따로다 — 그 뒤 띠 안에서 떼면 판정은 실제 성능대로 (합격이면 넘김 금이 남은 채 합격)
+  시도 제한 (시안 도구)  · 넘길 때만 3번 · 금 (5판, 기본) / 띠 밖 모두 3번 (4판, 위아래 모두 "툭") / 없음
   직원 손 따라오기      · 14/초 (아티팩트 레버와 같다) · 당기는 손이 떨림만큼 떨린다 · 놓은 뒤 손 벌림 0.25초 · 움찔 0.7초
   키보드 (보조)         · Space 누르고 있기 = 당기기, 떼기 = 떨어뜨리기, Esc = 그만두기
 
@@ -528,7 +534,7 @@ const LAB = {
     guide: '규격 높이에서 손을 떼세요', ctl: ['', '', '누르고 있으면 당기기'],
     buy: '상점에서 낙하 시험대를 사야 쓸 수 있어요',
     what: '떨어지는 물건에 부딪혀도 깨지거나 금이 가지 않는지(충격)를 확인해요.',
-    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 당기기 버튼을 누르고 있으면 직원이 줄을 당겨 추가 올라가고, 손을 떼는 순간 떨어져요. 게이지가 규격 높이 띠 안에 있을 때 떼야 해요. 높이 올릴수록 팔이 떨려 추가 출렁여요.',
+    hand: '업체를 고른 뒤 시험대 앞에서 시험을 시작해요. 당기기 버튼을 누르고 있으면 추가 올라가고, 손을 떼는 순간 떨어져요. 팔이 떨려 추가 출렁이니 게이지가 규격 높이 띠 안에 있을 때 떼요. 띠보다 낮으면 다시 하면 되지만, 띠를 넘겨 떨어뜨리면 안전모에 금이 가고 세 번이면 깨져서 시험 실패예요.',
     before: '아직 장비가 천으로 덮여 있어요. 상점에서 낙하 시험대를 사면 시험할 수 있어요. 그 전에는 업체를 고르고 시험 없이 승인만 할 수 있어요.',
   },
   heat: {
@@ -762,25 +768,33 @@ function drawHelmet() {
   }
   const bw = Math.round(26 * p);
   OR(cx - Math.round(bw / 2), by, bw, 2, '#cfd6dc'); R(cx - Math.round(bw / 2), by, bw, 1, '#ffffff');
+  // 넘김 금 (5판): 규격 띠를 넘겨 떨어뜨릴 때마다 한 갈래씩. 마지막 갈래는 0.15초에 걸쳐 번진다
+  if (D.dmg.length) {
+    R(cx - 2, by - r, 4, 1, '#c9d1d9');
+    D.dmg.forEach((pts, k) => {
+      const n = k === D.dmg.length - 1 ? Math.floor(D.dmgT * pts.length) : pts.length;
+      for (let i = 0; i < n; i++) R(cx + pts[i][0], by + pts[i][1], 1, 1, '#3a2e28');
+    });
+  }
   if (D.helmet === 'crack') {
     R(cx - 2, by - r, 4, 1, '#c9d1d9');
     const n = Math.floor(D.crackT * D.cracks.length);
     for (let i = 0; i < n; i++) R(cx + D.cracks[i][0], by + D.cracks[i][1], 1, 1, '#3a2e28');
   }
 }
-function makeCracks() {
+// 금 한 갈래: 정수리에서 dir 쪽으로 내려가며 중간에 잔금 하나
+function makeBranch(dir, x0 = 0) {
   const pts = [];
-  for (const dir of [-1, 1]) {
-    let x = 0;
-    for (let y = -10; y <= -1; y++) {
-      const lim = Math.floor(Math.sqrt(121 - y * y)) - 2;
-      x = clamp(x + dir * pick([0, 1, 1, 2]), -lim, lim);
-      pts.push([x, y]);
-      if (y === -6) pts.push([x - dir, y + 1], [x - dir * 2, y + 2]);
-    }
+  let x = x0;
+  for (let y = -10; y <= -1; y++) {
+    const lim = Math.floor(Math.sqrt(121 - y * y)) - 2;
+    x = clamp(x + dir * pick([0, 1, 1, 2]), -lim, lim);
+    pts.push([x, y]);
+    if (y === -6) pts.push([x - dir, y + 1], [x - dir * 2, y + 2]);
   }
   return pts.sort((a, b) => a[1] - b[1]);
 }
+function makeCracks() { return [...makeBranch(-1), ...makeBranch(1)].sort((a, b) => a[1] - b[1]); }
 
 /* ---------- 내열 시험대 ---------- */
 function drawHeatStand() {
@@ -1101,7 +1115,7 @@ function drawParts() {
 let D, J;
 function freshDrop() {
   return { phase: 'idle', h: DROP.rest, hb: DROP.rest, tremA: 0, tph: 0, valid: false, vel: 0, pre: false, pop: 0, haulT: 0, tries: 0,
-    helmet: 'ok', squash: 0, crackT: 0, cracks: [], pull: 0, relT: 0, bAmp: 0, bDur: 0, bt: 0, next: 'done', dropH: 0, bigHit: false };
+    helmet: 'ok', squash: 0, crackT: 0, cracks: [], dmg: [], dmgT: 1, pull: 0, relT: 0, bAmp: 0, bDur: 0, bt: 0, next: 'done', dropH: 0, bigHit: false };
 }
 function freshHeat() {
   return { phase: 'idle', pop: 0, aimAng: HEAT.startAng, aimHoldT: 0, aimTip: null, ang: HEAT.restAng * Math.PI / 180,
@@ -1124,6 +1138,7 @@ function slow(scale, hold, ramp) { slowT = 0; slowScale = scale; slowHold = hold
 const S = {
   lab: 'drop', mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', keyE: !matchMedia('(hover: none)').matches,
   sheet: 'none', outcome: { drop: 'pass', heat: 'pass' }, speed: 1, scene: 'room1', tries: 3,
+  dropCount: 'over',   // 낙하 시도를 세는 때: 'over' 띠를 넘길 때만 (5판) · 'all' 띠 밖 모두 (4판)
 };
 const SCENES = [
   { id: 'room0', name: '방 · 업체 고르기 전', set: { mode: 'room', vendor: false, cover: false, spot: 'clip', bubble: 'none', sheet: 'none' } },
@@ -1269,7 +1284,8 @@ function updateConsole() {
   if (drop) {
     const cm = cmOf(D.h), pct = `${(D.h / DROP.max) * 100}%`, inBand = D.phase === 'haul' && dropInBand();
     setText(ui.cValue, 'value', String(cm));
-    setText(ui.cSub, 'sub', `규격 ${SPEC_CM} ±${TOL_CM} cm${S.tries ? ` · 시도 ${Math.min(D.tries + 1, S.tries)}/${S.tries}` : ''}`);
+    const count = !S.tries ? '' : S.dropCount === 'over' ? ` · 넘김 ${D.tries}/${S.tries}` : ` · 시도 ${Math.min(D.tries + 1, S.tries)}/${S.tries}`;
+    setText(ui.cSub, 'sub', `규격 ${SPEC_CM} ±${TOL_CM} cm${count}`);
     ui.vFill.style.height = pct; ui.vMark.style.bottom = pct;
     ui.vGauge.classList.toggle('is-in', inBand);
     ui.console.classList.toggle('is-on', inBand);
@@ -1364,9 +1380,9 @@ function dropRelease() {
   setStatus(`${cmOf(D.h)} cm에서 놓았어요`);
 }
 // 시도를 다 쓰면 "시험 실패"로 이 시험은 무효가 되고 방으로 돌아간다 (GameDesign 3.3, 한 시험에 3번 ⚠. 도구에서 "없음"도 고를 수 있다)
-function testGiveUp(status, bubbleText) {
+function testGiveUp(status, bubbleText, wait = 1.4) {
   setStatus(status);
-  later(1.4, () => {
+  later(wait, () => {
     resetLab();
     Object.assign(S, { mode: 'room', vendor: true, cover: false, spot: 'equip', bubble: 'none', sheet: 'none', scene: null });
     say(bubbleText);
@@ -1377,18 +1393,42 @@ function dropGiveUp() {
   D.phase = 'done';
   testGiveUp(`${S.tries}번 모두 규격 높이에서 놓지 못했어요. 시험 실패예요`, '시험 실패 — 추를 규격 높이에서 떨어뜨리지 못했어요. 횟수는 돌아오지 않아요');
 }
-function dropImpact() {
-  D.h = 0; D.pre = false;
-  if (!D.valid) {
-    shake = Math.max(shake, 0.25); puff(DROP.cx, 100, 6, '#d0ccc4', 6); vibrate(8);
-    D.tries++;
-    const out = S.tries && D.tries >= S.tries;
-    D.phase = 'bounce'; D.bAmp = 2; D.bDur = 0.18; D.bt = 0; D.next = out ? 'done' : 'rise';
-    const cm = cmOf(D.dropH), left = S.tries ? ` (시도 ${D.tries}/${S.tries})` : '';
-    if (out) dropGiveUp();
-    else setStatus(`${cm} cm에서 놓았어요. ${cm < SPEC_CM ? '높이가 모자라요' : '너무 높아요'} — 규격 ${SPEC_CM} ±${TOL_CM} cm${left}`);
+// 띠 밖에서 뗐을 때. 5판(기본): 낮으면 세지 않고 "툭" 하고 다시, 넘기면 안전모에 금 — 세 번째에 깨져 시험 실패
+// 4판(도구 "띠 밖 모두 3번"): 위아래 모두 "툭" 하고 한 번씩 센다
+function dropMiss() {
+  const cm = cmOf(D.dropH), high = cm > SPEC_CM;
+  const counts = !!S.tries && (S.dropCount === 'all' || high);
+  if (counts) D.tries++;
+  const out = counts && D.tries >= S.tries;
+  D.bt = 0;
+  if (S.tries && S.dropCount === 'over' && high) {
+    D.bigHit = true; flinchT = 0.7;
+    if (out) {
+      // 세 번째로 넘김: 안전모가 깨진다 (깨짐 연출 그대로) → 시험 실패
+      D.helmet = 'broken'; D.dmg = []; shatterHelmet();
+      puff(DROP.cx, 104, 40, '#d0ccc4', 13); chips(DROP.cx, 104, 26, ['#e9edf0', '#c9d1d9', '#ffffff'], 60, 160);
+      hitstop = 0.085; shake = Math.min(1.8, shake + 1.4); flashA = reduceMotion ? 0.2 : 0.75; vibrate([20, 30, 70]); slow(0.2, 0.45, 0.7);
+      D.phase = 'done';
+      testGiveUp(`${cm} cm · 세 번 넘겨서 안전모가 깨졌어요. 시험 실패예요`, '시험 실패 — 안전모가 깨졌어요. 횟수는 돌아오지 않아요', 2.2);
+      return;
+    }
+    // 1·2번째로 넘김: 금이 한 갈래씩 (왼쪽 → 오른쪽)
+    D.dmg.push(makeBranch(D.tries === 1 ? -1 : 1, D.tries === 1 ? 0 : 1)); D.dmgT = 0; D.squash = 0.08;
+    puff(DROP.cx, 101, 14, '#d0ccc4', 10); chips(DROP.cx, 101, 8, ['#e9edf0', '#c9d1d9'], 40, 100);
+    hitstop = 0.06; shake = Math.min(1.8, shake + 0.8); flashA = reduceMotion ? 0.12 : 0.3; vibrate([15, 20, 30]);
+    D.phase = 'bounce'; D.bAmp = 2; D.bDur = 0.16; D.next = 'rise';
+    setStatus(`${cm} cm · 너무 높아서 안전모에 금이 갔어요 (넘김 ${D.tries}/${S.tries})`);
     return;
   }
+  shake = Math.max(shake, 0.25); puff(DROP.cx, 100, 6, '#d0ccc4', 6); vibrate(8);
+  D.phase = 'bounce'; D.bAmp = 2; D.bDur = 0.18; D.next = out ? 'done' : 'rise';
+  if (out) { dropGiveUp(); return; }
+  const left = counts ? ` (시도 ${D.tries}/${S.tries})` : '';
+  setStatus(high ? `${cm} cm · 너무 높아요. 규격 ${SPEC_CM} ±${TOL_CM} cm${left}` : `${cm} cm · 높이가 모자라요. 다시 당기세요${left}`);
+}
+function dropImpact() {
+  D.h = 0; D.pre = false;
+  if (!D.valid) { dropMiss(); return; }
   const o = S.outcome.drop, cm = cmOf(D.dropH);
   hitstop = 0.085; flinchT = 0.7; D.bigHit = true;
   if (o === 'pass') {
@@ -1447,6 +1487,7 @@ function updateDrop(dt, realDt) {
   D.squash = Math.max(0, D.squash - realDt);
   D.relT = Math.max(0, D.relT - realDt);
   if (D.helmet === 'crack') D.crackT = Math.min(1, D.crackT + realDt / 0.15);
+  D.dmgT = Math.min(1, D.dmgT + realDt / 0.15);
   if (D.phase === 'haul') setStatus(D.hb >= DROP.max ? '더 올라가지 않아요. 손을 떼면 떨어져요' : D.tremA > 0.6 ? '팔이 떨려요 · 띠를 지나는 순간에 손을 떼세요' : '당기는 중 · 규격 높이 띠에서 손을 떼세요');
 }
 
@@ -1718,7 +1759,7 @@ ui.cAct.addEventListener('pointerdown', (e) => {
   if (ui.cAct.disabled || S.mode !== 'test') return;
   try { ui.cAct.setPointerCapture(e.pointerId); } catch (_) {}
   held.fire.btn = true;
-  if (S.lab === 'drop' && D.phase === 'ready') { D.phase = 'haul'; D.haulT = 0; }
+  if (S.lab === 'drop' && D.phase === 'ready') startHaul();   // 5판: 전에는 D.hb 를 새로 잡지 않아 두 번째 당기기가 앞 높이에서 시작했다
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) ui.cAct.addEventListener(ev, () => releaseFire('btn'));
 ui.cAct.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1829,7 +1870,10 @@ function refreshTool() {
     group('말풍선', [['none', '없음'], ['vendor', '업체 먼저'], ['buy', '장비 사기 전'], ['tests', '횟수 다 씀'], ['quit', '그만둠']], (v) => v === S.bubble, (v) => { S.bubble = v; sayText = null; S.scene = matchScene(); update(); }),
     group('머리 위 [E]', [[true, '보임'], [false, '숨김 (터치)']], (v) => v === S.keyE, (v) => { S.keyE = v; update(); }),
     group('속도', [[1, '×1'], [0.25, '×0.25 느리게']], (v) => v === S.speed, (v) => { S.speed = v; update(); }),
-    group('시도 제한 (GameDesign 3.3)', [[3, '3번'], [0, '없음']], (v) => v === S.tries, (v) => { S.tries = v; update(); }),
+    S.lab === 'drop'
+      ? group('시도 제한 (GameDesign 3.3)', [['over', '넘길 때만 3번 · 금'], ['all', '띠 밖 모두 3번 (앞 판)'], ['none', '없음']],
+        (v) => (S.tries ? S.dropCount : 'none') === v, (v) => { S.tries = v === 'none' ? 0 : 3; if (v !== 'none') S.dropCount = v; update(); })
+      : group('시도 제한 (GameDesign 3.3)', [[3, '3번'], [0, '없음']], (v) => v === S.tries, (v) => { S.tries = v; update(); }),
   );
 }
 function matchScene() {
