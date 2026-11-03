@@ -82,6 +82,9 @@
 | `D0_judge.svg` | 0일차 연수 | 7 판정서 (대화창 숨김) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `D0_wrap.svg` | 0일차 연수 | 7 마무리 (1일차로) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `D0_test-btn.svg` | 0일차 연수 | 5 업체 고른 뒤 시험하기 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_sheet-head.svg` | 0일차 연수 | 5 업체 선정서 읽기 · 머리 (가리킴 표시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_sheet-table.svg` | 0일차 연수 | 5 업체 선정서 읽기 · 표 (가리킴 표시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_sheet-judge.svg` | 0일차 연수 | 5 고르는 법 · 볼 줄 (가리킴 표시 셋) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `P02_test-cover.svg` | P02 업체 선정서 | 시험하기 막힘 · 장비 덮개 (1~5일차 예시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `P02_test-no-tests.svg` | P02 업체 선정서 | 시험하기 막힘 · 시험 횟수 0 (1~5일차 예시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 
