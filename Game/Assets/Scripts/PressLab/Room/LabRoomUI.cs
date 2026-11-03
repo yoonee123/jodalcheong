@@ -12,7 +12,8 @@ namespace Jodal.PressLab.Room
     // 제어반·도장은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)를 따른다.
     // P02 는 펼침 창 넷 시안(Prototypes/screens/P01-P04_popups.html 4판, T-041)의 "업체 선정서": 하루 앞뒤 화면과 같은 문서 상자(RoomUI.Doc)를 가로로 넓힌 1180×1024 에
     // 요청서 요약 머리 · 업체 서류 표(업체가 열, 줄마다 위에 얇은 이름 띠 — B안, 세 업체를 한 줄에서 대조) · 함정 체크리스트 · "시험을 시작하면 남은 시험 −1" 한 줄 ·
-    // 아래 고정 버튼 줄(AI 분석 · 시험 없이 승인 · 닫기). 장비 사용 방법(손동작)은 스포일러라 뺐다 (10/30 사용자, 브레인 (다)안 — 지시서 6장).
+    // 아래 고정 버튼 줄(AI 분석 · 시험하기 · 시험 없이 승인 · 닫기 — 시험하기는 11/03 사용자 "업체 선정하고 뭘 눌러야 할지 모르겠어", 브레인 승인 지시서 덧붙임).
+    // 장비 사용 방법(손동작)은 스포일러라 뺐다 (10/30 사용자, 브레인 (다)안 — 지시서 6장).
     // 클립보드는 실험실마다 같은 서류다 (업체는 요청서마다 한 번 고르고, 다른 실험실 클립보드에도 같은 업체가 고정된다 — Screens R02~R04)
     [RequireComponent(typeof(RoomUI))]
     public sealed partial class LabRoomUI : MonoBehaviour
@@ -29,7 +30,7 @@ namespace Jodal.PressLab.Room
         };
 
         public event Action<int> PickVendor;
-        public event Action ApprovePressed, ClosePressed, AiPressed;
+        public event Action ApprovePressed, ClosePressed, AiPressed, TestPressed;
 
         RoomUI hud;
 
@@ -39,10 +40,10 @@ namespace Jodal.PressLab.Room
         Text stampWord, stampCap;
 
         RoomUI.Doc clip;
-        Text sumKicker, sumName, sumBudget, sumCriterion, clipTests, clipWarn, checkDay, approveText, aiText;
+        Text sumKicker, sumName, sumBudget, sumCriterion, clipTests, clipWarn, checkDay, approveText, aiText, testText;
         RectTransform checks;
         Column[] cols;
-        Button approve, aiButton;
+        Button approve, aiButton, testButton;
 
         Coroutine stampRoutine, consoleRoutine;
 
@@ -178,11 +179,13 @@ namespace Jodal.PressLab.Room
             // 장비 사용 방법(4)은 시험 횟수 규칙 한 줄만 (브레인 (다)안 — 손동작은 시험 제어반의 상태 줄과 첫날 안내가 알려 준다)
             UiKit.Text(RoomUI.Block(d.Content, bottom: 4), "시험을 시작하면 남은 시험 −1", TextRole.Caption, UiKit.PaperMuted);
 
-            // 아래 고정 줄: AI 분석(5, 산 뒤에만) · 시험 없이 승인(7) · 닫기(8) — 판단을 내리는 버튼끼리 한 줄
+            // 아래 고정 줄: AI 분석(5, 산 뒤에만) · 시험하기 · 시험 없이 승인(7) · 닫기(8) — 판단을 내리는 버튼끼리 한 줄
             var foot = UiKit.Node("Buttons", d.Foot);
             UiKit.HStack(foot, 14);
             aiText = RoomUI.FootButton(foot, () => AiPressed?.Invoke(), out aiButton);
             UiKit.Size(aiButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            testText = RoomUI.FootButton(foot, () => TestPressed?.Invoke(), out testButton);
+            UiKit.Size(testButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
             approveText = RoomUI.FootButton(foot, () => ApprovePressed?.Invoke(), out approve);
             UiKit.Size(approve, prefW: 0, prefH: 84, flexW: 1, minH: 84);
             RoomUI.FootButton(foot, () => ClosePressed?.Invoke(), out var close).text = "닫기" + Key("Esc");
@@ -346,9 +349,9 @@ namespace Jodal.PressLab.Room
         public void CloseClipboard() => clip.Root.SetActive(false);
 
         // 클립보드 내용을 지금 상태로 채운다. n·of: 오늘 몇 번째 요청서 · 오늘 몇 건, chosen: 고른 업체 번호(없으면 −1), locked: 첫 시험을 시작해 업체를 바꿀 수 없음,
-        // aiUses: AI 분석기 오늘 남은 횟수(사지 않았으면 −1, 버튼이 없다), marks: 이 요청서에서 AI 분석기가 표시한 칸
+        // aiUses: AI 분석기 오늘 남은 횟수(사지 않았으면 −1, 버튼이 없다), marks: 이 요청서에서 AI 분석기가 표시한 칸, equip: 이 방 장비를 샀는가(덮개가 없는가)
         public void FillClipboard(Round round, int n, int of, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
-            int aiUses, IReadOnlyList<Finding> marks)
+            int aiUses, IReadOnlyList<Finding> marks, bool equip)
         {
             var spec = round.Spec;
             sumKicker.text = $"구매요청서 · 오늘 {n}/{of}건";
@@ -416,6 +419,12 @@ namespace Jodal.PressLab.Room
             aiText.text = aiUses > 0 ? $"AI 분석 · 남은 {aiUses}회" + Key("A") : "AI 분석 · 오늘 끝";
             approve.interactable = chosen >= 0;
             approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
+
+            // 시험하기: 업체를 고르고 장비·남은 시험이 있으면 강조색 주 버튼. 아니면 흐리게 두되 눌리기는 한다 — 누르면 왜 못 하는지 알려 준다 (LabRoom.TestFromClipboard)
+            var canTest = chosen >= 0 && equip && testsLeft > 0;
+            ((Image)testButton.targetGraphic).color = canTest ? UiKit.Accent : UiKit.Panel;
+            testText.color = canTest ? UiKit.AccentInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
+            testText.text = "시험하기" + (canTest ? Key("Enter") : "");
         }
 
         // ---------- 공통 ----------

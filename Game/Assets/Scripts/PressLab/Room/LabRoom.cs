@@ -83,6 +83,7 @@ namespace Jodal.PressLab.Room
             ui.ClosePressed += () => { if (Active) CloseClipboard(); };
             ui.QuitPressed += () => { if (Active) Quit(); };
             ui.AiPressed += () => { if (Active) UseAi(); };
+            ui.TestPressed += () => { if (Active) TestFromClipboard(); };
             ui.Turned += d => { if (Active && CanUse) test.Turn(d); };
             test.Judged += OnJudged;
             test.GaveUp += OnGaveUp;
@@ -200,7 +201,7 @@ namespace Jodal.PressLab.Room
         }
 
         void FillClipboard() => ui.FillClipboard(round, Career.RequestInDay, Career.Plan.Requests, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
-            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks);
+            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks, !Covered);
 
         // AI 분석기 (상점에서 산 뒤, 하루 2회): 함정 업체의 단서 칸 중 아직 표시하지 않은 하나를 노랗게 칠하고 이유를 붙인다.
         // 미리 정한 규칙(Rules.Findings)으로 동작하고 생성형 AI 를 부르지 않는다. 옛 씬 PressLabGame.UseAi 와 같다 (GameDesign 3.2)
@@ -220,6 +221,19 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Clipboard || locked || i < 0 || i >= round.Vendors.Count) return;
             round.Chosen = round.Vendors[i];
             FillClipboard();
+        }
+
+        // P02 "시험하기": 클립보드를 닫고 직원이 장비 앞으로 걸어가 시험을 연다 — 장비를 누른 것과 같은 시작이고 시험 횟수도 그때 준다.
+        // 할 수 없으면 클립보드를 연 채 이유를 알린다 (11/03 사용자 "업체 선정하고 뭘 눌러야 할지 모르겠어", 브레인 승인 지시서 덧붙임)
+        public void TestFromClipboard()
+        {
+            if (phase != Phase.Clipboard) return;
+            var why = round.Chosen == null ? "먼저 업체를 고르세요"
+                : Covered ? "장비가 없어요 — 상점에서 살 수 있어요"
+                : Career.TestsLeft <= 0 ? "오늘 시험 횟수를 다 썼어요" : null;
+            if (why != null) { hud.Toast(why); return; }
+            CloseClipboard();
+            UseOrGo(Spot.Equip);
         }
 
         public void ApproveWithoutTest()
@@ -546,6 +560,7 @@ namespace Jodal.PressLab.Room
                     else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
                     else if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) ApproveWithoutTest();
                     else if (kb.aKey.wasPressedThisFrame) UseAi();
+                    else if (enter) TestFromClipboard();
                     break;
 
                 case Phase.Test:
