@@ -9,27 +9,53 @@
   새로 그린 것: 넘기기 ◀ ▶ (문서 양옆) · 몇째 장 표시(점 셋 + 1/3) · 사용할 실험실 칸(실험실 색 꼬리표, 잠김이면 자물쇠) · 예상 수수료 · "이 요청서 맡기" 버튼
   디자이너 그림이 오면 그 그림이 우선한다. 노란 하이라이트(물건 빛남)는 쓰지 않는다 (10/30 사용자). 업체명·기관명 뒤 "(가상)" 은 쓰지 않는다 (11/03 사용자).
 
+  2판 (11/03 사용자 피드백 1회차 "화면은 괜찮은데 슬라이드 느낌이 별로다. 그냥 넘겨도 될 것 같다. 괜찮은 방식 여러 개"):
+  문서 화면은 그대로 두고 **넘기는 방식** 다섯을 만들었다 — 시안 보기 도구의 "넘김 방식"(숫자키 1~6)으로 바꿔 가며 직접 해 본다. 기본은 D.
+    A 바로 바꾸기  · 문서는 제자리, 종이만 바뀐다 (0.16초 두 계단 깜빡임 + 6px 내려앉음). ◀▶ · ←→ · 문서를 옆으로 튕기기(끌어도 문서는 안 움직인다)
+    B 위로 넘기기  · 클립보드처럼 맨 위 장이 위로 젖혀져 넘어가고 바로 아래 장이 드러난다. 앞 장으로 가면 위에서 다시 내려온다. 입력은 A 와 같다
+    C 서류 더미    · 세 장이 옆으로 56 · 아래로 24 씩 어긋나 쌓이고, 뒤 장의 오른쪽 가장자리에 실험실 색 띠(잠긴 장은 자물쇠)가 보인다.
+                     넘기면 맨 위 장이 오른쪽으로 빠졌다가 맨 뒤로 들어간다(한 바퀴 돈다). 뒤 장 가장자리를 눌러도 앞으로 온다
+    D 색인 탭      · 문서 오른쪽에 장마다 색인 탭(실험실 꼬리표 · 품목 · 예상 수수료, 잠긴 장은 자물쇠). 탭을 누르면 A 처럼 바로 바뀐다.
+                     ◀▶ 대신 탭이 넘기기를 맡는다(↑↓ · ←→ 보조). 문서와 탭을 한 덩어리로 가운데에 둔다
+    E 세 장 한눈에 · 팩스를 쓰면 세 장의 요약 카드(실험실 · 품목 · 수요기관 · 예상 수수료 · 잠김)가 나란히 뜨고, 카드를 눌러 펼친 장에서 맡는다.
+                     펼친 장의 "세 장 보기"(Esc)로 돌아간다. 고르는 데 한 번 더 누른다
+    1판 옆으로 밀기 (비교용) — 1판 그대로
+  1판 브레인 결정(Screens P01, 11/03)도 반영했다: 맡기·닫기 버튼 높이 84(1판 120) · 칩 글자 "수수료 1.5배"(1판 "1.5배") · 끝 장에서 멈춤(C 서류 더미만 한 바퀴 — 더미의 성질)
+
   ── 상태 id (찍기 모드 ?shot=p01&state=<상태>, * 기본) ───────────────────────────────────────
   open*   · 1일차 둘째 묶음 1/3 — 보도블록 · 폭신구청 공원녹지과 · 압착실 (열림) · 맡기 강조
   locked  · 같은 묶음 2/3 — 안전모 · 단단시 안전총괄과 · 낙하실 (잠김: 자물쇠·흐림·"장비가 필요해요 — 상점에서 낙하 시험대", 맡기 흐림)
   owned   · 3일차 둘째 묶음 3/3 — 방화복 · 후끈군 소방서 · 내열실 (내열 토치를 산 뒤 — 잠김 없음), 예상 수수료 1.5배
   taken   · 1일차 둘째 묶음에서 1/3 을 맡은 뒤 — 그 한 장만 지금의 P01 처럼 (머리 "오늘 2/2건", 닫기). 넘기기·맡기 없음
-  swipe   · 손가락으로 끌어 넘기는 중간 (터치 기기 — 1/3 이 왼쪽으로 밀려나고 2/3 이 오른쪽에서 들어온다, 45%)
+  swipe   · 1판 — 손가락으로 끌어 넘기는 중간 (터치 기기 — 1/3 이 왼쪽으로 밀려나고 2/3 이 오른쪽에서 들어온다, 45%)
+  (위 다섯은 찍기 모드에서 1판 "옆으로 밀기" 모습 — 1판 SVG 와 같은 꼴)
+  cut     · A 바로 바꾸기 — 1/3 (멈춘 모습은 1판과 같다. 다른 것은 바뀌는 순간뿐)
+  flip    · B 위로 넘기기 — 1/3 이 위로 젖혀지는 중간(42%), 아래에 2/3
+  stack   · C 서류 더미 — 1/3 이 맨 위, 뒤에 2/3(낙하, 자물쇠) · 3/3(압착)
+  tabs    · D 색인 탭 — 1/3 을 펼친 모습, 탭 셋
+  tabs-locked · D 색인 탭 — 2/3 (잠긴 장) 을 펼친 모습
+  grid    · E 세 장 한눈에 — 요약 카드 셋
   찍기 모드는 1920×1080 1:1, 움직임을 멈춘다. swipe 는 터치 기기 모습(키 표시 숨김), 나머지는 키보드 기기 모습. 글꼴이 다 오면 <html data-ready="1">.
 
   ── 크기 · 칸 (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다) ─────────
   이름                     · 자리                          · 크기                · 메모
-  문서 상자 (넘기는 장)       · 가운데 (960, 540)              · 760 × 내용 높이       · 고르기 약 940 (잠긴 장 약 990), 맡은 뒤 약 840. 1024 를 넘지 않는다
-  넘기기 ◀ ▶               · 상자 양옆 28 바깥, y 가운데 540   · 120 × 120           · x 432 · 1368. 일시정지 버튼과 같은 꼴(어두운 판·4px 선·그림자 6). 끝 장에서는 흐림
+  문서 상자 (넘기는 장)       · 가운데 (960, 540)              · 760 × 내용 높이       · 고르기 약 875 (잠긴 장 약 927), 맡은 뒤 약 875. 1024 를 넘지 않는다
+  넘기기 ◀ ▶ (1판 · A · B · C) · 상자 양옆 28 바깥, y 가운데 540   · 120 × 120           · x 432 · 1368 (C 는 더미를 피해 392 · 1424). 일시정지 버튼과 같은 꼴. 끝 장에서는 흐림(C 는 없음)
                                                                                  화살표 6×9 도트(36×54). 아래 14 에 키 표시 [←] [→] (키보드 기기만)
-  넘김 거리                  · 장과 장 사이                    · 900                · 끄는 동안 옆 장이 900 옆에서 따라 들어온다. 120 넘게 끌면 넘어가고, 끝 장에서는 30% 만 따라간다
+  넘김 거리 (1판)             · 장과 장 사이                    · 900                · 끄는 동안 옆 장이 900 옆에서 따라 들어온다. 120 넘게 끌면 넘어가고, 끝 장에서는 30% 만 따라간다
+  튕기기 (A · B · C · D)      · 문서 위                        · 80 넘게 옆으로        · 문서는 따라 움직이지 않고, 손을 떼면 넘어간다
+  더미 (C)                   · 맨 위 장 (−56, −24), 뒤 장 (0, 0) · (56, 24)            · 뒤 장은 72% 밝기. 오른쪽 가장자리 띠 22 × (높이 − 172), 실험실 색 · 3px 선, 잠긴 장은 띠 위에 자물쇠
+  색인 탭 (D)                 · 상자 오른쪽 바깥, 위에서 70       · 260 × 약 150, 사이 14 · 문서+탭을 가운데로 — 상자를 왼쪽으로 130. 고른 탭은 종이 색으로 상자 테두리를 덮고(6 더 길다), 나머지는 회색 종이
+                                                                                 탭 안: 실험실 꼬리표(Label) · 품목(BodyStrong) · 약 n원(Body·Number). 아래 키 표시 [↑] [↓]
+  요약 카드 (E)               · 위 270, 가운데                   · 500 × 약 400, 사이 36 · 갈색 틀 + 종이: 실험실 꼬리표 · n/3 · 품목(Heading) · 수요기관(Body) · 예상 수수료 · (잠김 한 줄) · "펼쳐 보기"
+                                                                                 머리: 제목 패 "구매요청서 3장" · 오늘 n/m건 칩 (위 150). 아래 닫기 260 × 84 (위 760)
   머리                      · 종이 맨 위                      · 한 줄               · 문서 번호(Code) · 몇째 장(점 셋 16×16 + "1/3" Number) · 오늘 n/m건 칩(Label)
   요청 내용 칸               · 칸 띠 아래                      · 2×2                · 수요기관 · 품명·규격 · 수량 · 예정가격 (지금 P01 그대로)
   합격기준 칸                · 칸 띠 "합격기준" 아래            · 한 줄               · 합격기준만 (11/03 — 칸 띠에서 실험실을 뺐다). Heading
   사용할 실험실 · 예상 수수료  · 합격기준 칸 아래 (칸 띠 없음)      · 어두운 칸 두 단       · 왼쪽 "사용할 실험실" + 실험실 색 꼬리표(문패와 같은 색·윗줄 밝은 색) / 오른쪽 "예상 수수료" + 약 n원
-                                                                                 (낙하·내열이면 실험실 색 "1.5배" 칩). 잠긴 장은 꼬리표가 회색 + 자물쇠, 칸 아래에 한 줄 "장비가 필요해요 — 상점에서 ○○"
-  아래 버튼 (고르기)          · 종이 아래 고정                  · 높이 120            · 이 요청서 맡기(노랑 + 아래 줄무늬, [Enter]) · 닫기 260 ([Esc]). 잠긴 장의 맡기는 흐리게 "맡을 수 없어요" — 누르면 문서가 살짝 흔들린다
-  아래 버튼 (맡은 뒤)         · 종이 아래 고정                  · 높이 84             · 닫기 하나 (지금 P01 그대로)
+                                                                                 (낙하·내열이면 실험실 색 "수수료 1.5배" 칩). 잠긴 장은 꼬리표가 회색 + 자물쇠, 칸 아래에 한 줄 "장비가 필요해요 — 상점에서 ○○"
+  아래 버튼                  · 종이 아래 고정                  · 높이 84             · 고르는 동안: 이 요청서 맡기(노랑 + 아래 줄무늬, [Enter]) · 닫기 260 ([Esc]) — E 는 닫기 자리에 "세 장 보기".
+                                                                                 잠긴 장의 맡기는 흐리게 "맡을 수 없어요" — 누르면 문서가 살짝 흔들린다. 맡은 뒤: 닫기 하나
   오른쪽 위 일차 · 일시정지   · 여백 24                        · 120 / 120 × 120     · 펼침 창 위에 남는다
 
   ── 새로 만든 색 ──────────────────────────────────────────────────────────────────────────────
@@ -39,7 +65,7 @@
   ── 값 (모두 예시) ─────────────────────────────────────────────────────────────────────────────
   묶음 구성은 GameDesign 3.11 초기안 표(1일차 둘째: 압착 2 + 낙하 1 · 3일차 둘째: 압착 1 + 낙하 1 + 내열 1), 품목·수요기관은 5.2 (11/03 가상 지역명),
   예정가격·수량은 지금 게임 값. 예상 수수료 = 예정가격 × 요율 (압착 0.5% · 낙하·내열 0.75%, 게임 값 — 화면에 요율은 쓰지 않는다).
-  합격기준 글은 한 줄에 들게 줄였다 — 안전모 "100 cm 낙하에 깨짐·금 없음", 방화복 "5초 가열에 타지·녹지 않음" (게임은 "… 않을 것", 보고서에 적음)
+  합격기준 글은 한 줄에 드는 줄인 꼴 — 안전모 "100 cm 낙하에 깨짐·금 없음", 방화복 "5초 가열에 타지·녹지 않음" (11/03 브레인 결정 ④)
 
   ── 글자 (Screens 7.1) ─────────────────────────────────────────────────────────────────────────
   글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열세 개(.t-hero … .t-code, .t-tag · .t-dialog 포함)로만 정한다. 자간 없음. 줄 바꿈은 띄어쓰기에서만(word-break: keep-all).
@@ -51,7 +77,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
 <style>
-  /* Layout: the dimmed 320x180 office drawn by whole-pixel scaling behind one 1920x1080 UI frame; three request sheets sit on a sideways track (one shown, the neighbour slides in while dragging) with pager arrows outside the document box; day chip and pause kept above; dashed design-sheet tool at the bottom outside the frame */
+  /* Layout: the dimmed 320x180 office drawn by whole-pixel scaling behind one 1920x1080 UI frame; three request sheets sit in per-page layers that each paging mode places differently (slide track, same spot, stacked pile, index tabs, or an overview of three summary cards); day chip and pause kept above; dashed design-sheet tool at the bottom outside the frame */
   /* 제목 글꼴: 저장소의 티몬 몬소리체를 상대 경로로 먼저 쓴다. 게시본에는 이 파일을 올리지 않는다(라이선스) → 그때는 Do Hyeon */
   @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
   :root {
@@ -136,7 +162,7 @@
   .pause i { width: 16px; height: 48px; background: var(--panel-ink); }
   .pause:active { transform: translate(6px, 6px); box-shadow: none; }
 
-  /* ---------- 넘기는 장: 장마다 화면 크기 층 하나(.slot)를 옆으로 옮긴다. 상자는 그 층 가운데 ---------- */
+  /* ---------- 장마다 화면 크기 층 하나(.slot). 넘김 방식마다 옮기는 자리·겹침이 다르다 ---------- */
   .track { inset: 0; z-index: 6; pointer-events: none; }
   .slot { position: absolute; inset: 0; pointer-events: none; }
   .slot.is-moving { transition: transform 0.24s steps(4, end); }
@@ -204,13 +230,13 @@
   .keybox { padding: 14px 20px 16px; border: 4px solid var(--paper-ink); }
   .spec { margin: 0; text-wrap: balance; }
 
-  /* ---------- 새로: 몇째 장 (점 셋 + 1/3) ---------- */
+  /* ---------- 몇째 장 (점 셋 + 1/3) ---------- */
   .pager { display: flex; align-items: center; gap: 8px; color: var(--paper-ink); white-space: nowrap; }
   .pager i { width: 16px; height: 16px; box-sizing: border-box; border: 3px solid var(--paper-muted); background: var(--paper); }
   .pager i.on { border-color: var(--line); background: var(--accent); }
   .pager .t-number { margin-left: 6px; }
 
-  /* ---------- 새로: 사용할 실험실 · 예상 수수료 (어두운 칸 두 단 — 요청서 결과 P04 의 종합 점수 칸과 같은 판) ---------- */
+  /* ---------- 사용할 실험실 · 예상 수수료 (어두운 칸 두 단 — 요청서 결과 P04 의 종합 점수 칸과 같은 판) ---------- */
   .labbox {
     margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line);
@@ -225,6 +251,7 @@
     display: inline-flex; align-items: center; gap: 10px; padding: 4px 18px; white-space: nowrap;
     background: var(--c); color: var(--ink); border: 3px solid var(--line); box-shadow: inset 0 6px 0 var(--hi);
   }
+  .lab-plate.is-locked { --c: #3a4250; --hi: #4b5567; color: var(--muted); }
   .lab-plate svg { flex: none; display: block; }
   .fee .amt { color: var(--accent); }
   .mult { padding: 2px 10px; white-space: nowrap; background: var(--c, var(--accent)); color: var(--ink); border: 3px solid var(--line); }
@@ -232,26 +259,23 @@
     grid-column: 1 / -1; margin: 0; padding: 9px 18px 11px; display: flex; align-items: center; gap: 12px;
     border-top: 4px dotted var(--panel-2); color: var(--panel-ink);
   }
-  .lock-note svg { flex: none; display: block; }
   .lock-note .gear { color: var(--accent); }
-  /* 잠김: 꼬리표는 잠긴 문패 회색 + 자물쇠, 실험실 단은 흐리게 */
+  /* 잠김: 실험실 단은 흐리게 */
   .labbox.is-locked .lab-cell { background: color-mix(in srgb, var(--panel-2) 70%, var(--panel)); }
-  .labbox.is-locked .lab-plate { --c: #3a4250; --hi: #4b5567; color: var(--muted); }
 
-  /* ---------- 새로: 아래 버튼 줄 — 이 요청서 맡기 (S01 시작·가압 버튼과 같은 노랑 + 아래 줄무늬) · 닫기 ---------- */
+  /* ---------- 아래 버튼 줄 — 이 요청서 맡기 (S01 시작·가압 버튼과 같은 노랑 + 아래 줄무늬) · 닫기 (높이 84 — 11/03 브레인 결정 ①) ---------- */
   .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
-  .foot-row .sheet-btn { height: 120px; }
   .take {
     border-color: var(--line); color: var(--accent-ink);
-    background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 14px, transparent 14px 28px) bottom / 100% 14px no-repeat, var(--accent);
+    background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 12px, transparent 12px 24px) bottom / 100% 12px no-repeat, var(--accent);
   }
-  .take:hover:not(.is-off) { background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 14px, transparent 14px 28px) bottom / 100% 14px no-repeat, #f6d466; }
+  .take:hover:not(.is-off) { background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 12px, transparent 12px 24px) bottom / 100% 12px no-repeat, #f6d466; }
   .sheet-btn.is-off { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
   .sheet-btn svg { flex: none; display: block; }
   .key { padding: 2px 8px; border: 3px solid currentColor; white-space: nowrap; }
   .sheet-btn.is-off .key { display: none; }
 
-  /* ---------- 새로: 넘기기 ◀ ▶ (문서 상자 밖 — 일시정지 버튼과 같은 꼴) ---------- */
+  /* ---------- 넘기기 ◀ ▶ (문서 상자 밖 — 일시정지 버튼과 같은 꼴) ---------- */
   .pg { z-index: 5; top: 480px; display: grid; justify-items: center; gap: 14px; }
   .pg-prev { left: 432px; }
   .pg-next { left: 1368px; }
@@ -263,8 +287,79 @@
   .pg-btn:active:not(:disabled) { transform: translate(6px, 6px); box-shadow: none; }
   .pg-btn:disabled { cursor: default; color: color-mix(in srgb, var(--panel-ink) 25%, var(--panel)); background: color-mix(in srgb, var(--panel) 70%, transparent); box-shadow: none; transform: translate(6px, 6px); }
   .pg-btn svg { display: block; }
-  .pg .key { color: var(--panel-ink); background: var(--panel); border-color: var(--line); padding: 2px 10px; box-shadow: 4px 4px 0 var(--line); }
+  .pg .key, .tabs-key .key { color: var(--panel-ink); background: var(--panel); border-color: var(--line); padding: 2px 10px; box-shadow: 4px 4px 0 var(--line); }
   .pg-btn:disabled + .key { opacity: 0.4; }
+  .frame.mode-stack .pg-prev { left: 392px; }
+  .frame.mode-stack .pg-next { left: 1424px; }
+
+  /* ---------- A 바로 바꾸기 · D 색인 탭 · E 펼친 장: 종이만 두 계단 깜빡여 바뀐다 (A 는 6px 내려앉기도) ---------- */
+  .box.swap > .paper { animation: swapIn 0.16s steps(2, end); }
+  @keyframes swapIn { from { opacity: 0.15; } to { opacity: 1; } }
+  .box.swap.bump { animation: swapBump 0.16s steps(2, end); }
+  @keyframes swapBump { from { transform: translate(-50%, calc(-50% + 6px)); } to { transform: translate(-50%, -50%); } }
+
+  /* ---------- B 위로 넘기기: 위 끝을 축으로 위로 젖혀진다 (뒤쪽은 어둡게) ---------- */
+  .box.flip-up { transform-origin: 50% 0; animation: flipUp 0.24s steps(4, end) forwards; }
+  .box.flip-down { transform-origin: 50% 0; animation: flipDown 0.24s steps(4, end) both; }
+  .box.flip-mid { transform-origin: 50% 0; transform: translate(-50%, -50%) scaleY(0.42); filter: brightness(0.82); }
+  @keyframes flipUp { from { transform: translate(-50%, -50%) scaleY(1); filter: brightness(1); } to { transform: translate(-50%, -50%) scaleY(0.04); filter: brightness(0.55); } }
+  @keyframes flipDown { from { transform: translate(-50%, -50%) scaleY(0.04); filter: brightness(0.55); } to { transform: translate(-50%, -50%) scaleY(1); filter: brightness(1); } }
+
+  /* ---------- C 서류 더미: 뒤 장은 어둡게, 오른쪽 가장자리에 실험실 색 띠 (잠긴 장은 자물쇠) ---------- */
+  .edge-mark { display: none; }
+  .slot.is-back .box { filter: brightness(0.72); cursor: pointer; }
+  .slot.is-back .box * { pointer-events: none; }
+  .slot.is-back .edge-mark { display: block; position: absolute; right: 16px; top: 112px; bottom: 60px; width: 22px; box-sizing: border-box; background: var(--c); border: 3px solid var(--line); }
+  .slot.is-back .edge-lock { display: block; position: absolute; right: 11px; top: 64px; }
+  .edge-lock { display: none; }
+
+  /* ---------- D 색인 탭: 상자 오른쪽 바깥에 장마다 탭 ---------- */
+  .tabs { position: absolute; left: 100%; top: 70px; display: grid; gap: 14px; pointer-events: auto; }
+  .tab {
+    width: 260px; margin-left: 6px; box-sizing: border-box; padding: 12px 16px 14px 20px; cursor: pointer; text-align: left;
+    display: grid; gap: 6px; justify-items: start;
+    background: var(--rule); color: var(--paper-ink); border: 5px solid var(--line); border-left: 0; box-shadow: 8px 8px 0 var(--line);
+  }
+  .tab:hover:not(.is-on) { background: color-mix(in srgb, var(--rule) 60%, var(--paper)); }
+  .tab.is-on { width: 272px; margin-left: -6px; padding-left: 32px; background: var(--paper); cursor: default; }
+  .tab .item { min-width: 0; }
+  .tab .fee-line { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .tab.is-locked .item, .tab.is-locked .fee-line { color: var(--paper-muted); }
+  .tabs-key { display: flex; gap: 10px; margin: 6px 0 0 14px; }
+
+  /* ---------- E 세 장 한눈에: 요약 카드 셋 ---------- */
+  .grid { inset: 0; z-index: 6; pointer-events: none; }
+  .g-head { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); display: flex; align-items: center; gap: 20px; }
+  .g-plaque {
+    padding: 10px 44px; white-space: nowrap;
+    background: var(--plaque); color: var(--ink); border: 5px solid var(--line); box-shadow: inset 0 4px 0 var(--plaque-hi), inset 0 -4px 0 var(--box-edge), 0 6px 0 var(--line);
+  }
+  .cards { position: absolute; left: 50%; top: 270px; transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 500px); gap: 36px; pointer-events: auto; }
+  .mini {
+    display: flex; padding: 16px; cursor: pointer; text-align: left; color: inherit;
+    background:
+      linear-gradient(var(--gold), var(--gold)) left 12px top 12px / 10px 10px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 12px top 12px / 10px 10px no-repeat,
+      var(--box);
+    border: 6px solid var(--line); box-shadow: inset 0 0 0 6px var(--box-edge), 12px 12px 0 var(--line);
+  }
+  .mini:active { transform: translate(6px, 6px); box-shadow: inset 0 0 0 6px var(--box-edge), 6px 6px 0 var(--line); }
+  .mini.is-focus { outline: 6px solid var(--accent); outline-offset: 6px; }
+  .mini-paper { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 0; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line); }
+  .mini-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .mini-top .t-number { color: var(--paper-muted); }
+  .mini .agency { color: var(--paper-muted); margin-top: -6px; }
+  .mini-fee { display: grid; gap: 2px; padding-top: 10px; border-top: 4px dotted var(--rule); }
+  .mini-fee .k { color: var(--paper-muted); }
+  .mini-fee .v { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .mini-lock { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--paper-ink); }
+  .mini-go {
+    margin: auto -20px 0; padding: 12px 20px; display: flex; align-items: center; justify-content: center; gap: 12px;
+    background: var(--panel); color: var(--panel-ink); border-top: 4px solid var(--line);
+  }
+  .mini:hover .mini-go, .mini.is-focus .mini-go { background: var(--accent); color: var(--accent-ink); }
+  .mini.is-locked .item, .mini.is-locked .mini-fee .v { color: var(--paper-muted); }
+  .g-foot { position: absolute; left: 50%; top: 760px; transform: translateX(-50%); width: 260px; pointer-events: auto; }
 
   /* 터치 기기 (도구의 "입력 표시: 터치" 또는 hover 없는 기기): 키 표시를 숨긴다 (0일차 시안과 같은 꼴) */
   html[data-input="touch"] .key { display: none; }
@@ -296,6 +391,7 @@
   .tool-head h2 small { margin-left: 8px; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
   .tool-body { display: grid; gap: 8px; }
   .groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .groups.modes { padding-bottom: 8px; border-bottom: 2px dotted var(--panel-2); }
   .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .grp > span { margin-right: 2px; color: var(--muted); white-space: nowrap; }
   .seg {
@@ -304,15 +400,19 @@
   }
   .seg:hover { border-color: var(--muted); }
   .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .seg.mode { font-weight: 700; }
   .seg kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
   .seg[aria-pressed="true"] kbd { color: var(--accent-ink); }
   .tool-note { margin: 0; color: var(--muted); line-height: 1.5; }
   .tool-note b { color: var(--panel-ink); font-weight: 700; }
   @media (hover: none) { .seg kbd { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .box.in, .box.is-nudge { animation: none; } .slot.is-moving { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .box.in, .box.is-nudge, .box.swap, .box.swap > .paper, .box.flip-up, .box.flip-down { animation: none; }
+    .slot.is-moving { transition: none; }
+  }
 </style>
 
-<canvas id="stage" aria-label="어둡게 깔린 도트 사무실. 그 위에 구매요청서 묶음이 떠 있고 양옆에 넘기기 버튼이 있다"></canvas>
+<canvas id="stage" aria-label="어둡게 깔린 도트 사무실. 그 위에 구매요청서 묶음이 떠 있다"></canvas>
 
 <div class="frame" id="frame">
   <span class="plate t-label" data-door="0"><span class="vc">압착실</span></span>
@@ -320,7 +420,7 @@
   <span class="plate t-label" data-door="2"><span class="vc">내열실</span></span>
   <div class="dim" id="dim"></div>
 
-  <!-- 넘기기 ◀ ▶ : 문서 상자 밖 양옆 (키 표시는 키보드 기기만) -->
+  <!-- 넘기기 ◀ ▶ : 문서 상자 밖 양옆 (1판 · A · B · C. 키 표시는 키보드 기기만) -->
   <div class="pg pg-prev" id="pgPrev">
     <button class="pg-btn" type="button" aria-label="이전 요청서"><svg viewBox="0 0 6 9" width="36" height="54" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h-2v1h-1v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h1v1h2z" fill="currentColor"/></svg></button>
     <kbd class="key t-code"><span class="vc">←</span></kbd>
@@ -330,8 +430,9 @@
     <kbd class="key t-code"><span class="vc">→</span></kbd>
   </div>
 
-  <!-- 요청서 세 장 (JS 가 묶음에서 만든다) -->
+  <!-- 요청서 세 장 (JS 가 묶음에서 만든다) · E 의 요약 카드 -->
   <div class="track" id="track"></div>
+  <div class="grid" id="grid" hidden></div>
 
   <div class="hud"><span class="day t-heading"><span class="vc" id="hudDay">1일차</span></span><button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button></div>
   <div class="toast t-heading" id="toast" hidden><span class="vc" id="toastText"></span></div>
@@ -340,12 +441,13 @@
 <aside class="tool" id="tool" aria-label="시안 보기 도구">
   <div class="tool-box" id="toolBox">
     <div class="tool-head">
-      <h2>시안 보기<small>상태를 바꿔 보는 도구 (게임 조작 아님) · 숫자키 1~5 상태</small></h2>
+      <h2>시안 보기<small>넘김 방식과 상태를 바꿔 보는 도구 (게임 조작 아님) · 숫자키 1~6 넘김 방식</small></h2>
       <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
     </div>
     <div class="tool-body">
+      <div class="groups modes" id="modes"></div>
+      <p class="tool-note" id="modeNote"></p>
       <div class="groups" id="groups"></div>
-      <p class="tool-note">해 보기: <b>←→</b> · 화면의 <b>◀ ▶</b> · 문서를 옆으로 <b>끌어서</b> 넘기고, <b>이 요청서 맡기</b>(Enter)를 눌러 본다. 잠긴 장은 맡기를 누르면 문서가 흔들린다. 닫기는 Esc.</p>
     </div>
   </div>
 </aside>
@@ -544,54 +646,91 @@ function drawWorker(WX) {
 /* ---------- 값: 모두 예시. 묶음 구성 GameDesign 3.11, 품목·수요기관 5.2 (11/03 가상 지역명), 예정가격·수량은 지금 게임 ---------- */
 const RATE = [0.005, 0.0075, 0.0075];   // 압착 0.5% · 낙하·내열 0.75% (1.5배, ⚠ 초기값 — 화면에는 요율을 쓰지 않는다)
 const ITEMS = {
-  block: { lab: 0, agency: '폭신구청 공원녹지과', buy: '보도블록 · 20×10×6', qty: '1,500㎡', budget: 39000000, crit: '파괴하중 90 kN 이상' },
-  concrete: { lab: 0, agency: '말랑시 도로관리사업소', buy: '레미콘 · 25-24-150', qty: '300㎥', budget: 27600000, crit: '압축강도 24 MPa 이상' },
-  crate: { lab: 0, agency: '또랑또랑교육지원청', buy: '목재 교구 보관함', qty: '40개', budget: 18400000, crit: '적재하중 12 kN 이상' },
-  helmet: { lab: 1, agency: '단단시 안전총괄과', buy: '안전모 · 작업용', qty: '1,000개', budget: 32000000, crit: '100 cm 낙하에 깨짐·금 없음' },
-  jacket: { lab: 2, agency: '후끈군 소방서', buy: '방화복 · 화재 진압용', qty: '60벌', budget: 27000000, crit: '5초 가열에 타지·녹지 않음' },
+  block: { lab: 0, agency: '폭신구청 공원녹지과', name: '보도블록', buy: '보도블록 · 20×10×6', qty: '1,500㎡', budget: 39000000, crit: '파괴하중 90 kN 이상' },
+  concrete: { lab: 0, agency: '말랑시 도로관리사업소', name: '레미콘', buy: '레미콘 · 25-24-150', qty: '300㎥', budget: 27600000, crit: '압축강도 24 MPa 이상' },
+  crate: { lab: 0, agency: '또랑또랑교육지원청', name: '목재 교구 보관함', buy: '목재 교구 보관함', qty: '40개', budget: 18400000, crit: '적재하중 12 kN 이상' },
+  helmet: { lab: 1, agency: '단단시 안전총괄과', name: '안전모', buy: '안전모 · 작업용', qty: '1,000개', budget: 32000000, crit: '100 cm 낙하에 깨짐·금 없음' },
+  jacket: { lab: 2, agency: '후끈군 소방서', name: '방화복', buy: '방화복 · 화재 진압용', qty: '60벌', budget: 27000000, crit: '5초 가열에 타지·녹지 않음' },
 };
 // 묶음: 그날 몇째 요청서인지(n/of) · 산 장비(owned: 압착·낙하·내열) · 세 장(품목, 문서 번호). 첫 장은 늘 열린 실험실의 장 (3.11)
 const BUNDLES = {
   d1: { day: 1, n: 2, of: 2, owned: [true, false, false], pages: [['block', 'No. QA-2026-3580'], ['helmet', 'No. QA-2026-3612'], ['concrete', 'No. QA-2026-3647']] },
   d3: { day: 3, n: 2, of: 3, owned: [true, false, true], pages: [['crate', 'No. QA-2026-5208'], ['helmet', 'No. QA-2026-5231'], ['jacket', 'No. QA-2026-5266']] },
 };
-// 상태: [id, 도구 단추 이름, 장면]
+// 넘김 방식 (2판): [id, 도구 단추 이름, 한 줄 설명]
+const MODES = [
+  ['cut', 'A 바로 바꾸기', '문서는 제자리에 두고 종이만 바뀐다 (두 계단 깜빡임). ◀▶ · ←→ · 문서를 옆으로 튕기기 — 끌어도 문서는 따라 움직이지 않는다.'],
+  ['flip', 'B 위로 넘기기', '클립보드처럼 맨 위 장이 위로 젖혀져 넘어가고 바로 아래 장이 드러난다. 앞 장으로 가면 위에서 다시 내려온다. 입력은 A 와 같다.'],
+  ['stack', 'C 서류 더미', '세 장이 어긋나 쌓여 뒤 장의 가장자리(실험실 색 · 잠긴 장은 자물쇠)가 보인다. 넘기면 맨 위 장이 맨 뒤로 들어간다(한 바퀴). 뒤 장 가장자리를 눌러도 앞으로 온다.'],
+  ['tabs', 'D 색인 탭', '문서 오른쪽에 장마다 색인 탭(실험실 · 품목 · 예상 수수료). 탭을 누르면 바로 바뀐다. ◀▶ 없음 — ↑↓ · ←→ · 튕기기 보조.'],
+  ['grid', 'E 세 장 한눈에', '팩스를 쓰면 세 장의 요약 카드가 나란히 뜬다. 카드를 눌러 펼친 장에서 맡고, "세 장 보기"(Esc)로 돌아간다. ←→ 로 카드를 고르고 Enter 로 펼친다.'],
+  ['slide', '1판 옆으로 밀기 (비교)', '1판 그대로 — 끄는 동안 문서가 손가락을 따라 옆으로 밀리고 다음 장이 옆에서 들어온다.'],
+];
+// 상태: [id, 도구 단추 이름, 장면]. 찍기 모드에서 mode 가 없는 상태는 1판(옆으로 밀기) 모습 — 1판 SVG 와 같다
 const STATES = [
   ['open', '열린 장 (1/3 압착)', { b: 'd1', cur: 0 }],
   ['locked', '잠긴 장 (2/3 낙하)', { b: 'd1', cur: 1 }],
   ['owned', '장비 산 뒤 (3일차 3/3 내열)', { b: 'd3', cur: 2 }],
   ['taken', '맡은 뒤 (1/3 을 맡음)', { b: 'd1', cur: 0, taken: true }],
-  ['swipe', '끌어 넘기는 중 (터치)', { b: 'd1', cur: 0, drag: -405, input: 'touch' }],
+  ['swipe', '끌어 넘기는 중 (터치)', { b: 'd1', cur: 0, drag: -405, input: 'touch', mode: 'slide', only: 'slide' }],
+  ['grid-home', '세 장 요약 (처음)', { b: 'd1', cur: 0, view: 'grid', only: 'grid' }],
+  // 찍기 모드 전용 (넘김 방식 2판)
+  ['cut', '', { b: 'd1', cur: 0, mode: 'cut', shot: true }],
+  ['flip', '', { b: 'd1', cur: 1, mode: 'flip', flipFrom: 0, shot: true }],
+  ['stack', '', { b: 'd1', cur: 0, mode: 'stack', shot: true }],
+  ['tabs', '', { b: 'd1', cur: 0, mode: 'tabs', shot: true }],
+  ['tabs-locked', '', { b: 'd1', cur: 1, mode: 'tabs', shot: true }],
+  ['grid', '', { b: 'd1', cur: 0, mode: 'grid', view: 'grid', shot: true }],
 ];
-const STEP = 900;          // 장과 장 사이 (끄는 동안 옆 장이 이만큼 옆에서 따라 들어온다)
-const TURN_AT = 120;       // 이만큼 넘게 끌면 넘어간다
+const STEP = 900;          // 1판: 장과 장 사이 (끄는 동안 옆 장이 이만큼 옆에서 따라 들어온다)
+const TURN_AT = 120;       // 1판: 이만큼 넘게 끌면 넘어간다
+const FLICK_AT = 80;       // 2판: 이만큼 넘게 옆으로 튕기면 넘어간다 (문서는 따라 움직이지 않는다)
+const PILE_X = 56, PILE_Y = 24;   // C: 더미의 장과 장 사이 어긋남 (옆으로 더 — 뒤 장의 오른쪽 가장자리가 앞 장 그림자 너머로 보이게)
+const TAB_SHIFT = -130;    // D: 문서+탭을 한 덩어리로 가운데에 — 상자를 왼쪽으로
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
-const P = { state: 'open', b: 'd1', cur: 0, taken: false, drag: 0, input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+const P = { state: 'open', b: 'd1', cur: 0, taken: false, drag: 0, mode: 'tabs', view: 'detail', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
 const bundle = () => BUNDLES[P.b];
+const nPages = () => bundle().pages.length;
 const pageItem = (i) => ITEMS[bundle().pages[i][0]];
 const isLocked = (i) => !bundle().owned[pageItem(i).lab];
+const feeOf = (I) => won(I.budget * RATE[I.lab]);
 
 const ui = {
-  frame: $('#frame'), track: $('#track'), hudDay: $('#hudDay'), toast: $('#toast'), toastText: $('#toastText'),
+  frame: $('#frame'), track: $('#track'), grid: $('#grid'), hudDay: $('#hudDay'), toast: $('#toast'), toastText: $('#toastText'),
   plates: [...document.querySelectorAll('.plate')], prev: $('#pgPrev'), next: $('#pgNext'),
   prevBtn: $('#pgPrev button'), nextBtn: $('#pgNext button'),
-  tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), groups: $('#groups'),
+  tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), modes: $('#modes'), modeNote: $('#modeNote'), groups: $('#groups'),
 };
 let slots = [];
 
 /* ---------- 작은 도트 그림 (UI 층): 자물쇠 8×9 도트 · 4px (사무실 잠긴 문의 자물쇠와 같은 색) ---------- */
 const SVGNS = 'http://www.w3.org/2000/svg';
-function lockIcon() {
+function lockIcon(cls) {
   const s = document.createElementNS(SVGNS, 'svg');
   s.setAttribute('viewBox', '0 0 8 9'); s.setAttribute('width', '32'); s.setAttribute('height', '36');
   s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('aria-hidden', 'true');
+  if (cls) s.setAttribute('class', cls);
   for (const [x, y, w, h, c] of [[2, 0, 4, 1, INK], [1, 1, 1, 2, INK], [6, 1, 1, 2, INK], [0, 3, 8, 6, INK], [1, 4, 6, 4, '#e24b4a'], [1, 4, 6, 1, '#f09595'], [3, 5, 2, 2, INK]]) {
     const r = document.createElementNS(SVGNS, 'rect');
     r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h); r.setAttribute('fill', c);
     s.append(r);
   }
   return s;
+}
+// 실험실 꼬리표 (요청서 · 색인 탭 · 요약 카드 공통)
+function labPlate(i) {
+  const I = pageItem(i), L = LABS[I.lab], locked = isLocked(i);
+  const plate = el('span', `lab-plate t-label${locked ? ' is-locked' : ''}`);
+  if (!locked) { plate.style.setProperty('--c', L.c); plate.style.setProperty('--hi', L.hi); }
+  if (locked) plate.append(lockIcon());
+  plate.append(el('span', 'vc', L.name));
+  return plate;
+}
+function multChip(I) {
+  const m = vc('span', 'mult t-caption-strong', '수수료 1.5배');   // 11/03 브레인 결정 ⑤ (1판 "1.5배")
+  m.style.setProperty('--c', LABS[I.lab].c);
+  return m;
 }
 
 /* ---------- 요청서 한 장 ---------- */
@@ -632,20 +771,12 @@ function buildSheet(i) {
 
   const lab = el('dl', `labbox${locked ? ' is-locked' : ''}`);
   const labCell = el('div', 'lab-cell');
-  const plate = el('span', 'lab-plate t-label');
-  if (!locked) { plate.style.setProperty('--c', L.c); plate.style.setProperty('--hi', L.hi); }
-  if (locked) plate.append(lockIcon());
-  plate.append(el('span', 'vc', L.name));
-  const labDd = el('dd'); labDd.append(plate);
+  const labDd = el('dd'); labDd.append(labPlate(i));
   labCell.append(el('dt', 't-caption', '사용할 실험실'), labDd);
   const feeCell = el('div', 'fee');
   const feeDd = el('dd');
-  feeDd.append(el('span', 't-body', '약'), el('span', 'amt t-number', won(I.budget * RATE[I.lab])));
-  if (I.lab !== 0) {
-    const m = vc('span', 'mult t-caption-strong', '1.5배');
-    m.style.setProperty('--c', L.c);
-    feeDd.append(m);
-  }
+  feeDd.append(el('span', 't-body', '약'), el('span', 'amt t-number', feeOf(I)));
+  if (I.lab !== 0) feeDd.append(multChip(I));
   feeCell.append(el('dt', 't-caption', '예상 수수료'), feeDd);
   lab.append(labCell, feeCell);
   if (locked) {
@@ -657,79 +788,228 @@ function buildSheet(i) {
   }
   scroll.append(vc('div', 'secbar t-label', '요청 내용'), cells, vc('div', 'secbar t-label', '합격기준'), key, lab);
 
-  // 아래: 고르는 동안 맡기 · 닫기 / 맡은 뒤 닫기
+  // 아래: 고르는 동안 맡기 · 닫기(E 는 세 장 보기) / 맡은 뒤 닫기
   const foot = el('div', 'foot');
-  const closeBtn = (cls) => {
-    const b = el('button', `sheet-btn t-body-strong${cls}`); b.type = 'button';
-    b.append(el('span', 'vc', '닫기'), vc('kbd', 'key t-code', 'Esc'));
+  const closeBtn = () => {
+    const back = P.mode === 'grid' && !taken;
+    const b = el('button', 'sheet-btn t-body-strong'); b.type = 'button';
+    b.append(el('span', 'vc', back ? '세 장 보기' : '닫기'), vc('kbd', 'key t-code', 'Esc'));
     b.addEventListener('click', close);
     return b;
   };
-  if (taken) foot.append(closeBtn(''));
+  if (taken) foot.append(closeBtn());
   else {
     const row = el('div', 'foot-row');
     const take = el('button', `sheet-btn take t-body-strong${locked ? ' is-off' : ''}`); take.type = 'button';
     if (locked) { take.setAttribute('aria-disabled', 'true'); take.append(lockIcon(), el('span', 'vc', '맡을 수 없어요')); }
     else take.append(el('span', 'vc', '이 요청서 맡기'), vc('kbd', 'key t-code', 'Enter'));
     take.addEventListener('click', takeIt);
-    row.append(take, closeBtn(''));
+    row.append(take, closeBtn());
     foot.append(row);
   }
   paper.append(meta, scroll, foot);
   box.append(paper);
+
+  // C 서류 더미: 뒤에 있을 때만 보이는 가장자리 띠 · 자물쇠
+  if (P.mode === 'stack' && !taken) {
+    const mark = el('i', 'edge-mark'); mark.style.setProperty('--c', L.c);
+    box.append(mark);
+    if (locked) box.append(lockIcon('edge-lock'));
+    box.addEventListener('click', () => { if (box.parentElement.classList.contains('is-back')) selectPage(i); });
+  }
+  // D 색인 탭: 장마다 같은 탭 셋 (이 장의 탭이 켜짐)
+  if (P.mode === 'tabs' && !taken) box.append(buildTabs(i));
   return box;
+}
+function buildTabs(on) {
+  const wrap = el('div', 'tabs'); wrap.setAttribute('role', 'tablist'); wrap.setAttribute('aria-orientation', 'vertical');
+  bundle().pages.forEach((_, k) => {
+    const I = pageItem(k);
+    const t = el('button', `tab${k === on ? ' is-on' : ''}${isLocked(k) ? ' is-locked' : ''}`); t.type = 'button';
+    t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', String(k === on));
+    const fee = el('span', 'fee-line'); fee.append(el('span', 't-body', '약'), el('span', 't-number', feeOf(I)));
+    t.append(labPlate(k), el('span', 'item t-body-strong', I.name), fee);
+    t.addEventListener('click', () => selectPage(k));
+    wrap.append(t);
+  });
+  const keys = el('div', 'tabs-key'); keys.append(vc('kbd', 'key t-code', '↑'), vc('kbd', 'key t-code', '↓'));
+  wrap.append(keys);
+  return wrap;
+}
+
+/* ---------- E 세 장 한눈에: 요약 카드 셋 ---------- */
+function buildGrid() {
+  const B = bundle();
+  const head = el('div', 'g-head');
+  head.append(vc('span', 'g-plaque t-heading', `구매요청서 ${B.pages.length}장`), vc('span', 'count t-label', `오늘 ${B.n}/${B.of}건`));
+  const cards = el('div', 'cards');
+  B.pages.forEach((_, i) => {
+    const I = pageItem(i), L = LABS[I.lab], locked = isLocked(i);
+    const card = el('button', `mini${locked ? ' is-locked' : ''}${i === P.cur && !SHOT ? ' is-focus' : ''}`); card.type = 'button';
+    card.setAttribute('aria-label', `${i + 1}째 요청서 ${I.name} 펼쳐 보기`);
+    const paper = el('span', 'mini-paper');
+    const top = el('span', 'mini-top'); top.append(labPlate(i), vc('span', 't-number', `${i + 1}/${B.pages.length}`));
+    const fee = el('span', 'mini-fee');
+    const v = el('span', 'v'); v.append(el('span', 't-body', '약'), el('span', 't-number', feeOf(I)));
+    if (I.lab !== 0) v.append(multChip(I));
+    fee.append(el('span', 'k t-caption', '예상 수수료'), v);
+    paper.append(top, el('span', 'item t-heading', I.name), el('span', 'agency t-body', I.agency), fee);
+    if (locked) {
+      const note = el('span', 'mini-lock'); const t = el('span');
+      t.append(el('b', 't-caption-strong', '장비가 필요해요'), el('span', 't-caption', ` — 상점에서 ${L.gear}`));
+      note.append(lockIcon(), t); paper.append(note);
+    }
+    const go = el('span', 'mini-go'); go.append(el('span', 'vc t-body-strong', '펼쳐 보기'));
+    paper.append(go);
+    card.append(paper);
+    card.addEventListener('click', () => openDetail(i));
+    card.addEventListener('pointerenter', () => { if (P.cur !== i) { P.cur = i; focusCards(); } });
+    cards.append(card);
+  });
+  const foot = el('div', 'g-foot');
+  const close = el('button', 'sheet-btn t-body-strong'); close.type = 'button';
+  close.append(el('span', 'vc', '닫기'), vc('kbd', 'key t-code', 'Esc'));
+  close.addEventListener('click', () => toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요'));
+  foot.append(close);
+  ui.grid.replaceChildren(head, cards, foot);
+}
+function focusCards() { [...ui.grid.querySelectorAll('.mini')].forEach((c, k) => c.classList.toggle('is-focus', k === P.cur)); }
+function openDetail(i) {
+  P.cur = i; P.view = 'detail'; P.state = null;
+  build();
+  const b = curBox(); if (b) b.classList.add('in');
+  refreshTool();
+}
+function backToGrid() {
+  P.view = 'grid'; P.state = null;
+  build();
+  refreshTool();
 }
 
 /* ---------- 묶음 그리기 · 자리 ---------- */
 function build() {
   const B = bundle();
   ui.hudDay.textContent = `${B.day}일차`;
+  ui.frame.className = `frame mode-${P.mode}`;
+  const overview = P.mode === 'grid' && P.view === 'grid' && !P.taken;
   const pages = P.taken ? [P.cur] : B.pages.map((_, i) => i);
-  slots = pages.map((i) => {
+  slots = overview ? [] : pages.map((i) => {
     const s = el('div', 'slot'); s.dataset.i = i;
     s.append(buildSheet(i));
     return s;
   });
   ui.track.replaceChildren(...slots);
-  ui.prev.hidden = ui.next.hidden = P.taken;
-  ui.prevBtn.disabled = P.cur === 0;
-  ui.nextBtn.disabled = P.cur === B.pages.length - 1;
-  place(false);
+  ui.grid.hidden = !overview;
+  if (overview) buildGrid(); else ui.grid.replaceChildren();
+  const arrows = !P.taken && ['slide', 'cut', 'flip', 'stack'].includes(P.mode);
+  ui.prev.hidden = ui.next.hidden = !arrows;
+  updateArrows();
+  place(null);
   paintRoom();
 }
-// 장마다 옆으로: x = (장 − 지금 장) × 900 + 끄는 만큼. 쉬는 동안에는 지금 장만, 끄는 동안·넘어가는 동안에는 옆 장도 보인다
+function updateArrows() {
+  const cyc = P.mode === 'stack';
+  ui.prevBtn.disabled = !cyc && P.cur === 0;
+  ui.nextBtn.disabled = !cyc && P.cur === nPages() - 1;
+}
+// 넘김 방식마다 장을 놓는 자리. anim = { from, dir } 이면 넘어가는 동안 앞 장도 보인다
 let settleTimer = 0;
-function place(animate) {
+function place(anim) {
+  const n = nPages();
   for (const s of slots) {
     const i = Number(s.dataset.i);
-    const x = P.taken ? 0 : (i - P.cur) * STEP + P.drag;
-    const was = s._x ?? x;
-    s.classList.toggle('is-moving', animate && !reduceMotion && !SHOT);
-    s.style.transform = `translateX(${x}px)`;
-    s.hidden = !(Math.abs(x) < STEP - 1 || (animate && Math.abs(was) < STEP - 1));
+    let x = 0, y = 0, z = 1, show = i === P.cur, back = false, moving = false;
+    if (P.taken) show = true;
+    else if (P.mode === 'slide') {
+      x = (i - P.cur) * STEP + P.drag;
+      const was = s._x ?? x;
+      show = Math.abs(x) < STEP - 1 || (anim && Math.abs(was) < STEP - 1);
+      moving = !!anim;
+    } else if (P.mode === 'stack') {
+      const d = (i - P.cur + n) % n;
+      x = (d - 1) * PILE_X; y = (d - 1) * PILE_Y; z = 10 - d; show = true; back = d > 0; moving = !!anim;
+    } else {
+      if (P.mode === 'tabs') x = TAB_SHIFT;
+      if (anim && i === anim.from && P.mode === 'flip') { show = true; z = anim.dir > 0 ? 3 : 1; }
+      if (i === P.cur && P.mode === 'flip' && anim) z = anim.dir > 0 ? 1 : 3;
+    }
+    s.classList.toggle('is-moving', moving && !reduceMotion && !SHOT);
+    s.style.transform = `translate(${x}px, ${y}px)`;
+    s.style.zIndex = z;
+    s.hidden = !show;
+    s.classList.toggle('is-back', back);
     s._x = x;
   }
   clearTimeout(settleTimer);
-  if (animate) settleTimer = setTimeout(() => place(false), 280);
+  if (anim) settleTimer = setTimeout(() => place(null), 280);
 }
+function slotOf(i) { return slots.find((x) => Number(x.dataset.i) === i); }
+function curBox() { const s = slotOf(P.cur); return s && s.querySelector('.box'); }
+function replay(node, cls) { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
 function turn(dir) {
-  const n = bundle().pages.length;
-  const to = clamp(P.cur + dir, 0, n - 1);
+  if (P.taken || (P.mode === 'grid' && P.view === 'grid')) return;
+  const n = nPages(), from = P.cur;
+  const to = P.mode === 'stack' ? (from + dir + n) % n : clamp(from + dir, 0, n - 1);
   P.drag = 0;
-  if (to !== P.cur) { P.cur = to; P.state = null; }
-  ui.prevBtn.disabled = P.cur === 0;
-  ui.nextBtn.disabled = P.cur === n - 1;
-  place(true);
+  if (!dir || to === from) { if (P.mode === 'slide') place({ from, dir: 0 }); return; }
+  goTo(to, dir);
+}
+function selectPage(i) {
+  if (i === P.cur || P.taken) return;
+  if (P.mode === 'stack') { const n = nPages(); goTo(i, (i - P.cur + n) % n === 1 ? 1 : -1); return; }
+  goTo(i, i > P.cur ? 1 : -1);
+}
+// 넘어가기 — 방식마다 보이는 모습만 다르다
+function goTo(to, dir) {
+  const from = P.cur;
+  P.cur = to; P.state = null;
+  updateArrows();
+  if (P.mode === 'slide') { place({ from, dir }); }
+  else if (P.mode === 'flip') {
+    place({ from, dir });
+    const top = dir > 0 ? slotOf(from) : slotOf(to);
+    const b = top && top.querySelector('.box');
+    if (b && !reduceMotion) replay(b, dir > 0 ? 'flip-up' : 'flip-down');
+    setTimeout(() => { if (b) b.classList.remove('flip-up', 'flip-down'); }, 300);
+  } else if (P.mode === 'stack') { stackMove(from, to, dir); }
+  else if (P.mode === 'tabs') { rebuildTabs(); place(null); swap(false); }
+  else { place(null); swap(P.mode === 'cut'); }
   refreshTool();
 }
-function curBox() { const s = slots.find((x) => Number(x.dataset.i) === P.cur); return s && s.querySelector('.box'); }
+function swap(bump) {
+  const b = curBox(); if (!b || reduceMotion) return;
+  b.classList.toggle('bump', bump);
+  replay(b, 'swap');
+}
+// D: 탭은 장마다 들어 있으니 켜진 탭만 다시 맞춘다
+function rebuildTabs() {
+  for (const s of slots) {
+    const box = s.querySelector('.box'), old = box.querySelector('.tabs');
+    if (old) old.replaceWith(buildTabs(Number(s.dataset.i)));
+  }
+}
+// C: 맨 위 장이 오른쪽으로 빠졌다가 맨 뒤로 들어간다 (앞으로 가면 맨 뒤 장이 오른쪽으로 나왔다가 맨 위로)
+function stackMove(from, to, dir) {
+  if (reduceMotion) { place(null); return; }
+  const mover = dir > 0 ? slotOf(from) : slotOf(to);
+  const n = nPages();
+  // 1단계: 움직이는 장만 오른쪽으로 (맨 위 장은 위에, 맨 뒤 장은 뒤에 있는 채로)
+  const d0 = dir > 0 ? 0 : n - 1;
+  mover.style.transition = 'transform 0.12s steps(2, end)';
+  mover.style.transform = `translate(${(d0 - 1) * PILE_X + 300}px, ${(d0 - 1) * PILE_Y - 20}px)`;
+  setTimeout(() => {
+    for (const s of slots) s.style.transition = 'transform 0.16s steps(3, end)';
+    place(null);
+    setTimeout(() => { for (const s of slots) s.style.transition = ''; }, 200);
+  }, 130);
+}
 function nudge() {
   const b = curBox(); if (!b) return;
-  b.classList.remove('is-nudge', 'in'); void b.offsetWidth; b.classList.add('is-nudge');
+  b.classList.remove('is-nudge', 'in', 'swap'); void b.offsetWidth; b.classList.add('is-nudge');
   try { navigator.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate(30); } catch (e) {}
 }
 function takeIt() {
-  if (P.taken) return;
+  if (P.taken || (P.mode === 'grid' && P.view === 'grid')) return;
   if (isLocked(P.cur)) { nudge(); return; }
   P.taken = true; P.drag = 0; P.state = null;
   build();
@@ -739,19 +1019,20 @@ function takeIt() {
 }
 function close() {
   if (P.taken) toast(`사무실로 · ${LABS[pageItem(P.cur).lab].name} 문으로 가요`);
+  else if (P.mode === 'grid' && P.view === 'detail') backToGrid();
   else toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요');
 }
 ui.prevBtn.addEventListener('click', () => turn(-1));
 ui.nextBtn.addEventListener('click', () => turn(1));
 
-/* ---------- 손가락·마우스로 끌어 넘기기 (같은 코드) ---------- */
+/* ---------- 손가락·마우스로 넘기기 (같은 코드). 1판은 끄는 대로 따라오고, 2판 방식은 튕기면 넘어간다 ---------- */
 let drag = null, justDragged = false;
 window.addEventListener('pointerdown', (e) => {
   if (SHOT || P.taken || e.button > 0) return;
   const box = e.target.closest('.box');
-  if (!box || Number(box.parentElement.dataset.i) !== P.cur) return;
+  if (!box || e.target.closest('.tabs') || Number(box.parentElement.dataset.i) !== P.cur) return;
   // 화면 px → 틀 px: 틀이 지금 그려진 폭으로 잰다 (창 크기가 바뀌어도 맞게)
-  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, k: ui.frame.getBoundingClientRect().width / 1920 || 1 };
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, dx: 0, k: ui.frame.getBoundingClientRect().width / 1920 || 1 };
 });
 window.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -760,17 +1041,19 @@ window.addEventListener('pointermove', (e) => {
     if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy)) return;
     drag.on = true;
   }
-  const n = bundle().pages.length;
+  drag.dx = dx;
+  if (P.mode !== 'slide') return;
   let d = dx;
-  if ((P.cur === 0 && d > 0) || (P.cur === n - 1 && d < 0)) d *= 0.3;   // 끝 장: 조금만 따라오고 돌아간다
+  if ((P.cur === 0 && d > 0) || (P.cur === nPages() - 1 && d < 0)) d *= 0.3;   // 끝 장: 조금만 따라오고 돌아간다
   P.drag = clamp(d, -STEP, STEP);
-  place(false);
+  place(null);
 });
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return;
   if (drag.on) {
     justDragged = true; setTimeout(() => { justDragged = false; }, 0);
-    turn(Math.abs(P.drag) > TURN_AT ? -Math.sign(P.drag) : 0);
+    if (P.mode === 'slide') turn(Math.abs(P.drag) > TURN_AT ? -Math.sign(P.drag) : 0);
+    else if (Math.abs(drag.dx) > FLICK_AT) turn(-Math.sign(drag.dx));
   }
   drag = null;
 }
@@ -778,14 +1061,17 @@ window.addEventListener('pointerup', endDrag);
 window.addEventListener('pointercancel', endDrag);
 window.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); justDragged = false; } }, true);
 
-/* ---------- 키보드 (보조): ←→ 넘기기 · Enter 맡기 · Esc 닫기 · 숫자 1~5 시안 상태 ---------- */
+/* ---------- 키보드 (보조): ←→ 넘기기 (D 는 ↑↓ 도) · Enter 맡기 · Esc 닫기 · 숫자 1~6 넘김 방식 (시안 도구) ---------- */
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.key === 'ArrowLeft' && !P.taken) { e.preventDefault(); turn(-1); }
-  else if (e.key === 'ArrowRight' && !P.taken) { e.preventDefault(); turn(1); }
-  else if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (P.taken) close(); else takeIt(); }
-  else if (e.key === 'Escape' && !e.repeat) close();
-  else if (!e.repeat) { const n = Number(e.key); if (n >= 1 && n <= STATES.length) setState(STATES[n - 1][0]); }
+  const overview = P.mode === 'grid' && P.view === 'grid' && !P.taken;
+  const back = e.key === 'ArrowLeft' || (P.mode === 'tabs' && e.key === 'ArrowUp');
+  const fwd = e.key === 'ArrowRight' || (P.mode === 'tabs' && e.key === 'ArrowDown');
+  if ((back || fwd) && overview) { e.preventDefault(); P.cur = clamp(P.cur + (fwd ? 1 : -1), 0, nPages() - 1); focusCards(); }
+  else if ((back || fwd) && !P.taken) { e.preventDefault(); turn(fwd ? 1 : -1); }
+  else if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (overview) openDetail(P.cur); else if (P.taken) close(); else takeIt(); }
+  else if (e.key === 'Escape' && !e.repeat) { if (overview) toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요'); else close(); }
+  else if (!e.repeat) { const n = Number(e.key); if (n >= 1 && n <= MODES.length) setMode(MODES[n - 1][0]); }
 });
 
 /* ---------- 토스트 ---------- */
@@ -795,37 +1081,55 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2400);
 }
 
-/* ---------- 시안 상태 · 도구 ---------- */
+/* ---------- 시안 상태 · 넘김 방식 · 도구 ---------- */
 function setState(id, quiet) {
   const st = STATES.find((s) => s[0] === id); if (!st) return false;
   const sc = st[2];
   P.state = id; P.b = sc.b; P.cur = sc.cur; P.taken = !!sc.taken; P.drag = sc.drag || 0;
+  if (sc.mode) P.mode = sc.mode;
+  else if (SHOT) P.mode = 'slide';   // 찍기 모드의 1판 상태는 1판 모습 그대로
+  P.view = sc.view || 'detail';
   if (sc.input) P.input = sc.input;
   else if (SHOT) P.input = 'key';
   ui.toast.hidden = true;
   applyInput();
   build();
+  if (sc.flipFrom != null) {   // B 의 넘어가는 중간 멈춤 (찍기 전용): 앞 장이 위로 반쯤 젖혀진 모습
+    const s = slotOf(sc.flipFrom);
+    if (s) { s.hidden = false; s.style.zIndex = 3; s.querySelector('.box').classList.add('flip-mid'); }
+  }
   if (!quiet) { const b = curBox(); if (b) b.classList.add('in'); }
   refreshTool();
   return true;
 }
+function setMode(m) {
+  if (!MODES.some((x) => x[0] === m)) return;
+  P.mode = m; P.drag = 0; P.state = null;
+  P.view = m === 'grid' && !P.taken ? 'grid' : 'detail';
+  build();
+  const b = curBox(); if (b) b.classList.add('in');
+  refreshTool();
+}
 function applyInput() { document.documentElement.dataset.input = P.input; }
 function refreshTool() {
-  const group = (label, opts, isOn, pick) => {
+  const group = (label, opts, isOn, pick, keys) => {
     const g2 = el('div', 'grp');
     g2.append(el('span', null, label));
     opts.forEach(([val, text], k) => {
-      const btn = el('button', 'seg');
+      const btn = el('button', `seg${keys ? ' mode' : ''}`);
       btn.type = 'button'; btn.setAttribute('aria-pressed', String(isOn(val)));
-      if (label === '상태') btn.append(el('kbd', null, String(k + 1)));
+      if (keys) btn.append(el('kbd', null, String(k + 1)));
       btn.append(document.createTextNode(text));
       btn.addEventListener('click', () => pick(val));
       g2.append(btn);
     });
     return g2;
   };
+  ui.modes.replaceChildren(group('넘김 방식', MODES.map((m) => [m[0], m[1]]), (v) => P.mode === v, setMode, true));
+  ui.modeNote.textContent = (MODES.find((m) => m[0] === P.mode) || [])[2] || '';
+  const states = STATES.filter((s) => !s[2].shot && (!s[2].only || s[2].only === P.mode)).map((s) => [s[0], s[1]]);
   ui.groups.replaceChildren(
-    group('상태', STATES.map((s) => [s[0], s[1]]), (v) => P.state === v, (v) => setState(v)),
+    group('상태', states, (v) => P.state === v, (v) => setState(v)),
     group('입력 표시', [['key', '키보드'], ['touch', '터치 (키 표시 숨김)']], (v) => P.input === v, (v) => { P.input = v; applyInput(); refreshTool(); }),
   );
 }
@@ -923,16 +1227,20 @@ function start(data) {
   drawOfficeBg();
   layout();
   let first = 'open';
-  if (data && typeof data === 'object' && STATES.some((s) => s[0] === data.state)) first = data.state;
+  if (data && typeof data === 'object') {
+    if (MODES.some((m) => m[0] === data.mode)) P.mode = data.mode;
+    if (STATES.some((s) => s[0] === data.state && !s[2].shot)) first = data.state;
+  }
   if (SHOT) {
     if (SHOT !== 'p01' || !STATES.some((s) => s[0] === (SHOT_STATE || 'open'))) document.documentElement.dataset.shotError = `없는 화면·상태: ${SHOT} · ${SHOT_STATE ?? '(기본)'}`;
     else first = SHOT_STATE || 'open';
   }
   setState(first, !!SHOT);
+  if (!SHOT && P.mode === 'grid') { P.view = 'grid'; build(); }
   if (document.fonts) markReady();
 }
-window.claude?.hot?.snapshot?.(() => ({ state: P.state }));
-window.__pick = { P, setState, turn, takeIt, get slots() { return slots; }, states: STATES.map((s) => s[0]) };
+window.claude?.hot?.snapshot?.(() => ({ state: P.state, mode: P.mode }));
+window.__pick = { P, setState, setMode, turn, takeIt, selectPage, openDetail, get slots() { return slots; }, states: STATES.map((s) => s[0]), modes: MODES.map((m) => m[0]) };
 if (window.claude?.hot?.ready) window.claude.hot.ready(start);
 else start(window.claude?.hot?.data ?? {});
 })();

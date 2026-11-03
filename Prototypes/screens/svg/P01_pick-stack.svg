@@ -1,0 +1,505 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="540" viewBox="0 0 960 540">
+ <title>P01 구매요청서 고르기 · 넘김 C 서류 더미</title>
+ <rect id="background" data-name="바탕" x="0" y="0" width="960" height="540" fill="#141821"/>
+ <image id="room-art" data-name="방 그림" x="0" y="0" width="960" height="540" preserveAspectRatio="none" xlink:href="data:image/png;base64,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6m1bQAPc9v6rngABAgQIECBAgACBdgSar1QD3PwjAIAAAQIECBAgQIAAAQItCISgAW5jn1VJgAABAgQIECBAgACB5gWaboCb330ABAgQIECAAAECBAgQaEhAA9zQZh8q1bcECBAgQIAAAQIECBBoSkAD3NR2K/asgDMCBAgQIECAAAECBFoT0AC3tuPqJdAJCAIECBAgQIAAAQINCmiAG9x0JRNoXUD9BAgQIECAAAECbQpogNvcd1UTINCugMoJECBAgAABAs0KaICb3XqFEyBAoEUBNRMgQIAAAQItC2iAW959tRMgQIBAWwKqJUCAAAECjQtogBt/AJRPgAABAgRaEVAnAQIECBDQAHsGCBAgQIAAAQL1C6iQAAECBB4U0AA/iOBvAgQIECBAgACBmgXURoAAgdMCGuDTDr4SIECAAAECBAgQqFNAVQQInBHQAJ+hcEKAAAECBAgQIECAQG0C6iGQCmiAUw3nBAgQIECAAAECBAgQqEdAJYcENMCHQHxLgAABAgQIECBAgAABAjUInFuDBvhcE1cIECBAgAABAgQIECBAoEKBphrgCvdPSQQIECBAgAABAgQIECAwUEADPBCqgmFKIECAAAECBAgQIECAQNMCGuCmt7+l4tVKgAABAgQIECBAgEDrAhrg1p8A9bchoEoCBAgQIECAAAECBIIG2ENAgED1AgokQIAAAQIECBAg0AlogDsFQYAAgXoFVEaAAAECBAgQIPCwgAb4YQgHAgQIEKhRQE0ECBAgQIAAgbMCGuCzFs4IECBAgEBdAqohQIAAAQIEDghogA9w+IYAAQIECBCoRUAdBAgQIEDgsMDfAAAA///jQ8ufAAAABklEQVQDANXDxeFVgfs5AAAAAElFTkSuQmCC"/>
+ <g id="ui" data-name="UI 틀">
+  <text id="door-plate" data-name="문패 글자" font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="596.25" y="248.7">압착실</tspan></text>
+  <text id="door-plate-2" data-name="문패 글자" font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#929cab" xml:space="preserve"><tspan x="740.25" y="248.7">낙하실</tspan></text>
+  <text id="door-plate-3" data-name="문패 글자" font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#929cab" xml:space="preserve"><tspan x="884.25" y="248.7">내열실</tspan></text>
+  <rect id="dim" data-name="어둡게 덮기" x="-4" y="-4" width="968" height="548" fill="#141821" fill-opacity="0.7"/>
+  <g>
+   <g>
+    <rect x="199" y="243" width="60" height="60" fill="#0a0c10"/>
+    <rect x="197" y="241" width="58" height="58" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+    <g transform="matrix(3 0 0 3 217 256.5)">
+     <path d="M6 0h-2v1h-1v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h1v1h2z" fill="#eef1f4"/>
+    </g>
+   </g>
+   <g>
+    <rect x="216.5" y="309" width="23.5" height="17.5" fill="#0a0c10"/>
+    <rect x="215.25" y="307.75" width="22" height="16" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
+    <text font-family="DotGothic16" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="220.75" y="319.8">←</tspan></text>
+   </g>
+  </g>
+  <g>
+   <g>
+    <rect x="715" y="243" width="60" height="60" fill="#0a0c10"/>
+    <rect x="713" y="241" width="58" height="58" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+    <g transform="matrix(3 0 0 3 733 256.5)">
+     <path d="M0 0h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2z" fill="#eef1f4"/>
+    </g>
+   </g>
+   <g>
+    <rect x="732.5" y="309" width="23.5" height="17.5" fill="#0a0c10"/>
+    <rect x="731.25" y="307.75" width="22" height="16" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
+    <text font-family="DotGothic16" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="736.75" y="319.8">→</tspan></text>
+   </g>
+  </g>
+  <g>
+   <g id="equipment-slot" data-name="장비 칸">
+    <g id="doc-box" data-name="문서 상자">
+     <rect x="324" y="68.5" width="380" height="439" fill="#07090c"/>
+     <rect x="318" y="62.5" width="380" height="439" fill="#35251b"/>
+     <rect x="682" y="485.5" width="6" height="6" fill="#997820"/>
+     <rect x="328" y="485.5" width="6" height="6" fill="#997820"/>
+     <rect x="682" y="72.5" width="6" height="6" fill="#997820"/>
+     <rect x="328" y="72.5" width="6" height="6" fill="#997820"/>
+     <path d="M321 65.5h374v3h-374ZM321 495.5h374v3h-374ZM321 68.5h3v427h-3ZM692 68.5h3v427h-3Z" fill="#583d23"/>
+     <rect x="319.5" y="64" width="377" height="436" fill="none" stroke="#07090c" stroke-width="3"/>
+     <g id="paper" data-name="종이">
+      <rect x="332" y="93.5" width="352" height="394" fill="#abaeaf" stroke="#07090c" stroke-width="2"/>
+      <g id="doc-meta" data-name="문서 번호 · 오늘 건수">
+       <text id="doc-no" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="345" y="122.45">No. QA-2026-3647</tspan></text>
+       <g>
+        <g>
+         <rect x="508.75" y="114.25" width="6.5" height="6.5" fill="#abaeaf" stroke="#434b52" stroke-width="1.5"/>
+         <rect x="520.75" y="114.25" width="6.5" height="6.5" fill="#abaeaf" stroke="#434b52" stroke-width="1.5"/>
+         <rect x="532.75" y="114.25" width="6.5" height="6.5" fill="#ae9137" stroke="#07090c" stroke-width="1.5"/>
+         <text font-family="DotGothic16" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="547.24" y="123.35">3/3</tspan></text>
+        </g>
+        <g id="count-chip" data-name="오늘 건수">
+         <rect x="579.75" y="105.25" width="90.5" height="25" fill="#13161d" stroke="#07090c" stroke-width="1.5"/>
+         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#ae9137" xml:space="preserve"><tspan x="587.74" y="121.95">오늘 2/2건</tspan></text>
+        </g>
+       </g>
+      </g>
+      <g id="doc-body" data-name="본문 (넘겨 읽기)">
+       <g id="section-bar" data-name="칸 띠">
+        <rect x="333" y="139" width="350" height="31.5" fill="#583d23"/>
+        <rect x="333" y="139" width="350" height="2" fill="#07090c"/>
+        <rect x="333" y="168.5" width="350" height="2" fill="#07090c"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#abaeaf" xml:space="preserve"><tspan x="345" y="159.04">요청 내용</tspan></text>
+       </g>
+       <g id="cells" data-name="칸 표">
+        <rect x="346" y="177.5" width="324" height="86" fill="none" stroke="#161b20" stroke-width="2"/>
+        <g>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="354" y="193.13">수요기관</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#161b20" xml:space="preserve"><tspan x="354" y="210.78">말랑시 도로관리사업소</tspan></text>
+        </g>
+        <g>
+         <line x1="509" y1="178.5" x2="509" y2="220.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="517" y="193.13">품명·규격</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#161b20" xml:space="preserve"><tspan x="517" y="210.78">레미콘 · 25-24-150</tspan></text>
+        </g>
+        <g>
+         <line x1="347" y1="221.5" x2="508" y2="221.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="354" y="236.83">수량</tspan></text>
+         <text font-family="DotGothic16" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="354" y="255.98">300㎥</tspan></text>
+        </g>
+        <g>
+         <line x1="508" y1="221.5" x2="669" y2="221.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <line x1="509" y1="220.5" x2="509" y2="262.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="517" y="236.83">예정가격</tspan></text>
+         <g data-name="27,600,000원">
+          <text font-family="DotGothic16" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="517" y="255.98">27,600,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="587" y="255.98">원</tspan></text>
+         </g>
+        </g>
+       </g>
+       <g id="section-bar-2" data-name="칸 띠">
+        <rect x="333" y="270.5" width="350" height="31.5" fill="#583d23"/>
+        <rect x="333" y="270.5" width="350" height="2" fill="#07090c"/>
+        <rect x="333" y="300" width="350" height="2" fill="#07090c"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#abaeaf" xml:space="preserve"><tspan x="345" y="290.57">합격기준</tspan></text>
+       </g>
+       <g id="criteria-box" data-name="합격기준 칸">
+        <rect x="346" y="309" width="324" height="41.5" fill="none" stroke="#161b20" stroke-width="2"/>
+        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#161b20" xml:space="preserve"><tspan x="357" y="334.16">압축강도 24 MPa 이상</tspan></text>
+       </g>
+       <g>
+        <rect x="346" y="358.5" width="324" height="56" fill="#13161d" stroke="#07090c" stroke-width="2"/>
+        <g>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#69707b" xml:space="preserve"><tspan x="356" y="375.31">사용할 실험실</tspan></text>
+         <g>
+          <rect x="356" y="382" width="64.5" height="24.5" fill="#9c7209"/>
+          <rect x="357.5" y="383.5" width="61.5" height="3" fill="#ae8c41"/>
+          <rect x="356.75" y="382.75" width="63" height="23" fill="none" stroke="#07090c" stroke-width="1.5"/>
+          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#0c0e13" xml:space="preserve"><tspan x="366.5" y="398.46">압착실</tspan></text>
+         </g>
+        </g>
+        <g>
+         <line x1="491" y1="359.5" x2="491" y2="413.5" stroke="#1b2028" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#69707b" xml:space="preserve"><tspan x="501.11" y="375.31">예상 수수료</tspan></text>
+         <g>
+          <text font-family="IBM Plex Sans KR" font-size="13" fill="#abaeb0" xml:space="preserve"><tspan x="501.11" y="394.96">약</tspan></text>
+          <g data-name="138,000원">
+           <text font-family="DotGothic16" font-size="14" fill="#ae9137" xml:space="preserve"><tspan x="518.71" y="397.19">138,000</tspan></text>
+           <text font-family="IBM Plex Sans KR" font-size="14" fill="#ae9137" xml:space="preserve"><tspan x="567.71" y="397.19">원</tspan></text>
+          </g>
+         </g>
+        </g>
+       </g>
+      </g>
+      <g id="button-row" data-name="아래 버튼 줄">
+       <rect x="345" y="425.5" width="326" height="2" fill="#161b20"/>
+       <g id="buttons" data-name="버튼들">
+        <g id="button" data-name="버튼">
+         <rect x="345" y="437" width="189" height="42" fill="#07090c"/>
+         <rect x="345" y="433.5" width="189" height="42" fill="#ae9137"/>
+         <path d="M529.01 467L531.5 467L531.5 473L523.01 473Z" fill="#16130a"/>
+         <path d="M512.04 467L520.53 467L514.53 473L506.04 473Z" fill="#16130a"/>
+         <path d="M495.07 467L503.56 467L497.56 473L489.07 473Z" fill="#16130a"/>
+         <path d="M478.1 467L486.59 467L480.59 473L472.1 473Z" fill="#16130a"/>
+         <path d="M461.13 467L469.62 467L463.62 473L455.13 473Z" fill="#16130a"/>
+         <path d="M444.16 467L452.65 467L446.65 473L438.16 473Z" fill="#16130a"/>
+         <path d="M427.19 467L435.68 467L429.68 473L421.19 473Z" fill="#16130a"/>
+         <path d="M410.22 467L418.71 467L412.71 473L404.22 473Z" fill="#16130a"/>
+         <path d="M393.25 467L401.74 467L395.74 473L387.25 473Z" fill="#16130a"/>
+         <path d="M376.28 467L384.76 467L378.76 473L370.28 473Z" fill="#16130a"/>
+         <path d="M359.31 467L367.79 467L361.79 473L353.31 473Z" fill="#16130a"/>
+         <path d="M347.5 467L350.82 467L347.5 470.32Z" fill="#16130a"/>
+         <rect x="346.25" y="434.75" width="186.5" height="39.5" fill="none" stroke="#07090c" stroke-width="2.5"/>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#16130a" xml:space="preserve"><tspan x="379.52" y="458.78">이 요청서 맡기</tspan></text>
+         <g>
+          <rect x="462.75" y="446.75" width="36" height="16" fill="none" stroke="#16130a" stroke-width="1.5"/>
+          <text font-family="DotGothic16" font-size="10.5" fill="#16130a" xml:space="preserve"><tspan x="467.73" y="458.56">Enter</tspan></text>
+         </g>
+        </g>
+        <g id="button-2" data-name="버튼">
+         <rect x="541" y="437" width="130" height="42" fill="#07090c"/>
+         <rect x="542.25" y="434.75" width="127.5" height="39.5" fill="#13161d" stroke="#07090c" stroke-width="2.5"/>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#abaeb0" xml:space="preserve"><tspan x="577.52" y="458.78">닫기</tspan></text>
+         <g>
+          <rect x="608.25" y="446.75" width="25.5" height="16" fill="none" stroke="#abaeb0" stroke-width="1.5"/>
+          <text font-family="DotGothic16" font-size="10.5" fill="#abaeb0" xml:space="preserve"><tspan x="613.22" y="458.56">Esc</tspan></text>
+         </g>
+        </g>
+       </g>
+      </g>
+     </g>
+     <rect x="676.75" y="122.25" width="9.5" height="345.5" fill="#9c7209" stroke="#07090c" stroke-width="1.5"/>
+     <g id="title-plaque" data-name="제목 패">
+      <rect x="431.5" y="53.5" width="153" height="39" fill="#07090c"/>
+      <rect x="431.5" y="50.5" width="153" height="39" fill="#957147"/>
+      <rect x="434" y="85" width="148" height="2" fill="#583d23"/>
+      <rect x="434" y="53" width="148" height="2" fill="#a18258"/>
+      <rect x="432.75" y="51.75" width="150.5" height="36.5" fill="none" stroke="#07090c" stroke-width="2.5"/>
+      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#0c0e13" xml:space="preserve"><tspan x="455.9" y="76.45">구매요청서</tspan></text>
+     </g>
+    </g>
+   </g>
+   <g id="equipment-slot-2" data-name="장비 칸">
+    <g id="doc-box-2" data-name="문서 상자">
+     <rect x="296" y="43.5" width="380" height="465" fill="#07090c"/>
+     <rect x="290" y="37.5" width="380" height="465" fill="#35251b"/>
+     <rect x="654" y="486.5" width="6" height="6" fill="#997820"/>
+     <rect x="300" y="486.5" width="6" height="6" fill="#997820"/>
+     <rect x="654" y="47.5" width="6" height="6" fill="#997820"/>
+     <rect x="300" y="47.5" width="6" height="6" fill="#997820"/>
+     <path d="M293 40.5h374v3h-374ZM293 496.5h374v3h-374ZM293 43.5h3v453h-3ZM664 43.5h3v453h-3Z" fill="#583d23"/>
+     <rect x="291.5" y="39" width="377" height="462" fill="none" stroke="#07090c" stroke-width="3"/>
+     <g id="paper-2" data-name="종이">
+      <rect x="304" y="68.5" width="352" height="420" fill="#abaeaf" stroke="#07090c" stroke-width="2"/>
+      <g id="doc-meta-2" data-name="문서 번호 · 오늘 건수">
+       <text id="doc-no-2" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="317" y="97.42">No. QA-2026-3612</tspan></text>
+       <g>
+        <g>
+         <rect x="480.75" y="89.25" width="6.5" height="6.5" fill="#abaeaf" stroke="#434b52" stroke-width="1.5"/>
+         <rect x="492.75" y="89.25" width="6.5" height="6.5" fill="#ae9137" stroke="#07090c" stroke-width="1.5"/>
+         <rect x="504.75" y="89.25" width="6.5" height="6.5" fill="#abaeaf" stroke="#434b52" stroke-width="1.5"/>
+         <text font-family="DotGothic16" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="519.24" y="98.32">2/3</tspan></text>
+        </g>
+        <g id="count-chip-2" data-name="오늘 건수">
+         <rect x="551.75" y="80.25" width="90.5" height="25" fill="#13161d" stroke="#07090c" stroke-width="1.5"/>
+         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#ae9137" xml:space="preserve"><tspan x="559.74" y="96.92">오늘 2/2건</tspan></text>
+        </g>
+       </g>
+      </g>
+      <g id="doc-body-2" data-name="본문 (넘겨 읽기)">
+       <g id="section-bar-3" data-name="칸 띠">
+        <rect x="305" y="114" width="350" height="31.5" fill="#583d23"/>
+        <rect x="305" y="114" width="350" height="2" fill="#07090c"/>
+        <rect x="305" y="143.5" width="350" height="2" fill="#07090c"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#abaeaf" xml:space="preserve"><tspan x="317" y="134.01">요청 내용</tspan></text>
+       </g>
+       <g id="cells-2" data-name="칸 표">
+        <rect x="318" y="152.5" width="324" height="86" fill="none" stroke="#161b20" stroke-width="2"/>
+        <g>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="326" y="168.11">수요기관</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#161b20" xml:space="preserve"><tspan x="326" y="185.75">단단시 안전총괄과</tspan></text>
+        </g>
+        <g>
+         <line x1="481" y1="153.5" x2="481" y2="195.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="489" y="168.11">품명·규격</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#161b20" xml:space="preserve"><tspan x="489" y="185.75">안전모 · 작업용</tspan></text>
+        </g>
+        <g>
+         <line x1="319" y1="196.5" x2="480" y2="196.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="326" y="211.8">수량</tspan></text>
+         <g data-name="1,000개">
+          <text font-family="DotGothic16" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="326" y="230.95">1,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="361" y="230.95">개</tspan></text>
+         </g>
+        </g>
+        <g>
+         <line x1="480" y1="196.5" x2="641" y2="196.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <line x1="481" y1="195.5" x2="481" y2="237.5" stroke="#858c92" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#434b52" xml:space="preserve"><tspan x="489" y="211.8">예정가격</tspan></text>
+         <g data-name="32,000,000원">
+          <text font-family="DotGothic16" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="489" y="230.95">32,000,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#161b20" xml:space="preserve"><tspan x="559" y="230.95">원</tspan></text>
+         </g>
+        </g>
+       </g>
+       <g id="section-bar-4" data-name="칸 띠">
+        <rect x="305" y="245.5" width="350" height="31.5" fill="#583d23"/>
+        <rect x="305" y="245.5" width="350" height="2" fill="#07090c"/>
+        <rect x="305" y="275" width="350" height="2" fill="#07090c"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#abaeaf" xml:space="preserve"><tspan x="317" y="265.54">합격기준</tspan></text>
+       </g>
+       <g id="criteria-box-2" data-name="합격기준 칸">
+        <rect x="318" y="284" width="324" height="41.5" fill="none" stroke="#161b20" stroke-width="2"/>
+        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#161b20" xml:space="preserve"><tspan x="329" y="309.14">100 cm 낙하에 깨짐·금 없음</tspan></text>
+       </g>
+       <g>
+        <rect x="318" y="333.5" width="324" height="82" fill="#13161d" stroke="#07090c" stroke-width="2"/>
+        <g>
+         <rect x="319" y="334.5" width="143" height="54.5" fill="#191d25"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#69707b" xml:space="preserve"><tspan x="328" y="350.29">사용할 실험실</tspan></text>
+         <g>
+          <rect x="328" y="357" width="85.5" height="25" fill="#2a303a"/>
+          <rect x="329.5" y="358.5" width="82.5" height="3" fill="#363d4a"/>
+          <rect x="328.75" y="357.75" width="84" height="23.5" fill="none" stroke="#07090c" stroke-width="1.5"/>
+          <g transform="matrix(2 0 0 2 338.5 360.5)">
+           <rect x="2" y="0" width="4" height="1" fill="#0c0e13"/>
+           <rect x="1" y="1" width="1" height="2" fill="#0c0e13"/>
+           <rect x="6" y="1" width="1" height="2" fill="#0c0e13"/>
+           <rect x="0" y="3" width="8" height="6" fill="#0c0e13"/>
+           <rect x="1" y="4" width="6" height="4" fill="#a33635"/>
+           <rect x="1" y="4" width="6" height="1" fill="#ad6b6b"/>
+           <rect x="3" y="5" width="2" height="2" fill="#0c0e13"/>
+          </g>
+          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#69707b" xml:space="preserve"><tspan x="359.5" y="373.64">낙하실</tspan></text>
+         </g>
+        </g>
+        <g>
+         <line x1="463" y1="334.5" x2="463" y2="389" stroke="#1b2028" stroke-width="2" stroke-dasharray="2 2.04"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#69707b" xml:space="preserve"><tspan x="473.11" y="350.29">예상 수수료</tspan></text>
+         <g>
+          <text font-family="IBM Plex Sans KR" font-size="13" fill="#abaeb0" xml:space="preserve"><tspan x="473.11" y="370.48">약</tspan></text>
+          <g data-name="240,000원">
+           <text font-family="DotGothic16" font-size="14" fill="#ae9137" xml:space="preserve"><tspan x="490.71" y="372.71">240,000</tspan></text>
+           <text font-family="IBM Plex Sans KR" font-size="14" fill="#ae9137" xml:space="preserve"><tspan x="539.71" y="372.71">원</tspan></text>
+          </g>
+          <g>
+           <rect x="558.75" y="357.75" width="67.5" height="17" fill="#2d756f" stroke="#07090c" stroke-width="1.5"/>
+           <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#0c0e13" xml:space="preserve"><tspan x="564.7" y="369.43">수수료 1.5배</tspan></text>
+          </g>
+         </g>
+        </g>
+        <g>
+         <line x1="319" y1="390" x2="641" y2="390" stroke="#1b2028" stroke-width="2" stroke-dasharray="2 2"/>
+         <g>
+          <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#abaeb0" xml:space="preserve"><tspan x="328" y="405.43">장비가 필요해요</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#abaeb0" xml:space="preserve"><tspan x="398.52" y="405.43">— 상점에서</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#ae9137" xml:space="preserve"><tspan x="449.14" y="405.43">낙하 시험대</tspan></text>
+         </g>
+        </g>
+       </g>
+      </g>
+      <g id="button-row-2" data-name="아래 버튼 줄">
+       <rect x="317" y="426.5" width="326" height="2" fill="#161b20"/>
+       <g id="buttons-2" data-name="버튼들">
+        <g id="button-3" data-name="버튼">
+         <rect x="318.25" y="439.25" width="186.5" height="39.5" fill="#858c92" stroke="#434b52" stroke-width="2.5"/>
+         <g transform="matrix(2 0 0 2 362 450)">
+          <rect x="2" y="0" width="4" height="1" fill="#0c0e13"/>
+          <rect x="1" y="1" width="1" height="2" fill="#0c0e13"/>
+          <rect x="6" y="1" width="1" height="2" fill="#0c0e13"/>
+          <rect x="0" y="3" width="8" height="6" fill="#0c0e13"/>
+          <rect x="1" y="4" width="6" height="4" fill="#a33635"/>
+          <rect x="1" y="4" width="6" height="1" fill="#ad6b6b"/>
+          <rect x="3" y="5" width="2" height="2" fill="#0c0e13"/>
+         </g>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#434b52" xml:space="preserve"><tspan x="385.14" y="463.31">맡을 수 없어요</tspan></text>
+        </g>
+        <g id="button-4" data-name="버튼">
+         <rect x="513" y="438" width="130" height="42" fill="#07090c"/>
+         <rect x="514.25" y="435.75" width="127.5" height="39.5" fill="#13161d" stroke="#07090c" stroke-width="2.5"/>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#abaeb0" xml:space="preserve"><tspan x="549.52" y="459.81">닫기</tspan></text>
+         <g>
+          <rect x="580.25" y="447.75" width="25.5" height="16" fill="none" stroke="#abaeb0" stroke-width="1.5"/>
+          <text font-family="DotGothic16" font-size="10.5" fill="#abaeb0" xml:space="preserve"><tspan x="585.22" y="459.59">Esc</tspan></text>
+         </g>
+        </g>
+       </g>
+      </g>
+     </g>
+     <rect x="648.75" y="97.25" width="9.5" height="371.5" fill="#2d756f" stroke="#07090c" stroke-width="1.5"/>
+     <g transform="matrix(2 0 0 2 645.5 72.5)">
+      <rect x="2" y="0" width="4" height="1" fill="#0c0e13"/>
+      <rect x="1" y="1" width="1" height="2" fill="#0c0e13"/>
+      <rect x="6" y="1" width="1" height="2" fill="#0c0e13"/>
+      <rect x="0" y="3" width="8" height="6" fill="#0c0e13"/>
+      <rect x="1" y="4" width="6" height="4" fill="#a33635"/>
+      <rect x="1" y="4" width="6" height="1" fill="#ad6b6b"/>
+      <rect x="3" y="5" width="2" height="2" fill="#0c0e13"/>
+     </g>
+     <g id="title-plaque-2" data-name="제목 패">
+      <rect x="403.5" y="28.5" width="153" height="39" fill="#07090c"/>
+      <rect x="403.5" y="25.5" width="153" height="39" fill="#957147"/>
+      <rect x="406" y="60" width="148" height="2" fill="#583d23"/>
+      <rect x="406" y="28" width="148" height="2" fill="#a18258"/>
+      <rect x="404.75" y="26.75" width="150.5" height="36.5" fill="none" stroke="#07090c" stroke-width="2.5"/>
+      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#0c0e13" xml:space="preserve"><tspan x="427.9" y="51.42">구매요청서</tspan></text>
+     </g>
+    </g>
+   </g>
+   <g id="equipment-slot-3" data-name="장비 칸">
+    <g id="doc-box-3" data-name="문서 상자">
+     <rect x="268" y="44.5" width="380" height="439" fill="#0a0c10"/>
+     <rect x="262" y="38.5" width="380" height="439" fill="#4a3426"/>
+     <rect x="626" y="461.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="272" y="461.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="626" y="48.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="272" y="48.5" width="6" height="6" fill="#d4a72c"/>
+     <path d="M265 41.5h374v3h-374ZM265 471.5h374v3h-374ZM265 44.5h3v427h-3ZM636 44.5h3v427h-3Z" fill="#7a5531"/>
+     <rect x="263.5" y="40" width="377" height="436" fill="none" stroke="#0a0c10" stroke-width="3"/>
+     <g id="paper-3" data-name="종이">
+      <rect x="276" y="69.5" width="352" height="394" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
+      <g id="doc-meta-3" data-name="문서 번호 · 오늘 건수">
+       <text id="doc-no-3" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="289" y="98.45">No. QA-2026-3580</tspan></text>
+       <g>
+        <g>
+         <rect x="452.75" y="90.25" width="6.5" height="6.5" fill="#f2c94c" stroke="#0a0c10" stroke-width="1.5"/>
+         <rect x="464.75" y="90.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
+         <rect x="476.75" y="90.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
+         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="491.24" y="99.35">1/3</tspan></text>
+        </g>
+        <g id="count-chip-3" data-name="오늘 건수">
+         <rect x="523.75" y="81.25" width="90.5" height="25" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
+         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#f2c94c" xml:space="preserve"><tspan x="531.74" y="97.95">오늘 2/2건</tspan></text>
+        </g>
+       </g>
+      </g>
+      <g id="doc-body-3" data-name="본문 (넘겨 읽기)">
+       <g id="section-bar-5" data-name="칸 띠">
+        <rect x="277" y="115" width="350" height="31.5" fill="#7a5531"/>
+        <rect x="277" y="115" width="350" height="2" fill="#0a0c10"/>
+        <rect x="277" y="144.5" width="350" height="2" fill="#0a0c10"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="289" y="135.04">요청 내용</tspan></text>
+       </g>
+       <g id="cells-3" data-name="칸 표">
+        <rect x="290" y="153.5" width="324" height="86" fill="none" stroke="#1f262c" stroke-width="2"/>
+        <g>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="298" y="169.13">수요기관</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="298" y="186.78">폭신구청 공원녹지과</tspan></text>
+        </g>
+        <g>
+         <line x1="453" y1="154.5" x2="453" y2="196.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="461" y="169.13">품명·규격</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="461" y="186.78">보도블록 · 20×10×6</tspan></text>
+        </g>
+        <g>
+         <line x1="291" y1="197.5" x2="452" y2="197.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="298" y="212.83">수량</tspan></text>
+         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="298" y="231.98">1,500㎡</tspan></text>
+        </g>
+        <g>
+         <line x1="452" y1="197.5" x2="613" y2="197.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <line x1="453" y1="196.5" x2="453" y2="238.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="461" y="212.83">예정가격</tspan></text>
+         <g data-name="39,000,000원">
+          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="461" y="231.98">39,000,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="531" y="231.98">원</tspan></text>
+         </g>
+        </g>
+       </g>
+       <g id="section-bar-6" data-name="칸 띠">
+        <rect x="277" y="246.5" width="350" height="31.5" fill="#7a5531"/>
+        <rect x="277" y="246.5" width="350" height="2" fill="#0a0c10"/>
+        <rect x="277" y="276" width="350" height="2" fill="#0a0c10"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="289" y="266.57">합격기준</tspan></text>
+       </g>
+       <g id="criteria-box-3" data-name="합격기준 칸">
+        <rect x="290" y="285" width="324" height="41.5" fill="none" stroke="#1f262c" stroke-width="2"/>
+        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="301" y="310.16">파괴하중 90 kN 이상</tspan></text>
+       </g>
+       <g>
+        <rect x="290" y="334.5" width="324" height="56" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+        <g>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="300" y="351.31">사용할 실험실</tspan></text>
+         <g>
+          <rect x="300" y="358" width="64.5" height="24.5" fill="#d99f0c"/>
+          <rect x="301.5" y="359.5" width="61.5" height="3" fill="#f2c25a"/>
+          <rect x="300.75" y="358.75" width="63" height="23" fill="none" stroke="#0a0c10" stroke-width="1.5"/>
+          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="310.5" y="374.46">압착실</tspan></text>
+         </g>
+        </g>
+        <g>
+         <line x1="435" y1="335.5" x2="435" y2="389.5" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="445.11" y="351.31">예상 수수료</tspan></text>
+         <g>
+          <text font-family="IBM Plex Sans KR" font-size="13" fill="#eef1f4" xml:space="preserve"><tspan x="445.11" y="370.96">약</tspan></text>
+          <g data-name="195,000원">
+           <text font-family="DotGothic16" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="462.71" y="373.19">195,000</tspan></text>
+           <text font-family="IBM Plex Sans KR" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="511.71" y="373.19">원</tspan></text>
+          </g>
+         </g>
+        </g>
+       </g>
+      </g>
+      <g id="button-row-3" data-name="아래 버튼 줄">
+       <rect x="289" y="401.5" width="326" height="2" fill="#1f262c"/>
+       <g id="buttons-3" data-name="버튼들">
+        <g id="button-5" data-name="버튼">
+         <rect x="289" y="413" width="189" height="42" fill="#0a0c10"/>
+         <rect x="289" y="409.5" width="189" height="42" fill="#f2c94c"/>
+         <path d="M473.01 443L475.5 443L475.5 449L467.01 449Z" fill="#1e1a0e"/>
+         <path d="M456.04 443L464.53 443L458.53 449L450.04 449Z" fill="#1e1a0e"/>
+         <path d="M439.07 443L447.56 443L441.56 449L433.07 449Z" fill="#1e1a0e"/>
+         <path d="M422.1 443L430.59 443L424.59 449L416.1 449Z" fill="#1e1a0e"/>
+         <path d="M405.13 443L413.62 443L407.62 449L399.13 449Z" fill="#1e1a0e"/>
+         <path d="M388.16 443L396.65 443L390.65 449L382.16 449Z" fill="#1e1a0e"/>
+         <path d="M371.19 443L379.68 443L373.68 449L365.19 449Z" fill="#1e1a0e"/>
+         <path d="M354.22 443L362.71 443L356.71 449L348.22 449Z" fill="#1e1a0e"/>
+         <path d="M337.25 443L345.74 443L339.74 449L331.25 449Z" fill="#1e1a0e"/>
+         <path d="M320.28 443L328.76 443L322.76 449L314.28 449Z" fill="#1e1a0e"/>
+         <path d="M303.31 443L311.79 443L305.79 449L297.31 449Z" fill="#1e1a0e"/>
+         <path d="M291.5 443L294.82 443L291.5 446.32Z" fill="#1e1a0e"/>
+         <rect x="290.25" y="410.75" width="186.5" height="39.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1e1a0e" xml:space="preserve"><tspan x="323.52" y="434.78">이 요청서 맡기</tspan></text>
+         <g>
+          <rect x="406.75" y="422.75" width="36" height="16" fill="none" stroke="#1e1a0e" stroke-width="1.5"/>
+          <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="411.73" y="434.56">Enter</tspan></text>
+         </g>
+        </g>
+        <g id="button-6" data-name="버튼">
+         <rect x="485" y="413" width="130" height="42" fill="#0a0c10"/>
+         <rect x="486.25" y="410.75" width="127.5" height="39.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="521.52" y="434.78">닫기</tspan></text>
+         <g>
+          <rect x="552.25" y="422.75" width="25.5" height="16" fill="none" stroke="#eef1f4" stroke-width="1.5"/>
+          <text font-family="DotGothic16" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="557.22" y="434.56">Esc</tspan></text>
+         </g>
+        </g>
+       </g>
+      </g>
+     </g>
+     <g id="title-plaque-3" data-name="제목 패">
+      <rect x="375.5" y="29.5" width="153" height="39" fill="#0a0c10"/>
+      <rect x="375.5" y="26.5" width="153" height="39" fill="#cf9d62"/>
+      <rect x="378" y="61" width="148" height="2" fill="#7a5531"/>
+      <rect x="378" y="29" width="148" height="2" fill="#e0b47a"/>
+      <rect x="376.75" y="27.75" width="150.5" height="36.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
+      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="399.9" y="52.45">구매요청서</tspan></text>
+     </g>
+    </g>
+   </g>
+  </g>
+  <g id="hud" data-name="일차 · 일시정지">
+   <g id="day-chip" data-name="일차 칩">
+    <rect x="793.5" y="15" width="89.5" height="60" fill="#0a0c10"/>
+    <rect x="791.5" y="13" width="87.5" height="58" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+    <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#eef1f4" xml:space="preserve"><tspan x="807.56" y="48.42">1일차</tspan></text>
+   </g>
+   <g id="pause-button" data-name="일시정지 버튼">
+    <rect x="891" y="15" width="60" height="60" fill="#0a0c10"/>
+    <rect x="889" y="13" width="58" height="58" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+    <rect x="906" y="30" width="8" height="24" fill="#eef1f4"/>
+    <rect x="922" y="30" width="8" height="24" fill="#eef1f4"/>
+   </g>
+  </g>
+ </g>
+</svg>

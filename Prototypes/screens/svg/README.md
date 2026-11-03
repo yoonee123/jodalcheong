@@ -92,6 +92,11 @@
 | `P01_pick-owned.svg` | P01 구매요청서 고르기 | 장비 산 뒤 (3일차 둘째 묶음 3/3 · 내열) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
 | `P01_pick-taken.svg` | P01 구매요청서 고르기 | 맡은 뒤 (한 장만 남음) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
 | `P01_pick-swipe.svg` | P01 구매요청서 고르기 | 끌어 넘기는 중 (터치 기기 — 다음 장이 오른쪽에서 들어온다) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-flip.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | B 위로 넘기기 — 1/3 이 위로 젖혀지는 중간, 아래에 2/3 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-stack.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | C 서류 더미 — 1/3 이 맨 위, 뒤 장 가장자리에 실험실 색 띠·자물쇠 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-tabs.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | D 색인 탭 — 1/3 을 펼친 모습, 탭 셋 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-tabs-locked.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | D 색인 탭 — 2/3 잠긴 장을 펼친 모습 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-grid.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | E 세 장 한눈에 — 요약 카드 셋 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
 
 - "시험 중"은 시료를 올린 뒤 조종을 기다리는 첫 모습이다. "판정 뒤"는 제어반이 닫히고 도장이 찍힌 방이다 (합격·미달 판정 창 P03 은 펼침 창 쪽에 있다)
 - R01 의 펼침 창(구매요청서·요청서 결과)은 첫 판이라 넣지 않았다 — 정본은 P01·P04
