@@ -10,8 +10,8 @@ namespace Jodal.PressLab
         public static readonly Color32[] Color = { PixelLayer.Hex(0xd99f0c), PixelLayer.Hex(0x3fa39a), PixelLayer.Hex(0xd8662f) };
         public static readonly Color32[] Hi = { PixelLayer.Hex(0xf2c25a), PixelLayer.Hex(0x6cc7bd), PixelLayer.Hex(0xf08a50) };
 
-        // 요청서 품목을 시험하는 실험실. 지금 품목(레미콘·보도블록·목재 보관함)은 모두 압착이다 (낙하·내열은 R03·R04, 11/12·11/13)
-        public static int Of(SampleSpec s) => Press;
+        // 요청서 품목을 시험하는 실험실: 레미콘·보도블록·목재 보관함은 압착실, 안전모는 낙하실, 방화복은 내열실 (T-016·T-017)
+        public static int Of(SampleSpec s) => s.Lab;
     }
 
     // R01 사무실 그림: 배경(소품 포함), 팩스, 책상과 받은 요청서, 실험실 문 셋, 문패 셋.

@@ -1,73 +1,120 @@
+using System;
 using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    public enum WorkerPose { Idle, Push1, Push2, Push3, Flinch, Joy, Sad }
+    // Hold: 장비를 잡고 서 있다 (밸브 핸들·줄·토치, 힘주기 없음 — 숨 쉬기 없이 가만히)
+    public enum WorkerPose { Idle, Push1, Push2, Push3, Flinch, Joy, Sad, Hold }
+
+    // 머리 위 말풍선 그림: 움찔 "!" · 기쁨 음표
+    public enum WorkerMark { None, Alarm, Note }
+
+    // 시험마다 다른 연기 (압착 밸브 핸들·낙하 줄 당기기·내열 토치 겨누기): 두 손 자리와 힘주기·기울기를 직접 준다.
+    // 손은 부모 좌표(이 직원이 걷는 방·시험장의 도트 좌표)다
+    public struct WorkerLook
+    {
+        public WorkerPose Pose;
+        public int Eff;                 // 힘주기 0~3. 음수면 자세(Push1~3)에서
+        public float? Lean;             // 몸 기울기 (도트, 바로 쓴다). null 이면 힘주기를 부드럽게 따라간다
+        public Vector2Int? Front, Back; // 앞손·뒷손. null 이면 자세대로
+        public bool Jitter, Sweat;      // 힘주기 3 의 몸 떨림 · 땀
+        public WorkerMark Mark;
+        public Action<PixelLayer, Vector2Int, Vector2Int> Mid;  // 몸·머리 위, 앞팔 아래에 그릴 것 (그림 좌표의 뒷손·앞손) — 토치
+    }
 
     // 플레이어 입력을 몸으로 연기하는 도트 직원 (FR-13). 시제품의 코드 도트를 옮긴 임시 그림이다.
-    // 입력의 결과(하중·램)는 PressTest 가 즉시 만들고, 직원은 레버 손잡이를 쫓아가고 몸을 천천히 기울이며 따라온다.
+    // 입력의 결과(하중·램·추·불꽃)는 시험이 즉시 만들고, 직원은 손잡이를 쫓아가고 몸을 천천히 기울이며 따라온다.
     public sealed class Worker2D : MonoBehaviour
     {
-        public const int X = 182;   // 발 가운데
-        const int FloorY = PressBay2D.FloorY;
+        public const int X = 182;   // 발 가운데 (그림 좌표)
 
+        int floorY = PressBay2D.FloorY;
         PixelLayer layer;
         float lean, clock;
 
         public WorkerPose Pose { get; private set; }
 
-        // 걷는 방(Room/PressRoom)에서 쓴다: 발 가운데 x(부모 좌표), 걷는 중인지, 왼쪽을 보는지.
-        // 그대로 두면 시험실 자리(X)에 서서 오른쪽(레버)을 본다. 그림은 늘 X 자리에 그리고 층을 옮기거나 뒤집는다.
+        // 걷는 방(Room/LabRoom)에서 쓴다: 발 가운데 x(부모 좌표), 걷는 중인지, 왼쪽을 보는지.
+        // 그대로 두면 시험실 자리(X)에 서서 오른쪽(장비)을 본다. 그림은 늘 X 자리에 그리고 층을 옮기거나 뒤집는다.
         public float FootX { get; set; } = X;
         public bool Walking { get; set; }
         public bool FaceLeft { get; set; }
 
-        public void Build(Material material)
+        // floor: 부모 좌표의 바닥 선. 2D 시험실·압착실 시험장은 144, 낙하실·내열실은 방 바닥 134 를 그대로 쓴다
+        public void Build(Material material, int floor = PressBay2D.FloorY)
         {
             if (layer != null) return;
-            layer = PixelLayer.Create("Worker", transform, X - 22, FloorY - 54, 56, 60, 14, material);
+            floorY = floor;
+            layer = PixelLayer.Create("Worker", transform, X - 22, floorY - 54, 56, 60, 14, material);
         }
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
 
-        // knob: 레버 손잡이 위치, holding: 지금 누르고 있는지(힘주기 떨림), cheer: 머리 위 음표, motion: 움직임 줄이기면 0.25
+        static int EffOf(WorkerPose p) => p == WorkerPose.Push3 ? 3 : p == WorkerPose.Push2 ? 2 : p == WorkerPose.Push1 ? 1 : 0;
+
+        // 레버 시험(옛 한 화면 씬): knob 은 레버 손잡이 위치, holding 은 지금 누르고 있는지(힘주기 떨림), cheer 는 머리 위 음표, motion 은 움직임 줄이기면 0.25
         public void Draw(WorkerPose pose, Vector2Int knob, bool holding, bool cheer, float motion, float realDt)
         {
+            var look = new WorkerLook
+            {
+                Pose = pose, Eff = -1, Jitter = holding,
+                Mark = pose == WorkerPose.Flinch ? WorkerMark.Alarm : cheer ? WorkerMark.Note : WorkerMark.None,
+            };
+            if (EffOf(pose) > 0)
+            {
+                look.Front = new Vector2Int(knob.x - 1, knob.y + 1);
+                look.Back = new Vector2Int(knob.x - 4, knob.y + 3);
+            }
+            Draw(look, motion, realDt);
+        }
+
+        public void Draw(in WorkerLook o, float motion, float realDt)
+        {
+            var pose = o.Pose;
             Pose = pose;
             clock += realDt;
             var t = clock;
             var foot = Mathf.FloorToInt(FootX + 0.5f);
             transform.localPosition = new Vector3(FaceLeft ? foot + X : foot - X, 0, 0);
             transform.localScale = new Vector3(FaceLeft ? -1 : 1, 1, 1);
-            knob.x -= foot - X;     // 손잡이는 부모 좌표라 그림 좌표로 바꾼다
-            var eff = pose == WorkerPose.Push3 ? 3 : pose == WorkerPose.Push2 ? 2 : pose == WorkerPose.Push1 ? 1 : 0;
+            var shift = foot - X;   // 부모 좌표 → 그림 좌표
+            var eff = o.Eff >= 0 ? o.Eff : EffOf(pose);
+            var floor = floorY;
             // 걷기: 두 박자로 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
-            var stride = Walking && eff == 0 ? (Mathf.FloorToInt(t * 8) % 2 == 0 ? 1 : -1) : 0;
-            float goalLean = eff == 3 ? 4 : eff == 2 ? 3 : eff == 1 ? 2 : 0;
-            if (pose == WorkerPose.Flinch) goalLean = -3;
-            lean = Mathf.Lerp(lean, goalLean, 1 - Mathf.Exp(-realDt * 18));
+            var stride = Walking && eff == 0 && !o.Front.HasValue ? (Mathf.FloorToInt(t * 8) % 2 == 0 ? 1 : -1) : 0;
+            if (o.Lean.HasValue) lean = o.Lean.Value;
+            else
+            {
+                float goalLean = eff == 3 ? 4 : eff == 2 ? 3 : eff == 1 ? 2 : pose == WorkerPose.Hold ? 1 : 0;
+                if (pose == WorkerPose.Flinch) goalLean = -3;
+                lean = Mathf.Lerp(lean, goalLean, 1 - Mathf.Exp(-realDt * 18));
+            }
             var ln = Mathf.FloorToInt(lean + 0.5f);
 
-            var jit = eff == 3 && holding && motion > 0.5f ? (Random.value < 0.5f ? -1 : 0) : 0;
+            var jit = eff == 3 && o.Jitter && motion > 0.5f ? (UnityEngine.Random.value < 0.5f ? -1 : 0) : 0;
             var bob = pose == WorkerPose.Joy ? -(Mathf.FloorToInt(t * 6) % 2) : stride > 0 ? -1 : 0;
             var breath = stride == 0 && (pose == WorkerPose.Idle || pose == WorkerPose.Sad) ? Mathf.FloorToInt(t * 1.6f) % 2 : 0;
             var sad = pose == WorkerPose.Sad ? 1 : 0;
             var wx = X + jit;
-            var by = FloorY - 19 + breath + bob + sad;
+            var by = floor - 19 + breath + bob + sad;
             var bx = wx - 6 + ln;
             int hx = bx - 2, hy = by - 13 + sad;
             var ink = PixelLayer.Ink;
             var g = layer;
             g.Clear();
 
-            g.R(wx - 9, FloorY, 18, 2, C(0x000000, 0.35f));
+            g.R(wx - 9, floor, 18, 2, C(0x000000, 0.35f));
             int backLegX = wx - 6 - (eff >= 2 ? 1 : 0) - stride, frontLegX = wx + 1 + (eff >= 2 ? 1 : 0) + stride;
-            var legTop = FloorY - 8 + bob;
-            g.OR(backLegX, legTop, 4, FloorY - legTop, C(0x39465a)); g.OR(frontLegX, legTop, 4, FloorY - legTop, C(0x39465a));
-            g.R(backLegX - 1, FloorY - 2, 5, 2, C(0x15181d)); g.R(frontLegX, FloorY - 2, 5, 2, C(0x15181d));
+            var legTop = floor - 8 + bob;
+            g.OR(backLegX, legTop, 4, floor - legTop, C(0x39465a)); g.OR(frontLegX, legTop, 4, floor - legTop, C(0x39465a));
+            g.R(backLegX - 1, floor - 2, 5, 2, C(0x15181d)); g.R(frontLegX, floor - 2, 5, 2, C(0x15181d));
 
             Vector2Int sh1 = new Vector2Int(bx + 2, by + 2), sh2 = new Vector2Int(bx + 10, by + 2), h1, h2;
-            if (eff > 0) { h2 = new Vector2Int(knob.x - 1, knob.y + 1); h1 = new Vector2Int(knob.x - 4, knob.y + 3); }
+            if (o.Front.HasValue)
+            {
+                h2 = new Vector2Int(o.Front.Value.x - shift, o.Front.Value.y);
+                h1 = o.Back.HasValue ? new Vector2Int(o.Back.Value.x - shift, o.Back.Value.y) : new Vector2Int(h2.x - 3, h2.y + 2);
+            }
             else if (pose == WorkerPose.Joy) { h1 = new Vector2Int(bx - 3, by - 7); h2 = new Vector2Int(bx + 15, by - 7); }
             else if (pose == WorkerPose.Flinch) { h1 = new Vector2Int(bx + 1, by - 4); h2 = new Vector2Int(bx + 11, by - 4); }
             else { h1 = new Vector2Int(bx - 1, by + 9); h2 = new Vector2Int(bx + 13, by + 9); }
@@ -80,17 +127,17 @@ namespace Jodal.PressLab
             Face(hx, hy, pose, eff);
             g.OR(hx, hy - 4, 16, 4, C(0xf2c94c)); g.R(hx + 3, hy - 3, 4, 1, C(0xfbe29a)); g.R(hx + 7, hy - 4, 2, 4, C(0xe2b33a));
             g.OR(hx - 2, hy, 20, 1, C(0xd4a72c));
+            o.Mid?.Invoke(g, h1, h2);
             g.Thick(sh2.x, sh2.y, h2.x, h2.y, 4, ink); g.Thick(sh2.x, sh2.y, h2.x, h2.y, 2, C(0xf4f6f8));
             g.OR(h1.x - 1, h1.y - 1, 3, 3, C(0xf6d3b3)); g.OR(h2.x - 1, h2.y - 1, 3, 3, C(0xf6d3b3));
 
-            if (eff >= 2 || pose == WorkerPose.Sad)
+            if (eff >= 2 || pose == WorkerPose.Sad || o.Sweat)
             {
                 var d = Mathf.FloorToInt(t * 14) % 6;
                 g.R(hx + 17, hy + 2 + d, 1, 2, C(0x7cc4de));
                 if (eff == 3) g.R(hx - 2, hy + 4 + (d + 3) % 6, 1, 2, C(0x7cc4de));
             }
-            if (pose == WorkerPose.Flinch) Bubble(hx + 13, hy - 16, true);
-            else if (cheer) Bubble(hx + 13, hy - 16, false);
+            if (o.Mark != WorkerMark.None) Bubble(hx + 13, hy - 16, o.Mark == WorkerMark.Alarm);
             g.Apply();
         }
 

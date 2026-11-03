@@ -12,11 +12,12 @@ namespace Jodal.PressLab
         public string[] Intro;          // 옛 한 화면 씬의 아침 브리핑: 오늘 새로 나오는 규칙·함정
         public string Hint;             // 걷는 방의 아침 브리핑(S02) 유의사항: 새 함정을 직접 말하지 않는 귀띔 한 줄 (GameDesign 5.1, 시안 문구 초기안)
         public int Requests;
-        public SampleSpec[] Items;      // 요청서마다 품목. null 이면 압착 품목을 섞어 낸다
+        public SampleSpec[] Items;      // 요청서마다 품목. 배열이 null 이거나 칸이 null 이면 그 자리는 압착 품목을 섞어 낸다
         public string[][] Roles;        // 요청서마다 업체 역할 조합. null 이면 무작위
     }
 
-    // 1~5일차. M1 에서는 압착 품목 3종만 나온다 (안전모·방화복은 낙하·내열 시험과 함께 T-016·T-017 에서 넣는다, 10/26 결정).
+    // 1~5일차. 3일차에 안전모(낙하실), 4일차에 방화복(내열실), 5일차에 둘 다 한 건씩 나온다 (GameDesign 5.1·5.2 ⚠ 초기안, T-016·T-017).
+    // 그 자리는 하루 둘째(5일차는 둘째·셋째) 요청서다 (통합 초기값). 나머지는 압착 품목을 섞어 낸다
     public static class Campaign
     {
         public const int AiUsesPerDay = 2;      // AI 분석기 하루 사용 횟수 (초기값)
@@ -70,6 +71,7 @@ namespace Jodal.PressLab
                     "새 함정 · 중대재해 이력: 가격과 성능이 좋아 보여도 중대재해를 낸 업체는 고를 수 없어요.",
                 },
                 Hint = "값도 싸고 성능도 좋은 업체가 있다면, 서류 끝 칸까지 한 번 더 읽어 보래요.",
+                Items = new[] { null, Rules.Helmet, null },
                 Roles = new[]
                 {
                     new[] { "honest", "accident", "lowball" },
@@ -85,6 +87,7 @@ namespace Jodal.PressLab
                     "새 함정 · 담합: 같은 컴퓨터로 입찰하고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요.",
                 },
                 Hint = "입찰가가 이상하리만큼 비슷한 업체들이 있다는 말이 돌아요.",
+                Items = new[] { null, Rules.Jacket, null },
                 Roles = new[]
                 {
                     new[] { "honest", "colludeA", "colludeB" },
@@ -100,6 +103,7 @@ namespace Jodal.PressLab
                     "마지막 날이에요. 지금까지 나온 함정이 모두 섞여 나와요.",
                 },
                 Hint = "마지막 날이에요. 지금까지 본 수상한 점이 한꺼번에 섞여 올지도 몰라요.",
+                Items = new[] { null, Rules.Helmet, Rules.Jacket, null },
             },
         };
 
@@ -154,7 +158,7 @@ namespace Jodal.PressLab
         public const int DefectCount = 4;       // 정답 업체의 물품이 기준에 못 미치는 요청서 수: 15건 중 4건 ≈ 27% (초기값 20~30%)
         // 상점 가격 (초기값, 하루 수입 3건 ≈ 38만 원 기준): 시험 횟수 +1 은 살 때마다 10만 원씩 오른다
         public const long TestPriceBase = 200_000, TestPriceStep = 100_000, AiPrice = 250_000;
-        // 낙하 시험대·내열 토치 (초기값, 10/29 브레인 ⚠ 확인 필요). T-016·T-017 전까지는 "준비 중"이라 살 수 없다
+        // 낙하 시험대·내열 토치 (초기값, 10/29 브레인 ⚠ 확인 필요). 처음 열리는 상점(1일차 정산 뒤)부터, 어느 것을 먼저 사도 된다. 한 번 사면 계속 쓴다
         public const long DropPrice = 300_000, HeatPrice = 300_000;
 
         sealed class Pending
@@ -165,6 +169,7 @@ namespace Jodal.PressLab
         }
 
         readonly Random rng;
+        readonly bool pressOnly;    // 옛 한 화면 씬(PressLabGame)은 압착실뿐이라 낙하·내열 품목 자리도 압착 품목으로 채운다
         readonly bool[] defects;
         readonly List<Pending> pending = new List<Pending>();
         List<SampleSpec> items = new List<SampleSpec>();
@@ -185,6 +190,8 @@ namespace Jodal.PressLab
         public int TestsLeft { get; private set; }
         public bool AiOwned { get; private set; }
         public int AiUses { get; private set; }
+        public bool DropOwned { get; private set; }     // 낙하 시험대 (낙하실 장비 덮개가 벗겨진다)
+        public bool HeatOwned { get; private set; }     // 내열 토치
         public long ShopSpent { get; private set; }
         public long TestPrice => TestPriceBase + TestPriceStep * ExtraTests;
         public DayLedger Today { get; private set; } = new DayLedger();
@@ -196,9 +203,10 @@ namespace Jodal.PressLab
         public bool Dismissed => Warnings >= 3;
         public string Rank => Rules.RankName(Score);
 
-        public Career(Random rng)
+        public Career(Random rng, bool pressOnly = false)
         {
             this.rng = rng;
+            this.pressOnly = pressOnly;
             // 불량 건은 첫 요청서(조작을 처음 배우는 건)를 빼고 고르게 흩는다
             defects = new bool[Campaign.TotalRequests];
             var slots = RoundFactory.Shuffle(Enumerable.Range(1, defects.Length - 1).ToList(), rng);
@@ -214,8 +222,23 @@ namespace Jodal.PressLab
             AiUses = AiOwned ? Campaign.AiUsesPerDay : 0;
             Yesterday = day > 1 ? Today : null;
             Today = new DayLedger { ScoreStart = Score, WarnStart = Warnings };
-            items = Plan.Items != null ? Plan.Items.ToList() : MixedItems(Plan.Requests);
+            items = DayItems();
         }
+
+        // 그날 요청서 품목: 진행표에 정한 칸은 그 품목, 빈 칸은 압착 품목을 섞어 채운다
+        List<SampleSpec> DayItems()
+        {
+            var plan = Plan.Items ?? new SampleSpec[Plan.Requests];
+            var fixedItems = plan.Select(s => s == null || (pressOnly && s.Lab != Labs.Press) ? null : s).ToList();
+            var mixed = MixedItems(fixedItems.Count(s => s == null));
+            var k = 0;
+            for (var i = 0; i < fixedItems.Count; i++)
+                if (fixedItems[i] == null) fixedItems[i] = mixed[k++];
+            return fixedItems;
+        }
+
+        // 그 실험실 장비가 있는가 (압착 프레스는 처음부터 있다)
+        public bool Owns(int lab) => lab == Labs.Drop ? DropOwned : lab == Labs.Heat ? HeatOwned : true;
 
         public bool UseTest()
         {
@@ -253,17 +276,27 @@ namespace Jodal.PressLab
             return true;
         }
 
-        // 걷는 방의 상점(S04) 칸: 가격과 상태. 낙하 시험대·내열 토치는 T-016·T-017 전까지 준비 중이다
+        // 낙하 시험대·내열 토치: 한 번 사면 계속 쓴다 (GameDesign 3.7)
+        bool BuyLabGear(int lab)
+        {
+            var price = lab == Labs.Drop ? DropPrice : HeatPrice;
+            if (Owns(lab) || Fee < price) return false;
+            Fee -= price;
+            ShopSpent += price;
+            if (lab == Labs.Drop) DropOwned = true; else HeatOwned = true;
+            return true;
+        }
+
+        // 걷는 방의 상점(S04) 칸: 가격과 상태
         public long PriceOf(Gear g) => g == Gear.Tests ? TestPrice : g == Gear.Ai ? AiPrice : g == Gear.Drop ? DropPrice : HeatPrice;
 
         public GearState StateOf(Gear g)
         {
-            if (g == Gear.Drop || g == Gear.Heat) return GearState.Soon;
-            if (g == Gear.Ai && AiOwned) return GearState.Owned;
+            if ((g == Gear.Ai && AiOwned) || (g == Gear.Drop && DropOwned) || (g == Gear.Heat && HeatOwned)) return GearState.Owned;
             return Fee >= PriceOf(g) ? GearState.Buy : GearState.Poor;
         }
 
-        public bool Buy(Gear g) => g == Gear.Tests ? BuyExtraTest() : g == Gear.Ai && BuyAi();
+        public bool Buy(Gear g) => g == Gear.Tests ? BuyExtraTest() : g == Gear.Ai ? BuyAi() : BuyLabGear(g == Gear.Drop ? Labs.Drop : Labs.Heat);
 
         // 압착 품목 3종을 한 바퀴씩 섞어 n 개를 고른다 (같은 품목이 몰리지 않게)
         List<SampleSpec> MixedItems(int n)

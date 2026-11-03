@@ -250,7 +250,7 @@ namespace Jodal.PressLab.Room
             art.SetDesk(HasPaper, Labs.Color[game.Lab]);
             for (var i = 0; i < 3; i++)
             {
-                // 이번 요청서의 실험실 문만 열린다. 낙하실·내열실은 1·2일차 요청서가 모두 압착이라 늘 잠김이다
+                // 이번 요청서의 실험실 문만 열린다 (안전모는 낙하실, 방화복은 내열실 — 3일차부터)
                 var state = i != game.Lab ? Office2D.DoorState.Locked : opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed;
                 art.SetDoor(i, state);
                 var p = Office2D.Plate(i);

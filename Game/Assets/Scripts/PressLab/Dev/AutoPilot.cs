@@ -8,42 +8,121 @@ namespace Jodal.PressLab.Dev
 {
     // 시험용 자동 플레이. 에디터나 개발 빌드에서 Game 오브젝트에 붙이면 공개 메서드만으로 한 판을 끝까지 몬다.
     // 옛 한 화면 씬(PressLabGame)과 걷는 방 씬(RoomGame) 둘 다 쓴다. 걷는 방에서는 걷지 않고 물건 앞으로 옮겨 바로 쓴다(UseNow).
-    // 사람이 누르는 것처럼 실제 프레임을 기다리며 누르고 있기 때문에 한 건에 몇 초 걸린다. 씬에는 넣지 않는다.
+    // 사람이 하는 것처럼 실제 프레임마다 손동작을 넣기 때문에 한 건에 몇 초 걸린다. 씬에는 넣지 않는다.
+    // 걷는 방의 시험 셋 (T-016·T-017·T-044): 압착은 목표 속도(0.5 바퀴/초)로 밸브 핸들을 돌리고, 낙하는 당기다가 규격 띠에서 떼고
+    // (처음 dropOvers 번은 일부러 띠를 넘겨 넘김 금을 낸다), 내열은 구역을 따라 겨눈다.
     public sealed class AutoPilot : MonoBehaviour
     {
         public enum Pick { Best, Trap }
 
         public Pick pick = Pick.Best;
         public bool neverTest;          // 시험 없이 승인만 한다
-        public bool shop = true;        // 상점에서 AI 분석기, 이어서 시험 횟수를 산다
+        public bool shop = true;        // 상점에서 낙하 시험대 · 내열 토치 · AI 분석기, 이어서 시험 횟수를 산다
         public bool useAi = true;       // AI 분석기가 있으면 업체를 고르기 전에 쓴다
         public bool waitOnScreens;      // 걷는 방: 독립 화면(S02~S06)마다 멈추고 go 가 켜지면 넘어간다 (화면을 찍어 보려고)
+        public int dropOvers = 1;       // 낙하 시험마다 처음 이만큼은 띠를 넘겨 뗀다 (넘김 금 · 3이면 시험 실패)
+        public float pressRate = PressTest.Target;     // 압착 핸들 빠르기 (바퀴/초). 0.85 넘게 주면 과부하
+        public bool heatFollow = true;  // 끄면 내열 구역을 따라가지 않아 가스가 떨어진다 (시도 실패)
+        public float labActual;         // 0 이 아니면 낙하·내열 요청서에서 고른 업체의 실제 성능을 기준의 이 배로 바꾼다 (미달 모습 확인용: 0.75 → 깨짐·탐)
+        public string shotDir;          // 정해 두면 장면마다 화면을 찍는다 (시험 중 2.5초 · 판정 · 결과 동작 · 시험 실패 말풍선 · 덮개) — 예 "Temp/Shots"
         public bool go;
         public bool done;
         public readonly StringBuilder Log = new StringBuilder();
 
         PressLabGame game;
         RoomGame room;
+        int overs, shots;
+        float testT = -1;
+        bool letGo;
+        readonly System.Collections.Generic.HashSet<Round> gaveUp = new System.Collections.Generic.HashSet<Round>();   // 시험 실패한 요청서는 다시 시험하지 않는다
+        readonly System.Collections.Generic.HashSet<Round> shotCover = new System.Collections.Generic.HashSet<Round>();
 
         void Start()
         {
             room = GetComponent<RoomGame>();
-            if (room != null) { StartCoroutine(RunRoom()); return; }
+            if (room != null)
+            {
+                for (var i = 0; i < 3; i++)
+                {
+                    var t = room.LabRoomOf(i).Test;
+                    var name = Labs.Names[i];
+                    var key = i;
+                    t.Judged += (pass, cap) =>
+                    {
+                        Log.Append($"[{name} {(pass ? "합격" : "불합격")} · {cap}] ");
+                        Shot($"lab{key}_{(pass ? "pass" : "fail")}_stamp", 0.3f);
+                        Shot($"lab{key}_{(pass ? "pass" : "fail")}_mood", 1.6f);
+                    };
+                    t.GaveUp += _ =>
+                    {
+                        Log.Append($"[{name} 시험 실패 · 시도 {t.Used}] ");
+                        gaveUp.Add(room.ActiveLab.CurrentRound);
+                        Shot($"lab{key}_gaveup_mood", 1.2f);
+                        Shot($"lab{key}_gaveup_bubble", 3.1f);
+                    };
+                }
+                StartCoroutine(RunRoom());
+                return;
+            }
             game = GetComponent<PressLabGame>();
             StartCoroutine(Run());
         }
 
-        // 걷는 방 한 판: 아침 브리핑 → [사무실 요청서 → 압착실 업체 선정 → 시험 또는 시험 없이 승인 → 판정 → 사무실 결과] → 정산 → 상점 → … → 엔딩·인사위원회
+        void Shot(string name, float delay)
+        {
+            if (!string.IsNullOrEmpty(shotDir)) StartCoroutine(ShotLater($"{shots++:00}_{name}", delay));
+        }
+
+        IEnumerator ShotLater(string name, float delay)
+        {
+            yield return new WaitForSecondsRealtime(delay);
+            System.IO.Directory.CreateDirectory(shotDir);
+            ScreenCapture.CaptureScreenshot($"{shotDir}/{name}.png");
+            Log.Append($"(찍음 {name}) ");
+        }
+
+        // 시험 중 손동작 (매 프레임)
+        void Drive(LabRoom lab)
+        {
+            switch (lab.Test)
+            {
+                case PressTest p:
+                    p.Turn(Mathf.PI * 2 * pressRate * Time.unscaledDeltaTime);
+                    break;
+                case DropTest d:
+                    if (!d.CanPull) { lab.SetPull(false); letGo = false; break; }
+                    if (letGo) { if (!d.Pulling) letGo = false; break; }     // 손을 뗀 것을 시험이 받을 때까지 기다린다
+                    if (!d.Pulling) { lab.SetPull(true); break; }
+                    var over = overs < dropOvers;
+                    var release = over ? d.HeightCm > DropTest.SpecCm + DropTest.TolCm + 4 : d.InBand;
+                    if (release) { lab.SetPull(false); letGo = true; if (over) overs++; }
+                    break;
+                case HeatTest h:
+                    var diff = (heatFollow ? h.ZoneAngle : 30) - h.AimAngle;
+                    lab.SetAimInput(Mathf.Abs(diff) < 1.5f ? 0 : diff > 0 ? 1 : -1);
+                    break;
+            }
+        }
+
+        // 걷는 방 한 판: 아침 브리핑 → [사무실 요청서 → 그 실험실에서 업체 선정 → 시험 또는 시험 없이 승인 → 판정 → 사무실 결과] → 정산 → 상점 → … → 엔딩·인사위원회
         IEnumerator RunRoom()
         {
             var guard = 0;
-            while (guard++ < 6000)
+            while (guard++ < 60000)
             {
+                var testing = room.Where == RoomGame.Place.Lab && room.ActiveLab.CurrentPhase == LabRoom.Phase.Test;
+                if (testing)
+                {
+                    if (testT < 0) { testT = 0; Shot($"lab{room.ActiveLab.Lab}_testing", 2.5f); }
+                    Drive(room.ActiveLab);
+                    yield return null;
+                    continue;
+                }
+                testT = -1;
                 yield return new WaitForSecondsRealtime(0.15f);
                 if (room.Busy) continue;
                 var c = room.Career;
                 var hud = room.Hud;
-                var press = room.Press;
                 switch (room.Where)
                 {
                     case RoomGame.Place.Day:
@@ -63,7 +142,9 @@ namespace Jodal.PressLab.Dev
                                 room.DayPrimary();
                                 break;
                             case RoomGame.DayScreen.Shop:
-                                var buy = !c.AiOwned && c.Fee >= Career.AiPrice ? Gear.Ai : Gear.Tests;
+                                var buy = !c.DropOwned && c.Fee >= Career.DropPrice ? Gear.Drop
+                                    : !c.HeatOwned && c.Fee >= Career.HeatPrice ? Gear.Heat
+                                    : !c.AiOwned && c.Fee >= Career.AiPrice ? Gear.Ai : Gear.Tests;
                                 room.PickGear(buy);
                                 if (shop && room.BuyGear()) Log.Append($"  [상점] {buy} 구입 → 시험 {c.TestsPerDay}회 AI {c.AiOwned} 수수료 {c.Fee}\n");
                                 else room.DayPrimary();
@@ -82,43 +163,49 @@ namespace Jodal.PressLab.Dev
                         else if (room.Now == RoomGame.Step.ToLab) room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab);
                         break;
 
-                    case RoomGame.Place.Press:
+                    case RoomGame.Place.Lab:
                     {
+                        var lab = room.ActiveLab;
                         if (hud.VerdictOpen)
                         {
-                            press.SetHolding(false);
                             Log.Append($"→ {room.Last.Verdict.Title} 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
                             room.VerdictNext();
                             break;
                         }
-                        var r = press.CurrentRound;
-                        var test = !neverTest && c.TestsLeft > 0;
-                        switch (press.CurrentPhase)
+                        var r = lab.CurrentRound;
+                        var test = !neverTest && c.TestsLeft > 0 && !lab.Covered && !gaveUp.Contains(r);
+                        switch (lab.CurrentPhase)
                         {
-                            case PressRoom.Phase.Walk:
-                                press.UseNow(r.Chosen == null || !test ? PressRoom.Spot.Clipboard : PressRoom.Spot.Press);
+                            case LabRoom.Phase.Walk:
+                                overs = 0;
+                                if (lab.Covered && !string.IsNullOrEmpty(shotDir) && shotCover.Add(r))
+                                {
+                                    // 덮개: 장비를 눌러 말풍선("상점에서 … 사야 쓸 수 있어요")을 띄우고 찍는다
+                                    lab.UseNow(LabRoom.Spot.Equip);
+                                    Shot($"lab{lab.Lab}_cover", 0.3f);
+                                    yield return new WaitForSecondsRealtime(1.4f);
+                                    break;
+                                }
+                                lab.UseNow(r.Chosen == null || !test ? LabRoom.Spot.Clipboard : LabRoom.Spot.Equip);
                                 break;
-                            case PressRoom.Phase.Clipboard:
+                            case LabRoom.Phase.Clipboard:
                                 if (r.Chosen == null)
                                 {
-                                    if (useAi && c.AiOwned && c.AiUses > 0 && pick == Pick.Best) { press.UseAi(); Log.Append("(AI) "); }
+                                    if (useAi && c.AiOwned && c.AiUses > 0 && pick == Pick.Best) { lab.UseAi(); Log.Append("(AI) "); }
                                     var target = pick == Pick.Best ? r.BestEligible() : r.Vendors.Find(v => r.IssuesOf(v).Count > 0) ?? r.BestEligible();
-                                    Log.Append($"  {c.Day}-{c.RequestInDay} {r.Spec.Key}: {target.Name}({target.Role}) ");
-                                    press.ChooseVendor(r.Vendors.IndexOf(target));
+                                    Log.Append($"  {c.Day}-{c.RequestInDay} {r.Spec.Key}({Labs.Names[lab.Lab]}{(lab.Covered ? ", 덮개" : "")}): {target.Name}({target.Role}, 실제 {target.Breaking:F1}) ");
+                                    if (labActual > 0 && lab.Lab != Labs.Press) target.Breaking = r.Spec.R * labActual;
+                                    lab.ChooseVendor(r.Vendors.IndexOf(target));
                                 }
-                                else if (test) press.CloseClipboard();
+                                else if (test) lab.CloseClipboard();
                                 else
                                 {
                                     Log.Append($"시험 없이 승인(불량 {(r.ChosenDefective ? "예" : "아니오")}) ");
-                                    press.ApproveWithoutTest();
+                                    lab.ApproveWithoutTest();
                                 }
                                 break;
-                            case PressRoom.Phase.Test:
-                                press.SetHolding(true);
-                                break;
-                            case PressRoom.Phase.Done:
-                                press.SetHolding(false);
-                                press.UseNow(PressRoom.Spot.Door);
+                            case LabRoom.Phase.Done:
+                                lab.UseNow(LabRoom.Spot.Door);
                                 break;
                         }
                         break;

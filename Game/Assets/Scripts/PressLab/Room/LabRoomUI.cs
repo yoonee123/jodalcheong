@@ -7,13 +7,15 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // 압착실에만 있는 창: P02 클립보드, T01 압착 제어반, 시험 도장. 공통 글자(안내 문구·일차·표시·말풍선)와 판정 창(P03)은 RoomUI 가 맡고,
-    // 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다. 제어반·도장은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)를 따른다.
+    // 실험실 셋(R02 압착 · R03 낙하 · R04 내열)이 함께 쓰는 창: P02 클립보드, 시험 제어반(T01·T02·T03 — LabRoomUI.Console.cs), 시험 도장.
+    // 공통 글자(안내 문구·일차·표시·말풍선)와 판정 창(P03)은 RoomUI 가 맡고, 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다.
+    // 제어반·도장은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)를 따른다.
     // P02 는 펼침 창 넷 시안(Prototypes/screens/P01-P04_popups.html 4판, T-041)의 "업체 선정서": 하루 앞뒤 화면과 같은 문서 상자(RoomUI.Doc)를 가로로 넓힌 1180×1024 에
     // 요청서 요약 머리 · 업체 서류 표(업체가 열, 줄마다 위에 얇은 이름 띠 — B안, 세 업체를 한 줄에서 대조) · 함정 체크리스트 · "시험을 시작하면 남은 시험 −1" 한 줄 ·
     // 아래 고정 버튼 줄(AI 분석 · 시험 없이 승인 · 닫기). 장비 사용 방법(손동작)은 스포일러라 뺐다 (10/30 사용자, 브레인 (다)안 — 지시서 6장).
+    // 클립보드는 실험실마다 같은 서류다 (업체는 요청서마다 한 번 고르고, 다른 실험실 클립보드에도 같은 업체가 고정된다 — Screens R02~R04)
     [RequireComponent(typeof(RoomUI))]
-    public sealed class PressRoomUI : MonoBehaviour
+    public sealed partial class LabRoomUI : MonoBehaviour
     {
         const float Margin = 40, ConsoleW = 620;
         static readonly Vector2 StampAt = new Vector2(396, 90);    // 프레스 가운데 (화면 가운데 기준, 방 도트 (226, 75))
@@ -27,8 +29,7 @@ namespace Jodal.PressLab.Room
         };
 
         public event Action<int> PickVendor;
-        public event Action ApprovePressed, ClosePressed, QuitPressed, AiPressed;
-        public event Action<bool> HoldChanged;              // 가압 버튼을 누르고 있는지
+        public event Action ApprovePressed, ClosePressed, AiPressed;
 
         RoomUI hud;
 
@@ -36,15 +37,6 @@ namespace Jodal.PressLab.Room
         CanvasGroup stampGroup;
         Image stampRing;
         Text stampWord, stampCap;
-
-        RectTransform console;
-        CanvasGroup consoleGroup;
-        Text consoleItem, consoleCount, loadText, unitText, subText, statusText, holdText, quitText;
-        RectTransform barFill;
-        Image fillImg, holdImg, quitImg;
-        Button quitBtn;
-        HoldButton hold;
-        string lastLoad;
 
         RoomUI.Doc clip;
         Text sumKicker, sumName, sumBudget, sumCriterion, clipTests, clipWarn, checkDay, approveText, aiText;
@@ -72,21 +64,17 @@ namespace Jodal.PressLab.Room
         static readonly Color Suspicious = UiKit.Mix(UiKit.Warn, 0.32f, UiKit.Paper);       // AI 분석기가 표시한 칸 (시안 --warn 32%, 옛 씬 LabUI 와 같은 값)
 
         public bool ClipboardOpen => clip.Root.activeSelf;
-        public bool ConsoleOpen => console.gameObject.activeSelf;
-        public bool HoldDown => hold.IsDown;
 
         void Awake()
         {
             hud = GetComponent<RoomUI>();
             hud.Build();
             BuildStamp();
-            BuildConsole();
+            BuildConsoles();
             BuildClipboard();
         }
 
         string Key(string k) => hud.Key(k);
-
-        public void ReleaseHold() => hold.Release();
 
         // ---------- 시험 도장 (LabUI 와 같은 모양·움직임) ----------
 
@@ -155,117 +143,6 @@ namespace Jodal.PressLab.Room
         public void HideStamp()
         {
             if (stamp.gameObject.activeSelf) Restart(ref stampRoutine, HideStampRoutine());
-        }
-
-        // ---------- T01 압착 제어반 (왼쪽 아래, LabUI 제어반과 같은 모양) ----------
-
-        void BuildConsole()
-        {
-            var img = UiKit.Plate("Console", hud.Slot(RoomUI.Layer.Panel), UiKit.Panel, UiKit.Border, 10, raycast: true);
-            console = img.rectTransform;
-            UiKit.Anchor(console, Vector2.zero, Vector2.zero, new Vector2(Margin, Margin), new Vector2(ConsoleW, 0));
-            UiKit.VStack(img, 12, new RectOffset(28, 28, 20, 26));
-            UiKit.FitHeight(img);
-            consoleGroup = img.gameObject.AddComponent<CanvasGroup>();
-
-            var head = UiKit.Node("Head", console);
-            UiKit.HStack(head, 12, null, TextAnchor.LowerLeft);
-            UiKit.Text(head, "압착 시험", TextRole.Heading, UiKit.PanelInk);
-            UiKit.Spacer(head);
-            consoleCount = UiKit.Text(head, "", TextRole.Body, UiKit.Accent, TextAnchor.LowerRight);      // "남은 시험 n/m회" — 한글 문구라 본문 역할
-            consoleItem = UiKit.Text(console, "", TextRole.Caption, UiKit.PanelMuted);
-
-            // 하중 계기 큰 숫자: 역할 표에 계기 숫자가 없어 칸 안의 큰 값(NumberLarge)으로 둔다 (시안 T01 .value 76 — 보고서 "브레인이 정할 것")
-            var readout = UiKit.Node("Readout", console);
-            UiKit.HStack(readout, 10, null, TextAnchor.LowerLeft);
-            UiKit.Size(UiKit.Text(readout, "하중", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerLeft), prefW: 54, minW: 54);
-            loadText = UiKit.Text(readout, "0.0", TextRole.NumberLarge, UiKit.Accent, TextAnchor.LowerRight);
-            UiKit.Size(loadText, prefW: 260, minW: 260);
-            loadText.horizontalOverflow = HorizontalWrapMode.Overflow;
-            unitText = UiKit.Text(readout, "kN", TextRole.Number, UiKit.PanelMuted, TextAnchor.LowerLeft);
-            UiKit.Size(unitText, prefW: 44, minW: 44);
-            subText = UiKit.Text(readout, "", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerRight);    // "… MPa · 기준 …" — 한글이 섞여 본문 역할
-            UiKit.Size(subText, flexW: 1, prefW: 0);
-
-            // 하중 막대: 끝이 합격기준의 1.5배, 기준선은 2/3 자리
-            var bar = UiKit.Node("Bar", console);
-            UiKit.Size(bar, prefH: 56, minH: 56);
-            var track = UiKit.Plate("Track", bar, UiKit.Panel2, 4, 0);
-            UiKit.Anchor(track.rectTransform, Vector2.zero, new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
-            track.rectTransform.anchorMax = new Vector2(1, 0);
-            track.rectTransform.sizeDelta = new Vector2(0, 26);
-            fillImg = UiKit.Box("Fill", track.rectTransform, UiKit.Accent);
-            barFill = UiKit.Stretch(fillImg.rectTransform);
-            barFill.offsetMin = new Vector2(4, 4);
-            barFill.offsetMax = new Vector2(-4, -4);
-            barFill.anchorMax = new Vector2(0, 1);
-            var tick = UiKit.Box("Tick", bar, UiKit.PanelInk);
-            UiKit.Anchor(tick.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, -8), new Vector2(6, 42));
-            var tickLabel = UiKit.Text(bar, "합격기준", TextRole.Caption, UiKit.PanelMuted, TextAnchor.LowerCenter);
-            UiKit.Anchor(tickLabel.rectTransform, new Vector2(2f / 3f, 0), new Vector2(0.5f, 0), new Vector2(0, 36), new Vector2(200, 26));
-
-            statusText = UiKit.Text(console, "", TextRole.Body, UiKit.PanelInk);
-            UiKit.Size(statusText, minH: 60);
-
-            var controls = UiKit.Node("Controls", console);
-            UiKit.HStack(controls, 14, new RectOffset(0, 0, 4, 6));
-            holdImg = UiKit.Plate("Hold", controls, UiKit.Accent, UiKit.Border, 0, raycast: true);
-            UiKit.HardShadow(holdImg, 0, 8);
-            UiKit.Size(holdImg, prefH: 132, minH: 132, flexW: 1);
-            hold = holdImg.gameObject.AddComponent<HoldButton>();
-            hold.Changed += down => HoldChanged?.Invoke(down);
-            holdText = UiKit.Text(holdImg, "누르고 있으면 가압" + Key("Space"), TextRole.BodyStrong, UiKit.AccentInk, TextAnchor.MiddleCenter);
-            UiKit.Stretch(holdText.rectTransform);
-
-            quitBtn = UiKit.Button(controls, "그만두기", TextRole.BodyStrong, UiKit.Panel2, UiKit.PanelInk, 132, out quitText);
-            quitImg = (Image)quitBtn.targetGraphic;
-            UiKit.Size(quitImg, prefW: 190, minW: 190, prefH: 132, minH: 132);
-            quitBtn.transition = Selectable.Transition.None;
-            quitBtn.onClick.AddListener(() => QuitPressed?.Invoke());
-            img.gameObject.SetActive(false);
-        }
-
-        public void ShowConsole(string item, int testsLeft, int testsPerDay)
-        {
-            consoleItem.text = item;
-            consoleCount.text = $"남은 시험 {testsLeft}/{testsPerDay}회";
-            statusText.text = "";
-            lastLoad = null;
-            console.gameObject.SetActive(true);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(console);
-            Restart(ref consoleRoutine, SlideIn(console, consoleGroup, new Vector2(Margin, Margin), -1));
-        }
-
-        public void HideConsole()
-        {
-            hold.Release();
-            console.gameObject.SetActive(false);
-        }
-
-        public void SetStatus(string text) => statusText.text = text;
-
-        public void SetReadout(float load, float fill, string unit, string sub, bool pass)
-        {
-            var txt = load.ToString("F1");
-            if (txt != lastLoad) { loadText.text = txt; lastLoad = txt; }
-            if (unitText.text != unit) unitText.text = unit;
-            if (subText.text != sub) subText.text = sub;
-            barFill.anchorMax = new Vector2(Mathf.Round(Mathf.Clamp01(fill) * 50) / 50, 1);
-            var c = pass ? UiKit.Pass : UiKit.Accent;
-            loadText.color = c;
-            fillImg.color = c;
-        }
-
-        // canQuit: 결과가 나오기 전에만 그만둘 수 있다 (T01 5번)
-        public void SetConsole(bool holdEnabled, bool holdDown, bool canQuit)
-        {
-            holdImg.color = !holdEnabled ? new Color(0.42f, 0.41f, 0.37f) : holdDown ? UiKit.Accent * 0.86f : UiKit.Accent;
-            holdText.rectTransform.anchoredPosition = new Vector2(0, holdDown ? -4 : 0);
-            quitBtn.interactable = canQuit;
-            quitImg.color = canQuit ? UiKit.Panel2 : UiKit.Panel;
-            quitText.color = canQuit ? UiKit.PanelInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
-            var q = "그만두기" + (canQuit ? Key("Esc") : "");
-            if (quitText.text != q) quitText.text = q;
         }
 
         // ---------- P02 클립보드 · 업체 선정서 ----------

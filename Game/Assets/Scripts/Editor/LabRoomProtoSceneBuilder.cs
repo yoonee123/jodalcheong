@@ -8,9 +8,11 @@ using UnityEngine.Rendering.Universal;
 
 namespace Jodal.PressLab.EditorTools
 {
-    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(사무실 시안 그림)과 R02 압착실(Figma 압착실 배치에 아티팩트 그림체), 하루 앞뒤 독립 화면(S02~S06)을
-    // 한 씬에 두고 RoomGame 이 지금 것만 켠다 (T-032, T-040). 하루가 아침 브리핑에서 시작해 요청서를 사무실 → 압착실 → 사무실로 처리하고 정산·상점을 거쳐 다음 날로 간다.
-    // 방·프레스·직원·독립 화면 그림은 실행할 때 코드로 그린다 (Office2D·PressRoom·PressBay2D·Worker2D·Day2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
+    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(사무실 시안 그림)과 실험실 셋 — R02 압착실(Figma 압착실 배치에 아티팩트 그림체, 밸브 핸들) ·
+    // R03 낙하실 · R04 내열실(낙하·내열 시안) — , 하루 앞뒤 독립 화면(S02~S06)을 한 씬에 두고 RoomGame 이 지금 것만 켠다 (T-032, T-040, T-016·T-017·T-044).
+    // 하루가 아침 브리핑에서 시작해 요청서를 사무실 → 그 요청서의 실험실 → 사무실로 처리하고 정산·상점을 거쳐 다음 날로 간다.
+    // 방·장비·직원·독립 화면 그림은 실행할 때 코드로 그린다 (Office2D·LabRoom·PressBay2D·DropBay2D·HeatBay2D·Worker2D·Day2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
+    // 메뉴 이름은 앞 묶음 문서가 가리키는 그대로 둔다 ("사무실·압착실").
     // 렌더러·도트 머티리얼은 2D 시험실 씬 메뉴가 만들어 둔 것을 그대로 쓰고, 빌드 목록에는 넣지 않는다 (빌드 설정은 바꾸지 않는다).
     public static class LabRoomProtoSceneBuilder
     {
@@ -31,7 +33,7 @@ namespace Jodal.PressLab.EditorTools
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = BuildCamera();
 
-            // 화면 글자와 창: 방들이 함께 쓰는 RoomUI 와 압착실 창(PressRoomUI)
+            // 화면 글자와 창: 방들이 함께 쓰는 RoomUI 와 실험실 창(LabRoomUI — 클립보드·제어반 셋·도장)
             var uiGo = new GameObject("UI");
             var hud = uiGo.AddComponent<RoomUI>();
             var font = FindFont();
@@ -44,7 +46,7 @@ namespace Jodal.PressLab.EditorTools
             Assign(hud, "bodyFont", body);
             Assign(hud, "bodyBoldFont", bodyBold);
             Assign(hud, "numberFont", number);
-            var pressUi = uiGo.AddComponent<PressRoomUI>();
+            var labUi = uiGo.AddComponent<LabRoomUI>();
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.transform.SetParent(uiGo.transform, false);
 
@@ -65,45 +67,78 @@ namespace Jodal.PressLab.EditorTools
             Assign(office, "worker", officeWorker);
             Assign(office, "hud", hud);
 
-            // R02 압착실. 프레스·직원은 2D 시험실 좌표로 그리므로 오브젝트째 Figma 자리로 옮긴다 (y 는 위가 + 라 부호가 바뀐다)
+            // R02 압착실. 프레스·직원은 2D 시험실 좌표로 그리므로 오브젝트째 Figma 자리로 옮긴다 (y 는 위가 + 라 부호가 바뀐다). 레버 대신 밸브 핸들 (T-044)
             var pressGo = new GameObject("Press Room");
             var bay = new GameObject("Press Bay").AddComponent<PressBay2D>();
             bay.transform.SetParent(pressGo.transform, false);
-            bay.transform.localPosition = new Vector3(PressRoom.BayOffset.x, -PressRoom.BayOffset.y, 0);
+            bay.transform.localPosition = new Vector3(PressTest.RoomOffset.x, -PressTest.RoomOffset.y, 0);
             var so = new SerializedObject(bay);
             so.FindProperty("material").objectReferenceValue = mat;
             so.FindProperty("backdrop").boolValue = false;
-            so.FindProperty("leverX").intValue = PressRoom.LeverX;
+            so.FindProperty("leverX").intValue = PressTest.RoomLeverX;
+            so.FindProperty("valve").boolValue = true;
             so.ApplyModifiedPropertiesWithoutUndo();
-            var worker = new GameObject("Worker").AddComponent<Worker2D>();
-            worker.transform.SetParent(bay.transform, false);
+            var pressWorker = new GameObject("Worker").AddComponent<Worker2D>();
+            pressWorker.transform.SetParent(bay.transform, false);
+            var pressTest = new GameObject("Press Test").AddComponent<PressTest>();
+            Assign(pressTest, "bay", bay);
+            var press = LabRoomOf(pressGo, Labs.Press, pressTest, pressWorker, mat, game, hud, labUi, cam);
 
-            var test = new GameObject("Press Test").AddComponent<PressTest>();
-            test.transform.SetParent(pressGo.transform, false);
-            Assign(test, "bay", bay);
-            Assign(test, "worker", worker);
-            Assign(test, "cam", cam);
-
-            var room = pressGo.AddComponent<PressRoom>();
-            Assign(room, "material", mat);
-            Assign(room, "game", game);
-            Assign(room, "test", test);
-            Assign(room, "worker", worker);
-            Assign(room, "hud", hud);
-            Assign(room, "ui", pressUi);
+            // R03 낙하실 · R04 내열실: 장비·직원을 방 도트 그대로 그린다 (바닥 134)
+            var drop = BuildLab<DropBay2D, DropTest>("Drop Room", Labs.Drop, mat, game, hud, labUi, cam);
+            var heat = BuildLab<HeatBay2D, HeatTest>("Heat Room", Labs.Heat, mat, game, hud, labUi, cam);
 
             // 하루 앞뒤 독립 화면(S02~S06)의 그림: 소품 없는 방 배경 · 직원 두 자세 · 상점 장비 아이콘 (T-040)
             var dayArt = new GameObject("Day Screens").AddComponent<Day2D>();
             Assign(dayArt, "material", mat);
 
             Assign(game, "office", office);
-            Assign(game, "press", room);
+            var gso = new SerializedObject(game);
+            var labs = gso.FindProperty("labs");
+            labs.arraySize = 3;
+            labs.GetArrayElementAtIndex(Labs.Press).objectReferenceValue = press;
+            labs.GetArrayElementAtIndex(Labs.Drop).objectReferenceValue = drop;
+            labs.GetArrayElementAtIndex(Labs.Heat).objectReferenceValue = heat;
+            gso.ApplyModifiedPropertiesWithoutUndo();
             Assign(game, "day", dayArt);
             Assign(game, "hud", hud);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            Debug.Log($"사무실·압착실 씬을 만들었습니다: {ScenePath}" + (font != null ? $" (제목 글꼴 {font.name})" : " (제목 글꼴 없음: 본문 굵게)") +
+            Debug.Log($"사무실·실험실 셋 씬을 만들었습니다: {ScenePath}" + (font != null ? $" (제목 글꼴 {font.name})" : " (제목 글꼴 없음: 본문 굵게)") +
                       $" (본문 {Name(body)} · 굵게 {Name(bodyBold)} · 숫자 {Name(number)})");
+        }
+
+        // 낙하실·내열실: 방 오브젝트 아래에 장비 그림 · 직원 · 시험 · 실험실 틀
+        static LabRoom BuildLab<TBay, TTest>(string name, int lab, Material mat, RoomGame game, RoomUI hud, LabRoomUI ui, PixelCamera cam)
+            where TBay : MonoBehaviour where TTest : LabTest
+        {
+            var go = new GameObject(name);
+            var bay = new GameObject(name.Replace("Room", "Bay")).AddComponent<TBay>();
+            bay.transform.SetParent(go.transform, false);
+            Assign(bay, "material", mat);
+            var worker = new GameObject("Worker").AddComponent<Worker2D>();
+            worker.transform.SetParent(go.transform, false);
+            var test = new GameObject(name.Replace("Room", "Test")).AddComponent<TTest>();
+            Assign(test, "bay", bay);
+            return LabRoomOf(go, lab, test, worker, mat, game, hud, ui, cam);
+        }
+
+        static LabRoom LabRoomOf(GameObject go, int lab, LabTest test, Worker2D worker, Material mat, RoomGame game, RoomUI hud, LabRoomUI ui, PixelCamera cam)
+        {
+            test.transform.SetParent(go.transform, false);
+            Assign(test, "worker", worker);
+            Assign(test, "cam", cam);
+            var room = go.AddComponent<LabRoom>();
+            var so = new SerializedObject(room);
+            so.FindProperty("lab").intValue = lab;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Assign(room, "material", mat);
+            Assign(room, "game", game);
+            Assign(room, "test", test);
+            Assign(room, "worker", worker);
+            Assign(room, "hud", hud);
+            Assign(room, "ui", ui);
+            return room;
         }
 
         static string Name(Font f) => f != null ? f.name : "없음: OS 글꼴";

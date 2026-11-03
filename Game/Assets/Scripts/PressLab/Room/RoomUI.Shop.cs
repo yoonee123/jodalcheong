@@ -7,7 +7,8 @@ namespace Jodal.PressLab.Room
 {
     // S04 상점 (Screens S04, 시안 S04). 장비 칸 넷(아이콘·이름·가격, 보유·준비 중 도장) → 칸을 고르면 아래 "고른 장비" 설명이 바뀌고,
     // 아래 고정 줄의 구입 버튼("구입 · ○원")을 눌러 산다 — 두 번 누르기 (사용자 피드백 1회차). 돈이 모자라면 알림 띠.
-    // 낙하 시험대·내열 토치는 T-016·T-017 전까지 "준비 중"이라 사지 못한다. 가격·상태는 Career (GameDesign 3.7).
+    // 낙하 시험대·내열 토치는 처음 열리는 상점부터 산다 — 사면 그 실험실 장비 덮개가 벗겨진다 (T-016·T-017). 가격·상태는 Career (GameDesign 3.7).
+    // "준비 중" 칸 모양(GearState.Soon)은 앞으로 더할 장비를 위해 남겨 둔다.
     public sealed partial class RoomUI
     {
         static readonly string[] GearNames = { "시험 횟수 +1", "AI 분석기", "낙하 시험대", "내열 토치" };

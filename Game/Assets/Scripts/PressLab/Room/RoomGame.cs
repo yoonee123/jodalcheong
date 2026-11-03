@@ -18,7 +18,7 @@ namespace Jodal.PressLab.Room
         public bool Promoted;           // 이 판정으로 직급이 올랐다 (승진 알림, Screens 2.5)
     }
 
-    // 걷는 방 한 판의 흐름 (T-032, T-040): 하루가 아침 브리핑(S02)으로 시작해 사무실(R01)에서 요청서를 받고 실험실(R02 압착실)을 거쳐 사무실로 돌아오기를
+    // 걷는 방 한 판의 흐름 (T-032, T-040, T-016·T-017): 하루가 아침 브리핑(S02)으로 시작해 사무실(R01)에서 요청서를 받고 그 요청서의 실험실(R02 압착실 · R03 낙하실 · R04 내열실)을 거쳐 사무실로 돌아오기를
     // 그날 요청서 수만큼 되풀이하고, 하루 정산(S03) → 상점(S04, 1~4일차) → 다음 날 아침으로 간다. 5일차 정산 뒤 엔딩(S06),
     // 경고 3회면 그때 바로 인사위원회(S05) — 판정 직후, 아침 사고 소식 뒤, 5일차 정산 뒤 (Screens 1.1 "하루 전체", S05 "들어옴").
     // 한 씬 안에 방과 독립 화면을 모두 두고 지금 것만 켠다. 바꿀 때는 짧게 어두워졌다 밝아진다 (Screens 4장).
@@ -36,7 +36,7 @@ namespace Jodal.PressLab.Room
             Result,     // 사무실로 돌아와 요청서 결과(P04)를 본다
         }
 
-        public enum Place { Office, Press, Day }
+        public enum Place { Office, Lab, Day }
 
         // 하루 앞뒤 독립 화면 (Screens 3장)
         public enum DayScreen { None, Briefing, Settlement, Shop, Committee, Ending }
@@ -49,7 +49,7 @@ namespace Jodal.PressLab.Room
         const float FadeOut = 0.18f, FadeIn = 0.22f;
 
         [SerializeField] OfficeRoom office;
-        [SerializeField] PressRoom press;
+        [SerializeField] LabRoom[] labs = new LabRoom[3];  // Labs 순서: 압착실 · 낙하실 · 내열실
         [SerializeField] Day2D day;
         [SerializeField] RoomUI hud;
         [SerializeField] int seed;              // 0 이면 판마다 다르게
@@ -70,15 +70,16 @@ namespace Jodal.PressLab.Room
         public bool Busy { get; private set; }  // 방·화면을 바꾸는 중 (입력을 받지 않는다)
         public int Lab => Round != null ? Labs.Of(Round.Spec) : Labs.Press;
         public OfficeRoom Office => office;
-        public PressRoom Press => press;
+        public LabRoom LabRoomOf(int i) => labs[i];
+        public LabRoom ActiveLab => labs[Lab];      // 지금 요청서의 실험실
         public RoomUI Hud => hud;
 
         void Awake()
         {
             rng = seed != 0 ? new System.Random(seed) : new System.Random();
-            hud.RoomDown += p => { if (Where == Place.Office) office.PointerDown(p); else if (Where == Place.Press) press.PointerDown(p); };
-            hud.RoomDrag += p => { if (Where == Place.Office) office.PointerDrag(p); else if (Where == Place.Press) press.PointerDrag(p); };
-            hud.RoomUp += () => { if (Where == Place.Office) office.PointerUp(); else if (Where == Place.Press) press.PointerUp(); };
+            hud.RoomDown += p => { if (Where == Place.Office) office.PointerDown(p); else if (Where == Place.Lab) ActiveLab.PointerDown(p); };
+            hud.RoomDrag += p => { if (Where == Place.Office) office.PointerDrag(p); else if (Where == Place.Lab) ActiveLab.PointerDrag(p); };
+            hud.RoomUp += () => { if (Where == Place.Office) office.PointerUp(); else if (Where == Place.Lab) ActiveLab.PointerUp(); };
             hud.RequestClosed += CloseRequest;
             hud.VerdictNext += VerdictNext;
             hud.ResultConfirmed += ConfirmResult;
@@ -96,7 +97,7 @@ namespace Jodal.PressLab.Room
             hud.SetGearIcons(System.Array.ConvertAll(gears, day.Icon), System.Array.ConvertAll(gears, day.IconPoor), System.Array.ConvertAll(gears, day.IconSoon));
             NewCareer();
             office.gameObject.SetActive(false);
-            press.gameObject.SetActive(false);
+            foreach (var l in labs) l.gameObject.SetActive(false);
             day.gameObject.SetActive(true);
             Where = Place.Day;
             hud.SetRoomMode(false);
@@ -186,7 +187,8 @@ namespace Jodal.PressLab.Room
             if (Busy || Showing != DayScreen.Shop) return false;
             var g = hud.ShopSelected;
             if (!Career.Buy(g)) return false;
-            hud.Toast(g == Gear.Tests ? $"하루 시험 횟수가 {Career.TestsPerDay}회가 됐어요" : "AI 분석기를 들였어요");
+            hud.Toast(g == Gear.Tests ? $"하루 시험 횟수가 {Career.TestsPerDay}회가 됐어요"
+                : g == Gear.Ai ? "AI 분석기를 들였어요" : g == Gear.Drop ? "낙하 시험대를 들였어요" : "내열 토치를 들였어요");
             hud.ShowShop(Career, g, false);
             return true;
         }
@@ -254,7 +256,7 @@ namespace Jodal.PressLab.Room
             if (!hud.VerdictOpen || Busy) return;
             hud.HideVerdict();
             if (Career.Dismissed) Refer(Referral.Verdict);
-            else press.AfterVerdict();
+            else ActiveLab.AfterVerdict();
         }
 
         // ---------- 요청서 결과 (사무실) ----------
@@ -280,7 +282,7 @@ namespace Jodal.PressLab.Room
 
         // ---------- 방 사이 이동 ----------
 
-        public void GoToLab() => Go(Place.Press, DayScreen.None, null);
+        public void GoToLab() => Go(Place.Lab, DayScreen.None, null);
 
         public void GoToOffice() => Go(Place.Office, DayScreen.None, null);
 
@@ -296,10 +298,10 @@ namespace Jodal.PressLab.Room
             yield return hud.FadeTo(1, FadeOut);
 
             if (from == Place.Office) office.Leave();
-            else if (from == Place.Press) press.Leave();
+            else if (from == Place.Lab) ActiveLab.Leave();
             between?.Invoke();
             office.gameObject.SetActive(to == Place.Office);
-            press.gameObject.SetActive(to == Place.Press);
+            for (var i = 0; i < labs.Length; i++) labs[i].gameObject.SetActive(to == Place.Lab && i == Lab);
             day.gameObject.SetActive(to == Place.Day);
             Where = to;
             hud.SetRoomMode(to != Place.Day);
@@ -308,8 +310,8 @@ namespace Jodal.PressLab.Room
             {
                 Showing = DayScreen.None;
                 hud.HideDay();
-                if (to == Place.Office) office.Enter(from == Place.Press);
-                else press.Enter();
+                if (to == Place.Office) office.Enter(from == Place.Lab);
+                else ActiveLab.Enter();
             }
 
             yield return hud.FadeTo(0, FadeIn);
