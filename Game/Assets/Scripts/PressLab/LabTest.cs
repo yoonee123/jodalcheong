@@ -46,6 +46,7 @@ namespace Jodal.PressLab
         public virtual Vector2Int ArtOffset => Vector2Int.zero;     // 그림 좌표 + ArtOffset = 방 도트 (직원도 그림 좌표로 그린다)
         public abstract bool CanQuit { get; }       // 결과 전에만 그만둘 수 있다
         public virtual bool StillGoing => false;    // 판정 뒤에도 장비 앞에서 계속 해 볼 수 있다 (압착: 합격 뒤 부숴 보기)
+        public bool AtEquip { get; set; } = true;   // 직원이 장비 앞에 있다. 판정 뒤 걸어가면 false — 장비에서 손을 뗀다
 
         // actual: 업체 물품의 실제 성능 (그 품목 단위 — 압착 kN · 낙하 cm · 내열 초)
         public abstract void BeginTest(SampleSpec spec, float actual);

@@ -179,7 +179,7 @@ namespace Jodal.PressLab
             if (Valve)
             {
                 bay.ValveAngle = roomAng;
-                bay.PacerPhase = CanTurn ? pacer : -1;
+                bay.PacerPhase = CanTurn && AtEquip ? pacer : -1;
             }
             bay.Render(ramTop, Gauge, leverP, crack);
             if (Valve) DrawValveWorker(realDt);
@@ -210,7 +210,7 @@ namespace Jodal.PressLab
             var look = new WorkerLook { Pose = WorkerPose.Idle, Eff = -1, Jitter = true, Mark = Mark(flinchT > 0) };
             var mood = MoodPose();
             if (mood.HasValue) look.Pose = mood.Value;
-            else if (spec != null && (Current == State.Ready || Current == State.Contact || Current == State.Loading))
+            else if (spec != null && AtEquip && (Current == State.Ready || Current == State.Contact || Current == State.Loading))
             {
                 look.Pose = rate < Target * 0.2f || Current == State.Loading ? WorkerPose.Hold
                     : over > 0.3f ? WorkerPose.Push3

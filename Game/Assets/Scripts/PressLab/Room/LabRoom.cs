@@ -445,6 +445,7 @@ namespace Jodal.PressLab.Room
             if (moved && atEquip && phase != Phase.Test && phase != Phase.Result) LeaveEquip();
             if (arrived != RoomWalker.None) Use((Spot)arrived);
             var testing = phase == Phase.Test || phase == Phase.Result;
+            test.AtEquip = atEquip;
             worker.FootX = walker.Foot - test.ArtOffset.x;
             worker.FaceLeft = walker.FaceLeft && !testing;
             worker.Walking = walker.Walking && !testing;
