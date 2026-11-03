@@ -31,3 +31,4 @@
 | 2026-11-03 | 개발 | Claude (Claude Code) | 타이틀·일시정지·0일차 연수 HTML 시안과 SVG | `Prototypes/screens/S01-P05-D0_title-tutorial.html` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 시험 손맛 셋: 압착 밸브 핸들 규칙·낙하(당기기·팔 떨림·넘김 금)·내열(구역 따라가기) 시험 코드, 시안 그리기 함수를 옮긴 낙하실·내열실 도트 그림(시험대·덮개 천·안전모·방화복·토치·불꽃, 시안에 없는 낙하실 감개·줄 손잡이), 제어반 셋, 업체 선정서 시험하기 버튼, 안전모·방화복 요청서 문구, 세 시험 자동 플레이 | `Game/Assets/Scripts/PressLab/`, `Game/Assets/Scenes/LabRoomProto.unity` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 타이틀(S01)·일시정지(P05, 멈춤 포함)·0일차 품질검사 연수: 대화창·입력 표시·가리킴 표시·건너뛰기, 대사 흐름과 막기, 나르미 코드 도트, 연수 요청서 값, 자동 플레이 (가)·(나) | `Game/Assets/Scripts/PressLab/` |
+| 2026-11-03 | 개발 | Claude (Claude Code) | 제출용 Windows exe 빌드 메뉴(방 구조 씬 하나 · ZIP · 실행 안내문) | `Game/Assets/Scripts/Editor/WindowsBuild.cs` |
