@@ -28,3 +28,4 @@
 | 2026-10-30 | 개발 | Claude (Claude Code) | 시안 글자 역할 정리와 겹쳐 보기 도구 | `Prototypes/tools/ui-compare/` |
 | 2026-10-30 | 개발 | Claude (Claude Code) | UI 글자 역할 표 코드 | `Game/Assets/Scripts/PressLab/UI/UiKit.cs` |
 | 2026-10-30 | 개발 | Claude (Claude Code) | 화면 시안 Figma 용 SVG 뽑기 | `Prototypes/screens/svg/` |
+| 2026-11-03 | 개발 | Claude (Claude Code) | 타이틀·일시정지·0일차 연수 HTML 시안과 SVG | `Prototypes/screens/S01-P05-D0_title-tutorial.html` |
