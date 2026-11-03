@@ -139,7 +139,7 @@ ID 는 이 문서 안에서만 쓰는 번호다. 확정되지 않은 선택은 "
 |---|---|
 | 엔진 | Unity 6000.0.66f2 (Unity 6.0 LTS), URP 17.0.4. Universal 3D 템플릿으로 만든 프로젝트를 URP 2D 렌더러로 바꿔 쓴다 |
 | 화면 | 2D 도트 사이드뷰. 기준 해상도 320×180 을 Pixel Perfect Camera 로 정수배 확대한다 (1080p 에서 6배, 720p 에서 4배). 320×180 이 다 들어가는 가장 큰 정수배로 키우고, 남는 쪽은 방을 더 보여 준다 (10/28) |
-| 제출 빌드 | Windows exe (64비트, 릴리스). ZIP 으로 묶고, 처음 실행 시 Windows 보안 경고가 뜰 수 있다는 안내문을 함께 넣는다. 에디터 메뉴 `Tools > 조달 검수 > 빌드: Windows exe`(`Game/Assets/Scripts/Editor/WindowsBuild.cs`)가 방 구조 씬 `LabRoomProto` 하나를 `Game/Builds/win/JodalGeomsu/JodalGeomsu.exe`(git 이 무시)로 뽑고, 실행 안내문 `실행 안내.txt`(압축 풀기 · 보안 경고 "추가 정보 → 실행" · 조작 · 끄기 Alt+F4)와 함께 `Game/Builds/win/JodalGeomsu_Windows.zip` 하나로 묶는다. 회사 이름 `jodalcheong` · 제품 이름 "조달 검수"(⚠ 자리표시 — 게임 제목 T-011), 전체 화면 창 · 원래 해상도로 시작. ZIP 37.1 MB (11/03) |
+| 제출 빌드 | Windows exe (64비트, 릴리스). ZIP 으로 묶고, 처음 실행 시 Windows 보안 경고가 뜰 수 있다는 안내문을 함께 넣는다. 에디터 메뉴 `Tools > 조달 검수 > 빌드: Windows exe`(`Game/Assets/Scripts/Editor/WindowsBuild.cs`)가 방 구조 씬 `LabRoomProto` 하나를 `Game/Builds/win/JodalGeomsu/JodalGeomsu.exe`(git 이 무시)로 뽑고, 실행 안내문 `실행 안내.txt`(압축 풀기 · 보안 경고 "추가 정보 → 실행" · 조작 · 끄기 "타이틀·일시정지의 끝내기 버튼(또는 Alt + F4)" — 11/03 T-046)와 함께 `Game/Builds/win/JodalGeomsu_Windows.zip` 하나로 묶는다. 회사 이름 `jodalcheong` · 제품 이름 "조달 검수"(⚠ 자리표시 — 게임 제목 T-011), 전체 화면 창 · 원래 해상도로 시작. ZIP 37.1 MB (11/03) |
 | 홍보·모바일 빌드 | Web 빌드를 웹 서버에 올려 링크·QR로 배포. 파일을 더블클릭해서는 실행되지 않는다 |
 | 렌더링 제약 | HDRP·VFX Graph·실시간 GI 를 쓰지 않는다. 입자는 Particle System(Shuriken) |
 | 물리 | 가압·낙하 과정은 애니메이션으로 처리하고, 물리는 파괴 순간 파편에만 쓴다 |
