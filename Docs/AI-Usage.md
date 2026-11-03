@@ -33,3 +33,4 @@
 | 2026-11-03 | 개발 | Claude (Claude Code) | 타이틀(S01)·일시정지(P05, 멈춤 포함)·0일차 품질검사 연수: 대화창·입력 표시·가리킴 표시·건너뛰기, 대사 흐름과 막기, 나르미 코드 도트, 연수 요청서 값, 자동 플레이 (가)·(나) | `Game/Assets/Scripts/PressLab/` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 제출용 Windows exe 빌드 메뉴(방 구조 씬 하나 · ZIP · 실행 안내문) | `Game/Assets/Scripts/Editor/WindowsBuild.cs` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 구매요청서 고르기 HTML 시안과 SVG | `Prototypes/screens/P01_request-pick.html` |
+| 2026-11-03 | 개발 | Claude (Claude Code) | 다듬기 묶음: 왼쪽 위 안내 문구 빼기, 1일차 아침 일보(급한 요청 기사), Esc 일시정지, 업체명 "(가상)" 빼기와 가상 지역명, 타이틀·일시정지 끝내기 버튼, 실행 안내문 끄기 줄 | `Game/Assets/Scripts/PressLab/`, `Game/Assets/Scripts/Editor/WindowsBuild.cs` |
