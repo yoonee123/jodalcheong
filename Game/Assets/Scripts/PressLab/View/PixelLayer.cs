@@ -115,6 +115,16 @@ namespace Jodal.PressLab
             }
         }
 
+        // 반원 (위쪽 절반, 아래 끝 by). sy 로 위아래를 눌러 그린다 (낙하 시안 dome — 안전모)
+        public void Dome(int cx, int by, int r, Color32 c, float sy = 1)
+        {
+            for (var dy = -r; dy <= 0; dy++)
+            {
+                var dx = Mathf.FloorToInt(Mathf.Sqrt(r * r - dy * dy));
+                R(cx - dx, by + Round(dy * sy), dx * 2 + 1, 1, c);
+            }
+        }
+
         static Color32 Over(Color32 d, Color32 s)
         {
             if (d.a == 0) return s;

@@ -64,8 +64,12 @@ namespace Jodal.PressLab
         [SerializeField] Material material;     // Sprite-Unlit-Default 기반. 입자도 같이 쓴다
         [SerializeField] bool backdrop = true;  // 끄면 벽·바닥·소품은 그리지 않고 프레스만 그린다
         [SerializeField] int leverX = DefaultLeverX;    // 레버 축 x. 받침과 프레스로 가는 호스도 따라간다
+        // 켜면 레버 대신 받침 위에 밸브 핸들을 그린다 (걷는 압착실, T-044 — 시안 T01_press_pump.html 6판 drawValve).
+        // 핸들 가운데는 레버 축 위 (leverX, 118), 반지름 7: 빨간 테두리 · 바퀴살 셋 · 어두운 손잡이가 테두리를 따라 돈다
+        [SerializeField] bool valve;
+        public const int ValveY = 118, ValveR = 7;
 
-        PixelLayer bg, frameLayer, ramLayer, dialLayer, leverLayer, sampleLayer;
+        PixelLayer bg, frameLayer, ramLayer, dialLayer, leverLayer, sampleLayer, pacerLayer;
         Sample sample;
         readonly List<Frag> frags = new List<Frag>();
         readonly Stack<Frag> pool = new Stack<Frag>();
@@ -82,6 +86,11 @@ namespace Jodal.PressLab
         public bool SamplePopped => sample != null && sample.Pop >= 1;
         public Vector2Int Knob { get; private set; } = new Vector2Int(DefaultLeverX - 6, 115);
         public int FragmentCount => frags.Count;
+        public bool Valve => valve;
+        public Vector2Int ValveCenter => new Vector2Int(leverX, ValveY);
+        public Vector2Int Grip { get; private set; }        // 밸브 핸들 손잡이 (직원 앞손이 잡는다)
+        public float ValveAngle { get; set; }               // 밸브 핸들 각도 (라디안, 시계 방향 +)
+        public float PacerPhase { get; set; } = -1;         // 속도 안내 점 (0~1 바퀴, 음수면 숨김)
 
         void Awake() => Build();
 
@@ -112,7 +121,13 @@ namespace Jodal.PressLab
             fragRoot.SetParent(transform, false);
             ramLayer = PixelLayer.Create("Ram", transform, PlatenLeft, 44, 58, 98, 12, material);
             dialLayer = PixelLayer.Create("Dial Needle", transform, DialX - 6, DialY - 6, 13, 13, 13, material);
-            leverLayer = PixelLayer.Create("Lever", transform, leverX - 14, 108, 26, 28, 13, material);
+            if (valve)
+            {
+                // 밸브 핸들은 직원 뒤(13), 속도 안내 점은 직원 팔에 가리지 않게 직원 위(15)
+                leverLayer = PixelLayer.Create("Valve", transform, leverX - 12, ValveY - 12, 25, PlatenTop - (ValveY - 12), 13, material);
+                pacerLayer = PixelLayer.Create("Valve Pacer", transform, leverX - 12, ValveY - 12, 25, 25, 15, material);
+            }
+            else leverLayer = PixelLayer.Create("Lever", transform, leverX - 14, 108, 26, 28, 13, material);
 
             dust = MakeParticles("Dust", -6f, 2.2f, grow: true, collide: false);
             sparks = MakeParticles("Sparks", 320f, 0.5f, grow: false, collide: true);
@@ -144,15 +159,16 @@ namespace Jodal.PressLab
 
         static readonly int[] Lamps = { 90, 196, 296 };
 
-        // 시험장 벽과 바닥: 천장 조명, 벽 판넬, 아래쪽 띠, 바닥 줄눈. floorY 는 바닥 선 (이 시험실은 FloorY, 압착실은 Figma 바닥), lamps 는 조명 가운데 x
-        public static void PaintRoom(PixelLayer g, int floorY, int[] lamps = null)
+        // 시험장 벽과 바닥: 천장 조명, 벽 판넬, 아래쪽 띠, 바닥 줄눈. floorY 는 바닥 선 (이 시험실은 FloorY, 걷는 실험실은 Figma 바닥), lamps 는 조명 가운데 x,
+        // band 는 벽 아래 띠 윗줄 색 — 걷는 실험실 셋은 실험실 어두운 색으로 구분한다 (압착 노랑 0xa8770a · 낙하 0x2c7a73 · 내열 0xa84a1f, 시안 보고 정할 것 6)
+        public static void PaintRoom(PixelLayer g, int floorY, int[] lamps = null, int band = 0x3a4559)
         {
             g.R(0, 0, W, floorY, C(0x273041));
             g.R(0, 0, W, 4, C(0x1b2130));
             foreach (var lx in lamps ?? Lamps) { g.R(lx - 14, 4, 28, 3, C(0x3d475a)); g.R(lx - 12, 7, 24, 2, C(0xf1efd2)); }
             for (var x = 0; x < W; x += 32) { g.R(x, 9, 1, floorY - 31, C(0x212938)); g.R(x + 1, 9, 1, floorY - 31, C(0x303b50)); }
             g.R(0, 64, W, 1, C(0x212938)); g.R(0, 65, W, 1, C(0x303b50));
-            g.R(0, floorY - 22, W, 22, C(0x1f2633)); g.R(0, floorY - 22, W, 2, C(0x3a4559));
+            g.R(0, floorY - 22, W, 22, C(0x1f2633)); g.R(0, floorY - 22, W, 2, C(band));
             g.R(0, floorY, W, H - floorY, C(0x3a4250)); g.R(0, floorY, W, 2, C(0x4b5567));
             for (var x = 14; x < W; x += 28) g.R(x, floorY + 2, 1, H - floorY - 2, C(0x333a47));
             g.R(0, floorY + 24, W, 1, C(0x333a47));
@@ -223,6 +239,7 @@ namespace Jodal.PressLab
             dialLayer.Apply();
 
             leverLayer.Clear();
+            if (valve) { DrawValve(); return; }
             var ang = (-20 + 32 * lever) * Mathf.Deg2Rad;
             float kx = leverX + Mathf.Sin(ang) * LeverLen, ky = LeverY - Mathf.Cos(ang) * LeverLen;
             leverLayer.Thick(leverX, LeverY, kx, ky, 4, PixelLayer.Ink); leverLayer.Thick(leverX, LeverY, kx, ky, 2, C(0x8d99a6));
@@ -230,6 +247,40 @@ namespace Jodal.PressLab
             Knob = knob;
             leverLayer.OR(knob.x - 3, knob.y - 3, 6, 6, C(0xe24b4a)); leverLayer.R(knob.x - 2, knob.y - 3, 2, 1, C(0xf09595));
             leverLayer.Apply();
+        }
+
+        // 밸브 핸들 (시안 drawValve): 받침 위 기둥 + 빨간 테두리(바퀴살 셋) + 가운데 축 + 어두운 손잡이. 손잡이는 처음에 오른쪽 위(−45°)에 있고 테두리를 따라 돈다
+        void DrawValve()
+        {
+            var g = leverLayer;
+            int x = leverX, y = ValveY, r = ValveR;
+            Vector2 At(float deg, float rr)
+            {
+                var q = deg * Mathf.Deg2Rad + ValveAngle;
+                return new Vector2(x + Mathf.Cos(q) * rr, y + Mathf.Sin(q) * rr);
+            }
+            g.OR(x - 1, y + r, 3, PlatenTop - y - r, C(0x8d99a6)); g.R(x - 1, y + r, 1, PlatenTop - y - r, C(0xb6bec5));
+            var spokes = new[] { At(-90, r), At(30, r), At(150, r) };
+            var rim = new Vector2[21];
+            for (var i = 0; i <= 20; i++) rim[i] = At(i * 18, r);
+            foreach (var s in spokes) g.Thick(x, y, s.x, s.y, 3, PixelLayer.Ink);
+            for (var i = 0; i < 20; i++) g.Thick(rim[i].x, rim[i].y, rim[i + 1].x, rim[i + 1].y, 3, PixelLayer.Ink);
+            foreach (var s in spokes) g.Thick(x, y, s.x, s.y, 1, C(0xb9c3cb));
+            for (var i = 0; i < 20; i++) g.Thick(rim[i].x, rim[i].y, rim[i + 1].x, rim[i + 1].y, 1, C(0xe24b4a));
+            g.OR(x - 1, y - 1, 3, 3, C(0x9aa5b1));
+            var gp = At(-45, r);
+            Grip = new Vector2Int(Mathf.FloorToInt(gp.x + 0.5f), Mathf.FloorToInt(gp.y + 0.5f));
+            g.OR(Grip.x - 1, Grip.y - 1, 3, 3, C(0x353d45));
+            g.Apply();
+
+            // 속도 안내 점 (시안 drawPacer): 핸들 둘레(반지름 +3)를 목표 속도로 도는 초록 1도트
+            pacerLayer.Clear();
+            if (PacerPhase >= 0)
+            {
+                var q = -Mathf.PI / 2 + PacerPhase * Mathf.PI * 2;
+                pacerLayer.OR(Mathf.FloorToInt(x + Mathf.Cos(q) * (r + 3) + 0.5f), Mathf.FloorToInt(y + Mathf.Sin(q) * (r + 3) + 0.5f), 1, 1, C(0x5fbf5a));
+            }
+            pacerLayer.Apply();
         }
 
         // ---------- 시료 ----------
@@ -346,6 +397,28 @@ namespace Jodal.PressLab
             sampleLayer.Clear();
             sampleLayer.Apply();
             Flash(reduceMotion ? 0.2f : 0.75f);
+        }
+
+        // 과부하 (밸브 핸들을 너무 빨리 돌림, 시안 T01 overload): 시료가 통째로 옆으로 튀어 바닥에 떨어지고 실린더에서 김이 뿜어 나온다
+        public void ThrowSample(bool reduceMotion)
+        {
+            if (sample == null) return;
+            var l = sample.L;
+            var rect = sample.Rect.width > 0 ? sample.Rect : new RectInt(PressX - l.W / 2, PlatenTop - l.H, l.W, l.H);
+            var f = Take();
+            f.X = rect.x; f.Y = rect.y; f.Wd = rect.width; f.Ht = rect.height;
+            f.Rest = false; f.OnPlaten = false;
+            f.Body.color = l.Pal[0];
+            f.Vx = (Random.value < 0.5f ? -1 : 1) * Random.Range(55f, 80f);
+            f.Vy = -Random.Range(70f, 100f);
+            f.Ground = FloorY + 2;
+            frags.Add(f);
+            sample = null;
+            sampleLayer.Clear();
+            sampleLayer.Apply();
+            for (var i = 0; i < 26; i++)
+                Emit(dust, Random.Range(236f, 264f), Random.Range(24f, 34f), Random.Range(-40f, 40f), Random.Range(-30f, -5f), Random.Range(0.6f, 1.2f), Vector2.one, C(0xe9edf0, 0.6f));
+            Flash(reduceMotion ? 0.1f : 0.25f);
         }
 
         Frag Take()

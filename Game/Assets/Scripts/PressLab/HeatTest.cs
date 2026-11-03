@@ -1,0 +1,301 @@
+using UnityEngine;
+
+namespace Jodal.PressLab
+{
+    // T03 내열 시험 (T-017, 시안 Prototypes/screens/R03-R04_labs.html 아티팩트 6판 — 10/30 사용자 "내열실은 픽스"). 움직이는 구역 따라가기:
+    // 시험을 시작하면 토치가 계속 탄다(불꽃 버튼 없음 — 손가락 하나). 옷 위를 위아래로 오가는 표시 구역을 제어반 ▲▼ 로 따라간다.
+    // 구역 안이면 가열 시간이 차고, 벗어나면 초당 0.4초씩 식는다. 가스 12초 안에 5초를 채우면 끝, 못 채우면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3).
+    // 판정은 업체 방화복의 실제 성능(버티는 가열 시간 초)으로: 기준(5초) 이상이면 그을음만 남고 합격, 미만이면 가열 시간이 실제 성능에 닿는 순간 탄다 (브레인 ⚠ 초기안).
+    // 겨눈 자리(조준 표시·불꽃 끝)는 ▲▼ 에 바로 따라오고, 직원 팔·토치는 16/초로 뒤따른다. 모든 값은 시안 맨 위 주석 HEAT 그대로 (초기값).
+    public sealed class HeatTest : LabTest
+    {
+        const float ZoneHalf = 4.5f, ZoneMin = -40, ZoneMax = -14, ZoneSpeed = 18, ZoneAccel = 40, ZoneStart = -27;
+        const float HoldMin = 0.5f, HoldMax = 1.2f;
+        const float Gas = 12, Cool = 0.4f;
+        const float Reach = 20, FlameLen = 31;
+        const float AimMin = -70, AimMax = 40, StartAng = 10, RestAng = 24, AimSlow = 12, AimFast = 45, AimRamp = 0.5f, Follow = 16;
+        const float HoleR = 6, HoleTime = 0.5f;
+        static readonly RectInt RoomEquip = new RectInt(148, 58, 98, 76);
+        const float Stand = 172;
+
+        enum Phase { Idle, Loading, Ready, Done }
+
+        [SerializeField] HeatBay2D bay;
+
+        SampleSpec spec;
+        float actual, need = 5;
+        Phase phase;
+        float pop, aimAng = StartAng, aimHoldT, ang = RestAng * Mathf.Deg2Rad, time, gasLeft = Gas, retryT;
+        float zoneAng = ZoneStart, zoneVel, zoneTarget = ZoneStart, zoneHold = 0.8f;
+        float holeR, burnT = -1, emberT, flameT;
+        Vector2Int hole;
+        Vector2? tip;
+        bool inZone, lit, ended;
+        int aim;
+
+        // 제어반이 읽는 것
+        public float Time01 => Mathf.Clamp01(time / need);
+        public float HeatTime => time;
+        public float Need => need;
+        public float GasLeft => gasLeft;
+        public bool CanAim => !ended && phase == Phase.Ready;
+        public bool InZone => inZone;
+        public int AimDir => aim;
+        public float AimAngle => aimAng;    // 겨눈 각도 (도, 위가 −)
+        public float ZoneAngle => zoneAng;  // 구역 가운데 각도
+
+        public override int Lab => Labs.Heat;
+        public override string Title => "내열 시험";
+        public override string Guide => "움직이는 구역을 불꽃으로 따라가세요";
+        public override RectInt Equip => RoomEquip;
+        public override float StandX => Stand;
+        public override bool CanQuit => spec != null && !ended && phase != Phase.Done;
+
+        void Awake()
+        {
+            bay.Build();
+            worker.Build(bay.Material, HeatBay2D.FloorY);
+            cam.ReduceMotion = reduceMotion;
+        }
+
+        public override void SetCovered(bool on) => bay.SetCovered(on);
+
+        // −1 위로 · +1 아래로 · 0 멈춤 (제어반 ▲▼ 를 누르고 있는 동안)
+        public override void SetAim(int dir) => aim = dir;
+
+        public override void BeginTest(SampleSpec s, float actualSeconds)
+        {
+            ResetState();
+            spec = s;
+            need = s.R;
+            actual = actualSeconds;
+            phase = Phase.Loading;
+            Status = "시료를 거는 중";
+        }
+
+        public override void Clear()
+        {
+            ResetState();
+            spec = null;
+            phase = Phase.Idle;
+        }
+
+        void ResetState()
+        {
+            pop = 0; aimAng = StartAng; aimHoldT = 0; ang = RestAng * Mathf.Deg2Rad; time = 0; gasLeft = Gas; retryT = 0;
+            ResetZone();
+            holeR = 0; burnT = -1; emberT = 0; flameT = 0;
+            tip = null; inZone = lit = ended = false;
+            aim = 0;
+            Used = 0;
+            Mood = null;
+            flinchT = 0;
+            CancelJudge();
+            ResetTime();
+            bay.ClearSoot();
+            bay.Fx.Clear();
+        }
+
+        void ResetZone()
+        {
+            zoneAng = zoneTarget = ZoneStart;
+            zoneVel = 0;
+            zoneHold = 0.8f;
+            gasLeft = Gas;
+            time = 0;
+        }
+
+        // 직원 앞어깨 (시험 자리에서 고정)
+        static Vector2 Shoulder => new Vector2(Stand - 6 + 10, HeatBay2D.FloorY - 19 + 2);
+
+        // 겨눈 각도(도, 위가 −)에서 불꽃 끝: 어깨에서 손·토치(20) + 불꽃(31). 불꽃 끝은 방화복 높이의 호를 그린다
+        static Vector2 TipAt(float deg, out float rad)
+        {
+            rad = Mathf.Clamp(deg, AimMin, AimMax) * Mathf.Deg2Rad;
+            return Shoulder + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * (Reach + FlameLen);
+        }
+
+        // 구역은 목표 각도를 0.5~1.2초마다 새로 고르고, 그쪽으로 가속(40°/초²)해 최대 18°/초로 움직인다
+        void MoveZone(float dt)
+        {
+            zoneHold -= dt;
+            if (zoneHold <= 0) { zoneTarget = Random.Range(ZoneMin, ZoneMax); zoneHold = Random.Range(HoldMin, HoldMax); }
+            var want = Mathf.Clamp((zoneTarget - zoneAng) * 2.5f, -ZoneSpeed, ZoneSpeed);
+            zoneVel += Mathf.Clamp(want - zoneVel, -ZoneAccel * dt, ZoneAccel * dt);
+            zoneAng = Mathf.Clamp(zoneAng + zoneVel * dt, ZoneMin, ZoneMax);
+        }
+
+        const string ReadyText = "불꽃이 구역을 따라가게 ▲▼로 겨누세요";
+
+        // ---------- 매 프레임 ----------
+
+        void Update()
+        {
+            var realDt = Mathf.Min(UnityEngine.Time.unscaledDeltaTime, 1f / 20f);
+            var dt = TickTime(realDt);
+            if (spec != null) UpdateHeat(dt, realDt);
+            bay.Fx.Update(dt, realDt);
+            Render();
+        }
+
+        void UpdateHeat(float dt, float realDt)
+        {
+            var motion = reduceMotion ? 0.25f : 1;
+            if (phase == Phase.Loading)
+            {
+                pop = Mathf.Min(1, pop + realDt / 0.32f);
+                if (pop >= 1) { phase = Phase.Ready; ResetZone(); Status = ReadyText; }
+            }
+            // ▲▼: 누르고 있는 동안 겨눈 각도가 움직인다. 처음엔 느리게(12°/초) 0.5초에 걸쳐 빨라진다(45°/초) — 짧게 눌러 맞추고, 길게 눌러 따라잡는다
+            if (aim != 0 && phase == Phase.Ready && !ended)
+            {
+                aimHoldT += realDt;
+                var sp = AimSlow + (AimFast - AimSlow) * Mathf.Min(1, aimHoldT / AimRamp);
+                aimAng = Mathf.Clamp(aimAng + aim * sp * realDt, AimMin, AimMax);
+            }
+            else aimHoldT = 0;
+            // 시험 중에는 토치가 계속 탄다 (불꽃 버튼 없음)
+            var firing = phase == Phase.Ready && !ended;
+            lit = firing;
+            var t = TipAt(aimAng, out var a);
+            var goal = phase == Phase.Done ? RestAng * Mathf.Deg2Rad : a;
+            tip = null;
+            inZone = false;
+            if (firing && dt > 0)
+            {
+                MoveZone(dt);
+                tip = t;
+                inZone = Mathf.Abs(aimAng - zoneAng) <= ZoneHalf;
+                if (HeatBay2D.OnJacket(t.x, t.y))
+                {
+                    bay.AddSoot(t.x, t.y, dt * (inZone ? 1 : 0.5f));
+                    if (Random.value < dt * 40 * motion) bay.Fx.Chips(t.x, t.y, 1, new[] { PixelLayer.Hex(0xffd36b), PixelLayer.Hex(0xfff1b8) }, 20, 60);
+                }
+                // 구역 안이면 가열 시간이 차고, 밖이면 조금씩 식는다
+                time = inZone ? Mathf.Min(need, time + dt) : Mathf.Max(0, time - Cool * dt);
+                gasLeft = Mathf.Max(0, gasLeft - dt);
+                if (inZone && actual < need && time >= actual) Ignite();
+                else if (time >= need) Pass();
+                else if (gasLeft <= 0)
+                {
+                    // 가스가 떨어졌다: 그 시도는 실패. 시도가 남으면 가스를 채워 다시
+                    Used++;
+                    cam.ShakeAtLeast(0.2f);
+                    if (Used >= Tries) GiveUp();
+                    else { ResetZone(); retryT = 1.6f; }
+                }
+            }
+            retryT = Mathf.Max(0, retryT - realDt);
+            if (phase == Phase.Ready && !ended)
+                Status = retryT > 0 ? $"가스가 떨어졌어요. 가스를 채우고 다시 해요 (시도 {Used}/{Tries})"
+                    : inZone ? "구역을 따라가는 중 · 가열 중이에요" : time > 0 ? "구역을 놓쳤어요 · 식고 있어요" : ReadyText;
+            ang += (goal - ang) * Mathf.Min(1, realDt * Follow);
+            if (burnT >= 0)
+            {
+                burnT += dt;
+                holeR = HoleR * Mathf.Min(1, burnT / HoleTime);
+                if (burnT < 1.0f && Random.value < dt * 14)
+                    bay.Fx.AddDrip(hole.x + Random.Range(-Mathf.FloorToInt(holeR), Mathf.FloorToInt(holeR) + 1), hole.y + holeR, Random.Range(0f, 20f));
+                if (burnT < 2.5f && Random.value < dt * 22 * motion)
+                    bay.Fx.AddPart(hole.x + Random.Range(-3f, 3f), hole.y - 2, Random.Range(-6f, 6f), Random.Range(-22f, -10f), Random.Range(1.0f, 1.8f), PixelLayer.Hex(0x5d6872), 1, 3, -4, 0.8f, 0.55f);
+            }
+            emberT = Mathf.Max(0, emberT - dt);
+            flameT = Mathf.Max(0, flameT - dt);
+        }
+
+        void Pass()
+        {
+            phase = Phase.Done;
+            lit = false;
+            ended = true;
+            time = need;
+            Status = "기준 시간을 버텨서 합격이에요. 그을음만 남았어요";
+            RaiseJudged(true, $"{need:F1}초 가열 · 그을음만 남았어요");
+        }
+
+        // 기준 미달: 가열 시간이 실제 성능에 닿는 순간 불꽃 자리에서 탄다
+        void Ignite()
+        {
+            var at = tip ?? TipAt(aimAng, out _);
+            phase = Phase.Done;
+            lit = false;
+            ended = true;
+            hole = new Vector2Int(Mathf.FloorToInt(Mathf.Clamp(at.x, 211, 230) + 0.5f), Mathf.FloorToInt(Mathf.Clamp(at.y, 87, 104) + 0.5f));
+            burnT = 0; emberT = 1.5f; flameT = 1.2f;
+            cam.AddShake(0.6f);
+            bay.Fx.Flash(reduceMotion ? 0.12f : 0.3f);
+            flinchT = 0.7f;
+            bay.Fx.Chips(hole.x, hole.y, 14, new[] { PixelLayer.Hex(0xffd36b), PixelLayer.Hex(0xffb54a), PixelLayer.Hex(0xfff1b8) }, 40, 110);
+            var t = time.ToString("F1");
+            Status = $"{t}초 만에 타서 구멍이 났어요. 기준 미달이라 불합격이에요";
+            JudgeLater(false, $"{t}초 · 타서 구멍이 났어요", 0.38f);
+        }
+
+        void GiveUp()
+        {
+            phase = Phase.Done;
+            lit = false;
+            ended = true;
+            Status = $"{Tries}번 모두 가스가 떨어질 때까지 다 못 데웠어요. 시험 실패예요";
+            RaiseGaveUp("시험 실패 — 구역을 따라가지 못했어요. 횟수는 돌아오지 않아요");
+        }
+
+        // ---------- 그리기 ----------
+
+        void Render()
+        {
+            var motion = reduceMotion ? 0.25f : 1;
+            bay.BeginFrame();
+            var testing = spec != null;
+            var holding = testing && AtEquip && !Mood.HasValue && phase != Phase.Idle;
+            if (!bay.Covered)
+            {
+                bay.DrawJacket(testing ? pop : 0);
+                if (testing && pop >= 1) bay.DrawSoot(hole, holeR, emberT > 0, flameT, motion);
+                if (testing && phase == Phase.Ready && !ended)
+                {
+                    bay.DrawZone(TipAt(zoneAng, out _), inZone);
+                    bay.DrawAim(TipAt(aimAng, out _));
+                }
+                bay.DrawGasTank(!holding);
+            }
+            var nozzle = DrawWorker(holding);
+            if (nozzle.HasValue)
+            {
+                var u = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
+                if (lit && tip.HasValue) bay.DrawFlame(nozzle.Value, tip.Value, motion);
+                else if (phase != Phase.Done) bay.DrawPilot(nozzle.Value, u, UnityEngine.Time.unscaledTime);
+            }
+            bay.EndFrame();
+        }
+
+        // 직원 (시안 heatWorker): 토치를 들고 겨눈 자리로 팔을 든다. 구역 안이면 힘주기 2, 가열 시간 80% 부터 3, 60% 부터 땀. 타면 움찔("!").
+        // 결과 뒤 기분이 정해져 있으면 토치를 내려놓고 그 자세. 노즐 자리(방 도트)를 돌려준다
+        Vector2? DrawWorker(bool holding)
+        {
+            var motion = reduceMotion ? 0.25f : 1;
+            var realDt = Mathf.Min(UnityEngine.Time.unscaledDeltaTime, 1f / 20f);
+            if (!holding)
+            {
+                worker.Draw(new WorkerLook { Pose = MoodPose() ?? WorkerPose.Idle, Eff = -1, Mark = Mark(flinchT > 0) }, motion, realDt);
+                return null;
+            }
+            var eff = lit ? (inZone ? (time / need > 0.8f ? 3 : 2) : 1) : 0;
+            var sh = Shoulder;
+            float ux = Mathf.Cos(ang), uy = Mathf.Sin(ang);
+            var hx = Mathf.RoundToInt(sh.x + ux * 7);
+            var hy = Mathf.RoundToInt(sh.y + uy * 7);
+            bay.DrawHose(155, 96, hx - ux * 3, hy - uy * 3, 20);
+            var front = new Vector2Int(hx, hy);
+            var back = new Vector2Int(Mathf.RoundToInt(hx - ux * 3 - 1), Mathf.RoundToInt(hy - uy * 3 + 2));
+            var a = ang;
+            worker.Draw(new WorkerLook
+            {
+                Pose = flinchT > 0 ? WorkerPose.Flinch : eff == 3 ? WorkerPose.Push3 : eff == 2 ? WorkerPose.Push2 : eff == 1 ? WorkerPose.Push1 : WorkerPose.Hold,
+                Eff = eff, Lean = 0, Front = front, Back = back, Sweat = time / need > 0.6f, Mark = Mark(flinchT > 0),
+                Mid = (g, h1, h2) => HeatBay2D.DrawTorch(g, h2, a),
+            }, motion, realDt);
+            return new Vector2(hx + ux * 13, hy + uy * 13);
+        }
+    }
+}

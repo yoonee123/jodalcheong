@@ -62,7 +62,7 @@ namespace Jodal.PressLab
 
         public void NewCareer()
         {
-            career = new Career(rng);
+            career = new Career(rng, pressOnly: true);
             BeginDay(1);
         }
 

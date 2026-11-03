@@ -3,36 +3,78 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // 압착 시험 한 번: 시료 올리기 → 누르고 있으면 램이 내려와 가압 → 기준 도달(합격) → 파괴 하중에서 조각난다.
-    // 입력(누르기)에 대한 반응은 이 프레임에 바로 일어나고, 직원·레버는 그 뒤를 따라온다 (FR-13).
-    // 기준 시제품: Prototypes/press-test-lab-2d.html
-    public sealed class PressTest : MonoBehaviour
+    // 압착 시험 한 번: 시료 올리기 → 가압 → 기준 도달(합격) → 파괴 하중에서 조각난다.
+    // 입력에 대한 반응(하중·램)은 이 프레임에 바로 일어나고, 직원·레버·핸들은 그 뒤를 따라온다 (FR-13). 기준 시제품: Prototypes/press-test-lab-2d.html
+    // 가압 규칙은 둘이다:
+    //  - 레버 (옛 한 화면 씬 PressLabGame): 누르고 있는 동안 하중이 오른다
+    //  - 밸브 핸들 (걷는 압착실, PressBay2D.Valve — T-044, 시안 Prototypes/screens/T01_press_pump.html 6판 확정): 방의 밸브 핸들이나 제어반 핸들을
+    //    원을 그리며 돌린다. 돌리는 빠르기(바퀴/초)가 가압 속도이고, 바늘이 초록 띠 안에 있는 동안만 하중이 오른다(띠 안 5초면 기준).
+    //    느리면(회색) 하중이 새고, 조금 빠르면(주황) 멈추고, 너무 빠르면(빨강) 과부하가 쌓여 0.8초면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3·4장)
+    public sealed class PressTest : LabTest
     {
-        public enum State { Idle, Loading, Ready, Contact, Broken }
+        public enum State { Idle, Loading, Ready, Contact, Broken, Over }
+        public enum Zone { Slow, Good, Fast, Over }
+
+        // 밸브 핸들 값 (시안 맨 위 주석 TUNE·CRANK 그대로, 모두 초기값 — 사용자가 시안에서 해 보고 정했다)
+        public const float Target = 0.5f;       // 목표 속도 (바퀴/초)
+        public const float Width = 0.25f;       // 띠 폭 (목표 속도의 비율): 초록 0.375~0.625 · 주황 ~0.75 · 빨강 그 위
+        public const float RiseTime = 5f;       // 띠 안에서 기준 하중까지 걸리는 초
+        public const float Leak = 0.10f;        // 느리면 초당 기준의 이만큼 샌다
+        public const float Smooth = 0.25f;      // 가압 속도를 고르게 하는 시간 상수 (초)
+        public const float OverTime = 0.8f, OverCool = 0.8f;    // 빨강이면 초당 1 차고 아니면 초당 0.8 빠진다. 0.8초면 그 시도 실패
+        public const float RamAtTarget = 32;    // 목표 속도로 돌릴 때 램이 내려오는 도트/초 (시료에 닿기 전)
+        const float Follow = 14;                // 방 핸들이 제어반 핸들을 뒤따르는 빠르기 (/초)
+        const float DeadZone = 0.2f;            // 손가락이 핸들 반지름의 이 비율 안이면 각도를 세지 않는다
+        const float ReloadWait = 1.3f;          // 과부하 뒤 시료를 다시 올리기까지
+
+        public static float BandLo => Target * (1 - Width);
+        public static float BandHi => Target * (1 + Width);
+        public static float BandOver => Target * (1 + 2 * Width);
+        public static float BandMax => Mathf.Max(Target * 2, Target * (1 + 3 * Width));    // 계기 끝
+
+        // 걷는 압착실 자리 (Figma 31:63, 방 도트): 레버·밸브와 프레스를 함께 덮는 상자, 시험할 때 직원 자리 (2D 시험실의 직원~레버 거리 18 그대로)
+        public static readonly Vector2Int RoomOffset = new Vector2Int(-24, -10);     // 이 시험장 그림을 이만큼 옮겨 Figma 자리에 놓는다
+        public const int RoomLeverX = 188;                                            // 레버(밸브) 축 (시험장 좌표)
+        static readonly RectInt RoomEquip = new RectInt(156, 18, 116, 116);
 
         [SerializeField] PressBay2D bay;
-        [SerializeField] Worker2D worker;
-        [SerializeField] PixelCamera cam;
-        [SerializeField] bool reduceMotion;
 
         SampleSpec spec;
         float breaking;
-        float ramTop = PressBay2D.RamRest, ramVel, afterSlam, leverP, hitstop, slowT = -1, flinchT, cheerT;
-        bool slammed, firstContact, held;
+        float ramTop = PressBay2D.RamRest, ramVel, afterSlam, leverP;
+        bool slammed, firstContact, held, ended;
+        float rate, turnAcc, turnAvg, spanAvg = 1f / 60, uiAng, roomAng, pacer, over, approach, overT;
+        bool roomGrab;
+        float? grabLast;
 
         public State Current { get; private set; }
         public float Load { get; private set; }
         public bool Passed { get; private set; }
         public bool Holding { get; private set; }
         public SampleSpec Spec => spec;
-        public WorkerPose? Mood { get; set; }       // 판정 뒤 직원 반응. null 이면 시험 상황대로 움직인다
-        public bool ReduceMotion => reduceMotion;
         public int FragmentCount => bay.FragmentCount;
-        public WorkerPose Pose => worker.Pose;
         public float Gauge => spec != null && bay.HasSample ? Mathf.Clamp01(Load / (1.5f * spec.R)) : 0;
         public bool CanFinish => Current == State.Broken || (Passed && (Current == State.Ready || Current == State.Contact));
 
+        // 밸브 핸들 (제어반 계기·핸들이 읽는다)
+        public bool Valve => bay.Valve;
+        public float Rate => rate;                          // 가압 속도 (바퀴/초)
+        public Zone RateZone => rate < BandLo ? Zone.Slow : rate <= BandHi ? Zone.Good : rate <= BandOver ? Zone.Fast : Zone.Over;
+        public float OverFill => Mathf.Clamp01(over / OverTime);
+        public float WheelAngle => uiAng;                   // 제어반 핸들 각도 (라디안, 시계 방향 +) — 손가락을 바로 따른다
+        public float PacerPhase => pacer;                   // 속도 안내 점 (0~1 바퀴)
+        public bool CanTurn => Valve && spec != null && !ended && (Current == State.Ready || Current == State.Contact) && bay.SamplePopped;
+
         public event Action SampleReady, FirstContact, Passing, Broke;
+
+        public override int Lab => Labs.Press;
+        public override string Title => "압착 시험";
+        public override string Guide => "밸브 핸들을 일정한 속도로 돌리세요";
+        public override RectInt Equip => RoomEquip;
+        public override float StandX => Worker2D.X - (PressBay2D.DefaultLeverX - RoomLeverX) + RoomOffset.x;     // 146
+        public override Vector2Int ArtOffset => RoomOffset;
+        public override bool CanQuit => spec != null && !ended && !Passed && Current != State.Broken && Current != State.Over;
+        public override bool StillGoing => Passed && Current != State.Broken;
 
         void Awake()
         {
@@ -41,69 +83,107 @@ namespace Jodal.PressLab
             cam.ReduceMotion = reduceMotion;
         }
 
-        void OnDisable() => Time.timeScale = 1;
-
         public void Begin(SampleSpec s, float breakingLoad)
         {
             spec = s;
             breaking = breakingLoad;
-            Load = 0; Passed = false; Mood = null;
+            Load = 0; Passed = false; Mood = null; ended = false;
+            Used = 0; rate = 0; turnAcc = 0; turnAvg = 0; over = 0;
+            CancelJudge();
             Current = State.Loading;
+            Status = "시료를 올리는 중";
         }
 
-        public void Clear()
+        public override void BeginTest(SampleSpec s, float actual) => Begin(s, actual);
+
+        public override void Clear()
         {
             bay.RemoveSample();
             bay.ClearDebris();
             spec = null;
-            Load = 0; Passed = false;
+            Load = 0; Passed = false; ended = false;
+            rate = 0; turnAcc = 0; turnAvg = 0; over = 0; roomGrab = false;
+            CancelJudge();
+            ResetTime();
             Current = State.Idle;
         }
 
-        public void SetHeld(bool on) => held = on;
-
-        public void Cheer(float seconds) => cheerT = Mathf.Max(cheerT, seconds);
-
-        public void StopCheer() => cheerT = 0;
+        public override void SetHeld(bool on) => held = on;
 
         void RefreshHolding() =>
-            Holding = held && spec != null && bay.HasSample && (Current == State.Ready || Current == State.Contact);
+            Holding = !Valve && held && spec != null && bay.HasSample && (Current == State.Ready || Current == State.Contact);
+
+        // ---------- 밸브 핸들 돌리기 ----------
+
+        // 시계 방향만 돈다 (반대로 돌리면 헛돈다 — 래칫). 제어반 핸들은 손가락을 바로 따른다
+        public override void Turn(float radians)
+        {
+            if (!CanTurn || radians <= 0) return;
+            uiAng += radians;
+            turnAcc += radians / (Mathf.PI * 2);
+        }
+
+        // 방의 밸브 핸들을 직접 잡고 돌리기 (시험 중 방 어디를 눌러도 밸브 가운데를 기준으로 잰 각도가 변한 만큼 돈다)
+        public override void RoomDown(Vector2 dot)
+        {
+            if (!Valve) return;
+            roomGrab = true;
+            grabLast = GrabAngle(dot);
+        }
+
+        public override void RoomDrag(Vector2 dot)
+        {
+            if (!roomGrab) return;
+            var a = GrabAngle(dot);
+            if (a == null) { grabLast = null; return; }
+            if (grabLast != null)
+            {
+                var d = Mathf.DeltaAngle(grabLast.Value * Mathf.Rad2Deg, a.Value * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                Turn(Mathf.Min(d, Mathf.PI / 2));
+            }
+            grabLast = a;
+        }
+
+        public override void RoomUp() => roomGrab = false;
+
+        // 방 도트에서 밸브 가운데를 본 각도 (아래로 +y 라 시계 방향이 +). 가운데에 너무 가까우면 null
+        float? GrabAngle(Vector2 dot)
+        {
+            var c = bay.ValveCenter + RoomOffset;
+            var d = dot - new Vector2(c.x + 0.5f, c.y + 0.5f);
+            return d.magnitude < Mathf.Max(1, PressBay2D.ValveR * DeadZone) ? (float?)null : Mathf.Atan2(d.y, d.x);
+        }
+
+        // ---------- 매 프레임 ----------
 
         void Update()
         {
             var realDt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
-            UpdateTimeScale(realDt);
-            var dt = realDt * Time.timeScale;
+            var dt = TickTime(realDt);
 
             RefreshHolding();
-            UpdatePress(dt);
+            if (Valve) UpdateValve(dt, realDt);
+            else UpdatePress(dt);
             RefreshHolding();
 
             var r = spec != null ? Load / breaking : 0;
-            var jitter = Current == State.Contact && Holding && r > 0.8f && !reduceMotion ? (UnityEngine.Random.value < 0.5f ? -1 : 1) : 0;
+            var pushing = Valve ? rate > Target * 0.3f : Holding;
+            var jitter = Current == State.Contact && pushing && r > 0.8f && !reduceMotion ? (UnityEngine.Random.value < 0.5f ? -1 : 1) : 0;
             bay.AnimateSample(realDt, spec != null ? Mathf.Clamp01(Load / (1.5f * spec.R)) : 0, jitter);
             bay.UpdateFragments(dt);
 
             leverP += ((Holding ? 1 : 0) - leverP) * Mathf.Min(1, realDt * 14);
-            flinchT = Mathf.Max(0, flinchT - realDt);
-            cheerT = Mathf.Max(0, cheerT - realDt);
-            if (Current == State.Contact && Holding && r > 0.8f) cam.ShakeAtLeast(0.18f);
+            if (Current == State.Contact && pushing && r > 0.8f) cam.ShakeAtLeast(0.18f);
 
             var crack = Current == State.Contact || Current == State.Ready ? Mathf.Clamp01((r - 0.5f) / 0.45f) : 0;
+            if (Valve)
+            {
+                bay.ValveAngle = roomAng;
+                bay.PacerPhase = CanTurn && AtEquip ? pacer : -1;
+            }
             bay.Render(ramTop, Gauge, leverP, crack);
-            worker.Draw(PoseNow(), bay.Knob, Holding, cheerT > 0, reduceMotion ? 0.25f : 1, realDt);
-        }
-
-        // 파괴 순간: 아주 짧게 멈췄다가(히트스톱) 느리게(0.2배) 돌다가 원래 속도로 돌아온다
-        void UpdateTimeScale(float realDt)
-        {
-            if (hitstop > 0) { hitstop -= realDt; Time.timeScale = 0; return; }
-            if (slowT < 0) { Time.timeScale = 1; return; }
-            slowT += realDt;
-            var s = slowT < 0.45f ? 0.2f : Mathf.Min(1, 0.2f + (slowT - 0.45f) / 0.7f * 0.8f);
-            if (reduceMotion) s = Mathf.Max(s, 0.6f);
-            if (s >= 1) { s = 1; slowT = -1; }
-            Time.timeScale = s;
+            if (Valve) DrawValveWorker(realDt);
+            else worker.Draw(PoseNow(), bay.Knob, Holding, cheerT > 0, reduceMotion ? 0.25f : 1, realDt);
         }
 
         WorkerPose PoseNow()
@@ -122,6 +202,149 @@ namespace Jodal.PressLab
             }
             return WorkerPose.Idle;
         }
+
+        // 밸브 핸들 직원 (시안 poseNow·drawWorker): 시험 중에는 앞손으로 손잡이를, 뒷손으로 왼쪽 테두리를 잡고 있다.
+        // 돌리는 동안 하중에 따라 힘주기 1·2·3, 과부하가 쌓이면 힘주기 3 과 땀. 결과 뒤 기분이 정해져 있으면 그 자세
+        void DrawValveWorker(float realDt)
+        {
+            var look = new WorkerLook { Pose = WorkerPose.Idle, Eff = -1, Jitter = true, Mark = Mark(flinchT > 0) };
+            var mood = MoodPose();
+            if (mood.HasValue) look.Pose = mood.Value;
+            else if (spec != null && AtEquip && (Current == State.Ready || Current == State.Contact || Current == State.Loading))
+            {
+                look.Pose = rate < Target * 0.2f || Current == State.Loading ? WorkerPose.Hold
+                    : over > 0.3f ? WorkerPose.Push3
+                    : Current != State.Contact ? WorkerPose.Push1
+                    : Load / spec.R >= 1 ? WorkerPose.Push3 : Load / spec.R >= 0.55f ? WorkerPose.Push2 : WorkerPose.Push1;
+                var c = bay.ValveCenter;
+                look.Front = new Vector2Int(bay.Grip.x - 1, bay.Grip.y);
+                look.Back = new Vector2Int(c.x - PressBay2D.ValveR - 1, c.y + 2);
+                look.Sweat = over > 0.2f;
+            }
+            worker.Draw(look, reduceMotion ? 0.25f : 1, realDt);
+        }
+
+        // ---------- 밸브 핸들 규칙 (시안 updatePress) ----------
+
+        void UpdateValve(float dt, float realDt)
+        {
+            // 이번 프레임에 돌린 바퀴 → 가압 속도 (0.25초 시간 상수로 고르게, 손이 하는 일이라 실제 시간).
+            // 속도는 자르지 않은 프레임 시간으로 잰다 — 1/20초로 자른 시간으로 나누면 느린 프레임(폰 웹 빌드 등)에서 속도가 부풀어 과부하가 난다
+            // 돌린 양과 지난 시간을 따로 고르게 해 나눈다 — 입력이 한 프레임 늦게 들어오거나 프레임 시간이 들쭉날쭉해도 속도가 튀지 않는다
+            var turns = turnAcc;
+            turnAcc = 0;
+            // 프레임마다 같은 무게로 고르게 한다 (평균 프레임 시간은 최근 20 프레임쯤) — 프레임 시간이 고르면 시안의 0.25초 고르기와 같다
+            var spanDt = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+            spanAvg += (spanDt - spanAvg) * 0.05f;
+            turnAvg += (turns - turnAvg) * (1 - Mathf.Exp(-spanAvg / Smooth));
+            rate = turnAvg / spanAvg;
+            // 방 핸들을 직접 잡고 있으면 방 핸들은 손가락을 바로 따르고, 아니면 제어반 핸들을 14/초로 뒤따른다
+            roomAng = roomGrab ? uiAng : roomAng + (uiAng - roomAng) * Mathf.Min(1, realDt * Follow);
+            if (CanTurn) pacer = (pacer + spanDt * Target) % 1;     // 안내 점도 실제 시간으로 (느린 프레임에서 목표보다 느리게 돌지 않게)
+
+            var pumping = Current == State.Ready || Current == State.Contact;
+            if (pumping && !Passed && !ended)
+            {
+                if (RateZone == Zone.Over) over += realDt;
+                else over = Mathf.Max(0, over - OverCool * realDt);
+                if (over >= OverTime) { Overload(); return; }
+            }
+
+            switch (Current)
+            {
+                case State.Idle:
+                    ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 60 * dt);
+                    break;
+
+                case State.Loading:
+                    Reload(dt);
+                    break;
+
+                case State.Ready:
+                {
+                    // 램은 속도와 상관없이 돌린 만큼 내려온다 (목표 속도면 32도트/초)
+                    var contactTop = PressBay2D.PlatenTop - bay.SampleHeight - PressBay2D.RamH;
+                    if (bay.SamplePopped) approach += turns * RamAtTarget / Target;
+                    var target = Mathf.Min(contactTop, PressBay2D.RamRest + approach);
+                    ramTop = Mathf.Min(target, ramTop + 120 * dt);
+                    if (ramTop >= contactTop - 0.01f)
+                    {
+                        ramTop = contactTop;
+                        Current = State.Contact;
+                        approach = 0;
+                        cam.ShakeAtLeast(0.3f);
+                        if (firstContact) { firstContact = false; FirstContact?.Invoke(); }
+                    }
+                    else if (bay.SamplePopped && !ended) Status = Ready;
+                    break;
+                }
+
+                case State.Contact:
+                {
+                    // 초록 띠 안일 때만 정해진 빠르기(기준까지 5초)로 오른다 — 빨리 돌린다고 더 빨리 오르지 않는다. 회색이면 새고, 주황·빨강이면 멈춘다
+                    var R = spec.R;
+                    var zone = RateZone;
+                    if (zone == Zone.Good) Load += R / RiseTime * dt;
+                    else if (zone == Zone.Slow && !Passed) Load = Mathf.Max(0, Load - Leak * R * dt);    // 합격한 뒤에는 새지 않는다 (도장의 "도달"과 숫자가 어긋나지 않게)
+                    ramTop = PressBay2D.PlatenTop - bay.SampleHeight - PressBay2D.RamH;
+                    if (!Passed && Load >= R && Load < breaking) Pass();
+                    if (Load >= breaking) Break();
+                    else if (!Passed && !ended)
+                        Status = zone == Zone.Good ? "알맞은 속도예요 · 이대로 고르게 돌려요"
+                            : zone == Zone.Slow ? (Load > 0 ? "너무 느려요 · 압력이 새고 있어요" : Ready)
+                            : zone == Zone.Fast ? "조금 빨라요 · 압력이 멈췄어요" : "너무 빨라요 · 과부하!";
+                    break;
+                }
+
+                case State.Broken:
+                    Fall(dt);
+                    break;
+
+                case State.Over:
+                    ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 60 * dt);
+                    overT -= realDt;
+                    if (overT > 0) break;
+                    if (Used >= Tries)
+                    {
+                        ended = true;
+                        Current = State.Idle;
+                        RaiseGaveUp("시험 실패 — 과부하로 시료가 튀었어요. 횟수는 돌아오지 않아요");
+                    }
+                    else
+                    {
+                        Current = State.Loading;
+                        rate = 0; turnAvg = 0;
+                        Status = "시료를 다시 올리는 중";
+                    }
+                    break;
+            }
+        }
+
+        const string Ready = "핸들을 시계 방향으로 돌리세요. 바늘이 초록 띠 안에 있는 동안만 압력이 올라가요";
+
+        // 너무 빨리 돌려 빨강이 0.8초 쌓였다: 그 시도는 실패. 시료가 옆으로 튀어 떨어지고 프레스가 김을 뿜는다
+        void Overload()
+        {
+            Current = State.Over;
+            Used++;
+            Load = 0; over = 0; rate = 0; turnAcc = 0; turnAvg = 0;
+            overT = ReloadWait;
+            bay.ThrowSample(reduceMotion);
+            cam.AddShake(0.7f);
+            flinchT = 0.7f;
+            Status = Used >= Tries ? $"{Tries}번 모두 과부하예요. 시험 실패예요" : $"과부하로 시료가 튀었어요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
+        }
+
+        void Pass()
+        {
+            Passed = true;
+            Passing?.Invoke();
+            if (!Valve) { cheerT = 0.9f; return; }
+            Status = "기준 하중을 버텨서 합격이에요. 계속 돌리면 부서질 때까지 눌러 볼 수 있어요";
+            RaiseJudged(true, $"기준 {Rules.FormatLoad(spec.R, spec)} 도달");
+        }
+
+        // ---------- 레버 규칙 (옛 한 화면 씬) ----------
 
         void UpdatePress(float dt)
         {
@@ -156,41 +379,50 @@ namespace Jodal.PressLab
                     if (Holding) Load += R * (0.18f + 0.5f * Load / R) * dt;
                     else Load = Mathf.Max(0, Load - R * 0.9f * dt);
                     ramTop = PressBay2D.PlatenTop - bay.SampleHeight - PressBay2D.RamH;
-                    if (!Passed && Load >= R && Load < breaking) { Passed = true; cheerT = 0.9f; Passing?.Invoke(); }
+                    if (!Passed && Load >= R && Load < breaking) Pass();
                     if (Load >= breaking) Break();
                     else if (Load <= 0 && !Holding) Current = State.Ready;
                     break;
                 }
 
                 case State.Broken:
-                    // 파편이 옆으로 빠질 틈을 잠깐 준 뒤 램이 가압판까지 떨어지고, 다음 시험까지 내려가 있다
-                    if (slammed) Load = Mathf.Max(0, Load - spec.R * 1.2f * dt);
-                    else if (afterSlam > 0) afterSlam -= dt;
-                    else
-                    {
-                        ramVel += 900 * dt;
-                        ramTop += ramVel * dt;
-                        var floorTop = PressBay2D.PlatenTop - PressBay2D.RamH;
-                        if (ramTop >= floorTop)
-                        {
-                            ramTop = floorTop; ramVel = 0; slammed = true;
-                            cam.AddShake(0.55f);
-                            bay.KickPlatenPieces();
-                        }
-                    }
+                    Fall(dt);
                     break;
 
                 case State.Loading:
-                    ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 140 * dt);
-                    if (ramTop <= PressBay2D.RamRest + 0.5f)
-                    {
-                        bay.ClearDebris();
-                        bay.SpawnSample(spec.Key);
-                        Load = 0; Passed = false; slammed = false; firstContact = true;
-                        Current = State.Ready;
-                        SampleReady?.Invoke();
-                    }
+                    Reload(dt);
                     break;
+            }
+        }
+
+        // 램을 올리고 새 시료를 올린다 (시료는 0.32초에 걸쳐 튀어나온다)
+        void Reload(float dt)
+        {
+            ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 140 * dt);
+            if (ramTop > PressBay2D.RamRest + 0.5f) return;
+            bay.ClearDebris();
+            bay.SpawnSample(spec.Key);
+            Load = 0; Passed = false; slammed = false; firstContact = true; approach = 0;
+            Current = State.Ready;
+            SampleReady?.Invoke();
+        }
+
+        // 파편이 옆으로 빠질 틈을 잠깐 준 뒤 램이 가압판까지 떨어지고, 다음 시험까지 내려가 있다
+        void Fall(float dt)
+        {
+            if (slammed) Load = Mathf.Max(0, Load - spec.R * 1.2f * dt);
+            else if (afterSlam > 0) afterSlam -= dt;
+            else
+            {
+                ramVel += 900 * dt;
+                ramTop += ramVel * dt;
+                var floorTop = PressBay2D.PlatenTop - PressBay2D.RamH;
+                if (ramTop >= floorTop)
+                {
+                    ramTop = floorTop; ramVel = 0; slammed = true;
+                    cam.AddShake(0.55f);
+                    bay.KickPlatenPieces();
+                }
             }
         }
 
@@ -200,11 +432,19 @@ namespace Jodal.PressLab
             slammed = false; afterSlam = 0.14f; ramVel = 0;
             Load = breaking;
             bay.Shatter(reduceMotion);
-            hitstop = reduceMotion ? 0 : 0.085f;
-            slowT = 0;
+            Hitstop(0.085f);
+            Slow(0.2f, 0.45f, 0.7f);
             cam.AddShake(1.1f);
             flinchT = 0.7f;
             Broke?.Invoke();
+            if (!Valve) return;
+            if (!Passed)
+            {
+                ended = true;
+                Status = $"파괴 하중 {Rules.FormatLoad(breaking, spec)}, 기준 미달이라 불합격이에요";
+                JudgeLater(false, $"파괴 {Rules.FormatLoad(breaking, spec)} < 기준", 0.38f);
+            }
+            else Status = $"파괴 하중 {Rules.FormatLoad(breaking, spec)}, 기준의 {Mathf.RoundToInt(breaking / spec.R * 100)}%까지 버텼어요";
         }
     }
 }

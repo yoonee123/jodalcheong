@@ -9,6 +9,7 @@ namespace Jodal.PressLab
     public sealed class SampleSpec
     {
         public string Key;
+        public int Lab;             // 시험하는 실험실 (Labs.Press·Drop·Heat). 성능 단위가 실험실마다 다르다: 압착 kN · 낙하 cm · 내열 초
         public string Buy;          // 구매요청서 품명
         public string Qty;
         public long Budget;         // 예정가격 (원)
@@ -16,7 +17,7 @@ namespace Jodal.PressLab
         public string Name;         // 시험의뢰서 품명
         public string Size;
         public string Test;         // 시험항목
-        public float R;             // 합격기준 하중 (kN)
+        public float R;             // 합격기준 (압착 하중 kN · 낙하 높이 cm · 내열 가열 시간 초)
         public bool ShowMpa;        // 압축강도(MPa)로 함께 표기
         public string Criterion;    // 합격기준 문구
         public string[] VendorNames;
@@ -43,8 +44,8 @@ namespace Jodal.PressLab
         public int Record;          // 납품 실적 (건)
         public double Rate;         // 예정가격 대비 입찰가 비율
         public long Bid;
-        public float Claim;         // 업체 제시 성능 (kN)
-        public float Breaking;      // 실제 파괴 하중 (kN)
+        public float Claim;         // 업체 제시 성능 (품목 단위: kN · cm · 초)
+        public float Breaking;      // 실제 성능 (압착은 파괴 하중 kN, 낙하는 버티는 높이 cm, 내열은 버티는 가열 시간 초)
     }
 
     public sealed class Round
@@ -175,6 +176,57 @@ namespace Jodal.PressLab
             GoodBody = "어제 납품된 보관함 덕에 교실 정리가 한결 쉬워졌다.",
         };
 
+        // 낙하실 품목 (T-016). 성능은 "버티는 낙하 높이(cm)", 기준 100 cm — 예시 값이다 (T-020 미확인, GameDesign 5.2 ⚠)
+        public static readonly SampleSpec Helmet = new SampleSpec
+        {
+            Key = "helmet",
+            Lab = Labs.Drop,
+            Buy = "안전모 · 작업용",
+            Qty = "1,000개",
+            Budget = 32_000_000,
+            Agency = "○○시 안전총괄과",
+            Name = "안전모",
+            Size = "머리둘레 54~60 cm",
+            Test = "낙하 충격 시험",
+            R = 100,
+            ShowMpa = false,
+            Criterion = "100 cm 낙하에 깨지거나 금이 가지 않을 것",
+            VendorNames = new[] { "단단안전", "지킴산업", "바른보호구", "한울안전", "튼튼세이프" },
+            Short = "안전모",
+            NewsTitle = "새로 받은 안전모 쉽게 깨져",
+            NewsSub = "{0} · 납품 안전모({1}) 충격 기준 미달",
+            NewsBody = "어제 시험 없이 승인한 안전모가 기준에 못 미쳐 계약이 취소됐다. 다친 사람은 없었다.",
+            GoodTitle = "현장마다 새 안전모 지급",
+            GoodSub = "{0} · 안전모({1}) 1,000개 배부",
+            GoodBody = "어제 납품된 안전모가 공사 현장 작업자들에게 나눠졌다.",
+        };
+
+        // 내열실 품목 (T-017). 성능은 "버티는 가열 시간(초)", 기준 5초 — 예시 값이다 (T-020 미확인, GameDesign 5.2 ⚠)
+        public static readonly SampleSpec Jacket = new SampleSpec
+        {
+            Key = "jacket",
+            Lab = Labs.Heat,
+            Buy = "방화복 · 화재 진압용",
+            Qty = "60벌",
+            Budget = 27_000_000,
+            Agency = "○○소방서",
+            Name = "방화복",
+            Size = "상의 100",      // 제어반 품목 줄이 한 줄에 들게 (통합 겹쳐 보기 — "사이즈"까지 쓰면 "것" 한 글자가 둘째 줄로 넘어갔다)
+            Test = "내열 시험",
+            R = 5,
+            ShowMpa = false,
+            Criterion = "5초 가열에 타거나 녹지 않을 것",
+            VendorNames = new[] { "불꽃방호", "소방누리", "한결방재", "든든안전복", "해솔섬유" },
+            Short = "방화복",
+            NewsTitle = "새 방화복 훈련 중 그을려 구멍",
+            NewsSub = "{0} · 납품 방화복({1}) 내열 기준 미달",
+            NewsBody = "어제 시험 없이 승인한 방화복이 기준에 못 미쳐 계약이 취소됐다. 다친 사람은 없었다.",
+            GoodTitle = "소방대원 새 방화복 입고 훈련",
+            GoodSub = "{0} · 방화복({1}) 60벌 지급",
+            GoodBody = "어제 납품된 방화복으로 소방대원들이 화재 진압 훈련을 마쳤다.",
+        };
+
+        // 압착 품목 (하루 요청서에서 "압착 품목을 섞어 낸다"의 대상)
         public static readonly SampleSpec[] Catalog = { Concrete, Block, Crate };
 
         public static readonly string[] IssueNames = { "너무 싼 입찰가", "직접생산 미확인", "중대재해 이력", "담합 의심" };
@@ -228,8 +280,11 @@ namespace Jodal.PressLab
 
         public static string Won(long n) => n.ToString("N0", CultureInfo.InvariantCulture) + "원";
 
-        public static string FormatPerf(float kn, SampleSpec s) =>
-            s.ShowMpa ? $"{kn / KnPerMpa:F1} MPa" : $"{kn:F1} kN";
+        // 업체 서류의 제시 성능 (품목 단위): 압착 MPa·kN · 낙하 "120 cm 낙하에 견딤" · 내열 "8.0초 가열에 견딤"
+        public static string FormatPerf(float v, SampleSpec s) =>
+            s.Lab == Labs.Drop ? $"{v:F0} cm 낙하에 견딤"
+            : s.Lab == Labs.Heat ? $"{v:F1}초 가열에 견딤"
+            : s.ShowMpa ? $"{v / KnPerMpa:F1} MPa" : $"{v:F1} kN";
 
         public static string FormatLoad(float kn, SampleSpec s) =>
             s.ShowMpa ? $"{kn:F1} kN ({kn / KnPerMpa:F1} MPa)" : $"{kn:F1} kN";
