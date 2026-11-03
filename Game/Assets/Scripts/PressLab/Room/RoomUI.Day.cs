@@ -40,7 +40,16 @@ namespace Jodal.PressLab.Room
             public Coroutine Routine;
             public float MaxH;
             public bool Fit;                // 상자 높이를 내용에 맞춘다 (MaxH 까지, 넘으면 넘겨 읽기). 아니면 늘 MaxH
+            public float BaseMaxH;          // 만들 때의 MaxH · Fit (0일차에 바꿨다가 되돌린다)
+            public bool BaseFit;
+            public float Y;                 // 상자 가운데의 화면 가운데에서 위로 (1080p px)
+            public bool Raise;              // 0일차에는 대화창 위로 올린다 (P01·P02·P04 — 가운데 y 489, 내용 높이, 최대 910. P03 은 그대로)
         }
+
+        // 0일차 펼침 창 자리 (Screens 2.6, 시안 4판): 가운데 y 489, 최대 높이 910 — 버튼 줄이 대화창 위에 보이고 아래 틀만 대화창에 덮인다.
+        // 게임의 업체 선정서는 표가 시안보다 조금 높아(938) 910 이면 표 아래 끝이 넘겨 읽기가 된다 — 최대 940 까지 두고, 그만큼 가운데를 내리되
+        // 제목 패가 화면 위로 나가지 않게 상자 위 끝을 26 아래에 둔다 (버튼 줄 아래 12px 가 대화창에 걸린다)
+        const float PracticeCenter = 489, PracticeTop = 26, PracticeMaxH = 940;
 
         Doc current;
 
@@ -405,7 +414,7 @@ namespace Jodal.PressLab.Room
             // 화면 전체를 막는 판 (뒤의 방 누르기 판으로 넘어가지 않게)
             var block = UiKit.Box(name, Slot(layer), dim ? UiKit.Dim : new Color(0, 0, 0, 0), raycast: true);
             Cover(block.rectTransform);
-            var d = new Doc { Root = block.gameObject, Group = block.gameObject.AddComponent<CanvasGroup>(), MaxH = maxH, Fit = fit };
+            var d = new Doc { Root = block.gameObject, Group = block.gameObject.AddComponent<CanvasGroup>(), MaxH = maxH, Fit = fit, BaseMaxH = maxH, BaseFit = fit };
 
             // 상자: 갈색 판, 6px 바깥선, 안쪽 6px 테두리, 네 귀퉁이 금색 못 12×12, 12px 딱딱한 그림자
             var box = UiKit.Plate("Box", block, BoxBrown, 6, 12);
@@ -612,20 +621,36 @@ namespace Jodal.PressLab.Room
         {
             ReleaseTouch();
             d.Root.SetActive(true);
+            PlaceDoc(d);
             FitDoc(d);
+            if (d.Raise && Practice) d.Y = RefH / 2 - Mathf.Max(PracticeCenter, PracticeTop + d.Box.sizeDelta.y / 2);
             if (top)
             {
                 d.Scroll.StopMovement();
                 d.Scroll.verticalNormalizedPosition = 1;
             }
-            if (!animate) return;
             if (d.Routine != null) StopCoroutine(d.Routine);
+            d.Box.anchoredPosition = new Vector2(0, d.Y);
+            d.Group.alpha = 1;
+            if (!animate) return;
             d.Routine = StartCoroutine(UiKit.Tween(0.28f, t =>
             {
                 var k = UiKit.Steps(t, 4);
-                d.Box.anchoredPosition = new Vector2(0, 24 * (1 - k));
+                d.Box.anchoredPosition = new Vector2(0, d.Y + 24 * (1 - k));
                 d.Group.alpha = Mathf.Lerp(0.3f, 1, k);
             }));
+        }
+
+        // 0일차면 올리는 문서(Raise)를 대화창 위 자리 · 내용 높이로, 아니면 만든 때의 자리 · 높이로
+        void PlaceDoc(Doc d)
+        {
+            var up = d.Raise && Practice;
+            d.Y = 0;
+            d.MaxH = up ? PracticeMaxH : d.BaseMaxH;
+            d.Fit = up || d.BaseFit;
+            if (d.Fit) return;
+            d.View.preferredHeight = -1;
+            d.Box.sizeDelta = new Vector2(d.Box.sizeDelta.x, d.MaxH);
         }
 
         // 내용이 바뀐 뒤 레이아웃을 다시 잡는다. Fit 문서는 상자 높이를 내용에 맞춘다 (종이 위 60 · 아래 26 여백 포함, MaxH 까지).

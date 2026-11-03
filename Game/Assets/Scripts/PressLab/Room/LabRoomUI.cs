@@ -32,6 +32,9 @@ namespace Jodal.PressLab.Room
         public event Action<int> PickVendor;
         public event Action ApprovePressed, ClosePressed, AiPressed, TestPressed;
 
+        // 0일차 연수가 가리키는 업체 선정서의 칸 (DayZero — 가리킴 표시). 표의 줄은 이름 띠와 값 줄을 함께 감싼다
+        public enum Part { Name, Budget, Criterion, Status, Bid, Perf, Make, Accident, Record, Computer, PickRow, Approve, Test }
+
         RoomUI hud;
 
         RectTransform stamp;
@@ -41,7 +44,10 @@ namespace Jodal.PressLab.Room
 
         RoomUI.Doc clip;
         Text sumKicker, sumName, sumBudget, sumCriterion, clipTests, clipWarn, checkDay, approveText, aiText, testText;
-        RectTransform checks;
+        RectTransform checks, status, pickRow;
+        GameObject checkBar, testRule;
+        readonly RectTransform[] sums = new RectTransform[3];
+        readonly RectTransform[] bands = new RectTransform[6], rows = new RectTransform[6];
         Column[] cols;
         Button approve, aiButton, testButton;
 
@@ -152,6 +158,7 @@ namespace Jodal.PressLab.Room
         void BuildClipboard()
         {
             var d = clip = hud.NewDoc("P02 Clipboard", RoomUI.Layer.Window, "업체 선정서", ClipW, RoomUI.BoxH, false, true);
+            d.Raise = true;     // 0일차는 대화창 위로 올리고 내용 높이로
 
             // 머리 (시안 .p2head): 구매요청서 요약 — 품명·규격 · 예정가격 · 합격기준(1) | 어두운 칸 — 남은 시험(9) · 경고(10).
             // 네 칸 모두 작은 이름(CaptionStrong) 위 · 값 아래, 값은 줄 값(BodyStrong)이고 금액·횟수·경고 점은 숫자(Number)
@@ -159,25 +166,32 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(head, 0, null, TextAnchor.MiddleLeft).childForceExpandHeight = true;
             UiKit.Size(head).flexibleHeight = 0;    // 칸 높이를 맞추려고 켠 늘리기가 종이의 남는 높이를 머리로 끌어오지 않게
             sumName = Sum(head, 1.1f, "", 0, TextRole.BodyStrong, out sumKicker);
+            sums[0] = (RectTransform)sumName.transform.parent;
             UiKit.DottedLineV(head, UiKit.Rule, 4);
             sumBudget = Sum(head, 0.8f, "예정가격", 18, TextRole.Number, out _);
+            sums[1] = (RectTransform)sumBudget.transform.parent;
             UiKit.DottedLineV(head, UiKit.Rule, 4);
             sumCriterion = Sum(head, 1.2f, "합격기준", 18, TextRole.BodyStrong, out _);
-            var status = UiKit.Plate("Status", head, UiKit.Panel, 4, 5);
-            UiKit.Size(status, flexW: 0);
-            UiKit.HStack(status, 22, new RectOffset(18, 18, 10, 12), TextAnchor.MiddleLeft);
-            clipTests = Stat(status, "남은 시험");
-            clipWarn = Stat(status, "경고");
+            sums[2] = (RectTransform)sumCriterion.transform.parent;
+            var stat = UiKit.Plate("Status", head, UiKit.Panel, 4, 5);
+            status = stat.rectTransform;
+            UiKit.Size(stat, flexW: 0);
+            UiKit.HStack(stat, 22, new RectOffset(18, 18, 10, 12), TextAnchor.MiddleLeft);
+            clipTests = Stat(stat, "남은 시험");
+            clipWarn = Stat(stat, "경고");
             clipWarn.color = UiKit.PanelInk;
 
             BuildTable(RoomUI.Block(d.Content));
 
-            // 함정 체크리스트(3): 그날까지 나온 함정 항목만, 표 바로 아래 두 단
+            // 함정 체크리스트(3): 그날까지 나온 함정 항목만, 표 바로 아래 두 단 (0일차는 함정이 없어 뺀다)
             RoomUI.Secbar(d.Content, "함정 체크리스트", out checkDay);
+            checkBar = checkDay.transform.parent.gameObject;
             checks = RoomUI.Block(d.Content, spacing: 2);
 
-            // 장비 사용 방법(4)은 시험 횟수 규칙 한 줄만 (브레인 (다)안 — 손동작은 시험 제어반의 상태 줄과 첫날 안내가 알려 준다)
-            UiKit.Text(RoomUI.Block(d.Content, bottom: 4), "시험을 시작하면 남은 시험 −1", TextRole.Caption, UiKit.PaperMuted);
+            // 장비 사용 방법(4)은 시험 횟수 규칙 한 줄만 (브레인 (다)안 — 손동작은 시험 제어반의 상태 줄이 알려 준다). 0일차는 횟수가 줄지 않아 뺀다
+            var rule = RoomUI.Block(d.Content, bottom: 4);
+            testRule = rule.gameObject;
+            UiKit.Text(rule, "시험을 시작하면 남은 시험 −1", TextRole.Caption, UiKit.PaperMuted);
 
             // 아래 고정 줄: AI 분석(5, 산 뒤에만) · 시험하기 · 시험 없이 승인(7) · 닫기(8) — 판단을 내리는 버튼끼리 한 줄
             var foot = UiKit.Node("Buttons", d.Foot);
@@ -246,7 +260,7 @@ namespace Jodal.PressLab.Room
             {
                 // 이름 띠 (시안 .cap: 위 점선 3px — 첫 줄은 머리 줄 아래 선이 있어 없다). 아래 여백을 두어 글자 꼬리가 아래 값 칸 바탕에 덮이지 않게 한다.
                 // 칸마다 이름(첫 열만) 옆에 AI 표시 자리를 둔다
-                var band = TableRow(table);
+                var band = bands[k] = TableRow(table);
                 for (var i = 0; i < cols.Length; i++)
                 {
                     if (i > 0) ColumnLine(band, UiKit.PaperInk);
@@ -259,7 +273,7 @@ namespace Jodal.PressLab.Room
                     UiKit.Size(note, prefW: 0, flexW: 1);
                 }
                 // 값 줄 (칸에는 값만, 띠 바로 아래)
-                var row = TableRow(table);
+                var row = rows[k] = TableRow(table);
                 for (var i = 0; i < cols.Length; i++)
                 {
                     if (i > 0) ColumnLine(row, UiKit.PaperInk);
@@ -270,7 +284,7 @@ namespace Jodal.PressLab.Room
             UiKit.Line(table, UiKit.PaperInk, 4);
 
             // 선정 줄: 업체마다 버튼 (시안 .pick-btn: 높이 68, 4px 테두리, 6px 그림자)
-            var pr = TableRow(table);
+            var pr = pickRow = TableRow(table);
             for (var i = 0; i < cols.Length; i++)
             {
                 if (i > 0) ColumnLine(pr, UiKit.PaperInk);
@@ -354,13 +368,20 @@ namespace Jodal.PressLab.Room
             int aiUses, IReadOnlyList<Finding> marks, bool equip)
         {
             var spec = round.Spec;
+            var practice = hud.Practice;    // 0일차: 시험 횟수·경고가 쌓이지 않아 "—", 함정 체크리스트와 "남은 시험 −1" 줄이 없다 (시안 4판)
             sumKicker.text = $"구매요청서 · 오늘 {n}/{of}건";
             sumName.text = spec.Buy;
             sumBudget.text = Rules.Won(spec.Budget);
             sumCriterion.text = spec.Criterion;
-            clipTests.text = $"{testsLeft}/{testsPerDay}회";
-            clipTests.color = testsLeft > 0 ? UiKit.Accent : UiKit.Fail;
-            clipWarn.text = RoomUI.Dots(warnings, UiKit.PanelInk);
+            clipTests.text = practice ? "—" : $"{testsLeft}/{testsPerDay}회";
+            clipTests.color = practice || testsLeft > 0 ? UiKit.Accent : UiKit.Fail;
+            clipWarn.text = practice ? "—" : RoomUI.Dots(warnings, UiKit.PanelInk);
+            clipWarn.color = practice ? UiKit.Accent : UiKit.PanelInk;
+            checkBar.SetActive(!practice);
+            checks.gameObject.SetActive(!practice);
+            testRule.SetActive(!practice);
+            // 0일차는 대화창 위(최대 940)에 넘김 없이 들게 표 아래 여백 6 을 뺀다 (표가 시안보다 조금 높다 — 통합 겹쳐 보기)
+            clip.Content.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(0, 0, 2, practice ? 0 : 6);
 
             var muted = UiKit.HexOf(UiKit.PaperMuted);
             for (var i = 0; i < cols.Length; i++)
@@ -421,10 +442,28 @@ namespace Jodal.PressLab.Room
             approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
 
             // 시험하기: 업체를 고르고 장비·남은 시험이 있으면 강조색 주 버튼. 아니면 흐리게 두되 눌리기는 한다 — 누르면 왜 못 하는지 알려 준다 (LabRoom.TestFromClipboard)
-            var canTest = chosen >= 0 && equip && testsLeft > 0;
+            var canTest = chosen >= 0 && equip && (testsLeft > 0 || practice);
             ((Image)testButton.targetGraphic).color = canTest ? UiKit.Accent : UiKit.Panel;
             testText.color = canTest ? UiKit.AccentInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
             testText.text = "시험하기" + (canTest ? Key("Enter") : "");
+        }
+
+        // 0일차 가리킴 표시가 감쌀 칸 (DayZero): 표의 줄은 이름 띠와 값 줄 둘
+        public void AddPart(Part p, List<RectTransform> into)
+        {
+            switch (p)
+            {
+                case Part.Name: case Part.Budget: case Part.Criterion: into.Add(sums[(int)p]); break;
+                case Part.Status: into.Add(status); break;
+                case Part.PickRow: into.Add(pickRow); break;
+                case Part.Approve: into.Add((RectTransform)approve.transform); break;
+                case Part.Test: into.Add((RectTransform)testButton.transform); break;
+                default:
+                    var k = p - Part.Bid;
+                    into.Add(bands[k]);
+                    into.Add(rows[k]);
+                    break;
+            }
         }
 
         // ---------- 공통 ----------

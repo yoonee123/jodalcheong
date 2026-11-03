@@ -11,10 +11,13 @@ namespace Jodal.PressLab.Dev
     // 사람이 하는 것처럼 실제 프레임마다 손동작을 넣기 때문에 한 건에 몇 초 걸린다. 씬에는 넣지 않는다.
     // 걷는 방의 시험 셋 (T-016·T-017·T-044): 압착은 목표 속도(0.5 바퀴/초)로 밸브 핸들을 돌리고, 낙하는 당기다가 규격 띠에서 떼고
     // (처음 dropOvers 번은 일부러 띠를 넘겨 넘김 금을 낸다), 내열은 구역을 따라 겨눈다.
+    // 걷는 방은 타이틀(S01)에서 시작한다 (T-028·T-045): training 이면 시작 → 0일차 연수를 대화창이 시키는 대로 끝까지 하고 1일차로,
+    // 아니면 연수 건너뛰기로 바로 1일차. 그 뒤 1~5일차는 같다 (세 시험을 모두 쓴다)
     public sealed class AutoPilot : MonoBehaviour
     {
         public enum Pick { Best, Trap }
 
+        public bool training = true;    // 걷는 방: 타이틀에서 시작 → 0일차 연수 (끄면 연수 건너뛰기)
         public Pick pick = Pick.Best;
         public bool neverTest;          // 시험 없이 승인만 한다
         public bool shop = true;        // 상점에서 낙하 시험대 · 내열 토치 · AI 분석기, 이어서 시험 횟수를 산다
@@ -120,7 +123,12 @@ namespace Jodal.PressLab.Dev
                 }
                 testT = -1;
                 yield return new WaitForSecondsRealtime(0.15f);
-                if (room.Busy) continue;
+                if (room.Busy || room.Paused) continue;
+                if (room.Training)
+                {
+                    DriveTraining();
+                    continue;
+                }
                 var c = room.Career;
                 var hud = room.Hud;
                 switch (room.Where)
@@ -133,6 +141,11 @@ namespace Jodal.PressLab.Dev
                         }
                         switch (room.Showing)
                         {
+                            case RoomGame.DayScreen.Title:
+                                Log.Append(training ? "[타이틀] 시작 → 0일차 연수\n" : "[타이틀] 연수 건너뛰기 → 1일차\n");
+                                if (training) room.StartGame();
+                                else room.SkipTraining();
+                                break;
                             case RoomGame.DayScreen.Briefing:
                                 Log.Append($"[{c.Day}일차 아침] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee} 사고 {room.News.Count}건 (쪽 {room.NewsPage + 1})\n");
                                 room.DayPrimary();
@@ -214,6 +227,50 @@ namespace Jodal.PressLab.Dev
             }
             Log.Append("[중단: 너무 오래 걸림]\n");
             done = true;
+        }
+
+        string lastLine;
+
+        // 0일차 연수 한 걸음: 그 줄이 시키는 입력을 한다 (넘기는 줄은 대화창 누르기 — 글자를 다 보인 뒤 다음 줄). 걷지 않고 물건 앞으로 옮겨 쓴다 (UseNow).
+        // 낙하 시험 손동작은 위의 Drive 가 한다 (dropOvers 를 3 으로 두면 띠를 세 번 넘겨 깨지는 갈래를 지나간다)
+        void DriveTraining()
+        {
+            var t = room.Tutorial;
+            var line = t.Current;
+            if (line.Id != lastLine)
+            {
+                lastLine = line.Id;
+                Log.Append($"[0일차 {(t.Retrying ? "갈래" : (t.Index + 1).ToString())} {line.Id}] ");
+                Shot($"d0_{line.Id}", 0.6f);
+            }
+            var lab = room.ActiveLab;
+            switch (line.Need)
+            {
+                case DayZero.Need.Next:
+                case DayZero.Need.Finish:
+                    if (line.Need == DayZero.Need.Finish && !t.Typing) Log.Append("→ 1일차로\n");
+                    t.PressNext();
+                    break;
+                case DayZero.Need.NearFax:
+                case DayZero.Need.UseFax: room.Office.UseNow(OfficeRoom.Spot.Fax); break;
+                case DayZero.Need.CloseRequest: room.CloseRequest(); break;
+                case DayZero.Need.EnterLab: room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab); break;
+                case DayZero.Need.UseClip: lab.UseNow(LabRoom.Spot.Clipboard); break;
+                case DayZero.Need.Pick:
+                    var r = lab.CurrentRound;
+                    var target = pick == Pick.Best ? r.BestEligible() : r.Vendors[0];
+                    Log.Append($"({target.Name}) ");
+                    lab.ChooseVendor(r.Vendors.IndexOf(target));
+                    break;
+                case DayZero.Need.TestButton: lab.TestFromClipboard(); break;
+                case DayZero.Need.UseEquip: lab.UseNow(LabRoom.Spot.Equip); break;
+                case DayZero.Need.CloseVerdict:
+                    Log.Append($"→ {room.Last.Verdict.Title} {room.Last.ScoreDelta:+0;-0}점 (쌓이지 않음: 점수 {room.Career.Score} 경고 {room.Career.Warnings} 수수료 {room.Career.Fee} 남은 시험 {room.Career.TestsLeft}) ");
+                    room.VerdictNext();
+                    break;
+                case DayZero.Need.EnterOffice: lab.UseNow(LabRoom.Spot.Door); break;
+                case DayZero.Need.CloseResult: room.ConfirmResult(); break;
+            }
         }
 
         IEnumerator Run()

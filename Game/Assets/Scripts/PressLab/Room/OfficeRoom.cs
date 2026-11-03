@@ -9,6 +9,8 @@ namespace Jodal.PressLab.Room
     // 받은 요청서는 책상에 놓여 언제든 다시 본다. 실험실에서 판정을 마치고 돌아오면 P04 요청서 결과가 뜬다 (Screens R01).
     // 이동은 압착실과 같다: 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 쓰고, 범위 밖이면 범위에 들 때까지만 걸어가 쓴다 (지시서 6-2).
     // 키보드 A·D(←→)·E(Space) 는 보조.
+    // 0일차 연수(DayZero)에서는 그 줄이 쓰게 하는 것만 된다 (RoomGame.Lets — 막히면 대화창이 흔들린다). 팩스는 시간표 대신 걷기 줄에서 울린다.
+    // 타이틀(S01) 뒤에는 이 방을 그대로 깐다 (ShowTitle — 문은 모두 닫힘, 팩스 조용함, 책상 비움, 직원은 팩스 앞)
     public sealed class OfficeRoom : MonoBehaviour
     {
         public enum Spot { None = -1, Fax, Desk, Door0, Door1, Door2 }
@@ -83,11 +85,25 @@ namespace Jodal.PressLab.Room
 
         public void WaitForFax() => timer = NextWait;
 
-        // ---------- 팩스 시간표: 기다렸다가 울린다. 울린 팩스는 플레이어가 받을 때까지 계속 울린다 ----------
+        // 타이틀 뒤 사무실 (시안 S01): 문 셋 모두 닫힘, 팩스 조용함, 책상 비움, 직원은 팩스 앞에서 오른쪽을 본다
+        public void ShowTitle()
+        {
+            walker.Place(FaxX, false);
+            opening = -1;
+            art.SetFax(Office2D.FaxState.Idle, 0);
+            art.SetDesk(false, Labs.Color[Labs.Drop]);
+            for (var i = 0; i < 3; i++) art.SetDoor(i, Office2D.DoorState.Closed);
+            DrawWorker(0);
+        }
+
+        // 0일차 연수: 직원이 그 물건의 범위 안에 서 있다 (팩스까지 걷기 줄)
+        public bool Near(Spot s) => InRange(s);
+
+        // ---------- 팩스 시간표: 기다렸다가 울린다. 울린 팩스는 플레이어가 받을 때까지 계속 울린다 (0일차는 걷기 줄에서 울린다 — DayZero) ----------
 
         void Tick(float dt)
         {
-            if (game.Busy || hud.SheetOpen || game.Now != RoomGame.Step.Waiting) return;
+            if (game.Training || game.Busy || hud.SheetOpen || game.Now != RoomGame.Step.Waiting) return;
             timer -= dt;
             if (timer <= 0) game.NextRequest();
         }
@@ -122,7 +138,7 @@ namespace Jodal.PressLab.Room
             return walker.Foot >= b.xMin - Range && walker.Foot <= b.xMax + Range;
         }
 
-        // 범위 안의 물건 중 상자 가운데가 가장 가까운 것
+        // 범위 안의 물건 중 상자 가운데가 가장 가까운 것. 0일차는 그 줄이 쓰게 하는 물건을 먼저 본다 (낙하실 문 앞은 압착실 문과 거리가 같다 — 시안)
         Spot Nearby()
         {
             var best = Spot.None;
@@ -130,11 +146,16 @@ namespace Jodal.PressLab.Room
             for (var s = Spot.Fax; s <= Spot.Door2; s++)
             {
                 if (!InRange(s)) continue;
-                var d = Mathf.Abs(walker.Foot - Box(s).center.x);
+                var d = Mathf.Abs(walker.Foot - Box(s).center.x) + (game.Lets(ActOf(s)) ? 0 : 1000);
                 if (d < bestD) { best = s; bestD = d; }
             }
             return best;
         }
+
+        // 0일차 연수에서 그 물건을 쓰는 것 (DayZero.Act)
+        DayZero.Act ActOf(Spot s) => s == Spot.Fax ? DayZero.Act.Fax
+            : s >= Spot.Door0 && s - Spot.Door0 == game.Lab ? DayZero.Act.LabDoor
+            : DayZero.Act.Other;
 
         bool HasPaper => game.Now >= RoomGame.Step.Reading;     // 받은 요청서가 책상에 있다 (P04 를 닫을 때까지)
         bool Free => !game.Busy && !hud.SheetOpen;
@@ -142,6 +163,7 @@ namespace Jodal.PressLab.Room
         // 물건을 쓴다. 지금 할 수 없으면 직원이 말풍선으로 이유를 말한다 (Screens 2.3·R01 예외, 문구는 초기안)
         void Use(Spot s)
         {
+            if (s != Spot.None && !game.Lets(ActOf(s))) { game.Nudge(); return; }
             switch (s)
             {
                 case Spot.Fax:
@@ -167,17 +189,20 @@ namespace Jodal.PressLab.Room
             }
         }
 
+        // 0일차에는 넘기는 줄이면 방을 눌러도 다음 줄이고, 그 줄이 쓰게 하지 않는 물건은 바닥처럼(걷기도 막히면 흔들기) 다룬다
         public void PointerDown(Vector2 dot)
         {
+            if (game.Training && game.Tutorial.PressNext()) return;
             if (!Free) return;
             var s = HitTest(dot);
-            if (s == Spot.None) walker.WalkTo(dot.x);
-            else UseOrGo(s);
+            if (s != Spot.None && game.Lets(ActOf(s))) UseOrGo(s);
+            else if (game.Lets(DayZero.Act.Walk)) walker.WalkTo(dot.x);
+            else game.Nudge();
         }
 
         public void PointerDrag(Vector2 dot)
         {
-            if (Free) walker.Drag(dot.x);
+            if (Free && game.Lets(DayZero.Act.Walk)) walker.Drag(dot.x);
         }
 
         public void PointerUp() { }
@@ -207,11 +232,13 @@ namespace Jodal.PressLab.Room
 
         void Update()
         {
+            // 일시정지 동안은 멈추고, 타이틀 뒤에 깔린 동안은 그림만 둔다
+            if (PauseState.On || game.Where != RoomGame.Place.Office) return;
             var dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
             clock += dt;
             Tick(dt);
             ReadKeyboard();
-            var arrived = walker.Step(dt, Free, out _);
+            var arrived = walker.Step(dt, Free && game.Lets(DayZero.Act.Walk), out _);
             if (arrived != RoomWalker.None) Use((Spot)arrived);
             DrawWorker(dt);
             UpdateArt();
@@ -230,6 +257,7 @@ namespace Jodal.PressLab.Room
         {
             var kb = Keyboard.current;
             if (kb == null || game.Busy) return;
+            if (game.Training && game.Tutorial.Keys(Free)) return;     // 0일차: 넘기는 줄의 Enter · Space
             var use = kb.eKey.wasPressedThisFrame;
             var space = kb.spaceKey.wasPressedThisFrame;
             var esc = kb.escapeKey.wasPressedThisFrame;
@@ -240,6 +268,7 @@ namespace Jodal.PressLab.Room
             if (!Free || !(use || space)) return;
             var s = Nearby();
             if (s != Spot.None) { walker.Stop(); Use(s); }
+            else game.Nudge();
         }
 
         // 물건 상태는 요청서 단계에서 정해진다 (시안의 장면과 같다)
@@ -250,8 +279,9 @@ namespace Jodal.PressLab.Room
             art.SetDesk(HasPaper, Labs.Color[game.Lab]);
             for (var i = 0; i < 3; i++)
             {
-                // 이번 요청서의 실험실 문만 열린다 (안전모는 낙하실, 방화복은 내열실 — 3일차부터)
-                var state = i != game.Lab ? Office2D.DoorState.Locked : opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed;
+                // 이번 요청서의 실험실 문만 열린다 (안전모는 낙하실, 방화복은 내열실 — 3일차부터). 0일차는 요청서가 오기 전에는 모두 닫힘 (시안)
+                var state = game.Training && game.Round == null ? Office2D.DoorState.Closed
+                    : i != game.Lab ? Office2D.DoorState.Locked : opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed;
                 art.SetDoor(i, state);
                 var p = Office2D.Plate(i);
                 hud.SetPlate(i, Labs.Names[i], p.center.x, p.center.y, state == Office2D.DoorState.Locked);
@@ -262,15 +292,18 @@ namespace Jodal.PressLab.Room
         {
             hud.SetDay(game.Career.Day);
             var now = game.Now;
-            hud.SetGuide(now == RoomGame.Step.ToLab ? RoomUI.Accent(Labs.Names[game.Lab]) + "로 가세요"
+            // 0일차: 인사 줄 동안과 돌아온 뒤 마무리는 비운다 (다음 요청서가 오지 않는다 — 시안)
+            var quiet = game.Training && (now == RoomGame.Step.Waiting || now >= RoomGame.Step.Judged);
+            hud.SetGuide(quiet ? ""
+                : now == RoomGame.Step.ToLab ? RoomUI.Accent(Labs.Names[game.Lab]) + "로 가세요"
                 : now >= RoomGame.Step.Judged || (now == RoomGame.Step.Waiting && game.Round != null) ? "다음 요청서를 기다리세요"
                 : "팩스에서 요청서를 받으세요");
 
-            // 머리 위 [E] 는 범위 안의 물건을 지금 쓸 수 있을 때만 띄운다 (말풍선이 떠 있으면 숨긴다)
+            // 머리 위 [E] 는 범위 안의 물건을 지금 쓸 수 있을 때만 띄운다 (말풍선이 떠 있으면 숨긴다). 0일차는 그 줄이 쓰게 하는 물건만
             var near = Free && hud.Bubble == null ? Nearby() : Spot.None;
-            var usable = near == Spot.Fax ? now == RoomGame.Step.Ringing
+            var usable = game.Lets(ActOf(near)) && (near == Spot.Fax ? now == RoomGame.Step.Ringing
                 : near == Spot.Desk ? HasPaper
-                : near >= Spot.Door0 && near - Spot.Door0 == game.Lab && now == RoomGame.Step.ToLab;
+                : near >= Spot.Door0 && near - Spot.Door0 == game.Lab && now == RoomGame.Step.ToLab);
             if (usable) hud.ShowPrompt(walker.Foot, BubbleBottom);
             else hud.HidePrompt();
             hud.PlaceBubble(walker.Foot, BubbleBottom);

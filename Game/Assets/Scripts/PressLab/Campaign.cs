@@ -109,7 +109,56 @@ namespace Jodal.PressLab
 
         public static int LastDay => Days.Length;
 
-        public static DayPlan Plan(int day) => Days[Math.Max(1, Math.Min(day, Days.Length)) - 1];
+        // 0일차 품질검사 연수 (GameDesign 3.10, T-045): 요청서 한 건 — 안전모 100개 · 낙하실. 업체 셋 모두 함정 없음(직접생산 · 중대재해 없음 · 컴퓨터 다름,
+        // 입찰가 84.2% 이상)이고 실제 성능이 기준 이상이라 결과는 늘 합격이다. 값은 디자인 시안 4판 D0 그대로 (모두 예시 — 보고 6장)
+        public static readonly SampleSpec PracticeHelmet = new SampleSpec
+        {
+            Key = "helmet-practice",
+            Lab = Labs.Drop,
+            Buy = "안전모 · 일반 작업용",
+            Qty = "100개",
+            Budget = 3_000_000,
+            Agency = "○○시 안전총괄과",
+            Name = Rules.Helmet.Name,
+            Size = Rules.Helmet.Size,
+            Test = Rules.Helmet.Test,
+            R = 100,
+            Criterion = "100 cm에서 떨어뜨려 깨짐·금 없음",
+            VendorNames = new[] { "튼튼안전", "한빛보호구", "다솜세이프" },
+            Short = Rules.Helmet.Short,
+            NewsTitle = Rules.Helmet.NewsTitle, NewsSub = Rules.Helmet.NewsSub, NewsBody = Rules.Helmet.NewsBody,
+            GoodTitle = Rules.Helmet.GoodTitle, GoodSub = Rules.Helmet.GoodSub, GoodBody = Rules.Helmet.GoodBody,
+        };
+
+        public static readonly DayPlan Practice = new DayPlan
+        {
+            Day = 0, Title = "품질검사 연수", Requests = 1, Hint = "",
+            Items = new[] { PracticeHelmet },
+        };
+
+        // 0일차의 요청서 (최저가는 다솜세이프 — 다른 곳을 골라도 판정서 이유 줄이 "더 싼 적격 업체"를 알려 준다)
+        public static Round PracticeRound()
+        {
+            Vendor V(string name, long bid, float claim, int record, string pc) => new Vendor
+            {
+                Role = "honest", Name = name, Bid = bid, Rate = bid / (double)PracticeHelmet.Budget,
+                Claim = claim, Breaking = claim, Record = record, Terminal = pc,
+            };
+            return new Round
+            {
+                Number = 1,
+                Spec = PracticeHelmet,
+                Vendors = new List<Vendor>
+                {
+                    V("튼튼안전", 2_760_000, 120, 14, "PC-4D21"),
+                    V("한빛보호구", 2_835_000, 110, 21, "PC-8A03"),
+                    V("다솜세이프", 2_694_000, 105, 9, "PC-1C7F"),
+                },
+                DocNo = "No. QA-2026-0001",
+            };
+        }
+
+        public static DayPlan Plan(int day) => day <= 0 ? Practice : Days[Math.Min(day, Days.Length) - 1];
 
         public static int TotalRequests => Days.Sum(d => d.Requests);
     }
@@ -198,6 +247,9 @@ namespace Jodal.PressLab
         public DayLedger Yesterday { get; private set; }    // 아침 일보에 쓴다 (1일차는 없다)
 
         public DayPlan Plan => Campaign.Plan(Day);
+        // 0일차 연수: 점수·수수료·경고·시험 횟수가 쌓이지 않고, 낙하 시험대를 사기 전이지만 쓸 수 있다 (GameDesign 3.10).
+        // 연수가 끝나면 이 기록은 버리고 1일차는 새 Career 로 시작한다 (RoomGame)
+        public bool Practice => Day == 0;
         public bool DayDone => RequestInDay >= Plan.Requests;
         public bool LastDay => Day >= Campaign.LastDay;
         public bool Dismissed => Warnings >= 3;
@@ -238,10 +290,11 @@ namespace Jodal.PressLab
         }
 
         // 그 실험실 장비가 있는가 (압착 프레스는 처음부터 있다)
-        public bool Owns(int lab) => lab == Labs.Drop ? DropOwned : lab == Labs.Heat ? HeatOwned : true;
+        public bool Owns(int lab) => Practice || (lab == Labs.Drop ? DropOwned : lab == Labs.Heat ? HeatOwned : true);
 
         public bool UseTest()
         {
+            if (Practice) return true;      // 연수는 시험 횟수가 줄지 않는다
             if (TestsLeft <= 0) return false;
             TestsLeft--;
             return true;
@@ -311,6 +364,7 @@ namespace Jodal.PressLab
         {
             RequestInDay++;
             Serial++;
+            if (Practice) return Campaign.PracticeRound();
             var i = RequestInDay - 1;
             var spec = items[i % items.Count];
             var roles = Plan.Roles != null && i < Plan.Roles.Length ? Plan.Roles[i] : null;
