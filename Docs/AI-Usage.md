@@ -29,3 +29,4 @@
 | 2026-10-30 | 개발 | Claude (Claude Code) | UI 글자 역할 표 코드 | `Game/Assets/Scripts/PressLab/UI/UiKit.cs` |
 | 2026-10-30 | 개발 | Claude (Claude Code) | 화면 시안 Figma 용 SVG 뽑기 | `Prototypes/screens/svg/` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 타이틀·일시정지·0일차 연수 HTML 시안과 SVG | `Prototypes/screens/S01-P05-D0_title-tutorial.html` |
+| 2026-11-03 | 개발 | Claude (Claude Code) | 시험 손맛 셋: 압착 밸브 핸들 규칙·낙하(당기기·팔 떨림·넘김 금)·내열(구역 따라가기) 시험 코드, 시안 그리기 함수를 옮긴 낙하실·내열실 도트 그림(시험대·덮개 천·안전모·방화복·토치·불꽃, 시안에 없는 낙하실 감개·줄 손잡이), 제어반 셋, 업체 선정서 시험하기 버튼, 안전모·방화복 요청서 문구, 세 시험 자동 플레이 | `Game/Assets/Scripts/PressLab/`, `Game/Assets/Scenes/LabRoomProto.unity` |
