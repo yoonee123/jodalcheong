@@ -24,218 +24,220 @@
   <g>
    <g id="equipment-slot" data-name="장비 칸">
     <g id="doc-box" data-name="문서 상자">
-     <rect x="93.5" y="47.5" width="380" height="457" fill="#0a0c10"/>
-     <rect x="87.5" y="41.5" width="380" height="457" fill="#4a3426"/>
-     <rect x="451.5" y="482.5" width="6" height="6" fill="#d4a72c"/>
-     <rect x="97.5" y="482.5" width="6" height="6" fill="#d4a72c"/>
-     <rect x="451.5" y="51.5" width="6" height="6" fill="#d4a72c"/>
-     <rect x="97.5" y="51.5" width="6" height="6" fill="#d4a72c"/>
-     <path d="M90.5 44.5h374v3h-374ZM90.5 492.5h374v3h-374ZM90.5 47.5h3v445h-3ZM461.5 47.5h3v445h-3Z" fill="#7a5531"/>
-     <rect x="89" y="43" width="377" height="454" fill="none" stroke="#0a0c10" stroke-width="3"/>
+     <rect x="93.5" y="56.5" width="380" height="439" fill="#0a0c10"/>
+     <rect x="87.5" y="50.5" width="380" height="439" fill="#4a3426"/>
+     <rect x="451.5" y="473.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="97.5" y="473.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="451.5" y="60.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="97.5" y="60.5" width="6" height="6" fill="#d4a72c"/>
+     <path d="M90.5 53.5h374v3h-374ZM90.5 483.5h374v3h-374ZM90.5 56.5h3v427h-3ZM461.5 56.5h3v427h-3Z" fill="#7a5531"/>
+     <rect x="89" y="52" width="377" height="436" fill="none" stroke="#0a0c10" stroke-width="3"/>
      <g id="paper" data-name="종이">
-      <rect x="101.5" y="72.5" width="352" height="412" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
+      <rect x="101.5" y="81.5" width="352" height="394" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
       <g id="doc-meta" data-name="문서 번호 · 오늘 건수">
-       <text id="doc-no" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="114.5" y="101.45">No. QA-2026-3580</tspan></text>
+       <text id="doc-no" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="114.5" y="110.45">No. QA-2026-3580</tspan></text>
        <g>
         <g>
-         <rect x="278.25" y="93.25" width="6.5" height="6.5" fill="#f2c94c" stroke="#0a0c10" stroke-width="1.5"/>
-         <rect x="290.25" y="93.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
-         <rect x="302.25" y="93.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
-         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="316.74" y="102.35">1/3</tspan></text>
+         <rect x="278.25" y="102.25" width="6.5" height="6.5" fill="#f2c94c" stroke="#0a0c10" stroke-width="1.5"/>
+         <rect x="290.25" y="102.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
+         <rect x="302.25" y="102.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
+         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="316.74" y="111.35">1/3</tspan></text>
         </g>
         <g id="count-chip" data-name="오늘 건수">
-         <rect x="349.25" y="84.25" width="90.5" height="25" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
-         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#f2c94c" xml:space="preserve"><tspan x="357.24" y="100.95">오늘 2/2건</tspan></text>
+         <rect x="349.25" y="93.25" width="90.5" height="25" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
+         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#f2c94c" xml:space="preserve"><tspan x="357.24" y="109.95">오늘 2/2건</tspan></text>
         </g>
        </g>
       </g>
       <g id="doc-body" data-name="본문 (넘겨 읽기)">
        <g id="section-bar" data-name="칸 띠">
-        <rect x="102.5" y="118" width="350" height="31.5" fill="#7a5531"/>
-        <rect x="102.5" y="118" width="350" height="2" fill="#0a0c10"/>
-        <rect x="102.5" y="147.5" width="350" height="2" fill="#0a0c10"/>
-        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="114.5" y="138.04">요청 내용</tspan></text>
+        <rect x="102.5" y="127" width="350" height="31.5" fill="#7a5531"/>
+        <rect x="102.5" y="127" width="350" height="2" fill="#0a0c10"/>
+        <rect x="102.5" y="156.5" width="350" height="2" fill="#0a0c10"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="114.5" y="147.04">요청 내용</tspan></text>
        </g>
        <g id="cells" data-name="칸 표">
-        <rect x="115.5" y="156.5" width="324" height="86" fill="none" stroke="#1f262c" stroke-width="2"/>
+        <rect x="115.5" y="165.5" width="324" height="86" fill="none" stroke="#1f262c" stroke-width="2"/>
         <g>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="123.5" y="172.13">수요기관</tspan></text>
-         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="123.5" y="189.78">폭신구청 공원녹지과</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="123.5" y="181.13">수요기관</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="123.5" y="198.78">폭신구청 공원녹지과</tspan></text>
         </g>
         <g>
-         <line x1="278.5" y1="157.5" x2="278.5" y2="199.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="286.5" y="172.13">품명·규격</tspan></text>
-         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="286.5" y="189.78">보도블록 · 20×10×6</tspan></text>
+         <line x1="278.5" y1="166.5" x2="278.5" y2="208.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="286.5" y="181.13">품명·규격</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="286.5" y="198.78">보도블록 · 20×10×6</tspan></text>
         </g>
         <g>
-         <line x1="116.5" y1="200.5" x2="277.5" y2="200.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="123.5" y="215.83">수량</tspan></text>
-         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="123.5" y="234.98">1,500㎡</tspan></text>
+         <line x1="116.5" y1="209.5" x2="277.5" y2="209.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="123.5" y="224.83">수량</tspan></text>
+         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="123.5" y="243.98">1,500㎡</tspan></text>
         </g>
         <g>
-         <line x1="277.5" y1="200.5" x2="438.5" y2="200.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
-         <line x1="278.5" y1="199.5" x2="278.5" y2="241.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="286.5" y="215.83">예정가격</tspan></text>
+         <line x1="277.5" y1="209.5" x2="438.5" y2="209.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <line x1="278.5" y1="208.5" x2="278.5" y2="250.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="286.5" y="224.83">예정가격</tspan></text>
          <g data-name="39,000,000원">
-          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="286.5" y="234.98">39,000,000</tspan></text>
-          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="356.5" y="234.98">원</tspan></text>
+          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="286.5" y="243.98">39,000,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="356.5" y="243.98">원</tspan></text>
          </g>
         </g>
        </g>
        <g id="section-bar-2" data-name="칸 띠">
-        <rect x="102.5" y="249.5" width="350" height="31.5" fill="#7a5531"/>
-        <rect x="102.5" y="249.5" width="350" height="2" fill="#0a0c10"/>
-        <rect x="102.5" y="279" width="350" height="2" fill="#0a0c10"/>
-        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="114.5" y="269.57">합격기준</tspan></text>
+        <rect x="102.5" y="258.5" width="350" height="31.5" fill="#7a5531"/>
+        <rect x="102.5" y="258.5" width="350" height="2" fill="#0a0c10"/>
+        <rect x="102.5" y="288" width="350" height="2" fill="#0a0c10"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="114.5" y="278.57">합격기준</tspan></text>
        </g>
        <g id="criteria-box" data-name="합격기준 칸">
-        <rect x="115.5" y="288" width="324" height="41.5" fill="none" stroke="#1f262c" stroke-width="2"/>
-        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="126.5" y="313.16">파괴하중 90 kN 이상</tspan></text>
+        <rect x="115.5" y="297" width="324" height="41.5" fill="none" stroke="#1f262c" stroke-width="2"/>
+        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="126.5" y="322.16">파괴하중 90 kN 이상</tspan></text>
        </g>
        <g>
-        <rect x="115.5" y="337.5" width="324" height="56" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+        <rect x="115.5" y="346.5" width="324" height="56" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
         <g>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="125.5" y="354.31">사용할 실험실</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="125.5" y="363.31">사용할 실험실</tspan></text>
          <g>
-          <rect x="125.5" y="361" width="64.5" height="24.5" fill="#d99f0c"/>
-          <rect x="127" y="362.5" width="61.5" height="3" fill="#f2c25a"/>
-          <rect x="126.25" y="361.75" width="63" height="23" fill="none" stroke="#0a0c10" stroke-width="1.5"/>
-          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="136" y="377.46">압착실</tspan></text>
+          <rect x="125.5" y="370" width="64.5" height="24.5" fill="#d99f0c"/>
+          <rect x="127" y="371.5" width="61.5" height="3" fill="#f2c25a"/>
+          <rect x="126.25" y="370.75" width="63" height="23" fill="none" stroke="#0a0c10" stroke-width="1.5"/>
+          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="136" y="386.46">압착실</tspan></text>
          </g>
         </g>
         <g>
-         <line x1="260.5" y1="338.5" x2="260.5" y2="392.5" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="270.61" y="354.31">예상 수수료</tspan></text>
+         <line x1="260.5" y1="347.5" x2="260.5" y2="401.5" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="270.61" y="363.31">예상 수수료</tspan></text>
          <g>
-          <text font-family="IBM Plex Sans KR" font-size="13" fill="#eef1f4" xml:space="preserve"><tspan x="270.61" y="373.96">약</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="13" fill="#eef1f4" xml:space="preserve"><tspan x="270.61" y="382.96">약</tspan></text>
           <g data-name="195,000원">
-           <text font-family="DotGothic16" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="288.21" y="376.19">195,000</tspan></text>
-           <text font-family="IBM Plex Sans KR" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="337.21" y="376.19">원</tspan></text>
+           <text font-family="DotGothic16" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="288.21" y="385.19">195,000</tspan></text>
+           <text font-family="IBM Plex Sans KR" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="337.21" y="385.19">원</tspan></text>
           </g>
          </g>
         </g>
        </g>
       </g>
       <g id="button-row" data-name="아래 버튼 줄">
-       <rect x="114.5" y="404.5" width="326" height="2" fill="#1f262c"/>
+       <rect x="114.5" y="413.5" width="326" height="2" fill="#1f262c"/>
        <g id="buttons" data-name="버튼들">
         <g id="button" data-name="버튼">
-         <rect x="114.5" y="416" width="189" height="60" fill="#0a0c10"/>
-         <rect x="114.5" y="412.5" width="189" height="60" fill="#f2c94c"/>
-         <path d="M298.1 463L301 463L301 470L291.1 470Z" fill="#1e1a0e"/>
-         <path d="M278.3 463L288.2 463L281.2 470L271.3 470Z" fill="#1e1a0e"/>
-         <path d="M258.5 463L268.4 463L261.4 470L251.5 470Z" fill="#1e1a0e"/>
-         <path d="M238.7 463L248.6 463L241.6 470L231.7 470Z" fill="#1e1a0e"/>
-         <path d="M218.9 463L228.8 463L221.8 470L211.9 470Z" fill="#1e1a0e"/>
-         <path d="M199.11 463L209.01 463L202.01 470L192.11 470Z" fill="#1e1a0e"/>
-         <path d="M179.31 463L189.21 463L182.21 470L172.31 470Z" fill="#1e1a0e"/>
-         <path d="M159.51 463L169.41 463L162.41 470L152.51 470Z" fill="#1e1a0e"/>
-         <path d="M139.71 463L149.61 463L142.61 470L132.71 470Z" fill="#1e1a0e"/>
-         <path d="M119.91 463L129.81 463L122.81 470L117 470L117 465.91Z" fill="#1e1a0e"/>
-         <rect x="115.75" y="413.75" width="186.5" height="57.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
+         <rect x="114.5" y="425" width="189" height="42" fill="#0a0c10"/>
+         <rect x="114.5" y="421.5" width="189" height="42" fill="#f2c94c"/>
+         <path d="M298.51 455L301 455L301 461L292.51 461Z" fill="#1e1a0e"/>
+         <path d="M281.54 455L290.03 455L284.03 461L275.54 461Z" fill="#1e1a0e"/>
+         <path d="M264.57 455L273.06 455L267.06 461L258.57 461Z" fill="#1e1a0e"/>
+         <path d="M247.6 455L256.09 455L250.09 461L241.6 461Z" fill="#1e1a0e"/>
+         <path d="M230.63 455L239.12 455L233.12 461L224.63 461Z" fill="#1e1a0e"/>
+         <path d="M213.66 455L222.15 455L216.15 461L207.66 461Z" fill="#1e1a0e"/>
+         <path d="M196.69 455L205.18 455L199.18 461L190.69 461Z" fill="#1e1a0e"/>
+         <path d="M179.72 455L188.21 455L182.21 461L173.72 461Z" fill="#1e1a0e"/>
+         <path d="M162.75 455L171.24 455L165.24 461L156.75 461Z" fill="#1e1a0e"/>
+         <path d="M145.78 455L154.26 455L148.26 461L139.78 461Z" fill="#1e1a0e"/>
+         <path d="M128.81 455L137.29 455L131.29 461L122.81 461Z" fill="#1e1a0e"/>
+         <path d="M117 455L120.32 455L117 458.32Z" fill="#1e1a0e"/>
+         <rect x="115.75" y="422.75" width="186.5" height="39.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
          <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1e1a0e" xml:space="preserve"><tspan x="171.14" y="446.78">이 요청서 맡기</tspan></text>
         </g>
         <g id="button-2" data-name="버튼">
-         <rect x="310.5" y="416" width="130" height="60" fill="#0a0c10"/>
-         <rect x="311.75" y="413.75" width="127.5" height="57.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
+         <rect x="310.5" y="425" width="130" height="42" fill="#0a0c10"/>
+         <rect x="311.75" y="422.75" width="127.5" height="39.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
          <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="363.9" y="446.78">닫기</tspan></text>
         </g>
        </g>
       </g>
      </g>
      <g id="title-plaque" data-name="제목 패">
-      <rect x="201" y="32.5" width="153" height="39" fill="#0a0c10"/>
-      <rect x="201" y="29.5" width="153" height="39" fill="#cf9d62"/>
-      <rect x="203.5" y="64" width="148" height="2" fill="#7a5531"/>
-      <rect x="203.5" y="32" width="148" height="2" fill="#e0b47a"/>
-      <rect x="202.25" y="30.75" width="150.5" height="36.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
-      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="225.4" y="55.45">구매요청서</tspan></text>
+      <rect x="201" y="41.5" width="153" height="39" fill="#0a0c10"/>
+      <rect x="201" y="38.5" width="153" height="39" fill="#cf9d62"/>
+      <rect x="203.5" y="73" width="148" height="2" fill="#7a5531"/>
+      <rect x="203.5" y="41" width="148" height="2" fill="#e0b47a"/>
+      <rect x="202.25" y="39.75" width="150.5" height="36.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
+      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="225.4" y="64.45">구매요청서</tspan></text>
      </g>
     </g>
    </g>
    <g id="equipment-slot-2" data-name="장비 칸">
     <g id="doc-box-2" data-name="문서 상자">
-     <rect x="543.5" y="34.5" width="380" height="483" fill="#0a0c10"/>
-     <rect x="537.5" y="28.5" width="380" height="483" fill="#4a3426"/>
-     <rect x="901.5" y="495.5" width="6" height="6" fill="#d4a72c"/>
-     <rect x="547.5" y="495.5" width="6" height="6" fill="#d4a72c"/>
-     <rect x="901.5" y="38.5" width="6" height="6" fill="#d4a72c"/>
-     <rect x="547.5" y="38.5" width="6" height="6" fill="#d4a72c"/>
-     <path d="M540.5 31.5h374v3h-374ZM540.5 505.5h374v3h-374ZM540.5 34.5h3v471h-3ZM911.5 34.5h3v471h-3Z" fill="#7a5531"/>
-     <rect x="539" y="30" width="377" height="480" fill="none" stroke="#0a0c10" stroke-width="3"/>
+     <rect x="543.5" y="43.5" width="380" height="465" fill="#0a0c10"/>
+     <rect x="537.5" y="37.5" width="380" height="465" fill="#4a3426"/>
+     <rect x="901.5" y="486.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="547.5" y="486.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="901.5" y="47.5" width="6" height="6" fill="#d4a72c"/>
+     <rect x="547.5" y="47.5" width="6" height="6" fill="#d4a72c"/>
+     <path d="M540.5 40.5h374v3h-374ZM540.5 496.5h374v3h-374ZM540.5 43.5h3v453h-3ZM911.5 43.5h3v453h-3Z" fill="#7a5531"/>
+     <rect x="539" y="39" width="377" height="462" fill="none" stroke="#0a0c10" stroke-width="3"/>
      <g id="paper-2" data-name="종이">
-      <rect x="551.5" y="59.5" width="352" height="438" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
+      <rect x="551.5" y="68.5" width="352" height="420" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
       <g id="doc-meta-2" data-name="문서 번호 · 오늘 건수">
-       <text id="doc-no-2" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="564.5" y="88.42">No. QA-2026-3612</tspan></text>
+       <text id="doc-no-2" data-name="문서 번호" font-family="DotGothic16" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="564.5" y="97.42">No. QA-2026-3612</tspan></text>
        <g>
         <g>
-         <rect x="728.25" y="80.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
-         <rect x="740.25" y="80.25" width="6.5" height="6.5" fill="#f2c94c" stroke="#0a0c10" stroke-width="1.5"/>
-         <rect x="752.25" y="80.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
-         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="766.74" y="89.32">2/3</tspan></text>
+         <rect x="728.25" y="89.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
+         <rect x="740.25" y="89.25" width="6.5" height="6.5" fill="#f2c94c" stroke="#0a0c10" stroke-width="1.5"/>
+         <rect x="752.25" y="89.25" width="6.5" height="6.5" fill="#edf1f3" stroke="#5d6872" stroke-width="1.5"/>
+         <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="766.74" y="98.32">2/3</tspan></text>
         </g>
         <g id="count-chip-2" data-name="오늘 건수">
-         <rect x="799.25" y="71.25" width="90.5" height="25" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
-         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#f2c94c" xml:space="preserve"><tspan x="807.24" y="87.92">오늘 2/2건</tspan></text>
+         <rect x="799.25" y="80.25" width="90.5" height="25" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
+         <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#f2c94c" xml:space="preserve"><tspan x="807.24" y="96.92">오늘 2/2건</tspan></text>
         </g>
        </g>
       </g>
       <g id="doc-body-2" data-name="본문 (넘겨 읽기)">
        <g id="section-bar-3" data-name="칸 띠">
-        <rect x="552.5" y="105" width="350" height="31.5" fill="#7a5531"/>
-        <rect x="552.5" y="105" width="350" height="2" fill="#0a0c10"/>
-        <rect x="552.5" y="134.5" width="350" height="2" fill="#0a0c10"/>
-        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="564.5" y="125.01">요청 내용</tspan></text>
+        <rect x="552.5" y="114" width="350" height="31.5" fill="#7a5531"/>
+        <rect x="552.5" y="114" width="350" height="2" fill="#0a0c10"/>
+        <rect x="552.5" y="143.5" width="350" height="2" fill="#0a0c10"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="564.5" y="134.01">요청 내용</tspan></text>
        </g>
        <g id="cells-2" data-name="칸 표">
-        <rect x="565.5" y="143.5" width="324" height="86" fill="none" stroke="#1f262c" stroke-width="2"/>
+        <rect x="565.5" y="152.5" width="324" height="86" fill="none" stroke="#1f262c" stroke-width="2"/>
         <g>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="573.5" y="159.11">수요기관</tspan></text>
-         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="573.5" y="176.75">단단시 안전총괄과</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="573.5" y="168.11">수요기관</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="573.5" y="185.75">단단시 안전총괄과</tspan></text>
         </g>
         <g>
-         <line x1="728.5" y1="144.5" x2="728.5" y2="186.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="736.5" y="159.11">품명·규격</tspan></text>
-         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="736.5" y="176.75">안전모 · 작업용</tspan></text>
+         <line x1="728.5" y1="153.5" x2="728.5" y2="195.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="736.5" y="168.11">품명·규격</tspan></text>
+         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="736.5" y="185.75">안전모 · 작업용</tspan></text>
         </g>
         <g>
-         <line x1="566.5" y1="187.5" x2="727.5" y2="187.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="573.5" y="202.8">수량</tspan></text>
+         <line x1="566.5" y1="196.5" x2="727.5" y2="196.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="573.5" y="211.8">수량</tspan></text>
          <g data-name="1,000개">
-          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="573.5" y="221.95">1,000</tspan></text>
-          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="608.5" y="221.95">개</tspan></text>
+          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="573.5" y="230.95">1,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="608.5" y="230.95">개</tspan></text>
          </g>
         </g>
         <g>
-         <line x1="727.5" y1="187.5" x2="888.5" y2="187.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
-         <line x1="728.5" y1="186.5" x2="728.5" y2="228.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="736.5" y="202.8">예정가격</tspan></text>
+         <line x1="727.5" y1="196.5" x2="888.5" y2="196.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 1.98"/>
+         <line x1="728.5" y1="195.5" x2="728.5" y2="237.5" stroke="#b9c3cb" stroke-width="2" stroke-dasharray="2 2"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="736.5" y="211.8">예정가격</tspan></text>
          <g data-name="32,000,000원">
-          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="736.5" y="221.95">32,000,000</tspan></text>
-          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="806.5" y="221.95">원</tspan></text>
+          <text font-family="DotGothic16" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="736.5" y="230.95">32,000,000</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="14" fill="#1f262c" xml:space="preserve"><tspan x="806.5" y="230.95">원</tspan></text>
          </g>
         </g>
        </g>
        <g id="section-bar-4" data-name="칸 띠">
-        <rect x="552.5" y="236.5" width="350" height="31.5" fill="#7a5531"/>
-        <rect x="552.5" y="236.5" width="350" height="2" fill="#0a0c10"/>
-        <rect x="552.5" y="266" width="350" height="2" fill="#0a0c10"/>
-        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="564.5" y="256.54">합격기준</tspan></text>
+        <rect x="552.5" y="245.5" width="350" height="31.5" fill="#7a5531"/>
+        <rect x="552.5" y="245.5" width="350" height="2" fill="#0a0c10"/>
+        <rect x="552.5" y="275" width="350" height="2" fill="#0a0c10"/>
+        <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#edf1f3" xml:space="preserve"><tspan x="564.5" y="265.54">합격기준</tspan></text>
        </g>
        <g id="criteria-box-2" data-name="합격기준 칸">
-        <rect x="565.5" y="275" width="324" height="41.5" fill="none" stroke="#1f262c" stroke-width="2"/>
-        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="576.5" y="300.14">100 cm 낙하에 깨짐·금 없음</tspan></text>
+        <rect x="565.5" y="284" width="324" height="41.5" fill="none" stroke="#1f262c" stroke-width="2"/>
+        <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="576.5" y="309.14">100 cm 낙하에 깨짐·금 없음</tspan></text>
        </g>
        <g>
-        <rect x="565.5" y="324.5" width="324" height="82" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+        <rect x="565.5" y="333.5" width="324" height="82" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
         <g>
-         <rect x="566.5" y="325.5" width="143" height="54.5" fill="#232833"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="575.5" y="341.29">사용할 실험실</tspan></text>
+         <rect x="566.5" y="334.5" width="143" height="54.5" fill="#232833"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="575.5" y="350.29">사용할 실험실</tspan></text>
          <g>
-          <rect x="575.5" y="348" width="85.5" height="25" fill="#3a4250"/>
-          <rect x="577" y="349.5" width="82.5" height="3" fill="#4b5567"/>
-          <rect x="576.25" y="348.75" width="84" height="23.5" fill="none" stroke="#0a0c10" stroke-width="1.5"/>
-          <g transform="matrix(2 0 0 2 586 351.5)">
+          <rect x="575.5" y="357" width="85.5" height="25" fill="#3a4250"/>
+          <rect x="577" y="358.5" width="82.5" height="3" fill="#4b5567"/>
+          <rect x="576.25" y="357.75" width="84" height="23.5" fill="none" stroke="#0a0c10" stroke-width="1.5"/>
+          <g transform="matrix(2 0 0 2 586 360.5)">
            <rect x="2" y="0" width="4" height="1" fill="#11141a"/>
            <rect x="1" y="1" width="1" height="2" fill="#11141a"/>
            <rect x="6" y="1" width="1" height="2" fill="#11141a"/>
@@ -244,39 +246,39 @@
            <rect x="1" y="4" width="6" height="1" fill="#f09595"/>
            <rect x="3" y="5" width="2" height="2" fill="#11141a"/>
           </g>
-          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#929cab" xml:space="preserve"><tspan x="607" y="364.64">낙하실</tspan></text>
+          <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#929cab" xml:space="preserve"><tspan x="607" y="373.64">낙하실</tspan></text>
          </g>
         </g>
         <g>
-         <line x1="710.5" y1="325.5" x2="710.5" y2="380" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2.04"/>
-         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="720.61" y="341.29">예상 수수료</tspan></text>
+         <line x1="710.5" y1="334.5" x2="710.5" y2="389" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2.04"/>
+         <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#929cab" xml:space="preserve"><tspan x="720.61" y="350.29">예상 수수료</tspan></text>
          <g>
-          <text font-family="IBM Plex Sans KR" font-size="13" fill="#eef1f4" xml:space="preserve"><tspan x="720.61" y="361.48">약</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="13" fill="#eef1f4" xml:space="preserve"><tspan x="720.61" y="370.48">약</tspan></text>
           <g data-name="240,000원">
-           <text font-family="DotGothic16" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="738.21" y="363.71">240,000</tspan></text>
-           <text font-family="IBM Plex Sans KR" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="787.21" y="363.71">원</tspan></text>
+           <text font-family="DotGothic16" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="738.21" y="372.71">240,000</tspan></text>
+           <text font-family="IBM Plex Sans KR" font-size="14" fill="#f2c94c" xml:space="preserve"><tspan x="787.21" y="372.71">원</tspan></text>
           </g>
           <g>
-           <rect x="806.25" y="348.75" width="37" height="17" fill="#3fa39a" stroke="#0a0c10" stroke-width="1.5"/>
-           <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#11141a" xml:space="preserve"><tspan x="812.2" y="360.43">1.5배</tspan></text>
+           <rect x="806.25" y="357.75" width="67.5" height="17" fill="#3fa39a" stroke="#0a0c10" stroke-width="1.5"/>
+           <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#11141a" xml:space="preserve"><tspan x="812.2" y="369.43">수수료 1.5배</tspan></text>
           </g>
          </g>
         </g>
         <g>
-         <line x1="566.5" y1="381" x2="888.5" y2="381" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2"/>
+         <line x1="566.5" y1="390" x2="888.5" y2="390" stroke="#262c38" stroke-width="2" stroke-dasharray="2 2"/>
          <g>
-          <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="575.5" y="396.43">장비가 필요해요</tspan></text>
-          <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="646.02" y="396.43">— 상점에서</tspan></text>
-          <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#f2c94c" xml:space="preserve"><tspan x="696.64" y="396.43">낙하 시험대</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="575.5" y="405.43">장비가 필요해요</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="646.02" y="405.43">— 상점에서</tspan></text>
+          <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#f2c94c" xml:space="preserve"><tspan x="696.64" y="405.43">낙하 시험대</tspan></text>
          </g>
         </g>
        </g>
       </g>
       <g id="button-row-2" data-name="아래 버튼 줄">
-       <rect x="564.5" y="417.5" width="326" height="2" fill="#1f262c"/>
+       <rect x="564.5" y="426.5" width="326" height="2" fill="#1f262c"/>
        <g id="buttons-2" data-name="버튼들">
         <g id="button-3" data-name="버튼">
-         <rect x="565.75" y="430.25" width="186.5" height="57.5" fill="#b9c3cb" stroke="#5d6872" stroke-width="2.5"/>
+         <rect x="565.75" y="439.25" width="186.5" height="39.5" fill="#b9c3cb" stroke="#5d6872" stroke-width="2.5"/>
          <g transform="matrix(2 0 0 2 609.5 450)">
           <rect x="2" y="0" width="4" height="1" fill="#11141a"/>
           <rect x="1" y="1" width="1" height="2" fill="#11141a"/>
@@ -289,20 +291,20 @@
          <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#5d6872" xml:space="preserve"><tspan x="632.64" y="463.31">맡을 수 없어요</tspan></text>
         </g>
         <g id="button-4" data-name="버튼">
-         <rect x="760.5" y="429" width="130" height="60" fill="#0a0c10"/>
-         <rect x="761.75" y="426.75" width="127.5" height="57.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
+         <rect x="760.5" y="438" width="130" height="42" fill="#0a0c10"/>
+         <rect x="761.75" y="435.75" width="127.5" height="39.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
          <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="813.9" y="459.81">닫기</tspan></text>
         </g>
        </g>
       </g>
      </g>
      <g id="title-plaque-2" data-name="제목 패">
-      <rect x="651" y="19.5" width="153" height="39" fill="#0a0c10"/>
-      <rect x="651" y="16.5" width="153" height="39" fill="#cf9d62"/>
-      <rect x="653.5" y="51" width="148" height="2" fill="#7a5531"/>
-      <rect x="653.5" y="19" width="148" height="2" fill="#e0b47a"/>
-      <rect x="652.25" y="17.75" width="150.5" height="36.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
-      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="675.4" y="42.42">구매요청서</tspan></text>
+      <rect x="651" y="28.5" width="153" height="39" fill="#0a0c10"/>
+      <rect x="651" y="25.5" width="153" height="39" fill="#cf9d62"/>
+      <rect x="653.5" y="60" width="148" height="2" fill="#7a5531"/>
+      <rect x="653.5" y="28" width="148" height="2" fill="#e0b47a"/>
+      <rect x="652.25" y="26.75" width="150.5" height="36.5" fill="none" stroke="#0a0c10" stroke-width="2.5"/>
+      <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#11141a" xml:space="preserve"><tspan x="675.4" y="51.42">구매요청서</tspan></text>
      </g>
     </g>
    </g>

@@ -56,3 +56,8 @@ P01_pick-locked,P01_request-pick.html,P01,locked,,P01 구매요청서 고르기,
 P01_pick-owned,P01_request-pick.html,P01,owned,,P01 구매요청서 고르기,장비 산 뒤 (3일차 둘째 묶음 3/3 · 내열)
 P01_pick-taken,P01_request-pick.html,P01,taken,,P01 구매요청서 고르기,맡은 뒤 (한 장만 남음)
 P01_pick-swipe,P01_request-pick.html,P01,swipe,,P01 구매요청서 고르기,끌어 넘기는 중 (터치 기기)
+P01_pick-flip,P01_request-pick.html,P01,flip,,P01 구매요청서 고르기,넘김 B 위로 넘기기 (넘어가는 중간)
+P01_pick-stack,P01_request-pick.html,P01,stack,,P01 구매요청서 고르기,넘김 C 서류 더미
+P01_pick-tabs,P01_request-pick.html,P01,tabs,,P01 구매요청서 고르기,넘김 D 색인 탭 (1/3)
+P01_pick-tabs-locked,P01_request-pick.html,P01,tabs-locked,,P01 구매요청서 고르기,넘김 D 색인 탭 (2/3 잠긴 장)
+P01_pick-grid,P01_request-pick.html,P01,grid,,P01 구매요청서 고르기,넘김 E 세 장 한눈에 (요약 카드)
