@@ -146,6 +146,7 @@ namespace Jodal.PressLab
 
         void Update()
         {
+            if (PauseState.On) return;      // 일시정지 (P05)
             var realDt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
             flashA = Mathf.Max(0, flashA - realDt * 4);
             flash.color = new Color(1, 1, 1, flashA);

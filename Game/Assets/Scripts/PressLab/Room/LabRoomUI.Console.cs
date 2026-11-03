@@ -457,7 +457,7 @@ namespace Jodal.PressLab.Room
 
         // 당기기 버튼 아래 끝 사선 줄무늬 한 칸 (40×14 를 이어 붙인다: 강조 글자색 20 · 틈 20 — 45° 로 기울어 폭 약 14)
         static Sprite stripes;
-        static Sprite Stripes()
+        internal static Sprite Stripes()
         {
             if (stripes != null) return stripes;
             const int w = 40, h = 14;
@@ -510,7 +510,7 @@ namespace Jodal.PressLab.Room
             HideConsole();
             var c = consoles[lab];
             c.Item.text = item;
-            c.Count.text = $"남은 시험 {testsLeft}/{testsPerDay}회";
+            c.Count.text = hud.Practice ? "연수 · 시험 횟수가 줄지 않아요" : $"남은 시험 {testsLeft}/{testsPerDay}회";     // 0일차 (시안 4판)
             c.Status.text = "";
             result = null;
             c.Root.gameObject.SetActive(true);

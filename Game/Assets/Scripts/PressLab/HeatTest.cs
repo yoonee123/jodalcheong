@@ -131,6 +131,7 @@ namespace Jodal.PressLab
 
         void Update()
         {
+            if (PauseState.On) return;      // 일시정지 (P05): 가열 시간·가스 시간·불꽃이 멈춘다
             var realDt = Mathf.Min(UnityEngine.Time.unscaledDeltaTime, 1f / 20f);
             var dt = TickTime(realDt);
             if (spec != null) UpdateHeat(dt, realDt);

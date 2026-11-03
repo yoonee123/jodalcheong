@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.UI
 {
     // 글자 역할 (Docs/Design/Screens.md 7.1 — 시안 CSS 의 .t-hero … .t-code 와 같은 이름·같은 값). 값은 UiKit.Spec 한 곳에
-    public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Tag, Number, NumberLarge, Code }
+    public enum TextRole { Hero, Title, Heading, Label, Body, BodyStrong, Caption, CaptionStrong, Tag, Dialog, Number, NumberLarge, Code }
 
     // 임시 UI 를 코드로 짜기 위한 도우미. 2D 시제품처럼 각진 테두리와 딱딱한 그림자를 쓴다.
     // 디자이너 시안이 들어오면 스프라이트·색만 바꾸거나 통째로 갈아 끼운다.
@@ -32,6 +32,7 @@ namespace Jodal.PressLab.UI
         public static readonly Color PassInk = Hex(0x1f5fd6);    // 종이 위의 파랑·빨강은 조금 진하게
         public static readonly Color FailInk = Hex(0xd4382a);
         public static readonly Color Dim = new Color(20 / 255f, 24 / 255f, 33 / 255f, 0.72f);
+        public static readonly Color Point = Hex(0x3e6e4a);   // 가리킴 색 (0일차 연수의 창 안 표시 — 시안 4판의 선배 조끼색, Screens 2.6)
 
         public const float Border = 6, ShadowSize = 8;  // 1080p 기준 px
 
@@ -83,6 +84,7 @@ namespace Jodal.PressLab.UI
             TextRole.Caption => new RoleSpec(Face.Body, 21, 1.3f),            // 설명·안내·작은 글, 가상 표기
             TextRole.CaptionStrong => new RoleSpec(Face.BodyBold, 21, 1.3f),  // 칸 머리의 작은 글, 키 이름
             TextRole.Tag => new RoleSpec(Face.BodyBold, 17, 1.1f),            // 표의 얇은 이름 띠 (P02 업체 표)
+            TextRole.Dialog => new RoleSpec(Face.Body, 39, 1.3f),             // 0일차 연수 대화창의 대사 (Body 의 1.5배, 11/03 사용자)
             TextRole.Number => new RoleSpec(Face.Data, 28, 1.15f),            // 금액·점수·횟수·백분율 (줄 안). 숫자·기호·단위만 — 한글 문구는 본문 역할로
             TextRole.NumberLarge => new RoleSpec(Face.Data, 44, 1.0f),        // 칸 안의 큰 값 (점수 변화, 종합 점수)
             TextRole.Code => new RoleSpec(Face.Data, 21, 1.2f),               // 문서 번호, 키 표시
@@ -557,6 +559,73 @@ namespace Jodal.PressLab.UI
             return b;
         }
 
+        // ---------- 가리킴 표시 (0일차 연수, Screens 2.6 11/03 결정) ----------
+        // 짚는 칸들을 감싼 상자: 가리킴 색 6px 테두리 + 안팎 3px 검은 선 + 같은 색 8% 바탕. 노란 물건 빛남이 아니라 창 안의 표시다.
+        // 디자이너 그림이 오면 이 상자만 갈아 끼운다. 자리는 PlaceMark 가 칸의 실제 자리로 맞춘다
+        public static RectTransform PointMark(Component parent)
+        {
+            var fill = Box("Point Mark", parent, new Color(Point.r, Point.g, Point.b, 0.08f));
+            var rt = fill.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+            Inset(Ring("Outer", fill, Edge, 3).rectTransform, -3);
+            Inset(Ring("Edge", fill, Point, 6).rectTransform, 0);
+            Inset(Ring("Inner", fill, Edge, 3).rectTransform, 6);
+            fill.gameObject.SetActive(false);
+            return rt;
+        }
+
+        static void Inset(RectTransform rt, float px)
+        {
+            Stretch(rt);
+            rt.offsetMin = new Vector2(px, px);
+            rt.offsetMax = new Vector2(-px, -px);
+        }
+
+        static readonly Vector3[] corners = new Vector3[4];
+
+        // 가리킴 표시를 targets 를 모두 감싸는 자리로 옮긴다 — 칸 둘레 좌우 px · 위아래 py (위아래는 옆 줄 글자에 걸리지 않게 좁게).
+        // 창이 내려오는 동안에도 칸을 따라가게 매 프레임 부른다. 보이는 칸이 없으면 숨긴다
+        public static void PlaceMark(RectTransform mark, IReadOnlyList<RectTransform> targets, float px = 12, float py = 4)
+        {
+            var parent = (RectTransform)mark.parent;
+            float l = float.MaxValue, b = float.MaxValue, r = float.MinValue, t = float.MinValue;
+            var any = false;
+            foreach (var target in targets)
+            {
+                if (target == null || !target.gameObject.activeInHierarchy) continue;
+                target.GetWorldCorners(corners);
+                foreach (var c in corners)
+                {
+                    var p = parent.InverseTransformPoint(c);
+                    l = Mathf.Min(l, p.x); r = Mathf.Max(r, p.x);
+                    b = Mathf.Min(b, p.y); t = Mathf.Max(t, p.y);
+                }
+                any = true;
+            }
+            if (mark.gameObject.activeSelf != any) mark.gameObject.SetActive(any);
+            if (!any) return;
+            var pr = parent.rect;
+            mark.anchoredPosition = new Vector2(Mathf.Round(l - pr.xMin - px), Mathf.Round(t - pr.yMax + py));
+            mark.sizeDelta = new Vector2(Mathf.Round(r - l + px * 2), Mathf.Round(t - b + py * 2));
+        }
+
+        // 도트 그림 한 장 (줄마다 '#' 은 ink, 'o' 는 fill, 나머지는 비움 — 시안 ICONS 와 같은 꼴). 아이콘·손가락 그림에 쓴다
+        public static Sprite DotSprite(string[] rows, Color ink, Color fill, string name = "Dots")
+        {
+            int w = rows[0].Length, h = rows.Length;
+            var px = new Color32[w * h];
+            for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+            {
+                var ch = rows[y][x];
+                px[(h - 1 - y) * w + x] = ch == '#' ? (Color32)ink : ch == 'o' ? (Color32)fill : new Color32(0, 0, 0, 0);
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+        }
+
         public static Color Hex(int rgb, float a = 1) =>
             new Color(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
 
@@ -565,11 +634,13 @@ namespace Jodal.PressLab.UI
         // CSS color-mix(in srgb, a t, b)
         public static Color Mix(Color a, float t, Color b) => Color.Lerp(b, a, t);
 
-        // ---------- 움직임 (실제 시간 기준이라 히트스톱·슬로모션에 묶이지 않는다) ----------
+        // ---------- 움직임 (실제 시간 기준이라 히트스톱·슬로모션에 묶이지 않는다. 일시정지(P05) 동안은 멈춘다 — PauseState) ----------
+
+        static float Dt => PauseState.On ? 0 : Time.unscaledDeltaTime;
 
         public static IEnumerator Tween(float duration, Action<float> step)
         {
-            for (var t = 0f; t < duration; t += Time.unscaledDeltaTime)
+            for (var t = 0f; t < duration; t += Dt)
             {
                 step(t / duration);
                 yield return null;
@@ -579,7 +650,7 @@ namespace Jodal.PressLab.UI
 
         public static IEnumerator Wait(float seconds)
         {
-            for (var t = 0f; t < seconds; t += Time.unscaledDeltaTime) yield return null;
+            for (var t = 0f; t < seconds; t += Dt) yield return null;
         }
 
         // CSS steps(n, end) 처럼 계단식으로 움직인다

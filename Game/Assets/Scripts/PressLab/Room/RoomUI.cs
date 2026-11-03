@@ -7,11 +7,12 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // 걷는 방들이 함께 쓰는 화면 글자와 창 (Screens 2장 공통 요소, 5장 펼침 창). 1920×1080 기준으로 짜고 Pixel Perfect Camera 가 그리는 영역(PixelCamera.ViewRect)에 맞춘다.
-    // 모양은 사무실 시안(Prototypes/screens/R01_office.html)의 CSS 를 옮겼다: 오른쪽 위 일차·일시정지(2.1, 일시정지는 모양만 — 동작은 11/16),
+    // 모양은 사무실 시안(Prototypes/screens/R01_office.html)의 CSS 를 옮겼다: 오른쪽 위 일차·일시정지(2.1 — 누르면 P05),
     // 왼쪽 위 안내 문구(2.2), 직원 말풍선(2.3), 문패 글자, 방을 바꾸는 페이드, 알림, 승진 알림(2.5).
     // 상호작용 표시(2.3)는 직원 머리 위 [E] 하나다 (10/30 사용자 요청, 지시서 6-1): 시안 표시의 E 키 배지에서 글자를 뺀 모양이고, 터치 기기에서는 띄우지 않는다.
     // 펼침 창 P01·P03·P04 는 RoomUI.Sheets.cs, 압착실 창(P02 클립보드·T01 제어반·도장)은 PressRoomUI 가 Slot 에 끼워 넣는다.
     // 하루 앞뒤 독립 화면 S02~S06 은 RoomUI.Day.cs(펼침 창과 같이 쓰는 문서 상자 틀도 여기) · RoomUI.Shop.cs · RoomUI.End.cs.
+    // 타이틀 S01 은 RoomUI.Title.cs, 일시정지 P05 는 RoomUI.Pause.cs, 0일차 연수 대화창(2.6)은 RoomUI.Tutorial.cs (T-028·T-045).
     // 글자는 모두 글자 역할(UiKit.Text · TextRole, Screens 7.1)로 그린다 — 자리마다 크기·글꼴·굵기를 정하지 않는다 (T-042).
     public sealed partial class RoomUI : MonoBehaviour
     {
@@ -21,8 +22,9 @@ namespace Jodal.PressLab.Room
         const float Inset = 24;                                // 오른쪽 위 일차·일시정지, 말풍선이 화면 끝에서 떨어지는 거리
 
         // 겹치는 순서 (아래 → 위). 방 누르기 판이 맨 아래, 오른쪽 위 일차·일시정지와 알림이 맨 위 (펼침 창이 떠도 남는다, Screens 5장).
-        // Day 는 하루 앞뒤 독립 화면(S02~S06, RoomUI.Day.cs) — 그때는 방 글자와 오른쪽 위를 숨긴다
-        public enum Layer { Touch, Room, Panel, Verdict, Window, Sheet, Day, Fade, Corner, Toast }
+        // Mark·Dialog 는 0일차 연수의 가리킴 표시와 대화창(펼침 창 위), Day 는 하루 앞뒤 독립 화면(S02~S06, RoomUI.Day.cs) — 그때는 방 글자와 오른쪽 위를 숨긴다.
+        // Title 은 타이틀 S01, Pause 는 일시정지 P05 (오른쪽 위 일시정지 버튼은 그 위에 남아 다시 누르면 닫힌다 — 시안)
+        public enum Layer { Touch, Room, Panel, Verdict, Window, Sheet, Mark, Dialog, Day, Title, Fade, Pause, Corner, Toast }
 
         // 글자 역할의 글꼴 (Screens 7장). 씬 메뉴가 찾아 넣는다 — 제목은 Art/Fonts(디자이너), 본문 Regular·Bold 와 숫자는 Fonts(T-042).
         // 비어 있으면 그 자리는 OS 글꼴로 돈다 (웹 빌드에는 OS 글꼴이 없어 파일이 필요하다)
@@ -31,6 +33,7 @@ namespace Jodal.PressLab.Room
 
         public event Action<Vector2> RoomDown, RoomDrag;    // 방을 누른 자리 (방 도트 좌표)
         public event Action RoomUp;
+        public event Action PausePressed;                   // 오른쪽 위 일시정지 버튼
 
         CanvasScaler scaler;
         RectTransform frame;
@@ -39,6 +42,8 @@ namespace Jodal.PressLab.Room
         RoomTouch touch;
 
         Text guide, day;
+        Shadow pauseShadow;
+        RectTransform pauseBars;
         RectTransform prompt, bubble, bubbleTail;
         Text bubbleText;
         float bubbleT;
@@ -55,6 +60,10 @@ namespace Jodal.PressLab.Room
         public float FadeAlpha => fade.gameObject.activeSelf ? fade.color.a : 0;
         public string Promotion => promoGroup.gameObject.activeSelf ? promoText.text : null;
         public bool SheetOpen => RequestOpen || VerdictOpen || ResultOpen;
+        public bool TouchOnly => !showKeys;     // 키보드가 없는 기기 (머리 위 [E]·키 표시를 숨기고, 0일차 입력 표시는 손가락 그림)
+
+        // 0일차 연수 중 (RoomGame 이 정한다): 펼침 창 P01·P02·P04 를 대화창 위로 올리고, 쌓이지 않는 값을 흐리게 한다 (Screens 2.6, GameDesign 3.10)
+        public bool Practice { get; set; }
 
         void Awake() => Build();
 
@@ -95,6 +104,9 @@ namespace Jodal.PressLab.Room
             BuildPromotion();
             BuildSheets();
             BuildDayScreens();
+            BuildDialog();
+            BuildTitle();
+            BuildPause();
             FitToView();
         }
 
@@ -103,7 +115,7 @@ namespace Jodal.PressLab.Room
         void Update()
         {
             FitToView();
-            if (bubbleT > 0)
+            if (bubbleT > 0 && !PauseState.On)
             {
                 bubbleT -= Time.unscaledDeltaTime;
                 if (bubbleT <= 0) bubble.gameObject.SetActive(false);
@@ -303,20 +315,48 @@ namespace Jodal.PressLab.Room
             UiKit.Size(chip, prefH: PauseSize, minH: PauseSize);
             day = UiKit.Text(chip, "1일차", TextRole.Heading, UiKit.PanelInk, TextAnchor.MiddleCenter);
 
-            // 일시정지는 모양만 (P05 는 11/16). 눌러도 방으로 넘어가지 않게 누르기를 받는다
+            // 일시정지: 누르면 P05 (RoomGame). 열려 있는 동안은 눌린 모양(그림자 없이 6px 들어감 — 시안 .pause.is-on)이고 다시 누르면 닫힌다
             var pause = UiKit.Plate("Pause", hud, UiKit.Panel, 4, 6, raycast: true);
             UiKit.Size(pause, prefW: PauseSize, prefH: PauseSize, minW: PauseSize, minH: PauseSize);
+            pauseShadow = pause.GetComponent<Shadow>();
+            pauseBars = UiKit.Stretch(UiKit.Node("Bars", pause));
             foreach (var x in new[] { -14f, 14f })
             {
-                var bar = UiKit.Box("Bar", pause, UiKit.PanelInk);
+                var bar = UiKit.Box("Bar", pauseBars, UiKit.PanelInk);
                 UiKit.Anchor(bar.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(x, 0), new Vector2(14, 44));
             }
+            Clickable(pause, () => PausePressed?.Invoke());
         }
 
         public void SetDay(int n)
         {
             var t = $"{n}일차";
             if (day.text != t) day.text = t;
+        }
+
+        public void SetPausePressed(bool on)
+        {
+            pauseShadow.enabled = !on;
+            pauseBars.anchoredPosition = on ? new Vector2(6, -6) : Vector2.zero;
+        }
+
+        // 판 하나를 누르는 버튼으로 (UiKit.Button 과 같은 색 반응, 화살표 이동 없음)
+        static Button Clickable(Image img, Action onClick)
+        {
+            img.raycastTarget = true;
+            var b = img.gameObject.AddComponent<Button>();
+            var colors = b.colors;
+            colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1);
+            colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1);
+            colors.selectedColor = Color.white;
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.6f);
+            colors.fadeDuration = 0.05f;
+            b.colors = colors;
+            var nav = b.navigation;
+            nav.mode = Navigation.Mode.None;
+            b.navigation = nav;
+            b.onClick.AddListener(() => onClick());
+            return b;
         }
 
         // ---------- 방을 바꾸는 페이드 (Screens 4장: 짧게 어두워졌다 밝아진다) ----------

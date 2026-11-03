@@ -11,6 +11,8 @@ namespace Jodal.PressLab.Room
     // 시험마다 다른 것(손동작·장비 그림·제어반 칸)은 LabTest(PressTest·DropTest·HeatTest)가 맡는다. 배치는 Figma 압착실(31:63)과 낙하·내열 시안의 같은 틀이다:
     // 바닥 y 134, 사무실 문 14,90, 클립보드 86,87, 장비는 그 오른쪽. 직원을 걸려 클립보드에서 업체를 고르고, 장비로 시험하거나 시험 없이 승인하면 판정서가 뜬다.
     // 판정을 닫으면 안내 문구가 바뀌고, 문으로 사무실(R01)에 돌아간다. 요청서·일차·점수는 RoomGame 이 갖고, 업체·판정 규칙은 Rules 다.
+    // 0일차 연수(DayZero)에서는 그 줄이 쓰게 하는 것만 된다 (RoomGame.Lets — 막히면 대화창이 흔들린다). 시험 없이 승인 · 클립보드 닫기 · 시험 그만두기는 막고,
+    // 띠를 세 번 넘겨 시험 실패가 되면 대화창의 갈래 줄로 새 안전모를 올려 다시 한다 (RetryPractice).
     // 좌표는 Figma 960×540 을 3으로 나눈 도트(320×180, 왼쪽 위 원점, 아래로 +y, 1유닛 = 1도트).
     public sealed class LabRoom : MonoBehaviour
     {
@@ -71,6 +73,7 @@ namespace Jodal.PressLab.Room
         public float FootX => walker.Foot;
         public bool Walking => walker.Walking;
         public bool Locked => locked;
+        public bool GoTest => goTest;           // 클립보드의 시험하기로 창을 닫고 장비로 갈 차례다
         public bool Covered => !Career.Owns(lab);
         Career Career => game.Career;
         float MaxX => test.StandX + (lab == Labs.Press ? 4 : 0);    // 장비 앞까지만 걷는다 (압착실은 레버 앞 150 — T-032 그대로)
@@ -87,6 +90,7 @@ namespace Jodal.PressLab.Room
             ui.AiPressed += () => { if (Active) UseAi(); };
             ui.TestPressed += () => { if (Active) TestFromClipboard(); };
             ui.Turned += d => { if (Active && CanUse) test.Turn(d); };
+            ui.PullChanged += down => { if (Active && down && CanUse && !game.Lets(DayZero.Act.Drop)) game.Nudge(); };
             test.Judged += OnJudged;
             test.GaveUp += OnGaveUp;
         }
@@ -197,9 +201,16 @@ namespace Jodal.PressLab.Room
             ui.OpenClipboard();
         }
 
+        // 닫기 버튼 · Esc · E. 0일차는 시험하기로만 닫는다 (막히면 대화창이 흔들린다)
         public void CloseClipboard()
         {
             if (phase != Phase.Clipboard) return;
+            if (!game.Lets(DayZero.Act.Other)) { game.Nudge(); return; }
+            ShutClipboard();
+        }
+
+        void ShutClipboard()
+        {
             ui.CloseClipboard();
             phase = Phase.Walk;
         }
@@ -223,6 +234,7 @@ namespace Jodal.PressLab.Room
         public void ChooseVendor(int i)
         {
             if (phase != Phase.Clipboard || locked || i < 0 || i >= round.Vendors.Count) return;
+            if (!game.Lets(DayZero.Act.Pick)) { game.Nudge(); return; }
             round.Chosen = round.Vendors[i];
             FillClipboard();
         }
@@ -233,17 +245,20 @@ namespace Jodal.PressLab.Room
         public void TestFromClipboard()
         {
             if (phase != Phase.Clipboard) return;
+            if (!game.Lets(DayZero.Act.TestButton)) { game.Nudge(); return; }
             var why = round.Chosen == null ? "먼저 업체를 고르세요"
                 : Covered ? "장비가 없어요 — 상점에서 살 수 있어요"
-                : Career.TestsLeft <= 0 ? "오늘 시험 횟수를 다 썼어요" : null;
+                : Career.TestsLeft <= 0 && !Career.Practice ? "오늘 시험 횟수를 다 썼어요" : null;
             if (why != null) { hud.Toast(why); return; }
-            CloseClipboard();
+            ShutClipboard();
             goTest = true;
         }
 
+        // 0일차의 시험 없이 승인은 보이기만 하고 누르면 막는다 (연수는 시험해 보는 날 — 11/03 브레인 결정)
         public void ApproveWithoutTest()
         {
             if (phase != Phase.Clipboard || round.Chosen == null) return;
+            if (!game.Lets(DayZero.Act.Other)) { game.Nudge(); return; }
             ui.CloseClipboard();
             round.Tested = false;
             lastVerdict = Rules.Judge(round, false, false);
@@ -275,6 +290,14 @@ namespace Jodal.PressLab.Room
 
         string ConsoleItem => $"{spec.Name} · {spec.Size} · 합격기준 {spec.Criterion}";
 
+        // 0일차 갈래 (띠를 세 번 넘겨 깨졌을 때, 대화창 "새 안전모로 다시 해 봐요" 를 넘기면): 새 안전모를 올려 처음부터 (횟수는 줄지 않는다)
+        public void RetryPractice()
+        {
+            if (!Career.Practice || round == null || round.Chosen == null) return;
+            ui.HideStamp();
+            StartTest();
+        }
+
         // 압착 합격 뒤 부숴 보기: 판정서와 함께 닫힌 제어반을 장비 앞에서 다시 누르면 다시 연다.
         // 판정·시도·시험 횟수와 상관없다 (11/03 사용자 "다시 누르면 열기", 브레인 승인 지시서 덧붙임). 낙하·내열은 다시 열지 않는다
         void OpenBreak()
@@ -293,6 +316,7 @@ namespace Jodal.PressLab.Room
         {
             if (phase == Phase.Done && ui.ConsoleOpen) { ReleaseAll(); ui.HideConsole(); return; }
             if (phase != Phase.Test || !test.CanQuit) return;
+            if (!game.Lets(DayZero.Act.Other)) { game.Nudge(); return; }      // 0일차는 시험을 그만두지 않는다
             ReleaseAll();
             test.Clear();
             ui.HideConsole();
@@ -324,6 +348,8 @@ namespace Jodal.PressLab.Room
             resultRoutine = StartCoroutine(Mood(false, () =>
             {
                 if (round != r) return;
+                // 0일차: 시험 실패 대신 대화창의 갈래 줄 (제어반은 깨진 채 두고, 넘기면 새 안전모로 다시 — RetryPractice)
+                if (game.Training) { game.Tutorial.GaveUp(); return; }
                 test.Clear();
                 ui.HideConsole();
                 phase = Phase.Walk;
@@ -400,7 +426,7 @@ namespace Jodal.PressLab.Room
             return walker.Foot >= b.xMin - Range && walker.Foot <= b.xMax + Range;
         }
 
-        // 범위 안의 물건 중 상자 가운데가 가장 가까운 것
+        // 범위 안의 물건 중 상자 가운데가 가장 가까운 것 (0일차는 그 줄이 쓰게 하는 물건을 먼저 본다)
         Spot Nearby()
         {
             var best = Spot.None;
@@ -408,11 +434,16 @@ namespace Jodal.PressLab.Room
             foreach (var s in new[] { Spot.Door, Spot.Clipboard, Spot.Equip })
             {
                 if (!InRange(s)) continue;
-                var d = Mathf.Abs(walker.Foot - Box(s).center.x);
+                var d = Mathf.Abs(walker.Foot - Box(s).center.x) + (game.Lets(ActOf(s)) ? 0 : 1000);
                 if (d < bestD) { best = s; bestD = d; }
             }
             return best;
         }
+
+        // 0일차 연수에서 그 물건을 쓰는 것 (DayZero.Act)
+        static DayZero.Act ActOf(Spot s) => s == Spot.Door ? DayZero.Act.OfficeDoor
+            : s == Spot.Clipboard ? DayZero.Act.Clip
+            : s == Spot.Equip ? DayZero.Act.Equip : DayZero.Act.Other;
 
         bool Free => (phase == Phase.Walk || phase == Phase.Done) && !game.Busy;
 
@@ -421,19 +452,22 @@ namespace Jodal.PressLab.Room
 
         // 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 열고, 밖이면 범위에 들 때까지만 걸어가 연다.
         // 시험 중에는 방을 누르는 입력을 시험에 넘긴다 (압착: 방의 밸브 핸들을 직접 돌리기 — 낙하·내열은 제어반만 쓴다)
+        // 0일차에는 넘기는 줄이면 방을 눌러도 다음 줄이고, 그 줄이 쓰게 하지 않는 물건은 바닥처럼(걷기도 막히면 흔들기) 다룬다
         public void PointerDown(Vector2 dot)
         {
+            if (game.Training && game.Tutorial.PressNext()) return;
             if (CanUse) { test.RoomDown(dot); return; }
             if (!Free) return;
             var s = HitTest(dot, Equip);
-            if (s == Spot.None) WalkTo(dot.x);
-            else UseOrGo(s);
+            if (s != Spot.None && game.Lets(ActOf(s))) UseOrGo(s);
+            else if (game.Lets(DayZero.Act.Walk)) WalkTo(dot.x);
+            else game.Nudge();
         }
 
         public void PointerDrag(Vector2 dot)
         {
             if (CanUse) { test.RoomDrag(dot); return; }
-            if (Free) walker.Drag(dot.x);
+            if (Free && game.Lets(DayZero.Act.Walk)) walker.Drag(dot.x);
         }
 
         public void PointerUp() => test.RoomUp();
@@ -455,6 +489,7 @@ namespace Jodal.PressLab.Room
         // 물건과 상호작용한다. 지금 할 수 없으면 직원이 말풍선으로 이유를 말한다 (Screens 2.3, 문구는 초기안)
         void Use(Spot s)
         {
+            if (s != Spot.None && !game.Lets(ActOf(s))) { game.Nudge(); return; }
             switch (s)
             {
                 case Spot.Door:
@@ -469,7 +504,7 @@ namespace Jodal.PressLab.Room
                     else if (phase == Phase.Done) hud.Say("이 요청서는 끝났어요");
                     else if (Covered) hud.Say($"상점에서 {(lab == Labs.Drop ? "낙하 시험대" : "내열 토치")}를 사야 쓸 수 있어요");
                     else if (round.Chosen == null) hud.Say("먼저 업체를 골라야 해요");
-                    else if (Career.TestsLeft <= 0) hud.Say("오늘 시험 횟수를 다 썼어요");
+                    else if (Career.TestsLeft <= 0 && !Career.Practice) hud.Say("오늘 시험 횟수를 다 썼어요");
                     else StartTest();
                     break;
             }
@@ -477,7 +512,7 @@ namespace Jodal.PressLab.Room
 
         void Walk(float dt)
         {
-            var arrived = walker.Step(dt, Free, out var moved);
+            var arrived = walker.Step(dt, Free && game.Lets(DayZero.Act.Walk), out var moved);
             if (moved && atEquip && phase != Phase.Test && phase != Phase.Result) LeaveEquip();
             if (arrived != RoomWalker.None) Use((Spot)arrived);
             var testing = phase == Phase.Test || phase == Phase.Result;
@@ -524,10 +559,12 @@ namespace Jodal.PressLab.Room
 
         void Update()
         {
+            if (PauseState.On) return;      // 일시정지: 걷기·손동작·제어반을 멈춘다 (시험도 같은 값으로 멈춘다)
             ReadKeyboard();
             Walk(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
-            // 손동작 입력: 낙하 당기기는 제어반 버튼·Space, 내열 겨누기는 ▲▼·↑↓(W·S). 압착 핸들은 포인터로만 (Turned·방 누르기)
-            var use = CanUse;
+            // 손동작 입력: 낙하 당기기는 제어반 버튼·Space, 내열 겨누기는 ▲▼·↑↓(W·S). 압착 핸들은 포인터로만 (Turned·방 누르기).
+            // 0일차는 그 줄이 손동작을 시킬 때만
+            var use = CanUse && game.Lets(DayZero.Act.Drop);
             test.SetHeld(use && (ui.PullDown || keyPull || autoPull));
             var aim = ui.AimDown != 0 ? ui.AimDown : keyAim != 0 ? keyAim : autoAim;
             test.SetAim(use ? aim : 0);
@@ -552,6 +589,7 @@ namespace Jodal.PressLab.Room
         {
             var kb = Keyboard.current;
             if (kb == null || game.Busy) return;
+            if (game.Training && game.Tutorial.Keys(Free)) return;     // 0일차: 넘기는 줄의 Enter · Space
             var space = kb.spaceKey.wasPressedThisFrame;
             var use = kb.eKey.wasPressedThisFrame;
             var esc = kb.escapeKey.wasPressedThisFrame;
@@ -590,6 +628,7 @@ namespace Jodal.PressLab.Room
                     {
                         var s = Nearby();
                         if (s != Spot.None) { walker.Stop(); Use(s); }
+                        else game.Nudge();
                     }
                     break;
             }
@@ -608,6 +647,7 @@ namespace Jodal.PressLab.Room
             // (압착 합격 뒤에는 부숴 보기용 장비도)에만 띄운다
             var near = Free && hud.Bubble == null && !ui.ConsoleOpen ? Nearby() : Spot.None;
             if (phase == Phase.Done && near != Spot.Door && !(near == Spot.Equip && test.StillGoing)) near = Spot.None;
+            if (!game.Lets(ActOf(near))) near = Spot.None;      // 0일차는 그 줄이 쓰게 하는 물건에만
             if (near != Spot.None) hud.ShowPrompt(walker.Foot, BubbleBottom);
             else hud.HidePrompt();
             hud.PlaceBubble(walker.Foot, BubbleBottom);

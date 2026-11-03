@@ -21,7 +21,9 @@ namespace Jodal.PressLab.Room
     // 걷는 방 한 판의 흐름 (T-032, T-040, T-016·T-017): 하루가 아침 브리핑(S02)으로 시작해 사무실(R01)에서 요청서를 받고 그 요청서의 실험실(R02 압착실 · R03 낙하실 · R04 내열실)을 거쳐 사무실로 돌아오기를
     // 그날 요청서 수만큼 되풀이하고, 하루 정산(S03) → 상점(S04, 1~4일차) → 다음 날 아침으로 간다. 5일차 정산 뒤 엔딩(S06),
     // 경고 3회면 그때 바로 인사위원회(S05) — 판정 직후, 아침 사고 소식 뒤, 5일차 정산 뒤 (Screens 1.1 "하루 전체", S05 "들어옴").
-    // 한 씬 안에 방과 독립 화면을 모두 두고 지금 것만 켠다. 바꿀 때는 짧게 어두워졌다 밝아진다 (Screens 4장).
+    // 게임은 타이틀(S01)에서 시작한다: 시작 → 0일차 품질검사 연수(DayZero, 사무실 → 낙하실 → 사무실 한 바퀴) → 1일차 아침, 연수 건너뛰기 → 1일차 아침 (T-028·T-045).
+    // 엔딩·인사위원회의 다시 하기와 일시정지(P05)의 처음부터는 타이틀로 간다. 일시정지 동안은 방·시험·직원·움직임이 멈춘다 (PauseState).
+    // 한 씬 안에 방과 독립 화면을 모두 두고 지금 것만 켠다. 바꿀 때는 짧게 어두워졌다 밝아진다 (Screens 4장). 타이틀 뒤에는 사무실을 그대로 깐다.
     // 일차·점수(Career)와 요청서(Round)는 여기서 갖고, 방은 그 방의 물건과 걷기만, 독립 화면 그림은 Day2D, 글자는 RoomUI 가 맡는다.
     public sealed class RoomGame : MonoBehaviour
     {
@@ -38,8 +40,8 @@ namespace Jodal.PressLab.Room
 
         public enum Place { Office, Lab, Day }
 
-        // 하루 앞뒤 독립 화면 (Screens 3장)
-        public enum DayScreen { None, Briefing, Settlement, Shop, Committee, Ending }
+        // 하루 앞뒤 독립 화면 (Screens 3장)과 타이틀
+        public enum DayScreen { None, Title, Briefing, Settlement, Shop, Committee, Ending }
 
         // 인사위원회에 회부된 때 (공문의 "회부" 칸)
         public enum Referral { Verdict, Morning, Settlement }
@@ -73,9 +75,17 @@ namespace Jodal.PressLab.Room
         public LabRoom LabRoomOf(int i) => labs[i];
         public LabRoom ActiveLab => labs[Lab];      // 지금 요청서의 실험실
         public RoomUI Hud => hud;
+        public bool Training { get; private set; }  // 0일차 연수 중
+        public DayZero Tutorial { get; private set; }
+        public bool Paused => hud.Paused != RoomUI.PauseView.Closed;
+        public bool SoundOn { get; private set; } = true;   // 타이틀·일시정지의 소리 (저장하지 않는다 — Screens S01)
+
+        bool resume;        // 일시정지를 닫았다: 이 프레임이 끝나면 다시 돈다 (닫은 Esc 를 방이 또 받지 않게)
 
         void Awake()
         {
+            PauseState.On = false;
+            Tutorial = new DayZero(this);
             rng = seed != 0 ? new System.Random(seed) : new System.Random();
             hud.RoomDown += p => { if (Where == Place.Office) office.PointerDown(p); else if (Where == Place.Lab) ActiveLab.PointerDown(p); };
             hud.RoomDrag += p => { if (Where == Place.Office) office.PointerDrag(p); else if (Where == Place.Lab) ActiveLab.PointerDrag(p); };
@@ -87,27 +97,157 @@ namespace Jodal.PressLab.Room
             hud.GearPicked += PickGear;
             hud.GearBuy += () => BuyGear();
             day.WalkedOut += () => { if (Showing == DayScreen.Committee) hud.SetCommitteeReady(true); };
+            hud.TitleStarted += StartGame;
+            hud.TitleSkipped += SkipTraining;
+            hud.SoundToggled += ToggleSound;
+            hud.PausePressed += TogglePause;
+            hud.PauseResumed += ClosePause;
+            hud.PauseRestarted += RestartFromPause;
+            hud.DialogPressed += () => { if (Training && !Paused) Tutorial.Pressed(); };
+            hud.DialogFinished += FinishTraining;
+            hud.DialogSkipped += FinishTraining;
         }
 
-        // 방은 모두 켠 채로 씬에 저장되어 있다 (Awake 에서 그림을 다 그려 두려고). 여기서 1일차 아침 브리핑만 남긴다
+        // 방은 모두 켠 채로 씬에 저장되어 있다 (Awake 에서 그림을 다 그려 두려고). 여기서 타이틀(뒤에 사무실)만 남긴다
         void Start()
         {
             day.Build();
             var gears = new[] { Gear.Tests, Gear.Ai, Gear.Drop, Gear.Heat };
             hud.SetGearIcons(System.Array.ConvertAll(gears, day.Icon), System.Array.ConvertAll(gears, day.IconPoor), System.Array.ConvertAll(gears, day.IconSoon));
-            NewCareer();
-            office.gameObject.SetActive(false);
+            hud.SetSound(SoundOn);
             foreach (var l in labs) l.gameObject.SetActive(false);
-            day.gameObject.SetActive(true);
+            day.gameObject.SetActive(false);
+            office.gameObject.SetActive(true);
             Where = Place.Day;
             hud.SetRoomMode(false);
-            Show(DayScreen.Briefing);
+            Show(DayScreen.Title);
         }
 
-        void NewCareer()
+        void NewCareer() => NewCareer(1);
+
+        // day 0 은 0일차 연수 (그 기록은 연수가 끝나면 버린다 — 1일차는 새 Career)
+        void NewCareer(int day)
         {
             Career = new Career(rng);
-            BeginDay(1);
+            BeginDay(day);
+        }
+
+        // ---------- 타이틀 · 0일차 연수 (T-028 · T-045) ----------
+
+        // S01 시작: 0일차 연수 (사무실에서 시작한다)
+        public void StartGame()
+        {
+            if (Busy || Showing != DayScreen.Title) return;
+            Go(Place.Office, DayScreen.None, () =>
+            {
+                NewCareer(0);
+                SetTraining(true);
+                Tutorial.Begin();
+            });
+        }
+
+        // S01 연수 건너뛰기: 1일차 아침 브리핑으로
+        public void SkipTraining()
+        {
+            if (Busy || Showing != DayScreen.Title) return;
+            Go(Place.Day, DayScreen.Briefing, NewCareer);
+        }
+
+        // 0일차 마지막 줄의 "1일차로" · 대화창의 건너뛰기 (확인 없이): 연수 기록을 버리고 1일차 아침 브리핑으로
+        public void FinishTraining()
+        {
+            if (Busy || !Training || Paused) return;
+            Go(Place.Day, DayScreen.Briefing, () =>
+            {
+                SetTraining(false);
+                CloseWindows();
+                NewCareer();
+            });
+        }
+
+        void SetTraining(bool on)
+        {
+            Training = on;
+            hud.Practice = on;
+            if (!on) hud.ShowDialog(false);
+        }
+
+        // 연수 중이면 그 줄이 이것을 쓰게 하는가 (연수가 아니면 늘 된다). 방·창이 묻는다
+        public bool Lets(DayZero.Act a) => !Training || Tutorial.Allows(a);
+
+        // 연수 중 시키지 않은 것을 했다: 대화창을 흔든다
+        public void Nudge()
+        {
+            if (Training) Tutorial.Nudge();
+        }
+
+        // 떠 있는 창을 모두 닫는다 (타이틀로 돌아갈 때 · 연수를 끝낼 때)
+        void CloseWindows()
+        {
+            hud.HideRequest();
+            hud.HideVerdict();
+            hud.HideResult();
+            hud.HideBubble();
+            hud.HidePrompt();
+            var ui = ActiveLab.UI;
+            ui.CloseClipboard();
+            ui.HideConsole();
+            ui.HideStamp();
+        }
+
+        // ---------- 일시정지 P05 · 소리 ----------
+
+        public void TogglePause()
+        {
+            if (Paused) ClosePause();
+            else OpenPause();
+        }
+
+        // 방·시험·펼침 창·0일차에서 (타이틀·하루 앞뒤 화면에는 일시정지 버튼이 없다). 누르고 있던 손은 놓는다
+        public void OpenPause()
+        {
+            if (Busy || Paused || Where == Place.Day) return;
+            PauseState.On = true;
+            resume = false;
+            hud.ReleaseTouch();
+            ActiveLab.UI.ReleaseHold();
+            hud.ShowPause(RoomUI.PauseView.Menu);
+        }
+
+        public void ClosePause()
+        {
+            if (!Paused) return;
+            hud.ShowPause(RoomUI.PauseView.Closed);
+            resume = true;
+        }
+
+        // 처음부터 → 확인 → 타이틀로 (지금까지 한 일은 남지 않는다)
+        void RestartFromPause()
+        {
+            hud.ShowPause(RoomUI.PauseView.Closed);
+            PauseState.On = resume = false;
+            Go(Place.Day, DayScreen.Title, BackToTitle);
+        }
+
+        void BackToTitle()
+        {
+            SetTraining(false);
+            CloseWindows();
+        }
+
+        // 소리 켜기/끄기: 모든 소리를 끈다 (아직 소리 파일은 없다 — T-023·T-029)
+        public void ToggleSound()
+        {
+            SoundOn = !SoundOn;
+            AudioListener.volume = SoundOn ? 1 : 0;
+            hud.SetSound(SoundOn);
+        }
+
+        void LateUpdate()
+        {
+            if (!resume) return;
+            resume = false;
+            PauseState.On = false;
         }
 
         // 하루 시작: 그날 기록을 열고 시험 횟수를 채운 뒤, 어제 시험 없이 통과시킨 불량을 사고 소식으로 받는다 (1일차는 없다)
@@ -129,8 +269,10 @@ namespace Jodal.PressLab.Room
         {
             Showing = s;
             day.Show(s == DayScreen.Committee ? Day2D.Pose.Box : s == DayScreen.Ending ? Day2D.Pose.Joy : Day2D.Pose.None);
+            hud.ShowTitle(s == DayScreen.Title);
             switch (s)
             {
+                case DayScreen.Title: hud.HideDay(); office.ShowTitle(); break;
                 case DayScreen.Briefing: hud.ShowBriefing(Career, news, NewsPage, true); break;
                 case DayScreen.Settlement: hud.ShowSettlement(Career, news, late); break;
                 case DayScreen.Shop: hud.ShowShop(Career, Gear.Tests, true); break;
@@ -145,11 +287,12 @@ namespace Jodal.PressLab.Room
             if (Busy || Where != Place.Day) return;
             switch (Showing)
             {
+                case DayScreen.Title: StartGame(); break;
                 case DayScreen.Briefing: BriefingNext(); break;
                 case DayScreen.Settlement: SettlementNext(); break;
                 case DayScreen.Shop: Go(Place.Day, DayScreen.Briefing, () => BeginDay(Career.Day + 1)); break;
                 case DayScreen.Committee:
-                case DayScreen.Ending: Go(Place.Day, DayScreen.Briefing, NewCareer); break;    // 다시 하기: 타이틀(S01) 전까지 1일차 아침으로
+                case DayScreen.Ending: Go(Place.Day, DayScreen.Title, BackToTitle); break;    // 다시 하기: 타이틀로 (Screens S05·S06)
             }
         }
 
@@ -215,15 +358,26 @@ namespace Jodal.PressLab.Room
         public void CloseRequest()
         {
             if (!hud.RequestOpen) return;
+            if (!Lets(DayZero.Act.CloseRequest)) { Nudge(); return; }
             hud.HideRequest();
             if (Now == Step.Reading) Now = Step.ToLab;
         }
 
         // ---------- 판정 (실험실) ----------
 
-        // 점수·경고를 반영하고 P03·P04 에 보일 변화를 남긴다
+        // 점수·경고를 반영하고 P03·P04 에 보일 변화를 남긴다. 0일차 연수는 반영하지 않고 바뀌었을 값만 보인다 (흐리게 — GameDesign 3.10)
         public void Judge(Verdict v)
         {
+            if (Training)
+            {
+                Last = new RequestResult
+                {
+                    Verdict = v, Item = Round.Spec.Buy, Vendor = $"{Round.Chosen.Name} (가상)", DocNo = Round.DocNo,
+                    Number = Career.RequestInDay, Of = Career.Plan.Requests, ScoreDelta = v.Delta, FeeDelta = v.Fee, Warnings = Career.Warnings,
+                };
+                Now = Step.Judged;
+                return;
+            }
             int score0 = Career.Score, plan = Career.Plan.Requests;
             var fee0 = Career.Fee;
             var promoted = Career.Apply(Round, v);
@@ -254,6 +408,7 @@ namespace Jodal.PressLab.Room
         public void VerdictNext()
         {
             if (!hud.VerdictOpen || Busy) return;
+            if (!Lets(DayZero.Act.VerdictNext)) { Nudge(); return; }
             hud.HideVerdict();
             if (Career.Dismissed) Refer(Referral.Verdict);
             else ActiveLab.AfterVerdict();
@@ -271,7 +426,9 @@ namespace Jodal.PressLab.Room
         public void ConfirmResult()
         {
             if (!hud.ResultOpen || Busy) return;
+            if (!Lets(DayZero.Act.ResultOk)) { Nudge(); return; }
             hud.HideResult();
+            if (Training) { Now = Step.Waiting; return; }      // 연수는 한 건뿐 — 다음 팩스도 정산도 없이 마무리 줄
             if (Career.DayDone) Go(Place.Day, DayScreen.Settlement, () => late = Career.LastDay ? Career.ResolveAccidents() : new List<AccidentReport>());
             else
             {
@@ -300,9 +457,11 @@ namespace Jodal.PressLab.Room
             if (from == Place.Office) office.Leave();
             else if (from == Place.Lab) ActiveLab.Leave();
             between?.Invoke();
-            office.gameObject.SetActive(to == Place.Office);
+            // 타이틀 뒤에는 하루 앞뒤 화면 배경 대신 사무실을 그대로 깐다 (시안 S01)
+            var title = to == Place.Day && screen == DayScreen.Title;
+            office.gameObject.SetActive(to == Place.Office || title);
             for (var i = 0; i < labs.Length; i++) labs[i].gameObject.SetActive(to == Place.Lab && i == Lab);
-            day.gameObject.SetActive(to == Place.Day);
+            day.gameObject.SetActive(to == Place.Day && !title);
             Where = to;
             hud.SetRoomMode(to != Place.Day);
             if (to == Place.Day) Show(screen);
@@ -310,6 +469,7 @@ namespace Jodal.PressLab.Room
             {
                 Showing = DayScreen.None;
                 hud.HideDay();
+                hud.ShowTitle(false);
                 if (to == Place.Office) office.Enter(from == Place.Lab);
                 else ActiveLab.Enter();
             }
@@ -319,11 +479,23 @@ namespace Jodal.PressLab.Room
             if (to == Place.Office) office.Entered();
         }
 
-        // ---------- 독립 화면 키보드 (보조): Enter 주 버튼, 상점은 1~4 칸 고르기 · Space 구입 ----------
+        // ---------- 매 프레임: 일시정지 Esc(확인이면 메뉴로, 아니면 계속하기), 0일차 대화창 ----------
+        // ---------- 독립 화면 키보드 (보조): Enter 주 버튼(타이틀은 시작), 상점은 1~4 칸 고르기 · Space 구입 ----------
 
         void Update()
         {
             var kb = Keyboard.current;
+            if (Paused)
+            {
+                if (kb != null && kb.escapeKey.wasPressedThisFrame)
+                {
+                    if (hud.Paused == RoomUI.PauseView.Confirm) hud.ShowPause(RoomUI.PauseView.Menu);
+                    else ClosePause();
+                }
+                return;
+            }
+            if (PauseState.On) return;      // 방금 닫았다 (이 프레임 끝에 다시 돈다)
+            if (Training) Tutorial.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
             if (kb == null || Busy || Where != Place.Day) return;
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { DayPrimary(); return; }
             if (Showing != DayScreen.Shop) return;

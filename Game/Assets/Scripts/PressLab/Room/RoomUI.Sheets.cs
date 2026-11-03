@@ -45,11 +45,14 @@ namespace Jodal.PressLab.Room
         Text reqNo, reqCount, reqAgency, reqItem, reqQty, reqBudget, reqLabBar, reqCriterion;
 
         VerdictHead verHead, resHead;
-        Text verScore, verFee, verWarn, verPolicyLabel, verPolicyText, verNext;
+        Text verScore, verFee, verWarn, verPolicyLabel, verPolicyText, verNext, verNote;
         ReasonRow[] verLines;
 
-        Text resScore, resFee, resOk;
+        Text resScore, resFee, resOk, resNote, resTotalNote;
         Total resTotal;
+
+        // 0일차: 쌓이지 않는 값은 흐리게, 칸 띠 오른쪽에 그 말 (시안 4판 .cells.is-practice, GameDesign 3.10)
+        const string PracticeNote = "연수라 쌓이지 않아요", PracticeTotalNote = "1일차부터 쌓여요";
 
         public bool RequestOpen => request.Root.activeSelf;
         public bool VerdictOpen => verdict.Root.activeSelf;
@@ -67,6 +70,7 @@ namespace Jodal.PressLab.Room
         void BuildRequest()
         {
             var d = request = NewDoc("P01 Request", Layer.Sheet, "구매요청서", SheetW, BoxH, true, true);
+            d.Raise = true;
             // 머리: 문서 번호 | 오늘 n/m건
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
@@ -117,7 +121,7 @@ namespace Jodal.PressLab.Room
             verHead = BuildVerdictHead(d);
 
             // 변화: 실제로 바뀐 평가 점수 · 수수료 · 경고 (한 줄 세 칸, 값은 줄 안 숫자 역할) — 위 두 칸 + 아래 경고 줄은 보통 합격에서도 넘김이 생겨 되돌렸다 (10/30 통합 겹쳐 보기 뒤 브레인 결정)
-            Secbar(d.Content, "변화", out _);
+            Secbar(d.Content, "변화", out verNote);
             var cells = Cells(Block(d.Content), new[] { "평가 점수", "수수료", "경고" }, false, 3, true);
             foreach (var c in cells) UiKit.Apply(c, TextRole.Number);
             verScore = cells[0];
@@ -140,9 +144,10 @@ namespace Jodal.PressLab.Room
         {
             var v = r.Verdict;
             SetHead(verHead, r);
-            SetSigned(verScore, r.ScoreDelta, "점");
-            SetSigned(verFee, r.FeeDelta, "원");
-            verWarn.text = Dots(r.Warnings, UiKit.PaperInk, v.Warning ? 1 : 0);
+            SetSigned(verScore, r.ScoreDelta, "점", Practice);
+            SetSigned(verFee, r.FeeDelta, "원", Practice);
+            verWarn.text = Dots(r.Warnings, Practice ? UiKit.PaperMuted : UiKit.PaperInk, v.Warning && !Practice ? 1 : 0);
+            verNote.text = Practice ? PracticeNote : "";
 
             var k = 0;
             foreach (var line in v.Lines)
@@ -170,15 +175,16 @@ namespace Jodal.PressLab.Room
         void BuildResult()
         {
             var d = result = NewDoc("P04 Result", Layer.Sheet, "요청서 결과", SheetW, BoxH, true, true);
+            d.Raise = true;
             resHead = BuildVerdictHead(d);
 
-            Secbar(d.Content, "변화", out _);
+            Secbar(d.Content, "변화", out resNote);
             var cells = Cells(Block(d.Content), new[] { "평가 점수", "수수료" }, false, 2, true);
             resScore = cells[0];
             resFee = cells[1];
 
             // 종합 점수: 오늘 · 누적 · 직급과 다음 직급까지 막대 (하루 정산 S03 평가 칸과 같은 꼴, 경고는 없다)
-            Secbar(d.Content, "종합 점수", out _);
+            Secbar(d.Content, "종합 점수", out resTotalNote);
             resTotal = TotalPanel(Block(d.Content, bottom: 4), false);
 
             resOk = FootButton(d.Foot, () => ResultConfirmed?.Invoke(), out _);
@@ -189,8 +195,10 @@ namespace Jodal.PressLab.Room
         public void ShowResult(RequestResult r, Career c, bool last)
         {
             SetHead(resHead, r);
-            SetSigned(resScore, r.ScoreDelta, "점");
-            SetSigned(resFee, r.FeeDelta, "원");
+            SetSigned(resScore, r.ScoreDelta, "점", Practice);
+            SetSigned(resFee, r.FeeDelta, "원", Practice);
+            resNote.text = Practice ? PracticeNote : "";
+            resTotalNote.text = Practice ? PracticeTotalNote : "";
             SetTotal(resTotal, c);
             resOk.text = (last ? "하루 정산으로" : "확인") + Key("Enter");
             OpenDoc(result, true, true);
@@ -321,10 +329,11 @@ namespace Jodal.PressLab.Room
             });
         }
 
-        static void SetSigned(Text t, long n, string unit)
+        // muted: 0일차처럼 쌓이지 않는 값이면 흐리게
+        static void SetSigned(Text t, long n, string unit, bool muted = false)
         {
             t.text = (n > 0 ? "+" : n < 0 ? Minus : "") + Math.Abs(n).ToString("N0", CultureInfo.InvariantCulture) + unit;
-            t.color = n > 0 ? UiKit.Pass : n < 0 ? UiKit.Fail : UiKit.PaperInk;
+            t.color = muted ? UiKit.PaperMuted : n > 0 ? UiKit.Pass : n < 0 ? UiKit.Fail : UiKit.PaperInk;
         }
     }
 }

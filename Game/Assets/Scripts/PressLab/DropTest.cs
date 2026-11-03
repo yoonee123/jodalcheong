@@ -112,6 +112,7 @@ namespace Jodal.PressLab
 
         void Update()
         {
+            if (PauseState.On) return;      // 일시정지 (P05): 추·안전모·연출이 그 자리에 멈춘다
             var realDt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
             var dt = TickTime(realDt) * (pre ? PreScale : 1);
             if (spec != null) UpdateDrop(dt, realDt);
