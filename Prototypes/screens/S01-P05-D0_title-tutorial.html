@@ -17,14 +17,16 @@
 
   ── 크기 · 칸 (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다) ─────────
   이름                    · 자리 (x, y)            · 크기              · 메모
-  대화창 (방·펼침 창)       · 198, 948               · 1524 × 116         · 종이색, 6px 선 + 안쪽 4px 선 + 딱딱한 그림자 10. 대사(Body) 왼쪽 · 입력 표시 오른쪽 · 넘기기 ▼ 오른쪽 아래
-  대화창 (낙하 시험 중)     · 700, 948               · 1196 × 116         · 왼쪽 아래 시험 제어반(40~660)을 피해 오른쪽으로
-  건너뛰기                 · 대화창 오른쪽 끝 −18, 896 · 162 × 64          · 대화창 위 오른쪽, 늘 보임. 아래 12px 가 대화창 테두리에 걸친다
-  선배 주무관 (도트)        · 사무실 420 · 낙하실 210 · 시험 중 714, 아래 끝 = 대화창 위 끝 948 · 30×46 도트 = 180 × 276 · 직원(20×37)보다 한 둘레 크게. 직원·펼침 창과 겹치지 않는 자리
-  입력 표시                · 대화창 안 오른쪽         · 키 56 높이(Space 등은 넓게) / 손가락 50 × 60 · 키 모양 [E] [A][D] [Esc] [Space] [Enter] + 할 일 · 터치 기기에서는 손가락 그림
-  펼침 창 (0일차)           · 가운데, y 482 가운데     · 높이는 내용에 맞춤, 최대 896 · 대화창 위에 다 보이게 올렸다 (P02 1180 폭 그대로, P03 도 내용 높이)
-  S01 제목판               · 가운데, 위 180           · 내용 크기 (약 560 × 220) · 문서 상자와 같은 갈색 틀·금색 못
-  S01 버튼                 · 가운데, 위 500, 폭 600   · 시작 132 · 소리 96 · (연수 건너뛰기 96) · 시작은 노란 줄무늬(압착 가압 버튼과 같은 꼴), 나머지는 문서 버튼
+  대화창 (방·펼침 창)       · 198, 900 (아래 끝 1068) · 1524 × 168 (줄이 늘면 위로) · 2판(11/03 사용자 "1.5배"): 116 → 168, 대사 Body 26 → .t-dialog 39. 종이색, 6px 선 + 안쪽 4px 선 + 딱딱한 그림자 10.
+                                                                               대사 왼쪽 · 입력 표시 오른쪽 · 넘기기 ▼ 오른쪽 아래 (24×20). 판정서(P03)가 떠 있는 동안은 숨긴다 (11/03 브레인 결정)
+  대화창 (낙하 시험 중)     · 700, 900               · 1196 × 168         · 왼쪽 아래 시험 제어반(40~660)을 피해 오른쪽으로
+  건너뛰기                 · 대화창 오른쪽 끝, 848    · 약 170 × 64        · 대화창 위 오른쪽, 늘 보임. 아래 12px 가 대화창 테두리에 걸친다 (대화창 위 끝 − 52)
+  선배 주무관 (도트)        · 사무실 420 · 낙하실 210 · 시험 중 714, 아래 끝 = 대화창 위 끝 900 · 30×46 도트 = 180 × 276 · 직원(20×37)보다 한 둘레 크게. 직원·펼침 창과 겹치지 않는 자리
+  입력 표시                · 대화창 안 오른쪽         · 키 64 높이(Space 등은 넓게) / 손가락 60 × 72 · 키 모양 [E] [A][D] [Esc] [Space] [Enter] + 할 일(BodyStrong) · 다른 방법(Body). 터치 기기에서는 손가락 그림
+  펼침 창 (0일차)           · 가운데, y 489 가운데     · 높이는 내용에 맞춤, 최대 910 · 대화창 위로 올렸다 — 버튼 줄이 대화창 위에 보이고 아래 틀만 대화창에 덮인다 (P02 1180 폭 그대로)
+  펼침 창 P03 (0일차)       · 가운데 (게임 자리)       · 760 × 1024         · 판정서 동안은 대화창을 숨기니 1~5일차와 같은 자리·크기
+  S01 제목판               · 가운데, 위 180           · 내용 크기 (약 700 × 280) · 문서 상자와 같은 갈색 틀·금색 못. 게임 제목은 Hero (11/03 브레인 결정)
+  S01 버튼                 · 가운데, 위 520, 폭 600   · 시작 132 · 연수 건너뛰기 64 · 소리 96 · 시작은 노란 줄무늬(압착 가압 버튼과 같은 꼴), 연수 건너뛰기는 틀 없는 작은 글자 버튼(11/03 브레인 결정), 소리는 문서 버튼
   S01 아래 표기             · 가운데, 아래 36          · 내용 크기          · 가상 표기 · 글꼴 출처 두 줄 (Caption)
   P05 일시정지             · 가운데                   · 760 × 내용 높이     · 계속하기(96, 노랑) / 처음부터 · 소리 · 조작 안내 (84 셋) / 펼치면 조작 안내 표
   오른쪽 위 일차 · 일시정지  · 여백 24                  · 120 / 120 × 120    · 0일차에도 있다. 일시정지를 누르면 P05
@@ -45,12 +47,12 @@
   12 · 5 클립보드   · 닫고 시험대 앞으로 가요.                                                        · 닫기
   13 · 6 낙하 시험  · 시험대 앞에서 시험을 시작해요.                                                  · 시험대 쓰기 (E / 시험대 누르기) → 제어반
   14 · 6 낙하 시험  · 당기기를 누르고 있으면 추가 올라가요.                                            · 당기기 누르기 시작 (Space / 버튼 누르고 있기)
-  15 · 6 낙하 시험  · 규격 띠에서 손을 떼요. 띠를 넘겨 떨어뜨리면 안전모에 금이 가요.                    · 규격 띠 안에서 떼기 (낮으면 그냥 다시, 넘기면 금 — 낙하 시안 5판 그대로)
+  15 · 6 낙하 시험  · 규격 띠에서 손을 떼요. 넘기면 금이 가요.                                          · 규격 띠 안에서 떼기 (낮으면 그냥 다시, 넘기면 금 — 낙하 시안 5판 그대로)
   (15') · 갈래      · 괜찮아요. 새 안전모로 다시 해 봐요.                                              · 누르기 (세 번 넘겨 깨졌을 때만 → 14 로)
-  16 · 7 판정서     · 합격이에요! 결과는 판정서에 남아요.                                              · 판정서 다음 (Enter / 다음 버튼)
-  17 · 7 판정서     · 이제 사무실로 돌아가요.                                                         · 사무실 문 쓰기 → 사무실, P04
-  18 · 7 마무리     · 실제 업무라면 여기서 점수와 수수료가 쌓여요.                                       · 요청서 결과 확인 (Enter / 확인 버튼)
-  19 · 7 마무리     · 오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.                                  · 대화창의 "1일차로" 버튼 → S02 1일차
+  —  · 7 판정서     · (대화창 숨김 — 판정서만)                                                         · 판정서 다음 (Enter / 다음 버튼)
+  16 · 7 판정서     · 합격이에요! 이제 사무실로 돌아가요.                                               · 사무실 문 쓰기 → 사무실, P04
+  17 · 7 마무리     · 실제 업무라면 여기서 점수와 수수료가 쌓여요.                                       · 요청서 결과 확인 (Enter / 확인 버튼)
+  18 · 7 마무리     · 오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.                                  · 대화창의 "1일차로" 버튼(Heading) → S02 1일차
   대화창이 떠 있는 동안 화면의 다른 물건·버튼은 그 줄이 시키는 것만 쓸 수 있다 (Screens 2.6 초기안). 다른 것을 누르면 대화창이 살짝 흔들린다.
   0일차는 점수·수수료·경고·시험 횟수가 쌓이지 않는다 — P03·P04 의 값은 흐린 글자 + "연수라 … 쌓이지 않아요" 한 줄 (GameDesign 3.10).
 
@@ -60,6 +62,7 @@
 
   ── 글자 (Screens 7.1, 10/30 브레인 결정 반영) ────────────────────────────────────────────────────
   글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열두 개(.t-hero … .t-code, .t-tag 포함)로만 정한다. 자간 없음. 줄 바꿈은 띄어쓰기에서만(word-break: keep-all).
+  ⚠ 2판에서 대화창 대사에만 쓰는 역할 .t-dialog(본문 Regular 39 · 줄 간격 1.35 = Body × 1.5)를 더했다 (11/03 사용자 "대화창과 텍스트 1.5배"). 표에 없는 역할이라 브레인이 Screens 7.1 에 더할 때까지 제안이다.
   가운데 맞춤 글자(버튼·제목 패·칸 띠·칩·키)는 .vc 로 글자 모양의 위아래 가운데를 칸 가운데에 맞춘다 — 역할마다 실제 글꼴을 재서 한 곳(measureVc)에서 보정한다.
   숫자 역할(.t-number·.t-number-lg·.t-code)에는 숫자·기호·단위만 둔다 ("원·건·개" 같은 붙는 한 글자는 둔다).
   글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
@@ -121,6 +124,8 @@
   .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption, 0px); }
   .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption-strong, 0px); }
   .t-tag           { font-family: var(--font-body);    font-weight: 700; font-size: 17px;  line-height: 1.1;  --vc: var(--vc-tag, 0px); }
+  /* ⚠ 시안이 더한 역할 (11/03 사용자 "대화창을 키우고 텍스트도 1.5배") — 0일차 대화창 대사만. Body × 1.5. 브레인이 Screens 7.1 에 더할 때까지 제안 */
+  .t-dialog        { font-family: var(--font-body);    font-weight: 400; font-size: 39px;  line-height: 1.35; --vc: var(--vc-dialog, 0px); }
   .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; --vc: var(--vc-number, 0px); }
   .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1;    --vc: var(--vc-number-lg, 0px); }
   .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2;  --vc: var(--vc-code, 0px); }
@@ -254,6 +259,7 @@
     border: 6px solid var(--line); box-shadow: inset 0 0 0 6px var(--box-edge), 12px 12px 0 var(--line);
   }
   .box.wide { width: 1180px; }
+  .box.full { top: 540px; height: 1024px; max-height: 1024px; }   /* P03: 0일차도 판정서가 떠 있는 동안은 대화창을 숨기니 게임 자리 그대로 (11/03 브레인 결정) */
   .box.in { animation: boxIn 0.28s steps(4, end); }
   @keyframes boxIn { from { transform: translate(-50%, calc(-50% - 24px)); opacity: 0.3; } to { transform: translate(-50%, -50%); opacity: 1; } }
   .plaque {
@@ -372,8 +378,8 @@
   /* ---------- 0일차 대화창 (Screens 2.6, 새로 그림): 아래 가운데 · 그 위에 선배 · 오른쪽 위 건너뛰기 ---------- */
   #dlg { z-index: 6; }
   .dlg-box {
-    position: absolute; left: 198px; top: 948px; width: 1524px; height: 116px; box-sizing: border-box; pointer-events: auto;
-    display: flex; align-items: center; gap: 32px; padding: 0 58px 0 40px;
+    position: absolute; left: 198px; bottom: 12px; width: 1524px; min-height: 168px; box-sizing: border-box; pointer-events: auto;
+    display: flex; align-items: center; gap: 36px; padding: 20px 76px 20px 52px;
     background: var(--paper); color: var(--paper-ink); border: 6px solid var(--line);
     box-shadow: inset 0 0 0 4px var(--rule), 10px 10px 0 var(--line);
   }
@@ -383,37 +389,37 @@
   @keyframes nudge { 0%, 100% { translate: 0 0; } 20% { translate: -8px 0; } 40% { translate: 8px 0; } 60% { translate: -6px 0; } 80% { translate: 6px 0; } }
   .dlg-text { flex: 1 1 auto; min-width: 0; margin: 0; text-wrap: pretty; }
   .dlg-text .rest { color: transparent; }   /* 글자 흘림: 아직 안 나온 글자도 자리를 잡아 두어 줄이 흔들리지 않게 */
-  .dlg-hint { flex: none; display: flex; align-items: center; gap: 16px; }
+  .dlg-hint { flex: none; display: flex; align-items: center; gap: 18px; }
   .hint-keys { display: flex; align-items: center; gap: 8px; }
   .hint-words { display: grid; gap: 0; }
   .hint-main { color: var(--paper-ink); white-space: nowrap; }
   .hint-sub { color: var(--paper-muted); white-space: nowrap; }
   .key {
-    min-width: 56px; height: 56px; padding: 0 12px; box-sizing: border-box; display: grid; place-items: center;
+    min-width: 64px; height: 64px; padding: 0 14px; box-sizing: border-box; display: grid; place-items: center;
     background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 0 4px 0 var(--line); white-space: nowrap;
   }
   .key.sm { min-width: 46px; height: 46px; padding: 0 10px; box-shadow: 0 3px 0 var(--line); }
-  .finger { width: 50px; height: 60px; color: var(--paper-ink); shape-rendering: crispEdges; }
+  .finger { width: 60px; height: 72px; color: var(--paper-ink); shape-rendering: crispEdges; }
   .dlg-go {
-    flex: none; height: 76px; padding: 0 34px; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer;
+    flex: none; height: 104px; padding: 0 48px; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer;
     background: var(--accent); color: var(--accent-ink); border: 5px solid var(--line); box-shadow: 0 6px 0 var(--line);
   }
   .dlg-go:active { transform: translateY(6px); box-shadow: none; }
   .dlg-more {
-    position: absolute; right: 20px; bottom: 16px; width: 0; height: 0;
-    border-style: solid; border-width: 16px 13px 0; border-color: var(--paper-ink) transparent transparent;
+    position: absolute; right: 26px; bottom: 22px; width: 0; height: 0;
+    border-style: solid; border-width: 24px 20px 0; border-color: var(--paper-ink) transparent transparent;
     animation: more 0.9s steps(1, end) infinite;
   }
   @keyframes more { 50% { opacity: 0; } }
   .dlg-skip {
-    position: absolute; right: 198px; top: 896px; height: 64px; padding: 0 18px; pointer-events: auto; z-index: 1;
+    position: absolute; right: 198px; top: 848px; height: 64px; padding: 0 18px; pointer-events: auto; z-index: 1;
     display: flex; align-items: center; gap: 10px; cursor: pointer; white-space: nowrap;
     background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 0 5px 0 var(--line);
   }
   #dlg.is-test .dlg-skip { right: 24px; }
   .dlg-skip:hover { background: var(--accent); color: var(--accent-ink); }
   .dlg-skip:active { transform: translateY(5px); box-shadow: none; }
-  .senior { position: absolute; top: 672px; width: 180px; height: 276px; image-rendering: pixelated; z-index: 1; }
+  .senior { position: absolute; top: 624px; width: 180px; height: 276px; image-rendering: pixelated; z-index: 1; }
   .ico { flex: none; width: 30px; height: 24px; shape-rendering: crispEdges; }
 
   /* ---------- S01 타이틀 (새로 그림): 어둡게 깐 사무실 위에 제목판 · 버튼 · 아래 표기 ---------- */
@@ -429,10 +435,12 @@
       var(--box);
     border: 6px solid var(--line); box-shadow: inset 0 0 0 6px var(--box-edge), 12px 12px 0 var(--line);
   }
-  .logo-paper { display: grid; justify-items: center; gap: 12px; padding: 34px 96px 28px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line); }
+  .logo-paper { display: grid; justify-items: center; gap: 14px; padding: 30px 90px 26px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line); }
   .logo-title { margin: 0; white-space: nowrap; }
   .logo-sub { margin: 0; color: var(--paper-muted); white-space: nowrap; }
-  .title-btns { position: absolute; left: 50%; top: 500px; transform: translateX(-50%); width: 600px; display: grid; gap: 22px; pointer-events: auto; }
+  .title-btns { position: absolute; left: 50%; top: 520px; transform: translateX(-50%); width: 600px; display: grid; gap: 16px; pointer-events: auto; }
+  .title-skip { height: 64px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; cursor: pointer; background: none; border: 0; color: var(--panel-ink); }
+  .title-skip:hover { color: var(--accent); }
   .start-btn {
     height: 132px; display: flex; align-items: center; justify-content: center; gap: 22px; cursor: pointer;
     color: var(--accent-ink); border: 6px solid var(--line);
@@ -597,7 +605,7 @@
 
   <!-- P03 판정서 (낙하실) -->
   <section class="scr sheet-scr" id="p03" aria-label="P03 판정서" hidden>
-    <article class="box" role="dialog" aria-labelledby="p3Title">
+    <article class="box full" role="dialog" aria-labelledby="p3Title">
       <span class="plaque t-heading" id="p3Title"><span class="vc">판정서</span></span>
       <div class="paper">
         <header class="vhead">
@@ -649,12 +657,12 @@
   <section class="scr" id="dlg" aria-label="0일차 대화창" hidden>
     <canvas class="senior" id="senior" width="30" height="46" aria-label="선배 주무관"></canvas>
     <div class="dlg-box" id="dlgBox">
-      <p class="dlg-text t-body" id="dlgText"><span id="dlgShown"></span><span class="rest" id="dlgRest"></span></p>
+      <p class="dlg-text t-dialog" id="dlgText"><span id="dlgShown"></span><span class="rest" id="dlgRest"></span></p>
       <div class="dlg-hint" id="dlgHint" hidden>
         <div class="hint-keys" id="hintKeys"></div>
-        <div class="hint-words"><b class="hint-main t-caption-strong" id="hintMain"></b><span class="hint-sub t-caption" id="hintSub"></span></div>
+        <div class="hint-words"><b class="hint-main t-body-strong" id="hintMain"></b><span class="hint-sub t-body" id="hintSub"></span></div>
       </div>
-      <button class="dlg-go t-body-strong" id="dlgGo" type="button" hidden><span class="vc">1일차로</span></button>
+      <button class="dlg-go t-heading" id="dlgGo" type="button" hidden><span class="vc">1일차로</span></button>
       <i class="dlg-more" id="dlgMore" aria-hidden="true"></i>
     </div>
     <button class="dlg-skip t-body-strong" id="dlgSkip" type="button"><span class="vc">건너뛰기</span><svg class="ico" id="skipIco" viewBox="0 0 10 7" aria-hidden="true"></svg></button>
@@ -665,13 +673,13 @@
     <div class="t-dim"></div>
     <div class="logo">
       <div class="logo-paper">
-        <h1 class="logo-title t-title">조달 검수</h1>
+        <h1 class="logo-title t-hero">조달 검수</h1>
         <p class="logo-sub t-caption">(가제 · 제목 미정)</p>
       </div>
     </div>
     <div class="title-btns">
       <button class="start-btn t-heading" id="sStart" type="button"><span class="vc">시작</span><kbd class="key t-code"><span class="vc">Enter</span></kbd></button>
-      <button class="sheet-btn t-body-strong" id="sSkip" type="button" hidden><span class="vc">연수 건너뛰기 · 1일차부터</span></button>
+      <button class="title-skip t-body-strong" id="sSkip" type="button"><span class="vc">연수 건너뛰기</span><svg class="ico" id="sSkipIco" viewBox="0 0 10 7" aria-hidden="true"></svg></button>
       <button class="sheet-btn t-body-strong" id="sSound" type="button"><svg class="ico" id="sSoundIco" viewBox="0 0 11 8" aria-hidden="true"></svg><span class="vc" id="sSoundText">소리 켜짐</span></button>
     </div>
     <div class="credits">
@@ -1373,9 +1381,10 @@ const LINES = [
   { id: 'close2', step: 'clipboard', text: '닫고 시험대 앞으로 가요.', need: 'close:p02', hint: 'close', allow: ['p02close', 'pick'] },
   { id: 'start', step: 'drop', text: '시험대 앞에서 시험을 시작해요.', need: 'use:equip', hint: 'useEquip', allow: ['walk', 'equip'] },
   { id: 'hold', step: 'drop', text: '당기기를 누르고 있으면 추가 올라가요.', need: 'haul', hint: 'hold', allow: ['drop'] },
-  { id: 'release', step: 'drop', text: '규격 띠에서 손을 떼요. 띠를 넘겨 떨어뜨리면 안전모에 금이 가요.', need: 'drop', hint: 'release', allow: ['drop'] },
-  { id: 'judge', step: 'judge', text: '합격이에요! 결과는 판정서에 남아요.', need: 'close:p03', hint: 'nextBtn', allow: ['p03next'], pose: 'joy' },
-  { id: 'back', step: 'judge', text: '이제 사무실로 돌아가요.', need: 'enter:office', hint: 'useDoor', allow: ['walk', 'officeDoor'] },
+  { id: 'release', step: 'drop', text: '규격 띠에서 손을 떼요. 넘기면 금이 가요.', need: 'drop', hint: 'release', allow: ['drop'] },
+  // 판정서(P03)가 떠 있는 동안은 대화창을 숨긴다 (11/03 브레인 결정) — 이 줄은 말하지 않고 판정서의 다음만 기다린다
+  { id: 'judge', step: 'judge', text: '', need: 'close:p03', allow: ['p03next'], silent: true },
+  { id: 'back', step: 'judge', text: '합격이에요! 이제 사무실로 돌아가요.', need: 'enter:office', hint: 'useDoor', allow: ['walk', 'officeDoor'], pose: 'joy' },
   { id: 'result', step: 'wrap', text: '실제 업무라면 여기서 점수와 수수료가 쌓여요.', need: 'close:p04', hint: 'okBtn', allow: ['p04ok'] },
   { id: 'end', step: 'wrap', text: '오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.', need: 'finish', pose: 'wave' },
 ];
@@ -1411,7 +1420,7 @@ const DROP_ONLY = ['locked', 'closed', 'locked'];   // 이번 요청서의 실�
 const idx = (id) => LINES.findIndex((l) => l.id === id);
 
 // 시안 상태: G = 화면, T = 0일차 진행
-const G = { view: 's01', pause: null, sound: true, titleSkip: false, input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+const G = { view: 's01', pause: null, sound: true, input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
 const T = { line: 0, retry: false, typed: 0, wait: false, room: 'office', sheet: 'none', fax: 'idle', desk: 'empty', doors: [...ALL_CLOSED], picked: -1,
   wx: OSPOTS.start, target: null, pendingUse: null, walking: false, fading: false };
 const lineNow = () => (T.retry ? RETRY : LINES[T.line]);
@@ -1458,6 +1467,7 @@ function setIcon(svg, rows) {
 }
 function iconSvg(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); setIcon(s, ICONS[name]); return s; }
 setIcon($('#skipIco'), ICONS.skip);
+setIcon($('#sSkipIco'), ICONS.skip);
 function keycap(k, sm) { const kb = el('kbd', `key${sm ? ' sm' : ''} t-code`); kb.append(el('span', 'vc', k)); return kb; }
 for (const cell of document.querySelectorAll('.tkeys[data-keys]')) cell.replaceChildren(...cell.dataset.keys.split(' ').map((k) => keycap(k, true)));
 
@@ -1975,9 +1985,14 @@ function renderHint(L) {
 }
 function renderDialog() {
   if (G.view !== 'd0') return;
-  const L = lineNow(), testing = S.mode === 'test' && T.sheet === 'none';   // 판정서가 뜨면 제어반은 어둡게 덮이니 대화창을 가운데로 돌린다
+  if (ui.dlg.hidden) return;
+  const L = lineNow(), testing = S.mode === 'test' && T.sheet === 'none';
   ui.dlg.classList.toggle('is-test', testing);
   ui.senior.style.left = `${testing ? 714 : T.room === 'office' ? 420 : 210}px`;
+  // 대화창은 아래 끝(1068)에 붙고 줄이 늘면 위로 자란다 — 선배는 그 위 끝에 서고, 건너뛰기는 위 끝에 걸친다
+  const top = 1068 - ui.dlgBox.offsetHeight;
+  ui.senior.style.top = `${top - 276}px`;
+  ui.dlgSkip.style.top = `${top - 52}px`;
   const n = Math.min(L.text.length, Math.floor(T.typed));
   setText(ui.dlgShown, 'dShown', L.text.slice(0, n));
   setText(ui.dlgRest, 'dRest', L.text.slice(n));
@@ -1996,7 +2011,6 @@ function typeStep(dt) {
 
 /* ---------- 타이틀 · 일시정지 ---------- */
 function renderTitle() {
-  ui.sSkip.hidden = !G.titleSkip;
   ui.sSoundText.textContent = G.sound ? '소리 켜짐' : '소리 꺼짐';
   setIcon($('#sSoundIco'), G.sound ? ICONS.soundOn : ICONS.soundOff);
 }
@@ -2039,7 +2053,7 @@ function updateUi() {
   const d0 = G.view === 'd0';
   document.documentElement.dataset.input = G.input;
   ui.title.hidden = d0;
-  ui.dlg.hidden = !d0;
+  ui.dlg.hidden = !d0 || T.sheet === 'p03';   // 판정서 동안 대화창 숨김 (11/03 브레인 결정)
   ui.hud.hidden = !d0;
   // 안내 문구 (Screens 2.2 — 문구는 초기안). 처음 인사 세 줄 동안은 비운다
   const i = T.line;
@@ -2232,7 +2246,7 @@ function refreshTool() {
   const sound = group('소리', [[true, '켜짐'], [false, '꺼짐']], (v) => v === G.sound, (v) => { G.sound = v; updateUi(); });
   const groups = [];
   if (cur === 's01') {
-    groups.push(sound, group('연수 건너뛰기 버튼 (⚠ 미정)', [[false, '없음'], [true, '있음']], (v) => v === G.titleSkip, (v) => { G.titleSkip = v; updateUi(); }));
+    groups.push(sound);
   } else if (cur === 'p05') {
     groups.push(group('상태', [['menu', '보통'], ['confirm', '처음부터 확인'], ['controls', '조작 안내 펼침']], (v) => v === G.pause, (v) => { G.pause = v; updateUi(); }), sound);
   } else {
@@ -2301,7 +2315,7 @@ function shotSetup() {
 }
 
 /* ---------- 상하 가운데 보정 (.vc): 역할마다 실제 글꼴의 글자 모양 가운데와 줄 상자 가운데의 차이를 잰다 ---------- */
-const VC_ROLES = [['hero', '가'], ['title', '가'], ['heading', '가'], ['label', '가'], ['body', '가'], ['body-strong', '가'], ['caption', '가'], ['caption-strong', '가'], ['tag', '가'], ['number', '0'], ['number-lg', '0'], ['code', '0']];
+const VC_ROLES = [['hero', '가'], ['title', '가'], ['heading', '가'], ['label', '가'], ['body', '가'], ['body-strong', '가'], ['caption', '가'], ['caption-strong', '가'], ['tag', '가'], ['dialog', '가'], ['number', '0'], ['number-lg', '0'], ['code', '0']];
 function measureVc() {
   const probe = el('span'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';
   document.body.append(probe);
