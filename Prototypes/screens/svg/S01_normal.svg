@@ -10,52 +10,89 @@
   <g id="screen-s01" data-name="S01 타이틀">
    <rect x="-4" y="-4" width="968" height="548" fill="#141821" fill-opacity="0.58"/>
    <g>
-    <rect x="360" y="96" width="252" height="114.5" fill="#0a0c10"/>
-    <rect x="354" y="90" width="252" height="114.5" fill="#4a3426"/>
-    <rect x="592" y="190.5" width="6" height="6" fill="#d4a72c"/>
-    <rect x="362" y="190.5" width="6" height="6" fill="#d4a72c"/>
-    <rect x="592" y="98" width="6" height="6" fill="#d4a72c"/>
-    <rect x="362" y="98" width="6" height="6" fill="#d4a72c"/>
-    <path d="M357 93h246v3h-246ZM357 198.5h246v3h-246ZM357 96h3v102.5h-3ZM600 96h3v102.5h-3Z" fill="#7a5531"/>
-    <rect x="355.5" y="91.5" width="249" height="111.5" fill="none" stroke="#0a0c10" stroke-width="3"/>
+    <rect x="308.5" y="96" width="355" height="140.5" fill="#0a0c10"/>
+    <rect x="302.5" y="90" width="355" height="140.5" fill="#4a3426"/>
+    <rect x="643.5" y="216.5" width="6" height="6" fill="#d4a72c"/>
+    <rect x="310.5" y="216.5" width="6" height="6" fill="#d4a72c"/>
+    <rect x="643.5" y="98" width="6" height="6" fill="#d4a72c"/>
+    <rect x="310.5" y="98" width="6" height="6" fill="#d4a72c"/>
+    <path d="M305.5 93h349v3h-349ZM305.5 224.5h349v3h-349ZM305.5 96h3v128.5h-3ZM651.5 96h3v128.5h-3Z" fill="#7a5531"/>
+    <rect x="304" y="91.5" width="352" height="137.5" fill="none" stroke="#0a0c10" stroke-width="3"/>
     <g>
-     <rect x="369" y="105" width="222" height="84.5" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
-     <text font-family="TmonMonsoriOTF" font-size="32" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="417.92" y="146">조달 검수</tspan></text>
-     <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="442.95" y="171">(가제 · 제목 미정)</tspan></text>
+     <rect x="317.5" y="105" width="325" height="110.5" fill="#edf1f3" stroke="#0a0c10" stroke-width="2"/>
+     <text font-family="TmonMonsoriOTF" font-size="60" font-weight="900" fill="#1f262c" xml:space="preserve"><tspan x="363.6" y="164.5">조달 검수</tspan></text>
+     <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="442.95" y="198">(가제 · 제목 미정)</tspan></text>
     </g>
    </g>
    <g>
     <g>
-     <rect x="330" y="254.5" width="300" height="66" fill="#0a0c10"/>
-     <rect x="330" y="250" width="300" height="66" fill="#f2c94c"/>
-     <path d="M624.1 306L627 306L627 313L617.1 313Z" fill="#1e1a0e"/>
-     <path d="M604.3 306L614.2 306L607.2 313L597.3 313Z" fill="#1e1a0e"/>
-     <path d="M584.5 306L594.4 306L587.4 313L577.5 313Z" fill="#1e1a0e"/>
-     <path d="M564.7 306L574.6 306L567.6 313L557.7 313Z" fill="#1e1a0e"/>
-     <path d="M544.9 306L554.8 306L547.8 313L537.9 313Z" fill="#1e1a0e"/>
-     <path d="M525.11 306L535.01 306L528.01 313L518.11 313Z" fill="#1e1a0e"/>
-     <path d="M505.31 306L515.21 306L508.21 313L498.31 313Z" fill="#1e1a0e"/>
-     <path d="M485.51 306L495.41 306L488.41 313L478.51 313Z" fill="#1e1a0e"/>
-     <path d="M465.71 306L475.61 306L468.61 313L458.71 313Z" fill="#1e1a0e"/>
-     <path d="M445.91 306L455.81 306L448.81 313L438.91 313Z" fill="#1e1a0e"/>
-     <path d="M426.11 306L436.01 306L429.01 313L419.11 313Z" fill="#1e1a0e"/>
-     <path d="M406.31 306L416.21 306L409.21 313L399.31 313Z" fill="#1e1a0e"/>
-     <path d="M386.51 306L396.41 306L389.41 313L379.51 313Z" fill="#1e1a0e"/>
-     <path d="M366.71 306L376.61 306L369.61 313L359.71 313Z" fill="#1e1a0e"/>
-     <path d="M346.91 306L356.81 306L349.81 313L339.91 313Z" fill="#1e1a0e"/>
-     <path d="M333 306L337.02 306L333 310.02Z" fill="#1e1a0e"/>
-     <rect x="331.5" y="251.5" width="297" height="63" fill="none" stroke="#0a0c10" stroke-width="3"/>
-     <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1e1a0e" xml:space="preserve"><tspan x="432.53" y="289.42">시작</tspan></text>
+     <rect x="330" y="264.5" width="300" height="66" fill="#0a0c10"/>
+     <rect x="330" y="260" width="300" height="66" fill="#f2c94c"/>
+     <path d="M624.1 316L627 316L627 323L617.1 323Z" fill="#1e1a0e"/>
+     <path d="M604.3 316L614.2 316L607.2 323L597.3 323Z" fill="#1e1a0e"/>
+     <path d="M584.5 316L594.4 316L587.4 323L577.5 323Z" fill="#1e1a0e"/>
+     <path d="M564.7 316L574.6 316L567.6 323L557.7 323Z" fill="#1e1a0e"/>
+     <path d="M544.9 316L554.8 316L547.8 323L537.9 323Z" fill="#1e1a0e"/>
+     <path d="M525.11 316L535.01 316L528.01 323L518.11 323Z" fill="#1e1a0e"/>
+     <path d="M505.31 316L515.21 316L508.21 323L498.31 323Z" fill="#1e1a0e"/>
+     <path d="M485.51 316L495.41 316L488.41 323L478.51 323Z" fill="#1e1a0e"/>
+     <path d="M465.71 316L475.61 316L468.61 323L458.71 323Z" fill="#1e1a0e"/>
+     <path d="M445.91 316L455.81 316L448.81 323L438.91 323Z" fill="#1e1a0e"/>
+     <path d="M426.11 316L436.01 316L429.01 323L419.11 323Z" fill="#1e1a0e"/>
+     <path d="M406.31 316L416.21 316L409.21 323L399.31 323Z" fill="#1e1a0e"/>
+     <path d="M386.51 316L396.41 316L389.41 323L379.51 323Z" fill="#1e1a0e"/>
+     <path d="M366.71 316L376.61 316L369.61 323L359.71 323Z" fill="#1e1a0e"/>
+     <path d="M346.91 316L356.81 316L349.81 323L339.91 323Z" fill="#1e1a0e"/>
+     <path d="M333 316L337.02 316L333 320.02Z" fill="#1e1a0e"/>
+     <rect x="331.5" y="261.5" width="297" height="63" fill="none" stroke="#0a0c10" stroke-width="3"/>
+     <text font-family="TmonMonsoriOTF" font-size="23" font-weight="900" fill="#1e1a0e" xml:space="preserve"><tspan x="431.53" y="299.42">시작</tspan></text>
      <g>
-      <rect x="485" y="271" width="42.5" height="28" fill="#0a0c10"/>
-      <rect x="486" y="270" width="40.5" height="26" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
-      <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="493.21" y="287.01">Enter</tspan></text>
+      <rect x="484" y="279" width="44.5" height="32" fill="#0a0c10"/>
+      <rect x="485" y="278" width="42.5" height="30" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
+      <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="493.21" y="297.01">Enter</tspan></text>
+     </g>
+    </g>
+    <g>
+     <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="433.67" y="354.23">연수 건너뛰기</tspan></text>
+     <g transform="matrix(1.5 0 0 1.5 511.5 344.75)">
+      <rect x="0" y="0" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="0" width="1" height="1" fill="#eef1f4"/>
+      <rect x="0" y="1" width="1" height="1" fill="#eef1f4"/>
+      <rect x="1" y="1" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="1" width="1" height="1" fill="#eef1f4"/>
+      <rect x="6" y="1" width="1" height="1" fill="#eef1f4"/>
+      <rect x="0" y="2" width="1" height="1" fill="#eef1f4"/>
+      <rect x="1" y="2" width="1" height="1" fill="#eef1f4"/>
+      <rect x="2" y="2" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="2" width="1" height="1" fill="#eef1f4"/>
+      <rect x="6" y="2" width="1" height="1" fill="#eef1f4"/>
+      <rect x="7" y="2" width="1" height="1" fill="#eef1f4"/>
+      <rect x="0" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="1" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="2" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="3" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="6" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="7" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="8" y="3" width="1" height="1" fill="#eef1f4"/>
+      <rect x="0" y="4" width="1" height="1" fill="#eef1f4"/>
+      <rect x="1" y="4" width="1" height="1" fill="#eef1f4"/>
+      <rect x="2" y="4" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="4" width="1" height="1" fill="#eef1f4"/>
+      <rect x="6" y="4" width="1" height="1" fill="#eef1f4"/>
+      <rect x="7" y="4" width="1" height="1" fill="#eef1f4"/>
+      <rect x="0" y="5" width="1" height="1" fill="#eef1f4"/>
+      <rect x="1" y="5" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="5" width="1" height="1" fill="#eef1f4"/>
+      <rect x="6" y="5" width="1" height="1" fill="#eef1f4"/>
+      <rect x="0" y="6" width="1" height="1" fill="#eef1f4"/>
+      <rect x="5" y="6" width="1" height="1" fill="#eef1f4"/>
      </g>
     </g>
     <g id="button" data-name="버튼">
-     <rect x="330" y="330.5" width="300" height="48" fill="#0a0c10"/>
-     <rect x="331.25" y="328.25" width="297.5" height="45.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
-     <g transform="matrix(1.363636 0 0 1.363636 444.5 345.545)">
+     <rect x="330" y="377.5" width="300" height="48" fill="#0a0c10"/>
+     <rect x="331.25" y="375.25" width="297.5" height="45.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
+     <g transform="matrix(1.363636 0 0 1.363636 444.5 392.545)">
       <rect x="4" y="0" width="1" height="1" fill="#eef1f4"/>
       <rect x="3" y="1" width="1" height="1" fill="#eef1f4"/>
       <rect x="4" y="1" width="1" height="1" fill="#eef1f4"/>
@@ -91,7 +128,7 @@
       <rect x="8" y="6" width="1" height="1" fill="#eef1f4"/>
       <rect x="4" y="7" width="1" height="1" fill="#eef1f4"/>
      </g>
-     <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="466.27" y="355.23">소리 켜짐</tspan></text>
+     <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="466.27" y="402.23">소리 켜짐</tspan></text>
     </g>
    </g>
    <g>

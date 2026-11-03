@@ -79,7 +79,7 @@
 | `D0_to-lab.svg` | 0일차 연수 | 4 낙하실 문으로 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `D0_clipboard.svg` | 0일차 연수 | 5 업체 선정서 위 대화창 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `D0_drop.svg` | 0일차 연수 | 6 낙하 시험 (제어반 옆 대화창) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
-| `D0_judge.svg` | 0일차 연수 | 7 판정서 위 대화창 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_judge.svg` | 0일차 연수 | 7 판정서 (대화창 숨김) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `D0_wrap.svg` | 0일차 연수 | 7 마무리 (1일차로) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 
 - "시험 중"은 시료를 올린 뒤 조종을 기다리는 첫 모습이다. "판정 뒤"는 제어반이 닫히고 도장이 찍힌 방이다 (합격·미달 판정 창 P03 은 펼침 창 쪽에 있다)

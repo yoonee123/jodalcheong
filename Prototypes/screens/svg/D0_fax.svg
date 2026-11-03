@@ -99,29 +99,29 @@
   </g>
   <g id="screen-dlg" data-name="0일차 대화창">
    <g>
-    <rect x="104" y="479" width="762" height="58" fill="#0a0c10"/>
-    <rect x="99" y="474" width="762" height="58" fill="#edf1f3"/>
-    <path d="M102 477h756v2h-756ZM102 527h756v2h-756ZM102 479h2v48h-2ZM856 479h2v48h-2Z" fill="#b9c3cb"/>
-    <rect x="100.5" y="475.5" width="759" height="55" fill="none" stroke="#0a0c10" stroke-width="3"/>
-    <text font-family="IBM Plex Sans KR" font-size="13" fill="#1f262c" xml:space="preserve"><tspan x="122" y="507.23">다 읽었으면 닫아요.</tspan></text>
+    <rect x="104" y="455" width="762" height="84" fill="#0a0c10"/>
+    <rect x="99" y="450" width="762" height="84" fill="#edf1f3"/>
+    <path d="M102 453h756v2h-756ZM102 529h756v2h-756ZM102 455h2v74h-2ZM856 455h2v74h-2Z" fill="#b9c3cb"/>
+    <rect x="100.5" y="451.5" width="759" height="81" fill="none" stroke="#0a0c10" stroke-width="3"/>
+    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.34">다 읽었으면 닫아요.</tspan></text>
     <g>
      <g>
-      <rect x="728" y="491" width="32" height="28" fill="#0a0c10"/>
-      <rect x="729" y="490" width="30" height="26" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
-      <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="736.09" y="507.01">Esc</tspan></text>
+      <rect x="701.5" y="478" width="34" height="32" fill="#0a0c10"/>
+      <rect x="702.5" y="477" width="32" height="30" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
+      <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="710.53" y="496.01">Esc</tspan></text>
      </g>
      <g>
-      <text font-family="IBM Plex Sans KR" font-size="10.5" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="767.84" y="499.35">닫기</tspan></text>
-      <text font-family="IBM Plex Sans KR" font-size="10.5" fill="#5d6872" xml:space="preserve"><tspan x="767.84" y="513">또는 닫기 버튼</tspan></text>
+      <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="744.28" y="487.45">닫기</tspan></text>
+      <text font-family="IBM Plex Sans KR" font-size="13" fill="#5d6872" xml:space="preserve"><tspan x="744.28" y="505">또는 닫기 버튼</tspan></text>
      </g>
     </g>
    </g>
-   <image x="210" y="336" width="90" height="138" preserveAspectRatio="none" xlink:href="data:image/png;base64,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"/>
+   <image x="210" y="312" width="90" height="138" preserveAspectRatio="none" xlink:href="data:image/png;base64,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"/>
    <g>
-    <rect x="772.5" y="450.5" width="88.5" height="32" fill="#0a0c10"/>
-    <rect x="773.5" y="449" width="86.5" height="30" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
-    <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="783.61" y="468.23">건너뛰기</tspan></text>
-    <g transform="matrix(1.5 0 0 1.5 835 458.75)">
+    <rect x="772.5" y="426.5" width="88.5" height="32" fill="#0a0c10"/>
+    <rect x="773.5" y="425" width="86.5" height="30" fill="#1b1f28" stroke="#0a0c10" stroke-width="2"/>
+    <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="783.61" y="444.23">건너뛰기</tspan></text>
+    <g transform="matrix(1.5 0 0 1.5 835 434.75)">
      <rect x="0" y="0" width="1" height="1" fill="#eef1f4"/>
      <rect x="5" y="0" width="1" height="1" fill="#eef1f4"/>
      <rect x="0" y="1" width="1" height="1" fill="#eef1f4"/>
