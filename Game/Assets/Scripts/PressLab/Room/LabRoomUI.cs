@@ -99,6 +99,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(cap, 0, new RectOffset(18, 18, 7, 7));
             UiKit.FitBoth(cap);
             stampCap = UiKit.Text(cap, "", TextRole.Body, UiKit.PaperInk);       // "기준 … 도달" — 한글 문구라 본문 역할 (Screens 7.1, 시안 .stamp-cap 은 숫자 글꼴)
+            stampCap.horizontalOverflow = HorizontalWrapMode.Overflow;          // 늘 한 줄 (줄 바꿈을 두면 도장이 찍히는 동안 한 줄·두 줄을 오가며 깜빡였다)
             stamp.gameObject.SetActive(false);
         }
 

@@ -247,7 +247,7 @@ namespace Jodal.PressLab
             var motion = reduceMotion ? 0.25f : 1;
             bay.BeginFrame();
             var testing = spec != null;
-            var holding = testing && !Mood.HasValue && phase != Phase.Idle;
+            var holding = testing && AtEquip && !Mood.HasValue && phase != Phase.Idle;
             if (!bay.Covered)
             {
                 bay.DrawJacket(testing ? pop : 0);
