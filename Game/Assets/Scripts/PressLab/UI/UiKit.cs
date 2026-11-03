@@ -77,7 +77,7 @@ namespace Jodal.PressLab.UI
         {
             TextRole.Hero => new RoleSpec(Face.Display, 120, 1.0f),           // 아주 큰 글자 — 하루 앞뒤 화면 머리의 일차, 엔딩·인사위원회의 큰 글자
             TextRole.Title => new RoleSpec(Face.Display, 64, 1.0f),           // 제목 패 밖의 큰 화면 제목 (게임 제목, 신문 제호 등)
-            TextRole.Heading => new RoleSpec(Face.Display, 46, 1.05f),        // 제목 패 글자, 판정 낱말·도장, 제목체 큰 버튼, P01 합격기준 칸, 방 안내 문구
+            TextRole.Heading => new RoleSpec(Face.Display, 46, 1.05f),        // 제목 패 글자, 판정 낱말·도장, 제목체 큰 버튼, P01 합격기준 칸
             TextRole.Label => new RoleSpec(Face.Display, 32, 1.1f),           // 칸 띠·표 머리, 꼬리표, 명패, 작은 도장
             TextRole.Body => new RoleSpec(Face.Body, 26, 1.35f),              // 문장, 줄 내용, 말풍선
             TextRole.BodyStrong => new RoleSpec(Face.BodyBold, 26, 1.35f),    // 줄 값, 강조, 문서 아래 버튼 글자
@@ -408,19 +408,6 @@ namespace Jodal.PressLab.UI
             s.effectDistance = new Vector2(dx, -dy);
             s.effectColor = Edge;
             s.useGraphicAlpha = true;
-        }
-
-        // 글자 둘레 여덟 방향에 px 만큼 딱딱한 외곽 (사무실 시안 안내 문구의 text-shadow)
-        public static void HardOutline(Graphic g, float px, Color color)
-        {
-            for (var i = 0; i < 8; i++)
-            {
-                var a = i * Mathf.PI / 4;
-                var s = g.gameObject.AddComponent<Shadow>();
-                s.effectDistance = new Vector2(Mathf.Round(Mathf.Cos(a)) * px, Mathf.Round(Mathf.Sin(a)) * px);
-                s.effectColor = color;
-                s.useGraphicAlpha = true;
-            }
         }
 
         // 가로 점선 (CSS dotted 아래 테두리). thickness px 짜리 네모 점과 같은 폭의 틈

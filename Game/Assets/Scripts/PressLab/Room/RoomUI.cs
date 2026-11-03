@@ -8,7 +8,7 @@ namespace Jodal.PressLab.Room
 {
     // 걷는 방들이 함께 쓰는 화면 글자와 창 (Screens 2장 공통 요소, 5장 펼침 창). 1920×1080 기준으로 짜고 Pixel Perfect Camera 가 그리는 영역(PixelCamera.ViewRect)에 맞춘다.
     // 모양은 사무실 시안(Prototypes/screens/R01_office.html)의 CSS 를 옮겼다: 오른쪽 위 일차·일시정지(2.1 — 누르면 P05),
-    // 왼쪽 위 안내 문구(2.2), 직원 말풍선(2.3), 문패 글자, 방을 바꾸는 페이드, 알림, 승진 알림(2.5).
+    // 직원 말풍선(2.3), 문패 글자, 방을 바꾸는 페이드, 알림, 승진 알림(2.5). 왼쪽 위 안내 문구(2.2)는 11/03 사용자 결정으로 뺐다 (T-046).
     // 상호작용 표시(2.3)는 직원 머리 위 [E] 하나다 (10/30 사용자 요청, 지시서 6-1): 시안 표시의 E 키 배지에서 글자를 뺀 모양이고, 터치 기기에서는 띄우지 않는다.
     // 펼침 창 P01·P03·P04 는 RoomUI.Sheets.cs, 압착실 창(P02 클립보드·T01 제어반·도장)은 PressRoomUI 가 Slot 에 끼워 넣는다.
     // 하루 앞뒤 독립 화면 S02~S06 은 RoomUI.Day.cs(펼침 창과 같이 쓰는 문서 상자 틀도 여기) · RoomUI.Shop.cs · RoomUI.End.cs.
@@ -41,7 +41,7 @@ namespace Jodal.PressLab.Room
         bool showKeys, built;
         RoomTouch touch;
 
-        Text guide, day;
+        Text day;
         Shadow pauseShadow;
         RectTransform pauseBars;
         RectTransform prompt, bubble, bubbleTail;
@@ -54,7 +54,6 @@ namespace Jodal.PressLab.Room
         Text toastText, promoText;
         Coroutine toastRoutine, promoRoutine;
 
-        public string Guide => guide.text;
         public string Bubble => bubble.gameObject.activeSelf ? bubbleText.text : null;
         public bool PromptShown => prompt.gameObject.activeSelf;
         public float FadeAlpha => fade.gameObject.activeSelf ? fade.color.a : 0;
@@ -143,9 +142,6 @@ namespace Jodal.PressLab.Room
         // 키보드 보조 표시 (폰에서는 숨긴다). 키 표시 역할(Code)의 크기 — 글꼴은 둘레 글자를 따른다 (UiKit.Sized)
         public string Key(string k, string color = "#8a93a0") => showKeys ? "  " + UiKit.Sized($"<color={color}>{k}</color>", TextRole.Code) : "";
 
-        // 안내 문구에서 실험실 이름처럼 강조할 말 (시안 .guide b)
-        public static string Accent(string s) => $"<color={UiKit.HexOf(UiKit.Accent)}>{s}</color>";
-
         // ---------- 방 누르기 ----------
 
         void BuildTouch()
@@ -160,16 +156,10 @@ namespace Jodal.PressLab.Room
 
         public void ReleaseTouch() => touch.Release();
 
-        // ---------- 왼쪽 위 안내 문구, 문패 글자 ----------
+        // ---------- 문패 글자 ----------
 
         void BuildRoomText()
         {
-            // 상자 없이 글자 한 줄, 둘레 4px 외곽 (시안 .guide: 48,36)
-            guide = UiKit.Text(Slot(Layer.Room), "", TextRole.Heading, UiKit.PanelInk, name: "Guide");
-            guide.horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.HardOutline(guide, 4, UiKit.Ink);
-            TopLeft(guide.rectTransform, 48, 36, 1200, 56);
-
             // 문패 이름 (시안 .plate, 잠기면 회색, 명패 역할). 사무실에서만 보인다
             for (var i = 0; i < plates.Length; i++)
             {
@@ -178,11 +168,6 @@ namespace Jodal.PressLab.Room
                 UiKit.Anchor(plates[i].rectTransform, new Vector2(0, 1), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 50));
                 plates[i].gameObject.SetActive(false);
             }
-        }
-
-        public void SetGuide(string text)
-        {
-            if (guide.text != text) guide.text = text;
         }
 
         // (cx, cy): 문패 가운데 (방 도트)
@@ -460,9 +445,6 @@ namespace Jodal.PressLab.Room
         }
 
         // ---------- 공통 ----------
-
-        static void TopLeft(RectTransform rt, float x, float y, float w, float h) =>
-            UiKit.Anchor(rt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -y), new Vector2(w, h));
 
         void Restart(ref Coroutine slot, IEnumerator routine)
         {

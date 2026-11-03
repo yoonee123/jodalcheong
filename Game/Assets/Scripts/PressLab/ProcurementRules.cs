@@ -13,7 +13,7 @@ namespace Jodal.PressLab
         public string Buy;          // 구매요청서 품명
         public string Qty;
         public long Budget;         // 예정가격 (원)
-        public string Agency;       // 수요기관 (가상)
+        public string Agency;       // 수요기관 — 있지 않은 지역명으로 짓는다 (GameDesign 5.2, 11/03 사용자. 가상 표기는 타이틀 S01 한 줄)
         public string Name;         // 시험의뢰서 품명
         public string Size;
         public string Test;         // 시험항목
@@ -23,9 +23,11 @@ namespace Jodal.PressLab
         public string[] VendorNames;
         public string Short;        // 하루 정산 처리 내역·계약 취소 칸에 쓰는 짧은 품목 이름
         // 아침 일보 "검수일보" (S02, 하루 앞뒤 화면 시안 3판 문구 초기안): 큰 제목 · 작은 제목({0} 수요기관, {1} 업체) · 본문 한두 줄.
-        // News 는 시험 없이 통과한 불량이 다음 날 돌아온 사고 기사, Good 은 어제 계약한 물품이 쓰여 생긴 좋은 소식 (GameDesign 3.8)
+        // News 는 시험 없이 통과한 불량이 다음 날 돌아온 사고 기사, Good 은 어제 계약한 물품이 쓰여 생긴 좋은 소식 (GameDesign 3.8).
+        // Urgent 는 1일차 아침 — 그날 첫 요청서의 수요기관이 이 물품을 급히 찾는다는 기사 (11/03 사용자, {0} 수요기관). 비어 있으면 1일차 일보가 없다
         public string NewsTitle, NewsSub, NewsBody;
         public string GoodTitle, GoodSub, GoodBody;
+        public string UrgentTitle, UrgentSub, UrgentBody;
     }
 
     public enum Issue { Lowball, Broker, Accident, Collude }
@@ -113,7 +115,7 @@ namespace Jodal.PressLab
             Buy = "레미콘 · 25-24-150",
             Qty = "300㎥",
             Budget = 27_600_000,
-            Agency = "○○시 도로관리사업소",
+            Agency = "말랑시 도로관리사업소",
             Name = "레미콘 시료",
             Size = "지름 10 · 높이 20 cm",
             Test = "시료 압축강도 시험 (KS F 2405)",
@@ -128,6 +130,9 @@ namespace Jodal.PressLab
             GoodTitle = "새 도로 막힘 없이 개통",
             GoodSub = "{0} · 납품 레미콘({1})으로 포장",
             GoodBody = "어제 납품된 레미콘으로 포장한 도로가 문제없이 개통됐다.",
+            UrgentTitle = "말랑시, 패인 도로 메울 레미콘 급구",      // 1일차 첫 요청서 (GameDesign 3.8 문구 초기안 ⚠)
+            UrgentSub = "{0} · 조달청에 구매 요청",
+            UrgentBody = "밤새 내린 비로 도로 곳곳이 패여 보수에 쓸 레미콘이 급히 필요하다고 한다.",
         };
 
         public static readonly SampleSpec Block = new SampleSpec
@@ -136,7 +141,7 @@ namespace Jodal.PressLab
             Buy = "보도블록 · 20×10×6",       // 가로×세로×높이 cm. 단위를 빼 한 줄에 (10/30 사용자 확정값 — 전 "가로 20 · 세로 10 · 높이 6 cm")
             Qty = "1,500㎡",
             Budget = 39_000_000,
-            Agency = "○○구청 공원녹지과",
+            Agency = "폭신구청 공원녹지과",
             Name = "보도블록",
             Size = "가로 20 · 세로 10 · 높이 6 cm",
             Test = "압축 파괴하중 시험",
@@ -159,7 +164,7 @@ namespace Jodal.PressLab
             Buy = "목재 교구 보관함",
             Qty = "40개",
             Budget = 18_400_000,
-            Agency = "○○교육지원청",
+            Agency = "또랑또랑교육지원청",
             Name = "목재 교구 보관함",
             Size = "가로 130 · 세로 100 · 높이 95 cm",
             Test = "적재 압축하중 시험",
@@ -184,7 +189,7 @@ namespace Jodal.PressLab
             Buy = "안전모 · 작업용",
             Qty = "1,000개",
             Budget = 32_000_000,
-            Agency = "○○시 안전총괄과",
+            Agency = "단단시 안전총괄과",
             Name = "안전모",
             Size = "머리둘레 54~60 cm",
             Test = "낙하 충격 시험",
@@ -209,7 +214,7 @@ namespace Jodal.PressLab
             Buy = "방화복 · 화재 진압용",
             Qty = "60벌",
             Budget = 27_000_000,
-            Agency = "○○소방서",
+            Agency = "후끈군 소방서",
             Name = "방화복",
             Size = "상의 100",      // 제어반 품목 줄이 한 줄에 들게 (통합 겹쳐 보기 — "사이즈"까지 쓰면 "것" 한 글자가 둘째 줄로 넘어갔다)
             Test = "내열 시험",

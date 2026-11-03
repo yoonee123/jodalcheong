@@ -69,7 +69,6 @@ namespace Jodal.PressLab
 
         public override int Lab => Labs.Press;
         public override string Title => "압착 시험";
-        public override string Guide => "밸브 핸들을 일정한 속도로 돌리세요";
         public override RectInt Equip => RoomEquip;
         public override float StandX => Worker2D.X - (PressBay2D.DefaultLeverX - RoomLeverX) + RoomOffset.x;     // 146
         public override Vector2Int ArtOffset => RoomOffset;

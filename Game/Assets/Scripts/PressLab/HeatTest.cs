@@ -46,7 +46,6 @@ namespace Jodal.PressLab
 
         public override int Lab => Labs.Heat;
         public override string Title => "내열 시험";
-        public override string Guide => "움직이는 구역을 불꽃으로 따라가세요";
         public override RectInt Equip => RoomEquip;
         public override float StandX => Stand;
         public override bool CanQuit => spec != null && !ended && phase != Phase.Done;

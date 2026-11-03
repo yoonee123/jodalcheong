@@ -49,7 +49,6 @@ namespace Jodal.PressLab
 
         public override int Lab => Labs.Drop;
         public override string Title => "낙하 시험";
-        public override string Guide => "규격 높이에서 손을 떼세요";
         public override RectInt Equip => RoomEquip;
         public override float StandX => Stand;
         public override bool CanQuit => spec != null && !ended && phase != Phase.Done;

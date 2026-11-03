@@ -40,7 +40,6 @@ namespace Jodal.PressLab
 
         public abstract int Lab { get; }
         public abstract string Title { get; }       // 제어반 머리 ("압착 시험")
-        public abstract string Guide { get; }       // 시험 중 왼쪽 위 안내 문구
         public abstract RectInt Equip { get; }      // 장비 상자 (방 도트): 누르면 시험하러 간다
         public abstract float StandX { get; }       // 시험할 때 직원이 서는 자리 (방 도트, 발 가운데)
         public virtual Vector2Int ArtOffset => Vector2Int.zero;     // 그림 좌표 + ArtOffset = 방 도트 (직원도 그림 좌표로 그린다)
