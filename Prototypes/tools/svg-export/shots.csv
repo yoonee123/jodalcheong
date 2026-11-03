@@ -31,3 +31,17 @@ T03_result-burn,R03-R04_labs.html,T03,result-burn,,T03 내열 시험,미달 · �
 T01_testing,T01_press_pump.html,,,t01:testing,T01 압착 시험,시험 중
 T01_result-pass,T01_press_pump.html,,,t01:result-pass,T01 압착 시험,합격 (판정 뒤)
 T01_result-fail,T01_press_pump.html,,,t01:result-fail,T01 압착 시험,미달 (판정 뒤)
+S01_normal,S01-P05-D0_title-tutorial.html,S01,normal,,S01 타이틀,보통 (소리 켜짐)
+S01_sound-off,S01-P05-D0_title-tutorial.html,S01,sound-off,,S01 타이틀,소리 꺼짐
+P05_normal,S01-P05-D0_title-tutorial.html,P05,normal,,P05 일시정지,보통
+P05_restart-confirm,S01-P05-D0_title-tutorial.html,P05,restart-confirm,,P05 일시정지,처음부터 확인
+P05_controls,S01-P05-D0_title-tutorial.html,P05,controls,,P05 일시정지,조작 안내 펼침
+D0_greet,S01-P05-D0_title-tutorial.html,D0,greet,,0일차 연수,1 사무실 인사
+D0_walk,S01-P05-D0_title-tutorial.html,D0,walk,,0일차 연수,2 걷기 (키보드 입력 표시)
+D0_walk-touch,S01-P05-D0_title-tutorial.html,D0,walk-touch,,0일차 연수,2 걷기 (터치 입력 표시)
+D0_fax,S01-P05-D0_title-tutorial.html,D0,fax,,0일차 연수,3 구매요청서 위 대화창
+D0_to-lab,S01-P05-D0_title-tutorial.html,D0,to-lab,,0일차 연수,4 낙하실 문으로
+D0_clipboard,S01-P05-D0_title-tutorial.html,D0,clipboard,,0일차 연수,5 업체 선정서 위 대화창
+D0_drop,S01-P05-D0_title-tutorial.html,D0,drop,,0일차 연수,6 낙하 시험
+D0_judge,S01-P05-D0_title-tutorial.html,D0,judge,,0일차 연수,7 판정서 위 대화창
+D0_wrap,S01-P05-D0_title-tutorial.html,D0,wrap,,0일차 연수,7 마무리 (1일차로)

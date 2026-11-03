@@ -67,6 +67,20 @@
 | `T01_testing.svg` | T01 압착 시험 | 시험 중 | `T01_press_pump.html` | [압착](https://claude.ai/artifact/EHVW1YX4qpUpKy64pehtzM) |
 | `T01_result-pass.svg` | T01 압착 시험 | 합격 (판정 뒤) | `T01_press_pump.html` | [압착](https://claude.ai/artifact/EHVW1YX4qpUpKy64pehtzM) |
 | `T01_result-fail.svg` | T01 압착 시험 | 미달 (판정 뒤) | `T01_press_pump.html` | [압착](https://claude.ai/artifact/EHVW1YX4qpUpKy64pehtzM) |
+| `S01_normal.svg` | S01 타이틀 | 보통 (소리 켜짐) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `S01_sound-off.svg` | S01 타이틀 | 소리 꺼짐 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `P05_normal.svg` | P05 일시정지 | 보통 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `P05_restart-confirm.svg` | P05 일시정지 | 처음부터 확인 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `P05_controls.svg` | P05 일시정지 | 조작 안내 펼침 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_greet.svg` | 0일차 연수 | 1 사무실 인사 (대화창 · 선배) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_walk.svg` | 0일차 연수 | 2 걷기 (키보드 입력 표시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_walk-touch.svg` | 0일차 연수 | 2 걷기 (터치 기기 입력 표시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_fax.svg` | 0일차 연수 | 3 구매요청서 위 대화창 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_to-lab.svg` | 0일차 연수 | 4 낙하실 문으로 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_clipboard.svg` | 0일차 연수 | 5 업체 선정서 위 대화창 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_drop.svg` | 0일차 연수 | 6 낙하 시험 (제어반 옆 대화창) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_judge.svg` | 0일차 연수 | 7 판정서 위 대화창 | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `D0_wrap.svg` | 0일차 연수 | 7 마무리 (1일차로) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 
 - "시험 중"은 시료를 올린 뒤 조종을 기다리는 첫 모습이다. "판정 뒤"는 제어반이 닫히고 도장이 찍힌 방이다 (합격·미달 판정 창 P03 은 펼침 창 쪽에 있다)
 - R01 의 펼침 창(구매요청서·요청서 결과)은 첫 판이라 넣지 않았다 — 정본은 P01·P04
