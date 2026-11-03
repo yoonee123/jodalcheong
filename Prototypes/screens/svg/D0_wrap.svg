@@ -13,7 +13,7 @@
     <rect x="99" y="450" width="762" height="84" fill="#edf1f3"/>
     <path d="M102 453h756v2h-756ZM102 529h756v2h-756ZM102 455h2v74h-2ZM856 455h2v74h-2Z" fill="#b9c3cb"/>
     <rect x="100.5" y="451.5" width="759" height="81" fill="none" stroke="#0a0c10" stroke-width="3"/>
-    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.34">오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.</tspan></text>
+    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.33">오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.</tspan></text>
     <g>
      <rect x="690.5" y="469" width="129.5" height="52" fill="#0a0c10"/>
      <rect x="691.75" y="467.25" width="127" height="49.5" fill="#f2c94c" stroke="#0a0c10" stroke-width="2.5"/>

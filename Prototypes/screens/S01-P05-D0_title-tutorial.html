@@ -12,7 +12,9 @@
   S01 타이틀       · normal* (소리 켜짐) · sound-off (소리 꺼짐)
   P05 일시정지     · normal* · restart-confirm (처음부터 확인) · controls (조작 안내 펼침)          — 뒤는 0일차 낙하실을 어둡게
   D0  0일차 연수   · greet* (1 사무실 인사) · walk (2 걷기) · walk-touch (2 걷기, 터치 기기의 입력 표시) · fax (3 구매요청서 P01 위)
-                   · to-lab (4 낙하실 문으로) · clipboard (5 업체 선정서 P02 위) · drop (6 낙하 시험) · judge (7 판정서 P03 위) · wrap (7 마무리)
+                   · to-lab (4 낙하실 문으로) · clipboard (5 업체 선정서 P02 위) · test-btn (5 업체 고른 뒤 시험하기) · drop (6 낙하 시험)
+                   · judge (7 판정서, 대화창 숨김) · wrap (7 마무리)
+  P02 시험하기 막힘 (1~5일차 예시, 대화창 없음 · 3일차) · cover* (장비 덮개 — "상점에서 장비를 사야 해요") · no-tests (시험 횟수 0 — "오늘 시험 횟수를 다 썼어요")
   찍기 모드는 1920×1080 1:1, 움직임·글자 흘림을 멈추고 대사를 다 보인 모습. 글꼴이 다 오면 <html data-ready="1">.
 
   ── 크기 · 칸 (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다) ─────────
@@ -22,7 +24,8 @@
   대화창 (낙하 시험 중)     · 700, 900               · 1196 × 168         · 왼쪽 아래 시험 제어반(40~660)을 피해 오른쪽으로
   건너뛰기                 · 대화창 오른쪽 끝, 848    · 약 170 × 64        · 대화창 위 오른쪽, 늘 보임. 아래 12px 가 대화창 테두리에 걸친다 (대화창 위 끝 − 52)
   선배 주무관 (도트)        · 사무실 420 · 낙하실 210 · 시험 중 714, 아래 끝 = 대화창 위 끝 900 · 30×46 도트 = 180 × 276 · 직원(20×37)보다 한 둘레 크게. 직원·펼침 창과 겹치지 않는 자리
-  입력 표시                · 대화창 안 오른쪽         · 키 64 높이(Space 등은 넓게) / 손가락 60 × 72 · 키 모양 [E] [A][D] [Esc] [Space] [Enter] + 할 일(BodyStrong) · 다른 방법(Body). 터치 기기에서는 손가락 그림
+  입력 표시                · 대화창 안 오른쪽         · 키 64 높이(Space 등은 넓게) / 손가락 60 × 72 · 키 모양 [E] [A][D] [Esc] [Space] [Enter](키 글자 Label 32) + 할 일(BodyStrong) · 다른 방법(Body). 터치 기기에서는 손가락 그림
+  P02 아래 버튼 줄 (3판)     · 업체 선정서 아래          · 시험하기 · 시험 없이 승인 (같은 폭) · 닫기 260 · 높이 84 · 시험하기는 고른 뒤 강조색 주 버튼(Enter). 고르기 전·장비 없음·횟수 0 이면 흐리게 + 버튼 글자로 이유. AI 분석기를 사면 맨 앞에 하나 더
   펼침 창 (0일차)           · 가운데, y 489 가운데     · 높이는 내용에 맞춤, 최대 910 · 대화창 위로 올렸다 — 버튼 줄이 대화창 위에 보이고 아래 틀만 대화창에 덮인다 (P02 1180 폭 그대로)
   펼침 창 P03 (0일차)       · 가운데 (게임 자리)       · 760 × 1024         · 판정서 동안은 대화창을 숨기니 1~5일차와 같은 자리·크기
   S01 제목판               · 가운데, 위 180           · 내용 크기 (약 700 × 280) · 문서 상자와 같은 갈색 틀·금색 못. 게임 제목은 Hero (11/03 브레인 결정)
@@ -44,15 +47,14 @@
   9  · 5 클립보드   · 여기가 낙하실이에요. 벽에 걸린 클립보드에서 업체를 골라요.                         · 클립보드 쓰기 → P02
   10 · 5 클립보드   · 오늘은 연습이니 한 곳을 골라 보세요.                                             · 업체 선정 버튼 (세 업체 모두 함정 없음)
   11 · 5 클립보드   · 시험 없이 바로 승인하는 버튼도 있어요. 오늘은 시험해 봐요.                         · 누르기
-  12 · 5 클립보드   · 닫고 시험대 앞으로 가요.                                                        · 닫기
-  13 · 6 낙하 시험  · 시험대 앞에서 시험을 시작해요.                                                  · 시험대 쓰기 (E / 시험대 누르기) → 제어반
-  14 · 6 낙하 시험  · 당기기를 누르고 있으면 추가 올라가요.                                            · 당기기 누르기 시작 (Space / 버튼 누르고 있기)
-  15 · 6 낙하 시험  · 규격 띠에서 손을 떼요. 넘기면 금이 가요.                                          · 규격 띠 안에서 떼기 (낮으면 그냥 다시, 넘기면 금 — 낙하 시안 5판 그대로)
-  (15') · 갈래      · 괜찮아요. 새 안전모로 다시 해 봐요.                                              · 누르기 (세 번 넘겨 깨졌을 때만 → 14 로)
+  12 · 5 시험하기   · ‘시험하기’를 누르면 시험대 앞으로 가서 시작해요.                                   · 업체 선정서의 시험하기 (Enter / 버튼) → 직원이 시험대로 걸어가 제어반 (3판)
+  13 · 6 낙하 시험  · 당기기를 누르고 있으면 추가 올라가요.                                            · 당기기 누르기 시작 (Space / 버튼 누르고 있기)
+  14 · 6 낙하 시험  · 규격 띠에서 손을 떼요. 넘기면 금이 가요.                                          · 규격 띠 안에서 떼기 (낮으면 그냥 다시, 넘기면 금 — 낙하 시안 5판 그대로)
+  (14') · 갈래      · 괜찮아요. 새 안전모로 다시 해 봐요.                                              · 누르기 (세 번 넘겨 깨졌을 때만 → 13 으로)
   —  · 7 판정서     · (대화창 숨김 — 판정서만)                                                         · 판정서 다음 (Enter / 다음 버튼)
-  16 · 7 판정서     · 합격이에요! 이제 사무실로 돌아가요.                                               · 사무실 문 쓰기 → 사무실, P04
-  17 · 7 마무리     · 실제 업무라면 여기서 점수와 수수료가 쌓여요.                                       · 요청서 결과 확인 (Enter / 확인 버튼)
-  18 · 7 마무리     · 오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.                                  · 대화창의 "1일차로" 버튼(Heading) → S02 1일차
+  15 · 7 판정서     · 합격이에요! 이제 사무실로 돌아가요.                                               · 사무실 문 쓰기 → 사무실, P04
+  16 · 7 마무리     · 실제 업무라면 여기서 점수와 수수료가 쌓여요.                                       · 요청서 결과 확인 (Enter / 확인 버튼)
+  17 · 7 마무리     · 오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.                                  · 대화창의 "1일차로" 버튼(Heading) → S02 1일차
   대화창이 떠 있는 동안 화면의 다른 물건·버튼은 그 줄이 시키는 것만 쓸 수 있다 (Screens 2.6 초기안). 다른 것을 누르면 대화창이 살짝 흔들린다.
   0일차는 점수·수수료·경고·시험 횟수가 쌓이지 않는다 — P03·P04 의 값은 흐린 글자 + "연수라 … 쌓이지 않아요" 한 줄 (GameDesign 3.10).
 
@@ -62,7 +64,7 @@
 
   ── 글자 (Screens 7.1, 10/30 브레인 결정 반영) ────────────────────────────────────────────────────
   글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열두 개(.t-hero … .t-code, .t-tag 포함)로만 정한다. 자간 없음. 줄 바꿈은 띄어쓰기에서만(word-break: keep-all).
-  ⚠ 2판에서 대화창 대사에만 쓰는 역할 .t-dialog(본문 Regular 39 · 줄 간격 1.35 = Body × 1.5)를 더했다 (11/03 사용자 "대화창과 텍스트 1.5배"). 표에 없는 역할이라 브레인이 Screens 7.1 에 더할 때까지 제안이다.
+  대화창 대사는 역할 Dialog / .t-dialog (본문 Regular 39 · 줄 간격 1.3 — 11/03 사용자 "1.5배", 브레인이 7.1 에 더함). 대화창 입력 표시의 키 글자는 Label 32, "다른 방법" 줄은 Body (11/03 브레인 결정).
   가운데 맞춤 글자(버튼·제목 패·칸 띠·칩·키)는 .vc 로 글자 모양의 위아래 가운데를 칸 가운데에 맞춘다 — 역할마다 실제 글꼴을 재서 한 곳(measureVc)에서 보정한다.
   숫자 역할(.t-number·.t-number-lg·.t-code)에는 숫자·기호·단위만 둔다 ("원·건·개" 같은 붙는 한 글자는 둔다).
   글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
@@ -124,8 +126,8 @@
   .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption, 0px); }
   .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption-strong, 0px); }
   .t-tag           { font-family: var(--font-body);    font-weight: 700; font-size: 17px;  line-height: 1.1;  --vc: var(--vc-tag, 0px); }
-  /* ⚠ 시안이 더한 역할 (11/03 사용자 "대화창을 키우고 텍스트도 1.5배") — 0일차 대화창 대사만. Body × 1.5. 브레인이 Screens 7.1 에 더할 때까지 제안 */
-  .t-dialog        { font-family: var(--font-body);    font-weight: 400; font-size: 39px;  line-height: 1.35; --vc: var(--vc-dialog, 0px); }
+  /* Dialog — 0일차 대화창 대사만 (11/03 사용자 "대화창과 텍스트 1.5배", 브레인이 7.1 에 더함) */
+  .t-dialog        { font-family: var(--font-body);    font-weight: 400; font-size: 39px;  line-height: 1.3;  --vc: var(--vc-dialog, 0px); }
   .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; --vc: var(--vc-number, 0px); }
   .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1;    --vc: var(--vc-number-lg, 0px); }
   .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2;  --vc: var(--vc-code, 0px); }
@@ -355,7 +357,9 @@
   .pick-btn { height: 68px; box-shadow: 0 6px 0 var(--line); border-width: 4px; }
   .pick-btn:active:not(:disabled) { transform: translateY(6px); }
   .pick-btn.is-chosen { background: var(--accent); color: var(--accent-ink); border-color: var(--line); }
-  .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
+  .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 260px; gap: 14px; }   /* 시험하기 · 시험 없이 승인 · 닫기 (AI 분석기를 사면 맨 앞에 하나 더) */
+  .sheet-btn.is-ready { background: var(--accent); color: var(--accent-ink); }   /* 시험하기: 업체를 고른 뒤 주 버튼 */
+  .status b.is-out { color: var(--fail); }
   /* P03 */
   .reasons { list-style: none; margin: -6px 0 0; padding: 0; display: grid; }
   .reasons li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
@@ -587,14 +591,16 @@
           <div class="sum"><span class="t-caption-strong" id="p2Kicker"></span><b class="t-body-strong" id="p2Buy"></b></div>
           <div class="sum"><span class="t-caption-strong">예정가격</span><b class="t-number" id="p2Budget"></b></div>
           <div class="sum"><span class="t-caption-strong">합격기준</span><b class="t-body-strong" id="p2Crit"></b></div>
-          <div class="status" aria-label="남은 시험 횟수와 경고"><span class="t-caption-strong">남은 시험</span><span class="t-caption-strong">경고</span><b class="t-number">—</b><b class="t-number">—</b></div>
+          <div class="status" aria-label="남은 시험 횟수와 경고"><span class="t-caption-strong">남은 시험</span><span class="t-caption-strong">경고</span><b class="t-number" id="p2Tests">—</b><b class="t-number">—</b></div>
         </header>
         <div class="scroll" id="p2Scroll">
           <div class="vt" id="p2Table" role="table" aria-label="업체 서류 — 업체 3곳 비교"></div>
           <!-- 0일차: 함정 체크리스트(그날까지 나온 함정 — 0일차는 없음)와 "시험을 시작하면 남은 시험 −1" 줄(연수는 횟수가 줄지 않음)을 뺐다 -->
         </div>
         <div class="foot">
+          <!-- 3판 (11/03 사용자 "업체선정하고 뭘 눌러야 할 지 모르겠어"): 시험하기 — 고르기 전·장비 없음·횟수 0 이면 흐리게 + 이유, 고른 뒤 강조색 주 버튼 -->
           <div class="foot-row">
+            <button class="sheet-btn test-btn t-body-strong" id="p2Test" type="button"><span class="vc" id="p2TestText"></span></button>
             <button class="sheet-btn t-body-strong" id="p2Approve" type="button"><span class="vc" id="p2ApproveText"></span></button>
             <button class="sheet-btn t-body-strong" id="p2Close" type="button"><span class="vc">닫기</span></button>
           </div>
@@ -729,7 +735,7 @@
     </article>
   </section>
 
-  <div class="hud" id="hud"><span class="day t-heading"><span class="vc">0일차</span></span><button class="pause" id="pauseBtn" type="button" aria-label="일시정지"><i></i><i></i></button></div>
+  <div class="hud" id="hud"><span class="day t-heading"><span class="vc" id="hudDay">0일차</span></span><button class="pause" id="pauseBtn" type="button" aria-label="일시정지"><i></i><i></i></button></div>
   <div class="toast t-heading" id="toast" hidden><span class="vc" id="toastText"></span></div>
   <div class="fader" id="fader"></div>
 </div>
@@ -1378,8 +1384,8 @@ const LINES = [
   { id: 'lab', step: 'clipboard', text: '여기가 낙하실이에요. 벽에 걸린 클립보드에서 업체를 골라요.', need: 'use:clip', hint: 'useClip', allow: ['walk', 'clip'] },
   { id: 'pick', step: 'clipboard', text: '오늘은 연습이니 한 곳을 골라 보세요.', need: 'pick', hint: 'pick', allow: ['pick'] },
   { id: 'approve', step: 'clipboard', text: '시험 없이 바로 승인하는 버튼도 있어요. 오늘은 시험해 봐요.', need: 'next', allow: ['pick'] },
-  { id: 'close2', step: 'clipboard', text: '닫고 시험대 앞으로 가요.', need: 'close:p02', hint: 'close', allow: ['p02close', 'pick'] },
-  { id: 'start', step: 'drop', text: '시험대 앞에서 시험을 시작해요.', need: 'use:equip', hint: 'useEquip', allow: ['walk', 'equip'] },
+  // 3판: 클립보드를 닫고 시험대로 걸어가 [E] 하던 두 줄을 업체 선정서의 "시험하기" 버튼 한 줄로 (누르면 직원이 장비 앞으로 걸어가 시험이 열린다)
+  { id: 'testBtn', step: 'test-btn', text: '‘시험하기’를 누르면 시험대 앞으로 가서 시작해요.', need: 'use:equip', hint: 'testBtn', allow: ['testBtn', 'pick', 'equip'] },
   { id: 'hold', step: 'drop', text: '당기기를 누르고 있으면 추가 올라가요.', need: 'haul', hint: 'hold', allow: ['drop'] },
   { id: 'release', step: 'drop', text: '규격 띠에서 손을 떼요. 넘기면 금이 가요.', need: 'drop', hint: 'release', allow: ['drop'] },
   // 판정서(P03)가 떠 있는 동안은 대화창을 숨긴다 (11/03 브레인 결정) — 이 줄은 말하지 않고 판정서의 다음만 기다린다
@@ -1398,7 +1404,7 @@ const HINTS = {
   useDoor: { keys: ['E'], main: '들어가기', sub: '문 앞에서 · 또는 문 누르기', touch: '문 누르기' },
   useClip: { keys: ['E'], main: '열기', sub: '또는 클립보드 누르기', touch: '클립보드 누르기' },
   pick: { keys: null, main: '‘이 업체 선정’ 누르기', sub: '', touch: '‘이 업체 선정’ 누르기' },
-  useEquip: { keys: ['E'], main: '시작', sub: '또는 시험대 누르기', touch: '시험대 누르기' },
+  testBtn: { keys: ['Enter'], main: '시험하기', sub: '또는 시험하기 버튼', touch: '‘시험하기’ 누르기' },
   hold: { keys: ['Space'], main: '누르고 있기', sub: '또는 당기기 버튼', touch: '당기기 누르고 있기', icon: 'hold' },
   release: { keys: ['Space'], main: '떼기', sub: '게이지가 규격 띠에 들 때', touch: '띠에서 손 떼기', icon: 'hold' },
   nextBtn: { keys: ['Enter'], main: '다음', sub: '또는 다음 버튼', touch: '다음 누르기' },
@@ -1411,6 +1417,7 @@ const STEPS = [
   { id: 'fax', name: '3 팩스 · 요청서', line: 'close' },
   { id: 'to-lab', name: '4 낙하실 문으로', line: 'toLab' },
   { id: 'clipboard', name: '5 클립보드 · 업체', line: 'pick' },
+  { id: 'test-btn', name: '5 시험하기 버튼', line: 'testBtn' },
   { id: 'drop', name: '6 낙하 시험', line: 'hold' },
   { id: 'judge', name: '7 판정서', line: 'judge' },
   { id: 'wrap', name: '7 마무리', line: 'end' },
@@ -1420,7 +1427,8 @@ const DROP_ONLY = ['locked', 'closed', 'locked'];   // 이번 요청서의 실�
 const idx = (id) => LINES.findIndex((l) => l.id === id);
 
 // 시안 상태: G = 화면, T = 0일차 진행
-const G = { view: 's01', pause: null, sound: true, input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+// p02Block: 업체 선정서 "시험하기" 막힘 예시 (1~5일차 — 0일차는 막히지 않는다). none 이 아니면 대화창을 숨기고 일차를 3일차로
+const G = { view: 's01', pause: null, sound: true, p02Block: 'none', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
 const T = { line: 0, retry: false, typed: 0, wait: false, room: 'office', sheet: 'none', fax: 'idle', desk: 'empty', doors: [...ALL_CLOSED], picked: -1,
   wx: OSPOTS.start, target: null, pendingUse: null, walking: false, fading: false };
 const lineNow = () => (T.retry ? RETRY : LINES[T.line]);
@@ -1436,6 +1444,7 @@ const ui = {
   scr: { p01: $('#p01'), p02: $('#p02'), p03: $('#p03'), p04: $('#p04') },
   p1No: $('#p1No'), p1Count: $('#p1Count'), p1Cells: $('#p1Cells'), p1Spec: $('#p1Spec'), p1LabBar: $('#p1LabBar'),
   p2Kicker: $('#p2Kicker'), p2Buy: $('#p2Buy'), p2Budget: $('#p2Budget'), p2Crit: $('#p2Crit'), p2Table: $('#p2Table'), p2Approve: $('#p2Approve'), p2ApproveText: $('#p2ApproveText'),
+  p2Test: $('#p2Test'), p2TestText: $('#p2TestText'), p2Tests: $('#p2Tests'), hudDay: $('#hudDay'),
   p3No: $('#p3No'), p3Count: $('#p3Count'), p3Item: $('#p3Item'), p3Vendor: $('#p3Vendor'), p3Stamp: $('#p3Stamp'), p3Cells: $('#p3Cells'), p3Reasons: $('#p3Reasons'),
   p4No: $('#p4No'), p4Count: $('#p4Count'), p4Item: $('#p4Item'), p4Vendor: $('#p4Vendor'), p4Stamp: $('#p4Stamp'), p4Cells: $('#p4Cells'),
   p4Evals: $('#p4Evals'), p4Fill: $('#p4Fill'), p4BarText: $('#p4BarText'),
@@ -1468,7 +1477,8 @@ function setIcon(svg, rows) {
 function iconSvg(name, cls) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); s.setAttribute('aria-hidden', 'true'); setIcon(s, ICONS[name]); return s; }
 setIcon($('#skipIco'), ICONS.skip);
 setIcon($('#sSkipIco'), ICONS.skip);
-function keycap(k, sm) { const kb = el('kbd', `key${sm ? ' sm' : ''} t-code`); kb.append(el('span', 'vc', k)); return kb; }
+// 키 모양: 대화창 입력 표시(64)의 키 글자는 Label 32, 조작 안내 표의 작은 키(46)는 Code 21 (11/03 브레인 결정, Screens 2.6)
+function keycap(k, sm, role = 't-code') { const kb = el('kbd', `key${sm ? ' sm' : ''} ${role}`); kb.append(el('span', 'vc', k)); return kb; }
 for (const cell of document.querySelectorAll('.tkeys[data-keys]')) cell.replaceChildren(...cell.dataset.keys.split(' ').map((k) => keycap(k, true)));
 
 const shown = {};
@@ -1673,8 +1683,16 @@ function renderP02() {
     d.append(b); cells.push(d);
   });
   ui.p2Table.replaceChildren(...cells);
-  ui.p2ApproveText.textContent = c >= 0 ? '시험 없이 승인' : '업체를 먼저 고르세요';
+  // 시험하기 (3판): 쓸 수 없으면 흐리게 하고 버튼 글자로 이유를 말한다. 고른 뒤에는 강조색 주 버튼
+  const block = c < 0 ? '먼저 업체를 고르세요' : G.p02Block === 'cover' ? '상점에서 장비를 사야 해요' : G.p02Block === 'tests' ? '오늘 시험 횟수를 다 썼어요' : null;
+  ui.p2TestText.textContent = block ?? '시험하기';
+  ui.p2Test.disabled = !!block;
+  ui.p2Test.classList.toggle('is-ready', !block);
+  ui.p2ApproveText.textContent = '시험 없이 승인';
   ui.p2Approve.disabled = c < 0;
+  // 남은 시험: 0일차는 "—" (연수는 횟수가 줄지 않는다). 1~5일차 예시(도구 "시험하기 막힘")만 횟수를 보인다
+  ui.p2Tests.textContent = G.p02Block === 'tests' ? '0/2회' : G.p02Block === 'cover' ? '2/2회' : '—';
+  ui.p2Tests.classList.toggle('is-out', G.p02Block === 'tests');
 }
 function renderP03() {
   const v = vendorNow(), best = T.picked === D0.best || T.picked < 0, I = D0.item;
@@ -1715,6 +1733,16 @@ $('#p1Close').addEventListener('click', () => p01Close());
 function p01Close() { if (!allows('p01close')) { nudge(); return; } T.doors = [...DROP_ONLY]; closeSheet('p01'); }
 ui.p2Approve.addEventListener('click', () => nudge());   // 0일차는 시험해 본다 — 승인 버튼은 있다는 것만 보인다
 $('#p2Close').addEventListener('click', () => p02Close());
+ui.p2Test.addEventListener('click', () => pressTest());
+// 시험하기: 클립보드를 닫고 직원이 장비 앞으로 걸어가면 시험(제어반)이 열린다 (게임과 같은 흐름 — 낙하·내열 통합이 같은 버튼을 만든다)
+function pressTest() {
+  if (!allows('testBtn')) { nudge(); return; }
+  if (ui.p2Test.disabled) return;
+  T.sheet = 'none'; T.wait = true;
+  const b = boxOf('equip');
+  walkTo(b.x - RANGE + 2, 'equip');
+  updateUi();
+}
 function p02Close() { if (!allows('p02close')) { nudge(); return; } closeSheet('p02'); }
 $('#p3Next').addEventListener('click', () => p03Next());
 function p03Next() {
@@ -1978,7 +2006,7 @@ function renderHint(L) {
   if (key === hintKey) return;
   hintKey = key;
   const touch = G.input === 'touch' || !h.keys;
-  ui.hintKeys.replaceChildren(...(touch ? [iconSvg(h.icon || 'tap', 'finger')] : h.keys.map((k) => keycap(k))));
+  ui.hintKeys.replaceChildren(...(touch ? [iconSvg(h.icon || 'tap', 'finger')] : h.keys.map((k) => keycap(k, false, 't-label'))));
   ui.hintMain.textContent = touch ? h.touch : h.main;
   ui.hintSub.textContent = touch ? '' : h.sub;
   ui.hintSub.hidden = !ui.hintSub.textContent;
@@ -2053,7 +2081,8 @@ function updateUi() {
   const d0 = G.view === 'd0';
   document.documentElement.dataset.input = G.input;
   ui.title.hidden = d0;
-  ui.dlg.hidden = !d0 || T.sheet === 'p03';   // 판정서 동안 대화창 숨김 (11/03 브레인 결정)
+  ui.dlg.hidden = !d0 || T.sheet === 'p03' || G.p02Block !== 'none';   // 판정서 동안 대화창 숨김 (11/03 브레인 결정) · 1~5일차 예시도
+  ui.hudDay.textContent = G.p02Block !== 'none' ? '3일차' : '0일차';
   ui.hud.hidden = !d0;
   // 안내 문구 (Screens 2.2 — 문구는 초기안). 처음 인사 세 줄 동안은 비운다
   const i = T.line;
@@ -2126,6 +2155,7 @@ ui.frame.addEventListener('click', (e) => { const b = e.target.closest('button')
 ui.dlgSkip.addEventListener('click', () => skipTutorial());
 
 function pressSheetMain() {
+  if (T.sheet === 'p02') { pressTest(); return true; }   // Enter = 업체 선정서의 주 버튼(시험하기)
   if (T.sheet === 'p03') { p03Next(); return true; }
   if (T.sheet === 'p04') { p04Ok(); return true; }
   return false;
@@ -2190,16 +2220,16 @@ function settle() {
 function jumpTo(id, forShot = false) {
   const i = idx(id), from = (k) => i >= idx(k), after = (k) => i > idx(k);
   resetLab();
-  G.view = 'd0'; G.pause = null;
+  G.view = 'd0'; G.pause = null; G.p02Block = 'none';
   Object.assign(T, { target: null, pendingUse: null, walking: false, fading: false, retry: false });
   T.room = from('lab') && i < idx('result') ? 'lab' : 'office';
   T.fax = from('walk') && i <= idx('fax') ? 'ring' : 'idle';
   T.desk = after('fax') ? 'paper' : 'empty';
   T.doors = after('close') ? [...DROP_ONLY] : [...ALL_CLOSED];
   T.picked = from('approve') ? D0.best : -1;
-  T.sheet = { p01: 'p01', close: 'p01', pick: 'p02', approve: 'p02', close2: 'p02', judge: 'p03', result: 'p04' }[id] || 'none';
+  T.sheet = { p01: 'p01', close: 'p01', pick: 'p02', approve: 'p02', testBtn: 'p02', judge: 'p03', result: 'p04' }[id] || 'none';
   const X = { fax: OSPOTS.fax, p01: OSPOTS.fax, close: OSPOTS.fax, toLab: forShot ? OSPOTS.door1 : OSPOTS.fax, lab: LSPOTS.door, pick: LSPOTS.clip, approve: LSPOTS.clip,
-    close2: LSPOTS.clip, start: LSPOTS.clip, hold: LAB.drop.testX, release: LAB.drop.testX, judge: LAB.drop.testX, back: LAB.drop.testX, result: OSPOTS.door1, end: OSPOTS.door1 };
+    testBtn: LSPOTS.clip, hold: LAB.drop.testX, release: LAB.drop.testX, judge: LAB.drop.testX, back: LAB.drop.testX, result: OSPOTS.door1, end: OSPOTS.door1 };
   T.wx = X[id] ?? OSPOTS.start;
   S.mode = 'room';
   if (id === 'hold' || id === 'release') { startTest(); settle(); }
@@ -2252,6 +2282,7 @@ function refreshTool() {
   } else {
     groups.push(group('단계', STEPS.map((s) => [s.id, s.name]), (v) => v === lineNow().step, (v) => jumpTo(STEPS.find((s) => s.id === v).line)));
     groups.push(group('입력 표시', [['key', '키보드'], ['touch', '터치 (손가락)']], (v) => v === G.input, (v) => { G.input = v; hintKey = ''; updateUi(); }));
+    if (T.sheet === 'p02') groups.push(group('시험하기 막힘 (1~5일차 예시)', [['none', '없음 (0일차)'], ['cover', '장비 덮개'], ['tests', '시험 횟수 0']], (v) => v === G.p02Block, (v) => { G.p02Block = v; if (v !== 'none' && T.picked < 0) T.picked = D0.best; updateUi(); }));
   }
   ui.groups.replaceChildren(...groups);
 }
@@ -2304,6 +2335,11 @@ function shotSetup() {
     const m = { normal: 'menu', 'restart-confirm': 'confirm', controls: 'controls' }[st || 'normal'];
     if (!m) return false;
     G.input = 'key'; jumpTo('lab', true); G.pause = m; return true;
+  }
+  if (SHOT === 'p02') {   // 업체 선정서 "시험하기" 막힘 예시 (1~5일차): cover = 장비 덮개 · no-tests = 시험 횟수 0
+    const b = { cover: 'cover', 'no-tests': 'tests' }[st || 'cover'];
+    if (!b) return false;
+    G.input = 'key'; jumpTo('testBtn', true); G.p02Block = b; return true;
   }
   if (SHOT === 'd0') {
     const raw = st || 'greet', touch = raw.endsWith('-touch'), base = touch ? raw.slice(0, -6) : raw;
