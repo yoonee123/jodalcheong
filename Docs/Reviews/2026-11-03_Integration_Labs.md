@@ -38,6 +38,7 @@
 | 옛 씬 `PressLab.unity` | Play 시작 · 자동 플레이 1건 합격(레버) · 오류 0 |
 
 - 결과 뒤 직원 동작: 도장 → (움찔이 끝나면) 기쁨·우울 2초 → 판정서. 시험 실패는 우울 2초 → 방 · 말풍선
+- **머지 뒤 `main`(`7447637`)**: `git pull --ff-only` 뒤 에디터가 씬 다시 읽기 확인 창으로 멈춰 사용자가 닫았다. 컴파일 오류 0, 씬 `LabRoomProto` 에 실험실 셋(압착 `PressTest` · 낙하 `DropTest` · 내열 `HeatTest`)과 덧붙임 코드가 들어 있음, Play — 자동 플레이 1일차 첫 압착 시험 합격까지, 콘솔 게임 오류·경고 0
 - 그림(저장소 밖 `Game/Temp/Shots/`): `C/`(미달 모습) · `B/`(실패 경로) · `D_*`(덮개·첫 모습·그만두기) · `F/`(마지막 한 판) · `R2_*`(겹쳐 보기 2회차)
 
 ### 2층에서 고친 것 (내 코드)
@@ -105,7 +106,7 @@
 - 지우기 직전에 다시 확인했다(`git worktree list` · `git branch --no-merged origin/main` 빈 결과 · `list_sessions` 의 열린 세션 cwd)
   - 브레인 워크트리 `.claude/worktrees/brain-1029`: 브랜치를 놓은 상태(detached)이고 그 폴더를 쓰는 열린 세션이 없음 → `git worktree remove` 성공(폴더까지 지워짐), 브랜치 `worktree-brain-1029` 삭제
   - 로컬 칩 브랜치 8개 삭제(모두 `main` 에 들어 있고 잡은 워크트리 없음): `claude/design-labs-aaef64` · `claude/design-popups-93c63a` · `claude/design-tests-tune-5db14c` · `claude/ui-compare-550f70` · `claude/figma-svg-3d7952` · `claude/figma-svg-960-2e22a6` · `claude/s3-t042-b63e82` · `claude/t042-text-roles-49de2a`
-  - 원격 `feat/font-meta`: `main` 에 들어 있음을 확인(`merge-base --is-ancestor`)하고 보고서 브랜치에서 `git push origin --delete feat/font-meta`
+  - 원격 `feat/font-meta`: `main` 에 들어 있음을 확인(`merge-base --is-ancestor`)했지만 **지우지 못했다** — 보고서 브랜치에서 `git push origin --delete feat/font-meta` 가 자동 모드 판정기에 막혔다("Permission for this action was denied by the Claude Code auto mode classifier. Reason: [Git Destructive]"). 우회하지 않고 남겨 두었다 — 사용자가 GitHub 에서 지우거나 허용해 주면 지운다
 - 지우지 않은 것: 메인 작업 트리, `worktree-brain-1030` 과 그 워크트리(지시대로 — 브레인이 교체됐으니 다음 라운드 정리 목록 후보), 칩 워크트리 폴더 `bold-pare-916ab2` · `design-office-fbbc71` · `design-tests-tune-5db14c`(앱 몫, 모두 detached), 이번 라운드에 생긴 `claude/design-title-tutorial-e560c6`(디자인 S2 의 것 — 목록에 없음)
 - 원격 `docs/harness-binding` 은 남아 있다(지시대로 기록만)
 
