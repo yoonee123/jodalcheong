@@ -250,12 +250,28 @@ namespace Jodal.PressLab.Room
             phase = Phase.Test;
             hud.HideBubble();
             ui.HideStamp();
-            ui.ShowConsole(lab, $"{spec.Name} · {spec.Size} · 합격기준 {spec.Criterion}", Career.TestsLeft, Career.TestsPerDay);
+            ui.ShowConsole(lab, ConsoleItem, Career.TestsLeft, Career.TestsPerDay);
         }
 
-        // 결과 전에만 그만둔다. 시험 기록은 남지 않고 업체도 그대로 잠긴다
+        string ConsoleItem => $"{spec.Name} · {spec.Size} · 합격기준 {spec.Criterion}";
+
+        // 압착 합격 뒤 부숴 보기: 판정서와 함께 닫힌 제어반을 장비 앞에서 다시 누르면 다시 연다.
+        // 판정·시도·시험 횟수와 상관없다 (11/03 사용자 "다시 누르면 열기", 브레인 승인 지시서 덧붙임). 낙하·내열은 다시 열지 않는다
+        void OpenBreak()
+        {
+            if (ui.ConsoleOpen) return;
+            ReleaseAll();
+            walker.Place(test.StandX, false);
+            atEquip = true;
+            hud.HideBubble();
+            ui.ShowConsole(lab, ConsoleItem, Career.TestsLeft, Career.TestsPerDay);
+            ui.SetResult(true);
+        }
+
+        // 결과 전에만 그만둔다. 시험 기록은 남지 않고 업체도 그대로 잠긴다. 부숴 보기 제어반은 닫기만 한다
         public void Quit()
         {
+            if (phase == Phase.Done && ui.ConsoleOpen) { ReleaseAll(); ui.HideConsole(); return; }
             if (phase != Phase.Test || !test.CanQuit) return;
             ReleaseAll();
             test.Clear();
@@ -329,18 +345,17 @@ namespace Jodal.PressLab.Room
             if (round != r || phase == Phase.Verdict || phase == Phase.Done) return;
             phase = Phase.Verdict;
             ReleaseAll();
-            if (!(atEquip && test.StillGoing)) ui.HideConsole();
+            ui.HideConsole();       // 시험이 끝나면 제어반은 늘 닫는다 (11/03 사용자). 압착 부숴 보기는 장비를 다시 눌러 연다 (OpenBreak)
             hud.HideBubble();
             hud.HidePrompt();
             game.ShowVerdict();
         }
 
-        // 판정 창의 다음: 실험실로 돌아와 사무실로 갈 차례다. 압착은 장비 앞에서 제어반이 열려 있으면 계속 돌려 부숴 볼 수 있다
+        // 판정 창의 다음: 실험실로 돌아와 사무실로 갈 차례다. 압착은 합격했으면 장비를 다시 눌러 계속 돌려 부숴 볼 수 있다
         public void AfterVerdict()
         {
             phase = Phase.Done;
             test.Mood = null;
-            if (ui.ConsoleOpen && !test.StillGoing) ui.HideConsole();
         }
 
         // ---------- 걷기와 물건 ----------
@@ -381,7 +396,7 @@ namespace Jodal.PressLab.Room
 
         bool Free => (phase == Phase.Walk || phase == Phase.Done) && !game.Busy;
 
-        // 시험 손동작을 받을 때: 시험 중, 또는 압착에서 판정 뒤 장비 앞에 제어반이 열려 있을 때 (부숴 보기)
+        // 시험 손동작을 받을 때: 시험 중, 또는 압착에서 판정 뒤 장비 앞에서 제어반을 다시 열었을 때 (부숴 보기)
         bool CanUse => phase == Phase.Test || (phase == Phase.Done && atEquip && ui.ConsoleOpen && test.StillGoing);
 
         // 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 열고, 밖이면 범위에 들 때까지만 걸어가 연다.
@@ -430,7 +445,8 @@ namespace Jodal.PressLab.Room
                     else OpenClipboard();
                     break;
                 case Spot.Equip:
-                    if (phase == Phase.Done) hud.Say("이 요청서는 끝났어요");
+                    if (phase == Phase.Done && test.StillGoing) OpenBreak();
+                    else if (phase == Phase.Done) hud.Say("이 요청서는 끝났어요");
                     else if (Covered) hud.Say($"상점에서 {(lab == Labs.Drop ? "낙하 시험대" : "내열 토치")}를 사야 쓸 수 있어요");
                     else if (round.Chosen == null) hud.Say("먼저 업체를 골라야 해요");
                     else if (Career.TestsLeft <= 0) hud.Say("오늘 시험 횟수를 다 썼어요");
@@ -445,7 +461,7 @@ namespace Jodal.PressLab.Room
             if (moved && atEquip && phase != Phase.Test && phase != Phase.Result) LeaveEquip();
             if (arrived != RoomWalker.None) Use((Spot)arrived);
             var testing = phase == Phase.Test || phase == Phase.Result;
-            test.AtEquip = atEquip;
+            test.AtEquip = atEquip && (testing || ui.ConsoleOpen);     // 판정 뒤 제어반이 닫혀 있으면 장비에서 손을 뗀다
             worker.FootX = walker.Foot - test.ArtOffset.x;
             worker.FaceLeft = walker.FaceLeft && !testing;
             worker.Walking = walker.Walking && !testing;
@@ -496,7 +512,11 @@ namespace Jodal.PressLab.Room
             var aim = ui.AimDown != 0 ? ui.AimDown : keyAim != 0 ? keyAim : autoAim;
             test.SetAim(use ? aim : 0);
             UpdateHud();
-            if (ui.ConsoleOpen) ui.UpdateConsole(test, phase == Phase.Test && test.CanQuit);
+            if (ui.ConsoleOpen)
+            {
+                if (phase == Phase.Done) ui.UpdateConsole(test, true, "닫기");     // 압착 부숴 보기
+                else ui.UpdateConsole(test, phase == Phase.Test && test.CanQuit);
+            }
             // 압착: 판정 뒤 계속 돌려 부순 시료가 깨지면 잠깐 보여 주고 제어반을 닫는다
             if (phase == Phase.Done && ui.ConsoleOpen && !test.StillGoing && resultRoutine == null)
                 resultRoutine = StartCoroutine(CloseAfterBreak(round));
@@ -544,7 +564,8 @@ namespace Jodal.PressLab.Room
                     break;
 
                 default:
-                    if (use || space)
+                    if (esc && phase == Phase.Done && ui.ConsoleOpen) Quit();
+                    else if (use || space)
                     {
                         var s = Nearby();
                         if (s != Spot.None) { walker.Stop(); Use(s); }
@@ -561,9 +582,10 @@ namespace Jodal.PressLab.Room
                 : round.Chosen == null ? "클립보드에서 업체를 고르세요!"
                 : "시험하거나 시험 없이 승인하세요");
 
-            // 머리 위 [E] 는 지금 할 수 있는 물건이 범위 안에 있을 때만: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 사무실 문에만 띄운다
+            // 머리 위 [E] 는 지금 할 수 있는 물건이 범위 안에 있을 때만: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 사무실 문
+            // (압착 합격 뒤에는 부숴 보기용 장비도)에만 띄운다
             var near = Free && hud.Bubble == null && !ui.ConsoleOpen ? Nearby() : Spot.None;
-            if (phase == Phase.Done && near != Spot.Door) near = Spot.None;
+            if (phase == Phase.Done && near != Spot.Door && !(near == Spot.Equip && test.StillGoing)) near = Spot.None;
             if (near != Spot.None) hud.ShowPrompt(walker.Foot, BubbleBottom);
             else hud.HidePrompt();
             hud.PlaceBubble(walker.Foot, BubbleBottom);

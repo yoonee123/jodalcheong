@@ -295,7 +295,7 @@ namespace Jodal.PressLab
         {
             bay.BeginFrame();
             var testing = spec != null;
-            var holdingDraw = testing && !Mood.HasValue && flinchT <= 0
+            var holdingDraw = testing && AtEquip && !Mood.HasValue && flinchT <= 0
                 && (phase == Phase.Ready || phase == Phase.Haul || phase == Phase.Rise || phase == Phase.Loading);
             if (!bay.Covered)
             {
@@ -303,7 +303,7 @@ namespace Jodal.PressLab
                 bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
                 bay.DrawWeight(h);
                 bay.DrawPulleys();
-                if (!holdingDraw) bay.DrawRopeHanging(h);
+                if (!holdingDraw) bay.DrawHandleHanging();
             }
             DrawWorker(realDt, holdingDraw);
             bay.EndFrame();
@@ -333,8 +333,9 @@ namespace Jodal.PressLab
                     {
                         Pose = eff == 3 ? WorkerPose.Push3 : eff == 2 ? WorkerPose.Push2 : WorkerPose.Push1, Eff = eff,
                         Lean = lean, Front = front, Back = back, Sweat = tremA > 0.8f, Mark = WorkerMark.None,
+                        Mid = (g, h1, h2) => DropBay2D.DrawGrip(g, h1 - (h2 - h1), h2 + (h2 - h1)),    // 감개 줄 손잡이: 두 손 밖으로 나오게
                     };
-                    bay.DrawRopeHeld(back, front);
+                    bay.DrawRopeHeld(front);
                 }
                 else if (relT > 0)
                 {

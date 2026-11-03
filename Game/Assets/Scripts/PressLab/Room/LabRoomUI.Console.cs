@@ -535,8 +535,9 @@ namespace Jodal.PressLab.Room
         // 판정이 났다: 숫자·막대를 합격 파랑 · 미달 빨강으로
         public void SetResult(bool pass) => result = pass;
 
-        // 지금 시험의 제어반을 시험 상태로 채운다 (상태 한 줄 · 숫자 · 막대 · 버튼). canQuit: 결과가 나오기 전에만 그만둘 수 있다 (T01~T03 5번)
-        public void UpdateConsole(LabTest t, bool canQuit)
+        // 지금 시험의 제어반을 시험 상태로 채운다 (상태 한 줄 · 숫자 · 막대 · 버튼). canQuit: 결과가 나오기 전에만 그만둘 수 있다 (T01~T03 5번).
+        // quit: 그 버튼 글 — 압착 합격 뒤 다시 연 부숴 보기 제어반은 "닫기"
+        public void UpdateConsole(LabTest t, bool canQuit, string quit = "그만두기")
         {
             var c = consoles[t.Lab];
             if (!c.Root.gameObject.activeSelf) return;
@@ -550,7 +551,7 @@ namespace Jodal.PressLab.Room
             c.Quit.interactable = canQuit;
             c.QuitImg.color = canQuit ? UiKit.Panel2 : UiKit.Panel;
             c.QuitText.color = canQuit ? UiKit.PanelInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
-            SetText(c.QuitText, "그만두기" + (canQuit ? Key("Esc") : ""));
+            SetText(c.QuitText, quit + (canQuit ? Key("Esc") : ""));
         }
 
         // 가로 막대는 2% 계단으로 찬다 (시안 width 50단계)

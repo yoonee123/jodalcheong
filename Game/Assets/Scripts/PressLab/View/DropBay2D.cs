@@ -3,8 +3,9 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // R03 낙하실 그림 (T-016): 소품 · 낙하 시험대(받침판·기둥·가로보·도르래·모루·머리 모형·높이 눈금) · 덮개 천 · 추와 줄 · 안전모 시료.
+    // R03 낙하실 그림 (T-016): 소품 · 낙하 시험대(받침판·기둥·가로보·도르래·모루·머리 모형·높이 눈금) · 감개와 줄 손잡이 · 덮개 천 · 추와 줄 · 안전모 시료.
     // 시안 Prototypes/screens/R03-R04_labs.html (아티팩트 6판)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같은 방 도트 (320×180, 바닥 134).
+    // 감개는 시안에 없다 — 직원이 서는 자리에 잡을 물건이 없어 어디서 시험하는지 모르겠다는 사용자 의견으로 더했다 (11/03 브레인 승인 지시서 덧붙임)
     // 움직이는 것(추·줄·안전모·파편)은 시안처럼 매 프레임 다시 그린다. 물건마다 층을 따로 둔다 — 디자이너 그림이 오면 층 단위로 바꾼다.
     // 벽·바닥·사무실 문·클립보드는 실험실 공통 틀(Room/LabRoom)이 그린다.
     public sealed class DropBay2D : MonoBehaviour
@@ -12,8 +13,11 @@ namespace Jodal.PressLab
         public const int FloorY = 134;
         public const int Cx = 226, Top = 100, Max = 60, Spec = 40, Rest = 6;      // 추 가운데 x · 0 cm 높이(y) · 끝 높이 · 규격 높이 · 쉬는 높이 (도트, 1도트 = 2.5 cm)
         public const float Cm = 2.5f;
-        const int RopeLen = 160;
         public static readonly RectInt Anvil = new RectInt(212, 120, 28, 6);
+        // 감개: 직원(발 162) 바로 앞 기둥 위의 북. 줄은 왼쪽 도르래 → 시험대 왼쪽 기둥을 따라 → 기둥 아래 안내 도르래 → 감개 북 → 줄 손잡이
+        static readonly Vector2Int Reel = new Vector2Int(182, 108), Guide = new Vector2Int(196, 110);
+        const int ReelR = 5, GuideR = 3;
+        static readonly Color32 Grip = PixelLayer.Hex(0xd99f0c), GripHi = PixelLayer.Hex(0xf2c94c);
 
         static readonly Color32 Ink = PixelLayer.Ink;
         static readonly Color32 Lab = PixelLayer.Hex(0x3fa39a), LabHi = PixelLayer.Hex(0x6cc7bd), LabLo = PixelLayer.Hex(0x2c7a73);
@@ -22,7 +26,7 @@ namespace Jodal.PressLab
 
         [SerializeField] Material material;
 
-        PixelLayer props, stand, cover, back, ropeLayer, front;
+        PixelLayer props, stand, winch, cover, back, ropeLayer, front;
         bool built, covered;
 
         public Material Material => material;
@@ -41,6 +45,9 @@ namespace Jodal.PressLab
             stand = PixelLayer.Create("Drop Stand", transform, 186, 8, 80, 128, 2, material);
             PaintStand(stand);
             stand.Apply();
+            winch = PixelLayer.Create("Winch", transform, 170, 98, 24, 38, 2, material);
+            PaintWinch(winch);
+            winch.Apply();
             cover = PixelLayer.Create("Cover", transform, 176, 6, 100, 130, 3, material);
             PaintCover(cover);
             cover.Apply();
@@ -57,6 +64,7 @@ namespace Jodal.PressLab
             covered = on;
             cover.gameObject.SetActive(on);
             stand.gameObject.SetActive(!on);
+            winch.gameObject.SetActive(!on);
             back.gameObject.SetActive(!on);
         }
 
@@ -112,6 +120,21 @@ namespace Jodal.PressLab
             g.Disc(226, 107, 8, Ink); g.Disc(226, 107, 7, C(0xb88a52)); g.R(221, 102, 3, 2, C(0xcf9d62)); g.R(230, 108, 2, 4, C(0x8a6640));
             g.OR(243, 40, 5, 61, C(0xe9edf0));
             for (var i = 0; i <= Max; i += 4) g.R(243, Top - i, i % 20 == 0 ? 4 : 2, 1, C(0x5d6872));
+        }
+
+        // 감개: 받침판(낙하실 색 줄무늬) · 기둥 · 북(옆판 낙하실 색, 감긴 줄) · 쉴 때 줄 손잡이를 거는 고리
+        static void PaintWinch(PixelLayer g)
+        {
+            g.OR(174, 129, 17, FloorY - 129, C(0x2e343e));
+            for (var x = 176; x < 189; x += 4) g.R(x, 131, 2, 2, Lab);
+            g.OR(Reel.x - 2, Reel.y + 4, 5, 129 - Reel.y - 4, C(0xc9d1d9));
+            g.R(Reel.x - 1, Reel.y + 4, 1, 129 - Reel.y - 4, C(0xeef2f5)); g.R(Reel.x + 1, Reel.y + 4, 1, 129 - Reel.y - 4, C(0x9aa5b1));
+            g.Disc(Reel.x, Reel.y, ReelR + 1, Ink); g.Disc(Reel.x, Reel.y, ReelR, LabLo); g.Disc(Reel.x, Reel.y, ReelR - 1, Lab);
+            g.Disc(Reel.x, Reel.y, ReelR - 2, Rope);
+            for (var i = -2; i <= 2; i += 2) g.R(Reel.x - 2, Reel.y + i, 5, 1, C(0xb8a37e));     // 감긴 줄 결
+            g.Disc(Reel.x, Reel.y, 1, C(0x5a6578)); g.R(Reel.x, Reel.y, 1, 1, Ink);
+            g.R(Reel.x - 3, Reel.y - ReelR, 6, 1, LabHi);
+            g.R(Reel.x - 5, Reel.y + 9, 3, 1, Ink); g.R(Reel.x - 5, Reel.y + 10, 1, 2, Ink);         // 고리
         }
 
         // 덮개 천 (시안 cloth·drawCover 'drop'): 위는 평평하고 아래로 퍼지는 천, 세로 접힘 셋, 묶은 끈, 끈에 매단 "준비 중" 꼬리표(글자 없이 주황 줄)
@@ -202,32 +225,45 @@ namespace Jodal.PressLab
             g.OR(x - 4, b - 2, 8, 2, C(0x9aa5b1)); g.R(x - 4, b - 2, 8, 1, C(0xcfd6dc));
         }
 
+        // 위 도르래 둘과, 왼쪽 도르래에서 감개까지의 줄: 기둥을 따라 내려와 안내 도르래를 돌아 감개 북 아래로 (감개가 남는 줄을 감는다)
         public void DrawPulleys()
         {
             var g = back;
             foreach (var px in new[] { 201, 226 }) { g.Disc(px, 21, 3, Ink); g.Disc(px, 21, 2, C(0x9aa5b1)); g.R(px, 21, 1, 1, Ink); }
             g.R(202, 18, 24, 1, Rope);
+            int x = Guide.x + GuideR, y = Guide.y + GuideR;
+            g.R(x - 1, 22, 3, Guide.y - 22, Ink); g.R(x, 22, 1, Guide.y - 22, Rope);
+            g.R(Reel.x, y - 1, Guide.x - Reel.x, 3, Ink); g.R(Reel.x, y, Guide.x - Reel.x, 1, Rope);
+            g.Disc(Guide.x, Guide.y, GuideR, Ink); g.Disc(Guide.x, Guide.y, GuideR - 1, C(0x9aa5b1)); g.R(Guide.x, Guide.y, 1, 1, Ink);
         }
 
-        // 직원이 줄을 놓았을 때: 왼쪽 도르래에서 늘어진다 (줄 길이는 그대로라 추가 내려갈수록 짧아진다)
-        public void DrawRopeHanging(float h)
+        // 감개 북 왼쪽에서 나오는 줄 끝 (손잡이가 달린 곳)
+        static Vector2Int ReelOut => new Vector2Int(Reel.x - ReelR - 1, Reel.y);
+
+        // 직원이 줄을 놓았을 때: 줄 손잡이가 감개 기둥 고리에 걸려 있다
+        public void DrawHandleHanging()
         {
             var g = back;
-            var b = Top - h;
-            var free = RopeLen - (b - 15 - 22);
-            var end = Mathf.Min(125, Mathf.FloorToInt(22 + free + 0.5f));
-            g.R(198, 22, 3, end - 22, Ink); g.R(199, 22, 1, end - 22, Rope);
-            if (22 + free > 125) { g.R(196, 124, 8, 2, Ink); g.R(197, 124, 6, 1, Rope); }
+            var o = ReelOut;
+            int hy = Reel.y + 11;
+            g.R(o.x - 1, o.y, 3, hy - o.y, Ink); g.R(o.x, o.y, 1, hy - o.y, Rope);
+            DrawGrip(g, new Vector2Int(o.x - 4, hy + 1), new Vector2Int(o.x + 4, hy + 1));
         }
 
-        // 직원이 줄을 잡았을 때: 왼쪽 도르래 → 앞손, 뒷손 아래로 남는 끝이 바닥에 감겨 있다 (직원 뒤에 그린다)
-        public void DrawRopeHeld(Vector2Int back1, Vector2Int front2)
+        // 직원이 줄 손잡이를 잡았을 때: 감개 → 앞손 (직원 뒤에 그린다). 손잡이는 직원 층에서 몸과 앞팔 사이에 그린다 (DrawGrip — 토치처럼)
+        public void DrawRopeHeld(Vector2Int front2)
         {
             var g = ropeLayer;
-            g.Thick(199, 22, front2.x, front2.y, 3, Ink); g.Thick(199, 22, front2.x, front2.y, 1, Rope);
-            int tx = back1.x - 6, ty = FloorY - 2;
-            g.Thick(back1.x, back1.y, tx, ty, 3, Ink); g.Thick(back1.x, back1.y, tx, ty, 1, Rope);
-            g.R(tx - 8, ty - 1, 10, 3, Ink); g.R(tx - 7, ty, 8, 1, Rope);
+            var o = ReelOut;
+            g.Thick(o.x, o.y, front2.x, front2.y, 3, Ink); g.Thick(o.x, o.y, front2.x, front2.y, 1, Rope);
+        }
+
+        // 줄 손잡이 (노란 막대 — 잡을 곳이 눈에 띄게)
+        public static void DrawGrip(PixelLayer g, Vector2Int a, Vector2Int b)
+        {
+            g.Thick(a.x, a.y, b.x, b.y, 4, Ink);
+            g.Thick(a.x, a.y, b.x, b.y, 2, Grip);
+            g.R(b.x, b.y - 1, 1, 1, GripHi);
         }
 
         // 안전모 시료 (돔 r11, 위 끝 y 100). pop: 시료가 튀어나오는 정도, squash: 눌림(충돌 순간), dmg: 넘김 금 갈래들(마지막 갈래는 dmgT 만큼 번짐),
