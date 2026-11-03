@@ -81,12 +81,12 @@
     <rect x="350" y="450" width="598" height="84" fill="#edf1f3"/>
     <path d="M353 453h592v2h-592ZM353 529h592v2h-592ZM353 455h2v74h-2ZM943 455h2v74h-2Z" fill="#b9c3cb"/>
     <rect x="351.5" y="451.5" width="595" height="81" fill="none" stroke="#0a0c10" stroke-width="3"/>
-    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="379" y="498.34">당기기를 누르고 있으면 추가 올라가요.</tspan></text>
+    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="379" y="498.33">당기기를 누르고 있으면 추가 올라가요.</tspan></text>
     <g>
      <g>
-      <rect x="766.5" y="478" width="44" height="32" fill="#0a0c10"/>
-      <rect x="767.5" y="477" width="42" height="30" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
-      <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="775.44" y="496.01">Space</tspan></text>
+      <rect x="745" y="478" width="65.5" height="32" fill="#0a0c10"/>
+      <rect x="746" y="477" width="63.5" height="30" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
+      <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#1e1a0e" xml:space="preserve"><tspan x="753.86" y="496.2">Space</tspan></text>
      </g>
      <g>
       <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#1f262c" xml:space="preserve"><tspan x="819.69" y="487.45">누르고 있기</tspan></text>

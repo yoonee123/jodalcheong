@@ -240,10 +240,14 @@
       <rect x="212" y="396" width="536" height="2" fill="#1f262c"/>
       <g id="buttons" data-name="버튼들">
        <g id="button-4" data-name="버튼">
-        <rect x="213.25" y="408.75" width="396.5" height="39.5" fill="#b9c3cb" stroke="#5d6872" stroke-width="2.5"/>
-        <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#5d6872" xml:space="preserve"><tspan x="356.25" y="432.73">업체를 먼저 고르세요</tspan></text>
+        <rect x="213.25" y="408.75" width="193.5" height="39.5" fill="#b9c3cb" stroke="#5d6872" stroke-width="2.5"/>
+        <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#5d6872" xml:space="preserve"><tspan x="254.75" y="432.73">먼저 업체를 고르세요</tspan></text>
        </g>
        <g id="button-5" data-name="버튼">
+        <rect x="416.25" y="408.75" width="193.5" height="39.5" fill="#b9c3cb" stroke="#5d6872" stroke-width="2.5"/>
+        <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#5d6872" xml:space="preserve"><tspan x="475.14" y="432.73">시험 없이 승인</tspan></text>
+       </g>
+       <g id="button-6" data-name="버튼">
         <rect x="618" y="407.5" width="130" height="42" fill="#0a0c10"/>
         <rect x="619.25" y="405.25" width="127.5" height="39.5" fill="#1b1f28" stroke="#0a0c10" stroke-width="2.5"/>
         <text font-family="IBM Plex Sans KR" font-size="13" font-weight="700" fill="#eef1f4" xml:space="preserve"><tspan x="671.4" y="429.23">닫기</tspan></text>
@@ -267,7 +271,7 @@
     <rect x="99" y="450" width="762" height="84" fill="#edf1f3"/>
     <path d="M102 453h756v2h-756ZM102 529h756v2h-756ZM102 455h2v74h-2ZM856 455h2v74h-2Z" fill="#b9c3cb"/>
     <rect x="100.5" y="451.5" width="759" height="81" fill="none" stroke="#0a0c10" stroke-width="3"/>
-    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.34">오늘은 연습이니 한 곳을 골라 보세요.</tspan></text>
+    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.33">오늘은 연습이니 한 곳을 골라 보세요.</tspan></text>
     <g>
      <g transform="matrix(3 0 0 3 671 474)">
       <rect x="4" y="0" width="1" height="1" fill="#1f262c"/>

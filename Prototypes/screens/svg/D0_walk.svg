@@ -17,18 +17,18 @@
     <rect x="99" y="450" width="762" height="84" fill="#edf1f3"/>
     <path d="M102 453h756v2h-756ZM102 529h756v2h-756ZM102 455h2v74h-2ZM856 455h2v74h-2Z" fill="#b9c3cb"/>
     <rect x="100.5" y="451.5" width="759" height="81" fill="none" stroke="#0a0c10" stroke-width="3"/>
-    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.34">먼저 팩스까지 걸어가 볼까요?</tspan></text>
+    <text font-family="IBM Plex Sans KR" font-size="19.5" fill="#1f262c" xml:space="preserve"><tspan x="128" y="498.33">먼저 팩스까지 걸어가 볼까요?</tspan></text>
     <g>
      <g>
       <g>
        <rect x="655.5" y="478" width="32" height="32" fill="#0a0c10"/>
        <rect x="656.5" y="477" width="30" height="30" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
-       <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="669.06" y="496.01">A</tspan></text>
+       <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#1e1a0e" xml:space="preserve"><tspan x="666.06" y="496.2">A</tspan></text>
       </g>
       <g>
        <rect x="691.5" y="478" width="32" height="32" fill="#0a0c10"/>
        <rect x="692.5" y="477" width="30" height="30" fill="#f2c94c" stroke="#0a0c10" stroke-width="2"/>
-       <text font-family="DotGothic16" font-size="10.5" fill="#1e1a0e" xml:space="preserve"><tspan x="705.06" y="496.01">D</tspan></text>
+       <text font-family="TmonMonsoriOTF" font-size="16" font-weight="900" fill="#1e1a0e" xml:space="preserve"><tspan x="701.88" y="496.2">D</tspan></text>
       </g>
      </g>
      <g>
