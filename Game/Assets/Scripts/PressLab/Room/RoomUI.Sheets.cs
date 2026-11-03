@@ -86,7 +86,7 @@ namespace Jodal.PressLab.Room
             reqQty = UiKit.Apply(cells[2], TextRole.Number);
             reqBudget = UiKit.Apply(cells[3], TextRole.Number);
 
-            // 합격기준 · ○○실 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
+            // 합격기준 · 실험실 이름 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
             // 실험실 색 꼬리표와 가상 문구 줄은 뺐다 (10/30 사용자 — 가상 표기는 타이틀 S01 한 줄, GameDesign 3.5)
             reqLabBar = Secbar(d.Content, "", out _);
             var key = Bordered("Criterion", Block(d.Content, bottom: 4), UiKit.Paper, UiKit.PaperInk, 4);

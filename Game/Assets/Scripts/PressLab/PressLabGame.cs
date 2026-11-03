@@ -157,7 +157,7 @@ namespace Jodal.PressLab
                 ("품명", $"{spec.Name} · {spec.Size}", false),
                 ("시험항목", spec.Test, false),
                 ("합격기준", spec.Criterion, true),
-                ("납품업체", $"{v.Name} (가상)\n업체 제시값 {Rules.FormatPerf(v.Claim, spec)}", false),
+                ("납품업체", $"{v.Name}\n업체 제시값 {Rules.FormatPerf(v.Claim, spec)}", false),
             });
             ui.ShowChoice(career.TestsLeft, career.TestsPerDay);
             SetPhase(Phase.Choose);

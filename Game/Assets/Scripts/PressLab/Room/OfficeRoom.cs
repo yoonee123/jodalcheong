@@ -5,7 +5,8 @@ namespace Jodal.PressLab.Room
 {
     // R01 사무실 (T-032). 배치·그림·상태·문구는 사무실 시안(Prototypes/screens/R01_office.html, 10/29 사용자 확인)과 같다: 왼쪽부터 팩스 · 책상 · 문 문 문.
     // 새 요청서가 오면 팩스가 울린다(흔들림·울림 표시) → 플레이어가 직원을 걸려 팩스를 쓰면 받는다 → P01 이 열린다 → 닫으면 그 실험실로 간다.
-    // 자동 이동과 물건 빛남은 없다 (10/30 사용자: "직접 가서 상호작용하게 해 어차피 울리는 건 보이니까", "노란 하이라이트는 다 빼"). 갈 곳은 왼쪽 위 안내 문구가 알려 준다.
+    // 자동 이동과 물건 빛남은 없다 (10/30 사용자: "직접 가서 상호작용하게 해 어차피 울리는 건 보이니까", "노란 하이라이트는 다 빼").
+    // 왼쪽 위 안내 문구도 없다 (11/03 사용자 — 0일차 연수가 가르친다). 갈 곳은 팩스 울림과 잠기지 않은 실험실 문이 보여 준다.
     // 받은 요청서는 책상에 놓여 언제든 다시 본다. 실험실에서 판정을 마치고 돌아오면 P04 요청서 결과가 뜬다 (Screens R01).
     // 이동은 압착실과 같다: 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 쓰고, 범위 밖이면 범위에 들 때까지만 걸어가 쓴다 (지시서 6-2).
     // 키보드 A·D(←→)·E(Space) 는 보조.
@@ -264,6 +265,7 @@ namespace Jodal.PressLab.Room
             var enter = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
 
             if (hud.RequestOpen) { if (esc || use || enter) game.CloseRequest(); return; }
+            if (esc) { game.OpenPause(); return; }      // 닫을 것이 없으면 일시정지 (P04 는 Esc 로 닫지 않는다 — Screens P05)
             if (hud.ResultOpen) { if (enter || use) game.ConfirmResult(); return; }
             if (!Free || !(use || space)) return;
             var s = Nearby();
@@ -292,12 +294,6 @@ namespace Jodal.PressLab.Room
         {
             hud.SetDay(game.Career.Day);
             var now = game.Now;
-            // 0일차: 인사 줄 동안과 돌아온 뒤 마무리는 비운다 (다음 요청서가 오지 않는다 — 시안)
-            var quiet = game.Training && (now == RoomGame.Step.Waiting || now >= RoomGame.Step.Judged);
-            hud.SetGuide(quiet ? ""
-                : now == RoomGame.Step.ToLab ? RoomUI.Accent(Labs.Names[game.Lab]) + "로 가세요"
-                : now >= RoomGame.Step.Judged || (now == RoomGame.Step.Waiting && game.Round != null) ? "다음 요청서를 기다리세요"
-                : "팩스에서 요청서를 받으세요");
 
             // 머리 위 [E] 는 범위 안의 물건을 지금 쓸 수 있을 때만 띄운다 (말풍선이 떠 있으면 숨긴다). 0일차는 그 줄이 쓰게 하는 물건만
             var near = Free && hud.Bubble == null ? Nearby() : Spot.None;

@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // 실험실 셋(R02 압착 · R03 낙하 · R04 내열)이 함께 쓰는 창: P02 클립보드, 시험 제어반(T01·T02·T03 — LabRoomUI.Console.cs), 시험 도장.
-    // 공통 글자(안내 문구·일차·표시·말풍선)와 판정 창(P03)은 RoomUI 가 맡고, 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다.
+    // 공통 글자(일차·표시·말풍선)와 판정 창(P03)은 RoomUI 가 맡고, 이 창들은 RoomUI 의 겹침 순서(Slot)에 끼워 넣는다.
     // 제어반·도장은 아티팩트 "조달 압축시험실 2D" 를 옮긴 UiKit 과 2D 시험실 UI(LabUI)를 따른다.
     // P02 는 펼침 창 넷 시안(Prototypes/screens/P01-P04_popups.html 4판, T-041)의 "업체 선정서": 하루 앞뒤 화면과 같은 문서 상자(RoomUI.Doc)를 가로로 넓힌 1180×1024 에
     // 요청서 요약 머리 · 업체 서류 표(업체가 열, 줄마다 위에 얇은 이름 띠 — B안, 세 업체를 한 줄에서 대조) · 함정 체크리스트 · "시험을 시작하면 남은 시험 −1" 한 줄 ·

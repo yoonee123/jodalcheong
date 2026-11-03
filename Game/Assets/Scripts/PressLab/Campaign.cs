@@ -118,7 +118,7 @@ namespace Jodal.PressLab
             Buy = "안전모 · 일반 작업용",
             Qty = "100개",
             Budget = 3_000_000,
-            Agency = "○○시 안전총괄과",
+            Agency = Rules.Helmet.Agency,
             Name = Rules.Helmet.Name,
             Size = Rules.Helmet.Size,
             Test = Rules.Helmet.Test,
@@ -247,6 +247,7 @@ namespace Jodal.PressLab
         public DayLedger Yesterday { get; private set; }    // 아침 일보에 쓴다 (1일차는 없다)
 
         public DayPlan Plan => Campaign.Plan(Day);
+        public SampleSpec FirstItem => items.Count > 0 ? items[0] : null;     // 오늘 첫 요청서의 품목 (1일차 아침 일보, GameDesign 3.8)
         // 0일차 연수: 점수·수수료·경고·시험 횟수가 쌓이지 않고, 낙하 시험대를 사기 전이지만 쓸 수 있다 (GameDesign 3.10).
         // 연수가 끝나면 이 기록은 버리고 1일차는 새 Career 로 시작한다 (RoomGame)
         public bool Practice => Day == 0;

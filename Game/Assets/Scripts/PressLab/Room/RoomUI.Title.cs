@@ -6,17 +6,21 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // 타이틀 S01 (Screens S01, T-028). 모양은 시안 Prototypes/screens/S01-P05-D0_title-tutorial.html 4판(보고 2·13장)의 CSS:
-    // 뒤에 사무실(RoomGame 이 켜 둔다)을 58% 어둡게 깔고, 가운데 위 180 에 제목판(문서 상자와 같은 갈색 틀 · 금색 못 + 종이 — 게임 제목 Hero, T-011 미정이라 자리표시),
-    // 가운데 위 520 · 폭 600 에 시작(노란 줄무늬, 132, [Enter]) · 연수 건너뛰기(틀 없는 작은 글자 버튼, 64 — 11/03 브레인 결정) · 소리(문서 버튼, 96),
-    // 아래 36 에 가상 표기와 출처 두 줄(Caption). 소리는 일시정지 P05 의 소리 버튼과 같은 상태다 (켜기/끄기, 저장 없음)
+    // 뒤에 사무실(RoomGame 이 켜 둔다)을 58% 어둡게 깔고, 가운데 위 150 에 제목판(문서 상자와 같은 갈색 틀 · 금색 못 + 종이 — 게임 제목 Hero, T-011 미정이라 자리표시),
+    // 가운데 위 490 · 폭 600 에 시작(노란 줄무늬, 132, [Enter]) · 연수 건너뛰기(틀 없는 작은 글자 버튼, 64 — 11/03 브레인 결정) · 소리(문서 버튼, 96)
+    // · 끝내기(문서 버튼, 96 — 11/03 사용자, 웹 빌드에서는 숨김), 아래 36 에 가상 표기와 출처 두 줄(Caption). 소리는 일시정지 P05 의 소리 버튼과 같은 상태다 (켜기/끄기, 저장 없음)
     public sealed partial class RoomUI
     {
-        const float TitleTop = 180, TitleButtonsTop = 520, TitleButtonsW = 600, CreditsBottom = 36;
+        const float TitleTop = 150, TitleButtonsTop = 490, TitleButtonsW = 600, CreditsBottom = 36;
 
         static readonly string[] SoundOnDots = { "....#......", "...##...#..", "####.#...#.", "####.#.#.#.", "####.#.#.#.", "####.#...#.", "...##...#..", "....#......" };
         static readonly string[] SoundOffDots = { "....#......", "...##......", "####.#.#.#.", "####.#..#..", "####.#..#..", "####.#.#.#.", "...##......", "....#......" };
 
         public event Action TitleStarted, TitleSkipped, SoundToggled;
+        public event Action QuitPressed;     // 끝내기 (타이틀은 바로, 일시정지는 확인 뒤)
+
+        // 끝내기 버튼을 두는가: 웹 빌드는 브라우저에서 끌 수 없어 숨긴다 (Screens S01·P05)
+        public static bool Quittable => Application.platform != RuntimePlatform.WebGLPlayer;
 
         RectTransform titleRoot;
         Image titleKey;
@@ -56,7 +60,7 @@ namespace Jodal.PressLab.Room
             UiKit.Text(paper, "조달 검수", TextRole.Hero, UiKit.PaperInk, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Text(paper, "(가제 · 제목 미정)", TextRole.Caption, UiKit.PaperMuted, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            // 버튼 셋
+            // 버튼 넷
             var buttons = UiKit.Node("Buttons", titleRoot);
             UiKit.Anchor(buttons, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -TitleButtonsTop), new Vector2(TitleButtonsW, 0));
             UiKit.VStack(buttons, 16);
@@ -86,6 +90,12 @@ namespace Jodal.PressLab.Room
             var sound = IconButton(buttons, 96, false, out titleSound, out titleSoundIcon);
             Clickable(sound, () => SoundToggled?.Invoke());
 
+            // 끝내기 (소리와 같은 문서 버튼, 아이콘 없음). 확인 없이 끈다 — 타이틀에는 잃을 진행이 없다
+            var quit = DocButton(buttons, 96, out var quitText);
+            quitText.text = "끝내기";
+            Clickable(quit, () => QuitPressed?.Invoke());
+            quit.gameObject.SetActive(Quittable);
+
             // 아래 표기: 가상 표기 · 출처 (시안 .credits — 어두운 판 90%)
             var credits = UiKit.Plate("Credits", titleRoot, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.9f), 4, 0);
             UiKit.Anchor(credits.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, CreditsBottom), Vector2.zero);
@@ -114,18 +124,24 @@ namespace Jodal.PressLab.Room
             rt.offsetMax = new Vector2(-inset, inset + 14);
         }
 
-        // 문서 버튼 (시안 .sheet-btn: 5px 선 · 7px 그림자, 보통 버튼 글자) 안에 아이콘과 글자. iconLast 면 글자 뒤에 아이콘
-        static Image IconButton(Component parent, float height, bool iconLast, out Text text, out Image icon)
+        // 문서 버튼 (시안 .sheet-btn: 5px 선 · 7px 그림자, 보통 버튼 글자) 안에 글자
+        static Image DocButton(Component parent, float height, out Text text)
         {
             var b = UiKit.Plate("Button", parent, UiKit.Panel, 5, 0, raycast: true);
             UiKit.HardShadow(b, 0, 7);
             UiKit.Size(b, prefW: 0, prefH: height, flexW: 1, minW: 0, minH: height);
             UiKit.HStack(b, 14, null, TextAnchor.MiddleCenter);
-            if (!iconLast) icon = Icon(b, SoundOnDots, UiKit.PanelInk);
-            else icon = null;
             text = UiKit.Text(b, "", TextRole.BodyStrong, UiKit.PanelInk, TextAnchor.MiddleCenter);
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            if (iconLast) icon = Icon(b, SoundOnDots, UiKit.PanelInk);
+            return b;
+        }
+
+        // 문서 버튼 안에 아이콘과 글자. iconLast 면 글자 뒤에 아이콘
+        static Image IconButton(Component parent, float height, bool iconLast, out Text text, out Image icon)
+        {
+            var b = DocButton(parent, height, out text);
+            icon = Icon(b, SoundOnDots, UiKit.PanelInk);
+            if (!iconLast) icon.transform.SetAsFirstSibling();
             return b;
         }
 

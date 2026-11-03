@@ -75,7 +75,7 @@ namespace Jodal.PressLab.Room
             BuildEnding();
         }
 
-        // 독립 화면에서는 방 글자(안내 문구·문패·[E]·말풍선)와 오른쪽 위 일차·일시정지를 숨긴다 (Screens 2.1)
+        // 독립 화면에서는 방 글자(문패·[E]·말풍선)와 오른쪽 위 일차·일시정지를 숨긴다 (Screens 2.1)
         public void SetRoomMode(bool room)
         {
             Slot(Layer.Room).gameObject.SetActive(room);
@@ -169,7 +169,8 @@ namespace Jodal.PressLab.Room
             t.rectTransform.localRotation = Quaternion.Euler(0, 0, angle);
         }
 
-        // news: 오늘 아침의 사고 소식 (한 장에 한 건, page 번째). 없으면 어제의 좋은 소식(계약 체결 마지막 건) 또는 불량을 걸렀다는 기사, 둘 다 없으면 일보 없음 (GameDesign 3.8)
+        // news: 오늘 아침의 사고 소식 (한 장에 한 건, page 번째). 없으면 어제의 좋은 소식(계약 체결 마지막 건) 또는 불량을 걸렀다는 기사,
+        // 1일차는 첫 요청서의 수요기관이 그 물품을 급히 찾는다는 기사(11/03 사용자), 모두 없으면 일보 없음 (GameDesign 3.8)
         // fresh: 처음 띄울 때 (창이 내려오고 맨 위로). 다음 소식으로 넘길 때는 맨 위로만
         public void ShowBriefing(Career c, IReadOnlyList<AccidentReport> news, int page, bool fresh)
         {
@@ -189,7 +190,8 @@ namespace Jodal.PressLab.Room
             briefOut.text = UiKit.Sized("<b>인사위원회 회부</b>", TextRole.Label) + "   오늘 업무를 시작하지 못하고 인사위원회로 가요";
 
             var story = n == 0 ? c.MorningStory() : null;
-            var paper = n > 0 || story != null;
+            var urgent = n == 0 && c.Day == 1 && !string.IsNullOrEmpty(c.FirstItem?.UrgentTitle) ? c.FirstItem : null;
+            var paper = n > 0 || story != null || urgent != null;
             briefNewsBar.SetActive(paper);
             briefNewsBlock.SetActive(paper);
             briefCellsBlock.SetActive(n > 0);
@@ -213,6 +215,11 @@ namespace Jodal.PressLab.Room
                 briefCount.text = "좋은 소식";
                 if (story.Outcome == Outcome.Contract) SetNews(s.GoodTitle, string.Format(s.GoodSub, s.Agency, vendor), s.GoodBody, UiKit.Pass);
                 else SetNews(Rules.RejectTitle, string.Format(Rules.RejectSub, s.Agency, vendor, s.Short), string.Format(Rules.RejectBody, s.Agency, vendor, s.Short), UiKit.Pass);
+            }
+            else if (urgent != null)
+            {
+                briefCount.text = "급한 요청";
+                SetNews(urgent.UrgentTitle, string.Format(urgent.UrgentSub, urgent.Agency), urgent.UrgentBody, UiKit.Pass);     // 큰 제목은 좋은 소식과 같은 파랑
             }
             briefGo.text = (n > 0 && !last ? $"다음 소식 ({page + 1}/{n})" : fired ? "인사위원회로" : "업무 시작") + Key("Enter");
             OpenDay(brief, fresh, true);

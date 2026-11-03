@@ -81,6 +81,7 @@ namespace Jodal.PressLab.Room
         public bool SoundOn { get; private set; } = true;   // 타이틀·일시정지의 소리 (저장하지 않는다 — Screens S01)
 
         bool resume;        // 일시정지를 닫았다: 이 프레임이 끝나면 다시 돈다 (닫은 Esc 를 방이 또 받지 않게)
+        int pausedAt = -1;  // 일시정지를 연 프레임 (방이 Esc 로 연 프레임에 그 Esc 를 닫기로 또 받지 않게)
 
         void Awake()
         {
@@ -103,6 +104,7 @@ namespace Jodal.PressLab.Room
             hud.PausePressed += TogglePause;
             hud.PauseResumed += ClosePause;
             hud.PauseRestarted += RestartFromPause;
+            hud.QuitPressed += QuitGame;
             hud.DialogPressed += () => { if (Training && !Paused) Tutorial.Pressed(); };
             hud.DialogFinished += FinishTraining;
             hud.DialogSkipped += FinishTraining;
@@ -203,12 +205,14 @@ namespace Jodal.PressLab.Room
             else OpenPause();
         }
 
-        // 방·시험·펼침 창·0일차에서 (타이틀·하루 앞뒤 화면에는 일시정지 버튼이 없다). 누르고 있던 손은 놓는다
+        // 방·시험·펼침 창·0일차에서 (타이틀·하루 앞뒤 화면에는 일시정지 버튼이 없다). 누르고 있던 손은 놓는다.
+        // 일시정지 버튼, 또는 키보드 Esc 로 닫을 것(펼침 창 · 클립보드 · 시험)이 없을 때 방이 부른다 (11/03 사용자 "esc 안먹는 문제", Screens P05)
         public void OpenPause()
         {
             if (Busy || Paused || Where == Place.Day) return;
             PauseState.On = true;
             resume = false;
+            pausedAt = Time.frameCount;
             hud.ReleaseTouch();
             ActiveLab.UI.ReleaseHold();
             hud.ShowPause(RoomUI.PauseView.Menu);
@@ -233,6 +237,17 @@ namespace Jodal.PressLab.Room
         {
             SetTraining(false);
             CloseWindows();
+        }
+
+        // 끝내기 (타이틀 S01 · 일시정지 P05 확인 — 11/03 사용자 "게임종료 버튼도 있어야하겠다"): 게임을 끈다. 에디터에서는 Play 를 멈춘다.
+        // 웹 빌드에는 버튼이 없다 (RoomUI.Quittable)
+        void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         // 소리 켜기/끄기: 모든 소리를 끈다 (아직 소리 파일은 없다 — T-023·T-029)
@@ -372,7 +387,7 @@ namespace Jodal.PressLab.Room
             {
                 Last = new RequestResult
                 {
-                    Verdict = v, Item = Round.Spec.Buy, Vendor = $"{Round.Chosen.Name} (가상)", DocNo = Round.DocNo,
+                    Verdict = v, Item = Round.Spec.Buy, Vendor = Round.Chosen.Name, DocNo = Round.DocNo,
                     Number = Career.RequestInDay, Of = Career.Plan.Requests, ScoreDelta = v.Delta, FeeDelta = v.Fee, Warnings = Career.Warnings,
                 };
                 Now = Step.Judged;
@@ -385,7 +400,7 @@ namespace Jodal.PressLab.Room
             {
                 Verdict = v,
                 Item = Round.Spec.Buy,
-                Vendor = $"{Round.Chosen.Name} (가상)",
+                Vendor = Round.Chosen.Name,
                 DocNo = Round.DocNo,
                 Number = Career.RequestInDay,
                 Of = plan,
@@ -479,7 +494,7 @@ namespace Jodal.PressLab.Room
             if (to == Place.Office) office.Entered();
         }
 
-        // ---------- 매 프레임: 일시정지 Esc(확인이면 메뉴로, 아니면 계속하기), 0일차 대화창 ----------
+        // ---------- 매 프레임: 일시정지 Esc(확인이면 메뉴로, 아니면 계속하기 — 여는 Esc 는 방이 받는다), 0일차 대화창 ----------
         // ---------- 독립 화면 키보드 (보조): Enter 주 버튼(타이틀은 시작), 상점은 1~4 칸 고르기 · Space 구입 ----------
 
         void Update()
@@ -487,9 +502,9 @@ namespace Jodal.PressLab.Room
             var kb = Keyboard.current;
             if (Paused)
             {
-                if (kb != null && kb.escapeKey.wasPressedThisFrame)
+                if (kb != null && kb.escapeKey.wasPressedThisFrame && Time.frameCount != pausedAt)
                 {
-                    if (hud.Paused == RoomUI.PauseView.Confirm) hud.ShowPause(RoomUI.PauseView.Menu);
+                    if (hud.Paused == RoomUI.PauseView.Confirm || hud.Paused == RoomUI.PauseView.QuitConfirm) hud.ShowPause(RoomUI.PauseView.Menu);
                     else ClosePause();
                 }
                 return;

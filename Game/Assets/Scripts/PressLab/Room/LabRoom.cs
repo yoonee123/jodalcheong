@@ -10,7 +10,7 @@ namespace Jodal.PressLab.Room
     // 벽·바닥 · 사무실 문 · 클립보드(P02) · 장비 자리와 덮개 · 걷기 · 시험 흐름(시작 → 손동작 → 판정 또는 시험 실패) · 결과 뒤 직원 동작 2초 · 판정서(P03).
     // 시험마다 다른 것(손동작·장비 그림·제어반 칸)은 LabTest(PressTest·DropTest·HeatTest)가 맡는다. 배치는 Figma 압착실(31:63)과 낙하·내열 시안의 같은 틀이다:
     // 바닥 y 134, 사무실 문 14,90, 클립보드 86,87, 장비는 그 오른쪽. 직원을 걸려 클립보드에서 업체를 고르고, 장비로 시험하거나 시험 없이 승인하면 판정서가 뜬다.
-    // 판정을 닫으면 안내 문구가 바뀌고, 문으로 사무실(R01)에 돌아간다. 요청서·일차·점수는 RoomGame 이 갖고, 업체·판정 규칙은 Rules 다.
+    // 판정을 닫으면 문으로 사무실(R01)에 돌아간다. 요청서·일차·점수는 RoomGame 이 갖고, 업체·판정 규칙은 Rules 다.
     // 0일차 연수(DayZero)에서는 그 줄이 쓰게 하는 것만 된다 (RoomGame.Lets — 막히면 대화창이 흔들린다). 시험 없이 승인 · 클립보드 닫기 · 시험 그만두기는 막고,
     // 띠를 세 번 넘겨 시험 실패가 되면 대화창의 갈래 줄로 새 안전모를 올려 다시 한다 (RetryPractice).
     // 좌표는 Figma 960×540 을 3으로 나눈 도트(320×180, 왼쪽 위 원점, 아래로 +y, 1유닛 = 1도트).
@@ -24,10 +24,9 @@ namespace Jodal.PressLab.Room
         public const int FloorY = 134;                                      // 바닥 선 (Figma y 402)
         static readonly RectInt Door = new RectInt(14, 90, 24, 44);         // 사무실 문
         static readonly RectInt Board = new RectInt(86, 87, 16, 22);        // 클립보드 (벽)
-        static readonly int[] Lamps = { 120, 190, 260 };                    // 천장 조명: 왼쪽 위 안내 문구·오른쪽 위 일차 글자·장비를 피한다
+        static readonly int[] Lamps = { 120, 190, 260 };                    // 천장 조명: 오른쪽 위 일차 글자·장비를 피한다 (왼쪽 위 안내 문구가 있던 때의 자리 그대로)
         // 벽 아래 띠 윗줄: 실험실 어두운 색으로 세 방을 구분한다 (압착 노랑 · 낙하 청록 · 내열 주황 — 시안 보고 정할 것 6)
         static readonly int[] Band = { 0xa8770a, 0x2c7a73, 0xa84a1f };
-        static readonly string[] EquipName = { "프레스", "감개", "토치" };     // 클립보드의 시험하기 뒤 안내 문구 "… 앞으로 가서 시험하세요"
 
         // 직원이 서는 자리 (발 가운데 x)
         const float DoorX = 26, BoardX = 94;
@@ -57,7 +56,7 @@ namespace Jodal.PressLab.Room
         Phase phase;
         bool locked;                // 첫 시험을 시작해 업체를 바꿀 수 없다 (GameDesign 3.2)
         bool atEquip;               // 직원이 장비 앞에 서 있다 (압착: 판정 뒤에도 걷기 전까지는 계속 돌려 부숴 볼 수 있다)
-        bool goTest;                // 클립보드에서 시험하기를 눌렀다 — 안내 문구가 장비로 가라고 한다 (시험을 시작하거나 클립보드를 다시 열면 끝)
+        bool goTest;                // 클립보드에서 시험하기를 눌렀다 — 장비로 갈 차례 (0일차 줄 넘김이 본다. 시험을 시작하거나 클립보드를 다시 열면 끝)
         RoomWalker walker;
         bool keyPull, autoPull;
         int keyAim, autoAim;
@@ -239,7 +238,7 @@ namespace Jodal.PressLab.Room
             FillClipboard();
         }
 
-        // P02 "시험하기": 클립보드만 닫고 안내 문구가 장비로 가라고 한다 — 직원은 걸어가지 않는다. 장비까지는 플레이어가 걸어가 누르고, 시험 횟수도 그때 준다.
+        // P02 "시험하기": 클립보드만 닫는다 — 직원은 걸어가지 않는다. 장비까지는 플레이어가 걸어가 누르고, 시험 횟수도 그때 준다.
         // 할 수 없으면 클립보드를 연 채 이유를 알린다 (11/03 사용자 "업체 선정하고 뭘 눌러야 할지 모르겠어" → "왜 자동으로 감개로 가지? 이거 없애" — "창만 닫기",
         // 브레인 승인 지시서 덧붙임)
         public void TestFromClipboard()
@@ -612,18 +611,23 @@ namespace Jodal.PressLab.Room
                     keyPull = lab == Labs.Drop && kb.spaceKey.isPressed;
                     keyAim = lab != Labs.Heat ? 0
                         : (kb.downArrowKey.isPressed || kb.sKey.isPressed ? 1 : 0) - (kb.upArrowKey.isPressed || kb.wKey.isPressed ? 1 : 0);
-                    if (esc) Quit();
+                    if (esc && test.CanQuit) Quit();
+                    else if (esc) game.OpenPause();     // 결과가 나는 중이라 그만둘 수 없으면 일시정지
                     break;
 
+                // Esc 는 닫을 것(클립보드 · 시험 · 부숴 보기 제어반)이 있으면 그것을 닫고, 없으면 일시정지 (11/03 사용자, Screens P05). P03 은 Esc 로 닫지 않는다
                 case Phase.Verdict:
                     if (enter) game.VerdictNext();
+                    else if (esc) game.OpenPause();
                     break;
 
                 case Phase.Result:
+                    if (esc) game.OpenPause();
                     break;
 
                 default:
                     if (esc && phase == Phase.Done && ui.ConsoleOpen) Quit();
+                    else if (esc) game.OpenPause();
                     else if (use || space)
                     {
                         var s = Nearby();
@@ -637,11 +641,6 @@ namespace Jodal.PressLab.Room
         void UpdateHud()
         {
             hud.SetDay(Career.Day);
-            hud.SetGuide(phase == Phase.Done || phase == Phase.Verdict ? "사무실로 돌아가세요"
-                : phase == Phase.Test || phase == Phase.Result ? test.Guide
-                : round.Chosen == null ? "클립보드에서 업체를 고르세요!"
-                : goTest ? $"{EquipName[lab]} 앞으로 가서 시험하세요"
-                : "시험하거나 시험 없이 승인하세요");
 
             // 머리 위 [E] 는 지금 할 수 있는 물건이 범위 안에 있을 때만: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 사무실 문
             // (압착 합격 뒤에는 부숴 보기용 장비도)에만 띄운다

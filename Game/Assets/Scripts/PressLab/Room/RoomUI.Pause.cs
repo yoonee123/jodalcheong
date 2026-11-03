@@ -6,19 +6,19 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // 일시정지 P05 (Screens P05, T-032 남은 것). 모양은 시안 Prototypes/screens/S01-P05-D0_title-tutorial.html 4판의 CSS: 펼침 창과 같은 문서 상자(폭 760, 높이는 내용에 맞춤,
-    // 가운데)에 제목 패 "일시정지", 뒤는 어둡게. 메뉴 — 계속하기(노랑, 96, [Esc]) / 처음부터 · 소리 · 조작 안내(84 셋, 한 줄).
-    // 처음부터를 누르면 같은 창 안이 확인으로 바뀐다("처음부터 할까요?" · 타이틀로(빨강) · 취소). 조작 안내를 누르면 메뉴 아래에 표가 펼쳐진다
+    // 가운데)에 제목 패 "일시정지", 뒤는 어둡게. 메뉴 — 계속하기(노랑, 96, [Esc]) / 처음부터 · 소리 · 조작 안내(84 셋, 한 줄) / 끝내기(84, 한 줄 — 11/03 사용자, 웹 빌드에서는 숨김).
+    // 처음부터를 누르면 같은 창 안이 확인으로 바뀐다("처음부터 할까요?" · 타이틀로(빨강) · 취소). 끝내기도 같다("게임을 끝낼까요?" · 끝내기(빨강) · 취소). 조작 안내를 누르면 메뉴 아래에 표가 펼쳐진다
     // (걷기 · 물건 · 닫기 / 칸 띠 "시험" / 압착 · 낙하 · 내열 — 압착 키보드 칸은 "없음", 10/30 사용자). 멈추는 것은 RoomGame 이 한다 (PauseState)
     public sealed partial class RoomUI
     {
-        public enum PauseView { Closed, Menu, Confirm, Controls }
+        public enum PauseView { Closed, Menu, Confirm, QuitConfirm, Controls }
 
         static readonly string[] DownDots = { "#.......#", "##.....##", ".##...##.", "..##.##..", "...###...", "....#...." };
 
         public event Action PauseResumed, PauseRestarted;
 
         Doc pause;
-        GameObject pauseMenu, pauseConfirm, pauseHelp;
+        GameObject pauseMenu, pauseConfirm, pauseQuit, pauseHelp;
         Image pauseHelpButton, pauseHelpIcon;
         Sprite helpDown, helpUp;
 
@@ -56,23 +56,14 @@ namespace Jodal.PressLab.Room
             help.text = "조작 안내";
             pauseHelpIcon.sprite = helpDown;
             Clickable(pauseHelpButton, () => ShowPause(Paused == PauseView.Controls ? PauseView.Menu : PauseView.Controls));
+            // 끝내기: 처음부터처럼 확인을 한 번 받는다 (웹 빌드에서는 숨긴다)
+            FootButton(menu, () => ShowPause(PauseView.QuitConfirm), out var quit).text = "끝내기";
+            UiKit.Size(quit, prefH: 84, minH: 84);
+            quit.gameObject.SetActive(Quittable);
 
-            // 처음부터 확인 (같은 창 안)
-            var confirm = UiKit.Node("Confirm", d.Content);
-            UiKit.VStack(confirm, 16);
-            pauseConfirm = confirm.gameObject;
-            Secbar(confirm, "처음부터 할까요?", out _);
-            var cb = Block(confirm, spacing: 16, bottom: 4);
-            UiKit.Text(cb, "타이틀로 돌아가요. 지금까지 한 일은 남지 않아요.", TextRole.Body, UiKit.PaperInk);
-            var yesNo = UiKit.Node("Row", cb);
-            UiKit.HStack(yesNo, 14).childForceExpandWidth = true;
-            var yes = FootButton(yesNo, () => PauseRestarted?.Invoke(), out var yesButton);
-            yes.text = "타이틀로";
-            yes.color = UiKit.Ink;
-            ((Image)yesButton.targetGraphic).color = UiKit.Fail;
-            UiKit.Size(yesButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
-            FootButton(yesNo, () => ShowPause(PauseView.Menu), out var no).text = "취소";
-            UiKit.Size(no, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            // 처음부터 · 끝내기 확인 (같은 창 안)
+            pauseConfirm = PauseAsk(d, "Confirm", "처음부터 할까요?", "타이틀로 돌아가요. 지금까지 한 일은 남지 않아요.", "타이틀로", () => PauseRestarted?.Invoke());
+            pauseQuit = PauseAsk(d, "Quit", "게임을 끝낼까요?", "진행은 남지 않아요.", "끝내기", () => QuitPressed?.Invoke());
 
             // 조작 안내 (0일차 연수에서 배운 조작을 다시 본다)
             var helpBox = UiKit.Node("Controls", d.Content);
@@ -84,6 +75,26 @@ namespace Jodal.PressLab.Room
 
             SetSound(true);
             d.Root.SetActive(false);
+        }
+
+        // 같은 창 안의 확인 (시안 처음부터 확인): 칸 띠 질문 · 한 줄 설명 · 빨간 예 · 취소(메뉴로)
+        GameObject PauseAsk(Doc d, string name, string question, string body, string yes, Action onYes)
+        {
+            var box = UiKit.Node(name, d.Content);
+            UiKit.VStack(box, 16);
+            Secbar(box, question, out _);
+            var cb = Block(box, spacing: 16, bottom: 4);
+            UiKit.Text(cb, body, TextRole.Body, UiKit.PaperInk);
+            var yesNo = UiKit.Node("Row", cb);
+            UiKit.HStack(yesNo, 14).childForceExpandWidth = true;
+            var y = FootButton(yesNo, onYes, out var yesButton);
+            y.text = yes;
+            y.color = UiKit.Ink;
+            ((Image)yesButton.targetGraphic).color = UiKit.Fail;
+            UiKit.Size(yesButton, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            FootButton(yesNo, () => ShowPause(PauseView.Menu), out var no).text = "취소";
+            UiKit.Size(no, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            return box.gameObject;
         }
 
         // 조작 안내 표 (시안 .ctl-table: 4px 테두리, 열 104 · 나머지 · 168, 칸 사이 점선, 머리는 이름 띠, 키는 작은 키 모양 46)
@@ -158,8 +169,9 @@ namespace Jodal.PressLab.Room
                 SetPausePressed(false);
                 return;
             }
-            pauseMenu.SetActive(v != PauseView.Confirm);
+            pauseMenu.SetActive(v != PauseView.Confirm && v != PauseView.QuitConfirm);
             pauseConfirm.SetActive(v == PauseView.Confirm);
+            pauseQuit.SetActive(v == PauseView.QuitConfirm);
             pauseHelp.SetActive(v == PauseView.Controls);
             pauseHelpButton.color = v == PauseView.Controls ? UiKit.Panel2 : UiKit.Panel;
             pauseHelpIcon.sprite = v == PauseView.Controls ? helpUp : helpDown;
