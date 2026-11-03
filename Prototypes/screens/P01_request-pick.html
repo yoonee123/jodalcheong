@@ -1,0 +1,939 @@
+<title>구매요청서 고르기 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  P01 구매요청서 고르기 (3장 묶음에서 1장 맡기) — 디자인 시안 (임시 그림, 2026-11-03)
+  요청서: Docs/Design/Briefs/2026-11-03_RequestPick.md · 규칙: Docs/Design/GameDesign.md 3.11 · 화면: Docs/Design/Screens.md P01 (11/03 결정 줄) · 글자: 7.1
+  가져다 쓴 것 (다시 그리지 않음): 사무실 배경·문·문패·팩스·책상·직원 R01_office.html (S01-P05-D0_title-tutorial.html 에 옮겨 둔 판 그대로)
+                                   · 문서 상자·제목 패·칸 띠·칸·합격기준 칸·아래 버튼 P01-P04_popups.html 4판 (자간만 뺀 S01-P05-D0 판)
+                                   · 글자 역할 블록·상하 가운데 보정(measureVc)·찍기 모드 S01-P05-D0_title-tutorial.html · 큰 노란 버튼 = S01 시작·제어반 가압 버튼 꼴
+  새로 그린 것: 넘기기 ◀ ▶ (문서 양옆) · 몇째 장 표시(점 셋 + 1/3) · 사용할 실험실 칸(실험실 색 꼬리표, 잠김이면 자물쇠) · 예상 수수료 · "이 요청서 맡기" 버튼
+  디자이너 그림이 오면 그 그림이 우선한다. 노란 하이라이트(물건 빛남)는 쓰지 않는다 (10/30 사용자). 업체명·기관명 뒤 "(가상)" 은 쓰지 않는다 (11/03 사용자).
+
+  ── 상태 id (찍기 모드 ?shot=p01&state=<상태>, * 기본) ───────────────────────────────────────
+  open*   · 1일차 둘째 묶음 1/3 — 보도블록 · 폭신구청 공원녹지과 · 압착실 (열림) · 맡기 강조
+  locked  · 같은 묶음 2/3 — 안전모 · 단단시 안전총괄과 · 낙하실 (잠김: 자물쇠·흐림·"장비가 필요해요 — 상점에서 낙하 시험대", 맡기 흐림)
+  owned   · 3일차 둘째 묶음 3/3 — 방화복 · 후끈군 소방서 · 내열실 (내열 토치를 산 뒤 — 잠김 없음), 예상 수수료 1.5배
+  taken   · 1일차 둘째 묶음에서 1/3 을 맡은 뒤 — 그 한 장만 지금의 P01 처럼 (머리 "오늘 2/2건", 닫기). 넘기기·맡기 없음
+  swipe   · 손가락으로 끌어 넘기는 중간 (터치 기기 — 1/3 이 왼쪽으로 밀려나고 2/3 이 오른쪽에서 들어온다, 45%)
+  찍기 모드는 1920×1080 1:1, 움직임을 멈춘다. swipe 는 터치 기기 모습(키 표시 숨김), 나머지는 키보드 기기 모습. 글꼴이 다 오면 <html data-ready="1">.
+
+  ── 크기 · 칸 (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다) ─────────
+  이름                     · 자리                          · 크기                · 메모
+  문서 상자 (넘기는 장)       · 가운데 (960, 540)              · 760 × 내용 높이       · 고르기 약 940 (잠긴 장 약 990), 맡은 뒤 약 840. 1024 를 넘지 않는다
+  넘기기 ◀ ▶               · 상자 양옆 28 바깥, y 가운데 540   · 120 × 120           · x 432 · 1368. 일시정지 버튼과 같은 꼴(어두운 판·4px 선·그림자 6). 끝 장에서는 흐림
+                                                                                 화살표 6×9 도트(36×54). 아래 14 에 키 표시 [←] [→] (키보드 기기만)
+  넘김 거리                  · 장과 장 사이                    · 900                · 끄는 동안 옆 장이 900 옆에서 따라 들어온다. 120 넘게 끌면 넘어가고, 끝 장에서는 30% 만 따라간다
+  머리                      · 종이 맨 위                      · 한 줄               · 문서 번호(Code) · 몇째 장(점 셋 16×16 + "1/3" Number) · 오늘 n/m건 칩(Label)
+  요청 내용 칸               · 칸 띠 아래                      · 2×2                · 수요기관 · 품명·규격 · 수량 · 예정가격 (지금 P01 그대로)
+  합격기준 칸                · 칸 띠 "합격기준" 아래            · 한 줄               · 합격기준만 (11/03 — 칸 띠에서 실험실을 뺐다). Heading
+  사용할 실험실 · 예상 수수료  · 합격기준 칸 아래 (칸 띠 없음)      · 어두운 칸 두 단       · 왼쪽 "사용할 실험실" + 실험실 색 꼬리표(문패와 같은 색·윗줄 밝은 색) / 오른쪽 "예상 수수료" + 약 n원
+                                                                                 (낙하·내열이면 실험실 색 "1.5배" 칩). 잠긴 장은 꼬리표가 회색 + 자물쇠, 칸 아래에 한 줄 "장비가 필요해요 — 상점에서 ○○"
+  아래 버튼 (고르기)          · 종이 아래 고정                  · 높이 120            · 이 요청서 맡기(노랑 + 아래 줄무늬, [Enter]) · 닫기 260 ([Esc]). 잠긴 장의 맡기는 흐리게 "맡을 수 없어요" — 누르면 문서가 살짝 흔들린다
+  아래 버튼 (맡은 뒤)         · 종이 아래 고정                  · 높이 84             · 닫기 하나 (지금 P01 그대로)
+  오른쪽 위 일차 · 일시정지   · 여백 24                        · 120 / 120 × 120     · 펼침 창 위에 남는다
+
+  ── 새로 만든 색 ──────────────────────────────────────────────────────────────────────────────
+  없음. 실험실 색(압착 #d99f0c · 낙하 #3fa39a · 내열 #d8662f, 밝은 줄 #f2c25a · #6cc7bd · #f08a50)과 잠긴 문패 회색(#3a4250 · #4b5567),
+  자물쇠 빨강(#e24b4a · #f09595)은 사무실 문·문패 그림의 색 그대로다. 나머지는 앞 시안의 CSS 변수.
+
+  ── 값 (모두 예시) ─────────────────────────────────────────────────────────────────────────────
+  묶음 구성은 GameDesign 3.11 초기안 표(1일차 둘째: 압착 2 + 낙하 1 · 3일차 둘째: 압착 1 + 낙하 1 + 내열 1), 품목·수요기관은 5.2 (11/03 가상 지역명),
+  예정가격·수량은 지금 게임 값. 예상 수수료 = 예정가격 × 요율 (압착 0.5% · 낙하·내열 0.75%, 게임 값 — 화면에 요율은 쓰지 않는다).
+  합격기준 글은 한 줄에 들게 줄였다 — 안전모 "100 cm 낙하에 깨짐·금 없음", 방화복 "5초 가열에 타지·녹지 않음" (게임은 "… 않을 것", 보고서에 적음)
+
+  ── 글자 (Screens 7.1) ─────────────────────────────────────────────────────────────────────────
+  글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열세 개(.t-hero … .t-code, .t-tag · .t-dialog 포함)로만 정한다. 자간 없음. 줄 바꿈은 띄어쓰기에서만(word-break: keep-all).
+  가운데 맞춤 글자(버튼·제목 패·칸 띠·칩·꼬리표·키)는 .vc 로 글자 모양의 위아래 가운데를 칸 가운데에 맞춘다 — 역할마다 실제 글꼴을 재서 한 곳(measureVc)에서 보정한다.
+  숫자 역할(.t-number·.t-code)에는 숫자·기호·단위만 둔다 — "약" 은 Body, "원·개" 같은 붙는 한 글자는 둔다.
+  글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<style>
+  /* Layout: the dimmed 320x180 office drawn by whole-pixel scaling behind one 1920x1080 UI frame; three request sheets sit on a sideways track (one shown, the neighbour slides in while dragging) with pager arrows outside the document box; day chip and pause kept above; dashed design-sheet tool at the bottom outside the frame */
+  /* 제목 글꼴: 저장소의 티몬 몬소리체를 상대 경로로 먼저 쓴다. 게시본에는 이 파일을 올리지 않는다(라이선스) → 그때는 Do Hyeon */
+  @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
+  :root {
+    --bg: #141821;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --ink: #11141a;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --paper: #edf1f3;
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --pass: #3d7dff;
+    --fail: #ff5543;
+    --warn: #f0a020;
+    --box: #4a3426;
+    --box-edge: #7a5531;
+    --plaque: #cf9d62;
+    --plaque-hi: #e0b47a;
+    --gold: #d4a72c;
+    --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;   /* 숫자 글꼴에 없는 한글은 본문 글꼴로 */
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) ----------
+     게임 UiKit 의 역할과 같은 이름·같은 값. 글자의 글꼴·크기·굵기·줄 간격은 이 열세 클래스로만 정하고, 다른 규칙은 색·맞춤·자리만 정한다.
+     글자가 칸에 안 들어가면 그 글자만 줄이지 않는다 — 칸을 넓히거나 줄을 바꾼다. --vc 는 아래 .vc (상하 가운데) 보정 값 */
+  .t-hero          { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 1;    --vc: var(--vc-hero, 0px); }
+  .t-title         { font-family: var(--font-display); font-weight: 400; font-size: 64px;  line-height: 1;    --vc: var(--vc-title, 0px); }
+  .t-heading       { font-family: var(--font-display); font-weight: 400; font-size: 46px;  line-height: 1.05; --vc: var(--vc-heading, 0px); }
+  .t-label         { font-family: var(--font-display); font-weight: 400; font-size: 32px;  line-height: 1.1;  --vc: var(--vc-label, 0px); }
+  .t-body          { font-family: var(--font-body);    font-weight: 400; font-size: 26px;  line-height: 1.35; --vc: var(--vc-body, 0px); }
+  .t-body-strong   { font-family: var(--font-body);    font-weight: 700; font-size: 26px;  line-height: 1.35; --vc: var(--vc-body-strong, 0px); }
+  .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption, 0px); }
+  .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption-strong, 0px); }
+  .t-tag           { font-family: var(--font-body);    font-weight: 700; font-size: 17px;  line-height: 1.1;  --vc: var(--vc-tag, 0px); }
+  .t-dialog        { font-family: var(--font-body);    font-weight: 400; font-size: 39px;  line-height: 1.3;  --vc: var(--vc-dialog, 0px); }
+  .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; --vc: var(--vc-number, 0px); }
+  .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1;    --vc: var(--vc-number-lg, 0px); }
+  .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2;  --vc: var(--vc-code, 0px); }
+  /* 브라우저 기본 글자 모양(제목·굵게·작게·키·표 머리·버튼)을 지운다 — 역할이 없는 안쪽 글자는 바깥 역할을 그대로 따른다 */
+  h1, h2, b, small, kbd, th, button { font: inherit; }
+  /* 상하 가운데 (Screens 7.1, 10/30 브레인 결정 ⑪): 역할마다 실제 글꼴을 재서(measureVc) 줄 상자 가운데와 글자 모양 가운데의 차이만큼 내린다 */
+  .vc { position: relative; top: var(--vc, 0px); }
+
+  /* 찍기 모드 (?shot=): 시안 보기 도구를 숨기고 움직임을 멈춰 게임 화면과 같은 1920×1080 한 장으로 */
+  html[data-shot] .tool { display: none; }
+  html[data-shot] #stage { width: 1920px; height: 1080px; }
+  html[data-shot] *, html[data-shot] *::before, html[data-shot] *::after { animation: none !important; transition: none !important; }
+
+  /* ---------- UI 틀: 1080p 기준 (도트 1 = 6px). JS 가 방의 정수배 영역에 맞춰 키운다 ---------- */
+  .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; word-break: keep-all; }
+  .frame > * { position: absolute; }
+
+  /* ---------- 사무실 (R01 그대로): 문패 글자 · 어둡게 덮기 · 오른쪽 위 일차·일시정지 ---------- */
+  .plate { transform: translate(-50%, -50%); color: var(--ink); white-space: nowrap; }
+  .plate.is-locked { color: var(--muted); }
+  .dim { inset: -6000px; z-index: 4; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .hud { right: 24px; top: 24px; z-index: 9; display: flex; gap: 16px; align-items: stretch; }
+  .day {
+    display: grid; place-items: center; height: 120px; box-sizing: border-box; padding: 0 30px;
+    background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+  }
+  .pause {
+    pointer-events: auto; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0;
+    background: var(--panel); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); cursor: pointer;
+  }
+  .pause i { width: 16px; height: 48px; background: var(--panel-ink); }
+  .pause:active { transform: translate(6px, 6px); box-shadow: none; }
+
+  /* ---------- 넘기는 장: 장마다 화면 크기 층 하나(.slot)를 옆으로 옮긴다. 상자는 그 층 가운데 ---------- */
+  .track { inset: 0; z-index: 6; pointer-events: none; }
+  .slot { position: absolute; inset: 0; pointer-events: none; }
+  .slot.is-moving { transition: transform 0.24s steps(4, end); }
+
+  /* ---------- 문서 상자 (P01-P04 시안 4판 그대로 — 자간만 뺐다) ---------- */
+  .box {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: auto; touch-action: pan-y;
+    width: 760px; height: auto; max-height: 1024px; box-sizing: border-box; padding: 54px 20px 20px; display: flex;
+    background:
+      linear-gradient(var(--gold), var(--gold)) left 14px top 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 14px top 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) left 14px bottom 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 14px bottom 14px / 12px 12px no-repeat,
+      var(--box);
+    border: 6px solid var(--line); box-shadow: inset 0 0 0 6px var(--box-edge), 12px 12px 0 var(--line);
+  }
+  .box.in { animation: boxIn 0.28s steps(4, end); }
+  @keyframes boxIn { from { transform: translate(-50%, calc(-50% - 24px)); opacity: 0.3; } to { transform: translate(-50%, -50%); opacity: 1; } }
+  /* 잠긴 장의 맡기를 누르면 살짝 흔든다 */
+  .box.is-nudge { animation: nudge 0.36s steps(9, end); }
+  @keyframes nudge {
+    0%, 100% { transform: translate(-50%, -50%); }
+    20% { transform: translate(calc(-50% - 16px), -50%); }
+    40% { transform: translate(calc(-50% + 14px), -50%); }
+    60% { transform: translate(calc(-50% - 9px), -50%); }
+    80% { transform: translate(calc(-50% + 5px), -50%); }
+  }
+  .plaque {
+    position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 1;
+    padding: 10px 44px; white-space: nowrap;
+    background: var(--plaque); color: var(--ink); border: 5px solid var(--line); box-shadow: inset 0 4px 0 var(--plaque-hi), inset 0 -4px 0 var(--box-edge), 0 6px 0 var(--line);
+  }
+  .paper {
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+    padding: 20px 24px 22px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
+  }
+  .scroll {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
+    margin: 0 -24px; padding: 2px 24px 6px; scrollbar-width: auto; scrollbar-color: var(--box-edge) color-mix(in srgb, var(--rule) 55%, var(--paper));
+  }
+  .scroll > * { flex: none; }
+  .foot { flex: none; display: grid; gap: 14px; padding-top: 12px; border-top: 4px solid var(--paper-ink); }
+  .secbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -24px; padding: 10px 24px;
+    background: var(--box-edge); color: var(--paper); border-block: 4px solid var(--line);
+  }
+  .meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .meta-r { display: flex; align-items: center; gap: 22px; }
+  .docno { color: var(--paper-muted); white-space: nowrap; }
+  .count { padding: 6px 14px; white-space: nowrap; background: var(--panel); color: var(--accent); border: 3px solid var(--line); }
+  .sheet-btn {
+    width: 100%; height: 84px; flex: none; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    box-shadow: 0 7px 0 var(--line); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap;
+  }
+  .sheet-btn:hover:not(.is-off) { background: var(--accent); color: var(--accent-ink); }
+  .sheet-btn:active:not(.is-off) { transform: translateY(7px); box-shadow: none; }
+
+  /* 칸 (하루 앞뒤 시안의 .cells, 2×2) */
+  .cells { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border: 4px solid var(--paper-ink); }
+  .cells div { display: grid; gap: 2px; align-content: start; padding: 9px 14px 10px; min-width: 0; }
+  .cells div:nth-child(even) { border-left: 4px dotted var(--rule); }
+  .cells div:nth-child(n + 3) { border-top: 4px dotted var(--rule); }
+  .cells dt { color: var(--paper-muted); }
+  .cells dd { margin: 0; }
+  .keybox { padding: 14px 20px 16px; border: 4px solid var(--paper-ink); }
+  .spec { margin: 0; text-wrap: balance; }
+
+  /* ---------- 새로: 몇째 장 (점 셋 + 1/3) ---------- */
+  .pager { display: flex; align-items: center; gap: 8px; color: var(--paper-ink); white-space: nowrap; }
+  .pager i { width: 16px; height: 16px; box-sizing: border-box; border: 3px solid var(--paper-muted); background: var(--paper); }
+  .pager i.on { border-color: var(--line); background: var(--accent); }
+  .pager .t-number { margin-left: 6px; }
+
+  /* ---------- 새로: 사용할 실험실 · 예상 수수료 (어두운 칸 두 단 — 요청서 결과 P04 의 종합 점수 칸과 같은 판) ---------- */
+  .labbox {
+    margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line);
+  }
+  .labbox > div { display: grid; gap: 6px; align-content: start; padding: 12px 18px 14px; min-width: 0; }
+  .labbox > div + div { border-left: 4px dotted var(--panel-2); }
+  .labbox dt { color: var(--muted); }
+  .labbox dd { margin: 0; display: flex; align-items: center; gap: 12px; min-width: 0; white-space: nowrap; }
+  /* 실험실 꼬리표: 사무실 문패와 같은 색 (실험실 색 · 윗줄 밝은 색 · 검은 테두리) */
+  .lab-plate {
+    --c: #d99f0c; --hi: #f2c25a;
+    display: inline-flex; align-items: center; gap: 10px; padding: 4px 18px; white-space: nowrap;
+    background: var(--c); color: var(--ink); border: 3px solid var(--line); box-shadow: inset 0 6px 0 var(--hi);
+  }
+  .lab-plate svg { flex: none; display: block; }
+  .fee .amt { color: var(--accent); }
+  .mult { padding: 2px 10px; white-space: nowrap; background: var(--c, var(--accent)); color: var(--ink); border: 3px solid var(--line); }
+  .lock-note {
+    grid-column: 1 / -1; margin: 0; padding: 9px 18px 11px; display: flex; align-items: center; gap: 12px;
+    border-top: 4px dotted var(--panel-2); color: var(--panel-ink);
+  }
+  .lock-note svg { flex: none; display: block; }
+  .lock-note .gear { color: var(--accent); }
+  /* 잠김: 꼬리표는 잠긴 문패 회색 + 자물쇠, 실험실 단은 흐리게 */
+  .labbox.is-locked .lab-cell { background: color-mix(in srgb, var(--panel-2) 70%, var(--panel)); }
+  .labbox.is-locked .lab-plate { --c: #3a4250; --hi: #4b5567; color: var(--muted); }
+
+  /* ---------- 새로: 아래 버튼 줄 — 이 요청서 맡기 (S01 시작·가압 버튼과 같은 노랑 + 아래 줄무늬) · 닫기 ---------- */
+  .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
+  .foot-row .sheet-btn { height: 120px; }
+  .take {
+    border-color: var(--line); color: var(--accent-ink);
+    background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 14px, transparent 14px 28px) bottom / 100% 14px no-repeat, var(--accent);
+  }
+  .take:hover:not(.is-off) { background: repeating-linear-gradient(-45deg, var(--accent-ink) 0 14px, transparent 14px 28px) bottom / 100% 14px no-repeat, #f6d466; }
+  .sheet-btn.is-off { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
+  .sheet-btn svg { flex: none; display: block; }
+  .key { padding: 2px 8px; border: 3px solid currentColor; white-space: nowrap; }
+  .sheet-btn.is-off .key { display: none; }
+
+  /* ---------- 새로: 넘기기 ◀ ▶ (문서 상자 밖 — 일시정지 버튼과 같은 꼴) ---------- */
+  .pg { z-index: 5; top: 480px; display: grid; justify-items: center; gap: 14px; }
+  .pg-prev { left: 432px; }
+  .pg-next { left: 1368px; }
+  .pg-btn {
+    pointer-events: auto; width: 120px; height: 120px; display: grid; place-items: center; padding: 0; cursor: pointer;
+    background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+  }
+  .pg-btn:hover:not(:disabled) { color: var(--accent); }
+  .pg-btn:active:not(:disabled) { transform: translate(6px, 6px); box-shadow: none; }
+  .pg-btn:disabled { cursor: default; color: color-mix(in srgb, var(--panel-ink) 25%, var(--panel)); background: color-mix(in srgb, var(--panel) 70%, transparent); box-shadow: none; transform: translate(6px, 6px); }
+  .pg-btn svg { display: block; }
+  .pg .key { color: var(--panel-ink); background: var(--panel); border-color: var(--line); padding: 2px 10px; box-shadow: 4px 4px 0 var(--line); }
+  .pg-btn:disabled + .key { opacity: 0.4; }
+
+  /* 터치 기기 (도구의 "입력 표시: 터치" 또는 hover 없는 기기): 키 표시를 숨긴다 (0일차 시안과 같은 꼴) */
+  html[data-input="touch"] .key { display: none; }
+
+  /* ---------- 토스트 (버튼을 누르면 어떻게 되는지 잠깐 알린다 — 시안 전용) ---------- */
+  .toast {
+    left: 50%; top: 40px; transform: translateX(-50%); z-index: 10; pointer-events: none;
+    background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    padding: 13px 36px; white-space: nowrap;
+  }
+
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다 — 1920 틀 밖의 작은 도구라 역할 표를 쓰지 않는다. 찍기 모드에서는 숨긴다) ---------- */
+  .tool {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; pointer-events: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  .tool-box {
+    pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-family: var(--font-body); font-size: 12px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
+  }
+  .tool.is-collapsed { justify-content: flex-end; }
+  .tool.is-collapsed .tool-box { width: auto; }
+  .tool.is-collapsed .tool-head h2 small { display: none; }
+  .tool.is-collapsed .tool-body { display: none; }
+  .tool-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+  .tool-head h2 { margin: 0; font-family: var(--font-data); font-size: 13px; font-weight: 400; color: var(--accent); }
+  .tool-head h2 small { margin-left: 8px; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
+  .tool-body { display: grid; gap: 8px; }
+  .groups { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .grp > span { margin-right: 2px; color: var(--muted); white-space: nowrap; }
+  .seg {
+    font-size: 12px; font-weight: 500; line-height: 1.2; padding: 4px 8px; cursor: pointer; white-space: nowrap;
+    background: var(--panel-2); color: var(--panel-ink); border: 2px solid var(--line);
+  }
+  .seg:hover { border-color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .seg kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .seg[aria-pressed="true"] kbd { color: var(--accent-ink); }
+  .tool-note { margin: 0; color: var(--muted); line-height: 1.5; }
+  .tool-note b { color: var(--panel-ink); font-weight: 700; }
+  @media (hover: none) { .seg kbd { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .box.in, .box.is-nudge { animation: none; } .slot.is-moving { transition: none; } }
+</style>
+
+<canvas id="stage" aria-label="어둡게 깔린 도트 사무실. 그 위에 구매요청서 묶음이 떠 있고 양옆에 넘기기 버튼이 있다"></canvas>
+
+<div class="frame" id="frame">
+  <span class="plate t-label" data-door="0"><span class="vc">압착실</span></span>
+  <span class="plate t-label" data-door="1"><span class="vc">낙하실</span></span>
+  <span class="plate t-label" data-door="2"><span class="vc">내열실</span></span>
+  <div class="dim" id="dim"></div>
+
+  <!-- 넘기기 ◀ ▶ : 문서 상자 밖 양옆 (키 표시는 키보드 기기만) -->
+  <div class="pg pg-prev" id="pgPrev">
+    <button class="pg-btn" type="button" aria-label="이전 요청서"><svg viewBox="0 0 6 9" width="36" height="54" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h-2v1h-1v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h1v1h2z" fill="currentColor"/></svg></button>
+    <kbd class="key t-code"><span class="vc">←</span></kbd>
+  </div>
+  <div class="pg pg-next" id="pgNext">
+    <button class="pg-btn" type="button" aria-label="다음 요청서"><svg viewBox="0 0 6 9" width="36" height="54" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h2v1h1v1h1v1h1v1h1v1h-1v1h-1v1h-1v1h-1v1h-2z" fill="currentColor"/></svg></button>
+    <kbd class="key t-code"><span class="vc">→</span></kbd>
+  </div>
+
+  <!-- 요청서 세 장 (JS 가 묶음에서 만든다) -->
+  <div class="track" id="track"></div>
+
+  <div class="hud"><span class="day t-heading"><span class="vc" id="hudDay">1일차</span></span><button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button></div>
+  <div class="toast t-heading" id="toast" hidden><span class="vc" id="toastText"></span></div>
+</div>
+
+<aside class="tool" id="tool" aria-label="시안 보기 도구">
+  <div class="tool-box" id="toolBox">
+    <div class="tool-head">
+      <h2>시안 보기<small>상태를 바꿔 보는 도구 (게임 조작 아님) · 숫자키 1~5 상태</small></h2>
+      <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
+    </div>
+    <div class="tool-body">
+      <div class="groups" id="groups"></div>
+      <p class="tool-note">해 보기: <b>←→</b> · 화면의 <b>◀ ▶</b> · 문서를 옆으로 <b>끌어서</b> 넘기고, <b>이 요청서 맡기</b>(Enter)를 눌러 본다. 잠긴 장은 맡기를 누르면 문서가 흔들린다. 닫기는 Esc.</p>
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+
+/* ---------- 찍기 모드: ?shot=p01&state=<상태> (맨 위 주석의 id 목록). 도구 없이 1920×1080 에 1:1, 움직임을 멈춘다 ---------- */
+const QS = new URLSearchParams(location.search);
+const SHOT = (QS.get('shot') || '').toLowerCase() || null;
+const SHOT_STATE = (QS.get('state') || '').toLowerCase() || null;
+if (SHOT) document.documentElement.dataset.shot = SHOT;
+
+/* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
+const W = 320, H = 180;
+const INK = '#11141a';
+const ACC = '#f2c94c';
+const FLOOR_Y = 134;
+const REF = 6; // UI 틀: 1080p 기준에서 도트 1 = 6px
+
+const canvas = $('#stage');
+const ctx = canvas.getContext('2d');
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const buf = makeCanvas(W, H);
+const bufCtx = buf.getContext('2d');
+const bgCanvas = makeCanvas(W, H), edgeCanvas = makeCanvas(1, H);
+let g = bufCtx;
+
+function R(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+function OR(x, y, w, h, c) { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c); }
+function thick(x0, y0, x1, y1, t, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy; const o = Math.floor(t / 2);
+  g.fillStyle = c;
+  for (let guard = 0; guard < 400; guard++) {
+    g.fillRect(x0 - o, y0 - o, t, t);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+function disc(cx, cy, r, c) { g.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1); } }
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function vc(tag, cls, text) { const e = el(tag, cls); e.append(el('span', 'vc', text)); return e; }
+
+/* ====================================================================================================
+   사무실 R01 — R01_office.html 의 그리기 함수 그대로 (S01-P05-D0 에 옮긴 판, 빛남 상태 없음)
+   ==================================================================================================== */
+const LABS = [
+  { name: '압착실', c: '#d99f0c', hi: '#f2c25a', gear: null },
+  { name: '낙하실', c: '#3fa39a', hi: '#6cc7bd', gear: '낙하 시험대' },
+  { name: '내열실', c: '#d8662f', hi: '#f08a50', gear: '내열 토치' },
+];
+const ODOOR = { xs: [194, 242, 290], y: 90, w: 24, h: 44 };
+const PLATE = { dx: -2, y: 77, w: 28, h: 9 };
+const FAX = { x: 20, y: 88, w: 24, h: 20 };
+const DESK = { x: 70, y: 95, w: 50, h: 39 };
+const OSPOTS = { fax: 58 };
+
+function drawOfficeBg() {
+  g = bgCanvas.getContext('2d');
+  R(0, 0, W, FLOOR_Y, '#273041');
+  R(0, 0, W, 4, '#1b2130');
+  for (const lx of [64, 172, 276]) { R(lx - 14, 4, 28, 3, '#3d475a'); R(lx - 12, 7, 24, 2, '#f1efd2'); }
+  for (let x = 0; x < W; x += 32) { R(x, 9, 1, 103, '#212938'); R(x + 1, 9, 1, 103, '#303b50'); }
+  R(0, 54, W, 1, '#212938'); R(0, 55, W, 1, '#303b50');
+  R(0, 112, W, 22, '#1f2633'); R(0, 112, W, 2, '#3a4559');
+  R(0, FLOOR_Y, W, H - FLOOR_Y, '#3a4250'); R(0, FLOOR_Y, W, 2, '#4b5567');
+  for (let x = 14; x < W; x += 28) R(x, FLOOR_Y + 2, 1, H - FLOOR_Y - 2, '#333a47');
+  R(0, 158, W, 1, '#333a47');
+  edgeCanvas.getContext('2d').drawImage(bgCanvas, 2, 0, 1, H, 0, 0, 1, H);
+
+  const leaves = [[2, 110], [14, 107], [8, 104]];
+  for (const [lx, ly] of leaves) thick(8, 122, lx, ly, 4, INK);
+  leaves.forEach(([lx, ly], i) => thick(8, 122, lx, ly, 2, i === 2 ? '#79c27a' : '#4f9a5a'));
+  OR(2, 122, 12, 3, '#b9704f'); OR(3, 125, 10, 9, '#d08566'); R(4, 125, 2, 8, '#e3a383');
+
+  const wx = 14;
+  OR(wx, 28, 36, 36, '#c9d1d9');
+  R(wx + 2, 30, 32, 32, '#5a7fa0');
+  R(wx + 6, 50, 9, 2, '#8fb3cf'); R(wx + 8, 48, 5, 2, '#8fb3cf'); R(wx + 22, 55, 7, 2, '#8fb3cf');
+  for (let i = 0; i < 6; i++) R(wx + 2, 30 + i * 3, 32, 2, '#cfd6dc');
+  R(wx + 2, 48, 32, 1, '#9aa5b1');
+  R(wx + 17, 30, 2, 32, '#c9d1d9');
+  R(wx + 31, 30, 1, 24, '#9aa5b1'); R(wx + 30, 54, 3, 2, '#9aa5b1');
+  OR(wx - 2, 64, 40, 2, '#9aa5b1'); R(wx - 2, 64, 40, 1, '#cfd6dc');
+
+  const cx = 18;
+  OR(cx, 108, 28, 26, '#4b5567'); R(cx, 108, 28, 1, '#5a6578');
+  for (const dy of [110, 122]) { R(cx + 2, dy, 24, 10, '#3d475a'); R(cx + 2, dy, 24, 1, '#4b5567'); R(cx + 11, dy + 4, 6, 1, '#9aa5b1'); R(cx + 5, dy + 3, 4, 2, '#edf1f3'); }
+
+  const bx = 72;
+  OR(bx, 46, 44, 28, '#7a5531'); R(bx + 2, 48, 40, 24, '#b88a52');
+  OR(bx + 5, 51, 10, 13, '#edf1f3'); for (let i = 0; i < 3; i++) R(bx + 7, 54 + i * 2, i === 2 ? 4 : 6, 1, '#9aa5b1'); R(bx + 9, 50, 2, 2, '#e24b4a');
+  OR(bx + 19, 50, 9, 9, ACC); R(bx + 21, 53, 5, 1, '#a8770a'); R(bx + 21, 55, 3, 1, '#a8770a'); R(bx + 23, 49, 2, 2, '#3d7dff');
+  OR(bx + 31, 52, 9, 14, '#edf1f3'); R(bx + 33, 60, 1, 4, '#3d7dff'); R(bx + 35, 58, 1, 6, '#3d7dff'); R(bx + 37, 56, 1, 8, '#3d7dff'); R(bx + 35, 51, 2, 2, '#e24b4a');
+  OR(bx + 17, 62, 11, 7, '#7cc4de'); R(bx + 19, 64, 7, 1, '#1f2633'); R(bx + 19, 66, 5, 1, '#1f2633');
+
+  disc(156, 32, 7, INK); disc(156, 32, 6, '#eef1f2');
+  for (const [tx, ty] of [[156, 27], [161, 32], [156, 37], [151, 32]]) R(tx, ty, 1, 1, '#5d6872');
+  thick(156, 32, 156, 28, 1, INK); thick(156, 32, 153, 32, 1, INK); R(156, 32, 1, 1, '#d63a2b');
+
+  const sx = 278, sy = 50;
+  for (let i = 0; i < 15; i++) { const hw = Math.floor(i * 0.62); R(sx - hw - 1, sy + i, hw * 2 + 3, 1, INK); }
+  for (let i = 1; i < 14; i++) { const hw = Math.floor((i - 1) * 0.62); R(sx - hw, sy + i, hw * 2 + 1, 1, ACC); }
+  R(sx, sy + 4, 1, 6, INK); R(sx, sy + 12, 1, 1, INK);
+  g = bufCtx;
+}
+function drawDoorPlate(i, state) {
+  const L = LABS[i], locked = state === 'locked';
+  const px = ODOOR.xs[i] + PLATE.dx, py = PLATE.y;
+  OR(px, py, PLATE.w, PLATE.h, locked ? '#3a4250' : L.c);
+  R(px, py, PLATE.w, 1, locked ? '#4b5567' : L.hi);
+}
+// 실험실 문 (24×44): closed | locked — 장비를 사기 전의 실험실 문은 잠김 (R01)
+function drawDoor(i, state) {
+  const L = LABS[i], x = ODOOR.xs[i], y = ODOOR.y, w = ODOOR.w, h = ODOOR.h;
+  const locked = state === 'locked';
+  OR(x, y, w, h, '#3d475a'); R(x, y, w, 1, '#5a6578'); R(x, y, 1, h, '#4b5567');
+  const lx = x + 2, ly = y + 2, lw = w - 4, lh = h - 2;
+  const base = locked ? '#4b5567' : '#9aa5b1', hi = locked ? '#5a6578' : '#cfd6dc', shade = locked ? '#3a4250' : '#8d99a6';
+  R(lx, ly, lw, lh, base); R(lx, ly, 1, lh, hi); R(lx + lw - 1, ly, 1, lh, shade);
+  OR(lx + 5, ly + 5, 10, 8, '#1f2633'); if (!locked) R(lx + 6, ly + 6, 3, 1, '#7cc4de');
+  R(lx, ly + 17, lw, 2, locked ? '#3a4250' : L.c);
+  R(lx, ly + lh - 4, lw, 3, shade);
+  R(lx + 15, ly + 23, 3, 2, INK); R(lx + 15, ly + 23, 2, 1, locked ? '#8d99a6' : '#e9edf0');
+  if (locked) {
+    const cx = lx + 8, cy = ly + 26;
+    R(cx - 2, cy - 5, 4, 1, INK); R(cx - 3, cy - 4, 1, 3, INK); R(cx + 2, cy - 4, 1, 3, INK);
+    OR(cx - 4, cy - 1, 8, 6, '#e24b4a'); R(cx - 4, cy - 1, 8, 1, '#f09595'); R(cx - 1, cy + 1, 2, 2, INK);
+  }
+}
+// 팩스 (받은 뒤라 울리지 않는다)
+function drawFax() {
+  const x = FAX.x, y = FAX.y;
+  OR(x + 12, y + 4, 11, 4, '#8d99a6');
+  OR(x + 14, y + 1, 7, 3, '#edf1f3'); R(x + 15, y + 2, 4, 1, '#9aa5b1');
+  OR(x, y + 8, 24, 12, '#c9d1d9'); R(x, y + 8, 24, 1, '#eef2f5'); R(x, y + 18, 24, 2, '#9aa5b1');
+  R(x + 2, y + 8, 7, 1, '#9aa5b1');
+  const hy = y + 5;
+  OR(x + 1, hy, 9, 3, '#353d45'); R(x + 2, hy, 3, 1, '#5a6578');
+  R(x + 1, y + 11, 1, 5, '#353d45');
+  OR(x + 12, y + 10, 8, 3, '#1f2633'); R(x + 13, y + 11, 4, 1, '#7cc4de');
+  for (let i = 0; i < 4; i++) R(x + 3 + i * 2, y + 12, 1, 1, '#5a6578');
+  R(x + 21, y + 11, 1, 1, '#5a6578');
+  R(x + 2, y + 16, 12, 1, INK);
+}
+// 책상과 받은 요청서: empty | paper (꼬리표는 그 요청서의 실험실 색)
+function drawDesk(state, lab = 0) {
+  const x = DESK.x;
+  OR(x + 4, 95, 18, 12, '#353d45'); R(x + 6, 97, 14, 8, '#1f2633');
+  R(x + 7, 98, 8, 1, '#7cc4de'); R(x + 7, 100, 11, 1, '#3d7dff'); R(x + 7, 102, 6, 1, '#7cc4de');
+  R(x + 11, 107, 4, 2, '#353d45'); R(x + 9, 109, 8, 1, INK);
+  OR(x + 25, 105, 4, 5, '#eef2f5'); R(x + 29, 106, 1, 2, INK); R(x + 25, 105, 4, 1, '#7a5531');
+  OR(x, 110, 50, 4, '#8a6640'); R(x, 110, 50, 1, '#a57d4f');
+  OR(x + 3, 114, 3, 20, '#7a5531');
+  OR(x + 31, 114, 17, 20, '#7a5531');
+  for (const dy of [116, 125]) { R(x + 33, dy, 13, 7, '#8a6640'); R(x + 37, dy + 3, 5, 1, '#cf9d62'); }
+  if (state === 'paper') {
+    OR(x + 34, 99, 10, 9, '#edf1f3');
+    R(x + 35, 101, 5, 1, '#3d7dff'); R(x + 35, 103, 7, 1, '#9aa5b1'); R(x + 35, 105, 5, 1, '#9aa5b1');
+    R(x + 42, 99, 2, 3, LABS[lab].c);
+  }
+  OR(x + 32, 106, 14, 4, '#9aa5b1'); R(x + 32, 106, 14, 1, '#cfd6dc'); R(x + 32, 109, 14, 1, '#5a6578');
+}
+/* 직원: 아티팩트의 도트 직원 (서 있는 모습만) */
+function face(hx, hy) {
+  const ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;
+  for (const ex of [ex1, ex2]) { R(ex, ey, 2, 3, INK); R(ex, ey, 1, 1, '#ffffff'); }
+  R(hx + 7, hy + 10, 2, 1, '#b0574d');
+  R(hx + 2, hy + 9, 2, 1, '#f2a39a'); R(hx + 12, hy + 9, 2, 1, '#f2a39a');
+}
+function drawWorker(WX) {
+  const by = FLOOR_Y - 19, bx = WX - 6, hx = bx - 2, hy = by - 13;
+  R(WX - 9, FLOOR_Y, 18, 2, 'rgba(0,0,0,0.35)');
+  const legTop = FLOOR_Y - 8;
+  OR(WX - 6, legTop, 4, FLOOR_Y - legTop, '#39465a'); OR(WX + 1, legTop, 4, FLOOR_Y - legTop, '#39465a');
+  R(WX - 7, FLOOR_Y - 2, 5, 2, '#15181d'); R(WX + 1, FLOOR_Y - 2, 5, 2, '#15181d');
+  const sh1 = { x: bx + 2, y: by + 2 }, sh2 = { x: bx + 10, y: by + 2 };
+  const h1 = { x: bx - 1, y: by + 9 }, h2 = { x: bx + 13, y: by + 9 };
+  thick(sh1.x, sh1.y, h1.x, h1.y, 4, INK); thick(sh1.x, sh1.y, h1.x, h1.y, 2, '#dfe4e8');
+  OR(bx, by, 12, 11, '#f4f6f8'); R(bx + 5, by, 2, 7, '#2f6fb5'); R(bx + 5, by + 7, 2, 1, '#244f86'); R(bx + 1, by + 4, 2, 3, '#3d7dff'); R(bx, by + 9, 12, 1, '#2b3240');
+  OR(hx, hy, 16, 13, '#f6d3b3');
+  R(hx, hy, 16, 3, '#4a3426'); R(hx, hy + 3, 2, 4, '#4a3426'); R(hx + 14, hy + 3, 2, 4, '#4a3426');
+  face(hx, hy);
+  OR(hx, hy - 4, 16, 4, '#f2c94c'); R(hx + 3, hy - 3, 4, 1, '#fbe29a'); R(hx + 7, hy - 4, 2, 4, '#e2b33a'); OR(hx - 2, hy, 20, 1, '#d4a72c');
+  thick(sh2.x, sh2.y, h2.x, h2.y, 4, INK); thick(sh2.x, sh2.y, h2.x, h2.y, 2, '#f4f6f8');
+  OR(h1.x - 1, h1.y - 1, 3, 3, '#f6d3b3'); OR(h2.x - 1, h2.y - 1, 3, 3, '#f6d3b3');
+}
+
+/* ---------- 값: 모두 예시. 묶음 구성 GameDesign 3.11, 품목·수요기관 5.2 (11/03 가상 지역명), 예정가격·수량은 지금 게임 ---------- */
+const RATE = [0.005, 0.0075, 0.0075];   // 압착 0.5% · 낙하·내열 0.75% (1.5배, ⚠ 초기값 — 화면에는 요율을 쓰지 않는다)
+const ITEMS = {
+  block: { lab: 0, agency: '폭신구청 공원녹지과', buy: '보도블록 · 20×10×6', qty: '1,500㎡', budget: 39000000, crit: '파괴하중 90 kN 이상' },
+  concrete: { lab: 0, agency: '말랑시 도로관리사업소', buy: '레미콘 · 25-24-150', qty: '300㎥', budget: 27600000, crit: '압축강도 24 MPa 이상' },
+  crate: { lab: 0, agency: '또랑또랑교육지원청', buy: '목재 교구 보관함', qty: '40개', budget: 18400000, crit: '적재하중 12 kN 이상' },
+  helmet: { lab: 1, agency: '단단시 안전총괄과', buy: '안전모 · 작업용', qty: '1,000개', budget: 32000000, crit: '100 cm 낙하에 깨짐·금 없음' },
+  jacket: { lab: 2, agency: '후끈군 소방서', buy: '방화복 · 화재 진압용', qty: '60벌', budget: 27000000, crit: '5초 가열에 타지·녹지 않음' },
+};
+// 묶음: 그날 몇째 요청서인지(n/of) · 산 장비(owned: 압착·낙하·내열) · 세 장(품목, 문서 번호). 첫 장은 늘 열린 실험실의 장 (3.11)
+const BUNDLES = {
+  d1: { day: 1, n: 2, of: 2, owned: [true, false, false], pages: [['block', 'No. QA-2026-3580'], ['helmet', 'No. QA-2026-3612'], ['concrete', 'No. QA-2026-3647']] },
+  d3: { day: 3, n: 2, of: 3, owned: [true, false, true], pages: [['crate', 'No. QA-2026-5208'], ['helmet', 'No. QA-2026-5231'], ['jacket', 'No. QA-2026-5266']] },
+};
+// 상태: [id, 도구 단추 이름, 장면]
+const STATES = [
+  ['open', '열린 장 (1/3 압착)', { b: 'd1', cur: 0 }],
+  ['locked', '잠긴 장 (2/3 낙하)', { b: 'd1', cur: 1 }],
+  ['owned', '장비 산 뒤 (3일차 3/3 내열)', { b: 'd3', cur: 2 }],
+  ['taken', '맡은 뒤 (1/3 을 맡음)', { b: 'd1', cur: 0, taken: true }],
+  ['swipe', '끌어 넘기는 중 (터치)', { b: 'd1', cur: 0, drag: -405, input: 'touch' }],
+];
+const STEP = 900;          // 장과 장 사이 (끄는 동안 옆 장이 이만큼 옆에서 따라 들어온다)
+const TURN_AT = 120;       // 이만큼 넘게 끌면 넘어간다
+const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+
+const P = { state: 'open', b: 'd1', cur: 0, taken: false, drag: 0, input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+const bundle = () => BUNDLES[P.b];
+const pageItem = (i) => ITEMS[bundle().pages[i][0]];
+const isLocked = (i) => !bundle().owned[pageItem(i).lab];
+
+const ui = {
+  frame: $('#frame'), track: $('#track'), hudDay: $('#hudDay'), toast: $('#toast'), toastText: $('#toastText'),
+  plates: [...document.querySelectorAll('.plate')], prev: $('#pgPrev'), next: $('#pgNext'),
+  prevBtn: $('#pgPrev button'), nextBtn: $('#pgNext button'),
+  tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), groups: $('#groups'),
+};
+let slots = [];
+
+/* ---------- 작은 도트 그림 (UI 층): 자물쇠 8×9 도트 · 4px (사무실 잠긴 문의 자물쇠와 같은 색) ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+function lockIcon() {
+  const s = document.createElementNS(SVGNS, 'svg');
+  s.setAttribute('viewBox', '0 0 8 9'); s.setAttribute('width', '32'); s.setAttribute('height', '36');
+  s.setAttribute('shape-rendering', 'crispEdges'); s.setAttribute('aria-hidden', 'true');
+  for (const [x, y, w, h, c] of [[2, 0, 4, 1, INK], [1, 1, 1, 2, INK], [6, 1, 1, 2, INK], [0, 3, 8, 6, INK], [1, 4, 6, 4, '#e24b4a'], [1, 4, 6, 1, '#f09595'], [3, 5, 2, 2, INK]]) {
+    const r = document.createElementNS(SVGNS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h); r.setAttribute('fill', c);
+    s.append(r);
+  }
+  return s;
+}
+
+/* ---------- 요청서 한 장 ---------- */
+function cell(dt, dd) { const d = el('div'); d.append(el('dt', 't-caption', dt), dd); return d; }
+function buildSheet(i) {
+  const B = bundle(), I = pageItem(i), L = LABS[I.lab], locked = isLocked(i), taken = P.taken;
+  const box = el('article', 'box');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-label', taken ? '구매요청서' : `구매요청서 ${i + 1}/${B.pages.length}`);
+  box.append(vc('span', 'plaque t-heading', '구매요청서'));
+  const paper = el('div', 'paper');
+
+  // 머리: 문서 번호 · (고르는 동안) 몇째 장 · 오늘 n/m건
+  const meta = el('div', 'meta');
+  meta.append(el('span', 'docno t-code', B.pages[i][1]));
+  const right = el('span', 'meta-r');
+  if (!taken) {
+    const pager = el('span', 'pager');
+    pager.setAttribute('aria-label', `${B.pages.length}장 중 ${i + 1}째`);
+    B.pages.forEach((_, k) => pager.append(el('i', k === i ? 'on' : null)));
+    pager.append(vc('span', 't-number', `${i + 1}/${B.pages.length}`));
+    right.append(pager);
+  }
+  right.append(vc('span', 'count t-label', `오늘 ${B.n}/${B.of}건`));
+  meta.append(right);
+
+  // 가운데: 요청 내용 2×2 · 합격기준 · 사용할 실험실 / 예상 수수료
+  const scroll = el('div', 'scroll');
+  const cells = el('dl', 'cells');
+  cells.append(
+    cell('수요기관', el('dd', 't-body-strong', I.agency)),
+    cell('품명·규격', el('dd', 't-body-strong', I.buy)),
+    cell('수량', el('dd', 't-number', I.qty)),
+    cell('예정가격', el('dd', 't-number', won(I.budget))),
+  );
+  const key = el('section', 'keybox'); key.setAttribute('aria-label', '합격기준');
+  key.append(el('p', 'spec t-heading', I.crit));
+
+  const lab = el('dl', `labbox${locked ? ' is-locked' : ''}`);
+  const labCell = el('div', 'lab-cell');
+  const plate = el('span', 'lab-plate t-label');
+  if (!locked) { plate.style.setProperty('--c', L.c); plate.style.setProperty('--hi', L.hi); }
+  if (locked) plate.append(lockIcon());
+  plate.append(el('span', 'vc', L.name));
+  const labDd = el('dd'); labDd.append(plate);
+  labCell.append(el('dt', 't-caption', '사용할 실험실'), labDd);
+  const feeCell = el('div', 'fee');
+  const feeDd = el('dd');
+  feeDd.append(el('span', 't-body', '약'), el('span', 'amt t-number', won(I.budget * RATE[I.lab])));
+  if (I.lab !== 0) {
+    const m = vc('span', 'mult t-caption-strong', '1.5배');
+    m.style.setProperty('--c', L.c);
+    feeDd.append(m);
+  }
+  feeCell.append(el('dt', 't-caption', '예상 수수료'), feeDd);
+  lab.append(labCell, feeCell);
+  if (locked) {
+    const note = el('p', 'lock-note');
+    const text = el('span');
+    text.append(el('b', 't-caption-strong', '장비가 필요해요'), el('span', 't-caption', ' — 상점에서 '), el('span', 'gear t-caption-strong', L.gear));
+    note.append(text);
+    lab.append(note);
+  }
+  scroll.append(vc('div', 'secbar t-label', '요청 내용'), cells, vc('div', 'secbar t-label', '합격기준'), key, lab);
+
+  // 아래: 고르는 동안 맡기 · 닫기 / 맡은 뒤 닫기
+  const foot = el('div', 'foot');
+  const closeBtn = (cls) => {
+    const b = el('button', `sheet-btn t-body-strong${cls}`); b.type = 'button';
+    b.append(el('span', 'vc', '닫기'), vc('kbd', 'key t-code', 'Esc'));
+    b.addEventListener('click', close);
+    return b;
+  };
+  if (taken) foot.append(closeBtn(''));
+  else {
+    const row = el('div', 'foot-row');
+    const take = el('button', `sheet-btn take t-body-strong${locked ? ' is-off' : ''}`); take.type = 'button';
+    if (locked) { take.setAttribute('aria-disabled', 'true'); take.append(lockIcon(), el('span', 'vc', '맡을 수 없어요')); }
+    else take.append(el('span', 'vc', '이 요청서 맡기'), vc('kbd', 'key t-code', 'Enter'));
+    take.addEventListener('click', takeIt);
+    row.append(take, closeBtn(''));
+    foot.append(row);
+  }
+  paper.append(meta, scroll, foot);
+  box.append(paper);
+  return box;
+}
+
+/* ---------- 묶음 그리기 · 자리 ---------- */
+function build() {
+  const B = bundle();
+  ui.hudDay.textContent = `${B.day}일차`;
+  const pages = P.taken ? [P.cur] : B.pages.map((_, i) => i);
+  slots = pages.map((i) => {
+    const s = el('div', 'slot'); s.dataset.i = i;
+    s.append(buildSheet(i));
+    return s;
+  });
+  ui.track.replaceChildren(...slots);
+  ui.prev.hidden = ui.next.hidden = P.taken;
+  ui.prevBtn.disabled = P.cur === 0;
+  ui.nextBtn.disabled = P.cur === B.pages.length - 1;
+  place(false);
+  paintRoom();
+}
+// 장마다 옆으로: x = (장 − 지금 장) × 900 + 끄는 만큼. 쉬는 동안에는 지금 장만, 끄는 동안·넘어가는 동안에는 옆 장도 보인다
+let settleTimer = 0;
+function place(animate) {
+  for (const s of slots) {
+    const i = Number(s.dataset.i);
+    const x = P.taken ? 0 : (i - P.cur) * STEP + P.drag;
+    const was = s._x ?? x;
+    s.classList.toggle('is-moving', animate && !reduceMotion && !SHOT);
+    s.style.transform = `translateX(${x}px)`;
+    s.hidden = !(Math.abs(x) < STEP - 1 || (animate && Math.abs(was) < STEP - 1));
+    s._x = x;
+  }
+  clearTimeout(settleTimer);
+  if (animate) settleTimer = setTimeout(() => place(false), 280);
+}
+function turn(dir) {
+  const n = bundle().pages.length;
+  const to = clamp(P.cur + dir, 0, n - 1);
+  P.drag = 0;
+  if (to !== P.cur) { P.cur = to; P.state = null; }
+  ui.prevBtn.disabled = P.cur === 0;
+  ui.nextBtn.disabled = P.cur === n - 1;
+  place(true);
+  refreshTool();
+}
+function curBox() { const s = slots.find((x) => Number(x.dataset.i) === P.cur); return s && s.querySelector('.box'); }
+function nudge() {
+  const b = curBox(); if (!b) return;
+  b.classList.remove('is-nudge', 'in'); void b.offsetWidth; b.classList.add('is-nudge');
+  try { navigator.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate(30); } catch (e) {}
+}
+function takeIt() {
+  if (P.taken) return;
+  if (isLocked(P.cur)) { nudge(); return; }
+  P.taken = true; P.drag = 0; P.state = null;
+  build();
+  const b = curBox(); if (b) { b.classList.add('in'); }
+  toast(`맡았어요 · 나머지 두 장은 다른 팀이 맡아요`);
+  refreshTool();
+}
+function close() {
+  if (P.taken) toast(`사무실로 · ${LABS[pageItem(P.cur).lab].name} 문으로 가요`);
+  else toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요');
+}
+ui.prevBtn.addEventListener('click', () => turn(-1));
+ui.nextBtn.addEventListener('click', () => turn(1));
+
+/* ---------- 손가락·마우스로 끌어 넘기기 (같은 코드) ---------- */
+let drag = null, justDragged = false;
+window.addEventListener('pointerdown', (e) => {
+  if (SHOT || P.taken || e.button > 0) return;
+  const box = e.target.closest('.box');
+  if (!box || Number(box.parentElement.dataset.i) !== P.cur) return;
+  // 화면 px → 틀 px: 틀이 지금 그려진 폭으로 잰다 (창 크기가 바뀌어도 맞게)
+  drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, k: ui.frame.getBoundingClientRect().width / 1920 || 1 };
+});
+window.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = (e.clientX - drag.x0) / drag.k, dy = (e.clientY - drag.y0) / drag.k;
+  if (!drag.on) {
+    if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy)) return;
+    drag.on = true;
+  }
+  const n = bundle().pages.length;
+  let d = dx;
+  if ((P.cur === 0 && d > 0) || (P.cur === n - 1 && d < 0)) d *= 0.3;   // 끝 장: 조금만 따라오고 돌아간다
+  P.drag = clamp(d, -STEP, STEP);
+  place(false);
+});
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (drag.on) {
+    justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    turn(Math.abs(P.drag) > TURN_AT ? -Math.sign(P.drag) : 0);
+  }
+  drag = null;
+}
+window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointercancel', endDrag);
+window.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); justDragged = false; } }, true);
+
+/* ---------- 키보드 (보조): ←→ 넘기기 · Enter 맡기 · Esc 닫기 · 숫자 1~5 시안 상태 ---------- */
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowLeft' && !P.taken) { e.preventDefault(); turn(-1); }
+  else if (e.key === 'ArrowRight' && !P.taken) { e.preventDefault(); turn(1); }
+  else if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (P.taken) close(); else takeIt(); }
+  else if (e.key === 'Escape' && !e.repeat) close();
+  else if (!e.repeat) { const n = Number(e.key); if (n >= 1 && n <= STATES.length) setState(STATES[n - 1][0]); }
+});
+
+/* ---------- 토스트 ---------- */
+let toastTimer = 0;
+function toast(msg) {
+  ui.toastText.textContent = msg; ui.toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2400);
+}
+
+/* ---------- 시안 상태 · 도구 ---------- */
+function setState(id, quiet) {
+  const st = STATES.find((s) => s[0] === id); if (!st) return false;
+  const sc = st[2];
+  P.state = id; P.b = sc.b; P.cur = sc.cur; P.taken = !!sc.taken; P.drag = sc.drag || 0;
+  if (sc.input) P.input = sc.input;
+  else if (SHOT) P.input = 'key';
+  ui.toast.hidden = true;
+  applyInput();
+  build();
+  if (!quiet) { const b = curBox(); if (b) b.classList.add('in'); }
+  refreshTool();
+  return true;
+}
+function applyInput() { document.documentElement.dataset.input = P.input; }
+function refreshTool() {
+  const group = (label, opts, isOn, pick) => {
+    const g2 = el('div', 'grp');
+    g2.append(el('span', null, label));
+    opts.forEach(([val, text], k) => {
+      const btn = el('button', 'seg');
+      btn.type = 'button'; btn.setAttribute('aria-pressed', String(isOn(val)));
+      if (label === '상태') btn.append(el('kbd', null, String(k + 1)));
+      btn.append(document.createTextNode(text));
+      btn.addEventListener('click', () => pick(val));
+      g2.append(btn);
+    });
+    return g2;
+  };
+  ui.groups.replaceChildren(
+    group('상태', STATES.map((s) => [s[0], s[1]]), (v) => P.state === v, (v) => setState(v)),
+    group('입력 표시', [['key', '키보드'], ['touch', '터치 (키 표시 숨김)']], (v) => P.input === v, (v) => { P.input = v; applyInput(); refreshTool(); }),
+  );
+}
+let toolPinned = null;
+function syncTool() {
+  const c = toolPinned ?? window.innerHeight < 600;
+  ui.tool.classList.toggle('is-collapsed', c);
+  ui.toolToggle.textContent = c ? '펼치기' : '접기';
+  ui.toolToggle.setAttribute('aria-expanded', String(!c));
+}
+ui.toolToggle.addEventListener('click', () => { toolPinned = !ui.tool.classList.contains('is-collapsed'); layout(); });
+
+/* ---------- 배치: 방은 정수배로 키우고, UI 틀은 같은 배율(÷6)로 맞춘다 (앞 시안과 같다) ---------- */
+const view = { x: 0, y: 0, s: 1, k: 1 };   // k = UI 틀 배율 (방 정수배 ÷ 6)
+function layout() {
+  syncTool();
+  const dpr = SHOT ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = SHOT ? 1920 : window.innerWidth, Hc = SHOT ? 1080 : window.innerHeight;
+  canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
+  const freeH = SHOT || ui.tool.classList.contains('is-collapsed') ? Hc : Math.max(90, ui.toolBox.getBoundingClientRect().top - 8);
+  let s = Math.min(Wc / W, freeH / H) * dpr;
+  if (s >= 2) s = Math.floor(s);
+  view.s = s;
+  view.k = s / dpr / REF;
+  view.x = Math.floor((canvas.width - W * s) / 2);
+  view.y = Math.floor((freeH * dpr - H * s) / 2);
+  ui.frame.style.transform = `translate(${view.x / dpr}px, ${view.y / dpr}px) scale(${view.k})`;
+  render();
+}
+window.addEventListener('resize', layout);
+if ('ResizeObserver' in window) new ResizeObserver(() => layout()).observe(ui.toolBox);
+
+/* ---------- Render: 사무실 (문·문패·팩스·책상·직원) → 위를 어둡게 (움직임이 없어 바뀔 때만 그린다) ---------- */
+function paintRoom() {
+  const B = bundle();
+  const doors = B.owned.map((o) => (o ? 'closed' : 'locked'));
+  g = bufCtx;
+  g.drawImage(bgCanvas, 0, 0);
+  for (let i = 0; i < 3; i++) { drawDoorPlate(i, doors[i]); drawDoor(i, doors[i]); }
+  drawFax();
+  drawDesk(P.taken ? 'paper' : 'empty', pageItem(P.cur).lab);
+  drawWorker(OSPOTS.fax);
+  ui.plates.forEach((p, k) => {
+    p.style.left = `${(ODOOR.xs[k] + 12) * REF}px`;
+    p.style.top = `${(PLATE.y + PLATE.h / 2) * REF}px`;
+    p.classList.toggle('is-locked', doors[k] === 'locked');
+  });
+  render();
+}
+function render() {
+  ctx.imageSmoothingEnabled = false;
+  const right = view.x + W * view.s, bottom = view.y + H * view.s;
+  ctx.fillStyle = '#1b2130'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(edgeCanvas, 0, 0, 1, H, 0, view.y, view.x, H * view.s);
+  ctx.drawImage(edgeCanvas, 0, 0, 1, H, right, view.y, canvas.width - right, H * view.s);
+  ctx.fillStyle = '#3a4250'; ctx.fillRect(0, bottom, canvas.width, canvas.height - bottom);
+  ctx.drawImage(buf, view.x, view.y, W * view.s, H * view.s);
+}
+
+/* ---------- 상하 가운데 보정 (.vc): 역할마다 실제 글꼴의 글자 모양 가운데와 줄 상자 가운데의 차이를 잰다 (S01-P05-D0 그대로) ---------- */
+const VC_ROLES = [['hero', '가'], ['title', '가'], ['heading', '가'], ['label', '가'], ['body', '가'], ['body-strong', '가'], ['caption', '가'], ['caption-strong', '가'], ['tag', '가'], ['dialog', '가'], ['number', '0'], ['number-lg', '0'], ['code', '0']];
+function measureVc() {
+  const probe = el('span'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';
+  document.body.append(probe);
+  const c = makeCanvas(8, 8).getContext('2d'), root = document.documentElement;
+  for (const [role, sample] of VC_ROLES) {
+    probe.className = `t-${role}`; probe.textContent = sample;
+    const cs = getComputedStyle(probe), size = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || size * 1.2;
+    c.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    const m = c.measureText(sample);
+    const asc = Math.round(m.fontBoundingBoxAscent), desc = Math.round(m.fontBoundingBoxDescent);
+    const base = (lh - (asc + desc)) / 2 + asc;
+    const inkMid = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    root.style.setProperty(`--vc-${role}`, `${(lh / 2 - inkMid).toFixed(1)}px`);
+  }
+  probe.remove();
+}
+
+/* ---------- 글꼴이 다 오면 <html data-ready="1"> (겹쳐 보기·SVG 도구가 기다린다). data-title-font = 제목 글꼴로 실제 쓰인 것 ---------- */
+function markReady() {
+  const root = document.documentElement;
+  const tmon = [...document.fonts].find((f) => f.family.replace(/["']/g, '') === 'TmonMonsori');
+  const title = tmon ? tmon.load().then(() => 'TmonMonsori', () => 'Do Hyeon') : Promise.resolve('Do Hyeon');
+  const faces = ['46px "Do Hyeon"', '26px "IBM Plex Sans KR"', '700 26px "IBM Plex Sans KR"', '28px DotGothic16'];
+  Promise.all([title, ...faces.map((f) => document.fonts.load(f, '가A0').catch(() => null))])
+    .then(([t]) => document.fonts.ready.then(() => {
+      root.dataset.titleFont = t;
+      measureVc();
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = '1'; }));
+    }));
+}
+
+/* ---------- Boot ---------- */
+function start(data) {
+  drawOfficeBg();
+  layout();
+  let first = 'open';
+  if (data && typeof data === 'object' && STATES.some((s) => s[0] === data.state)) first = data.state;
+  if (SHOT) {
+    if (SHOT !== 'p01' || !STATES.some((s) => s[0] === (SHOT_STATE || 'open'))) document.documentElement.dataset.shotError = `없는 화면·상태: ${SHOT} · ${SHOT_STATE ?? '(기본)'}`;
+    else first = SHOT_STATE || 'open';
+  }
+  setState(first, !!SHOT);
+  if (document.fonts) markReady();
+}
+window.claude?.hot?.snapshot?.(() => ({ state: P.state }));
+window.__pick = { P, setState, turn, takeIt, get slots() { return slots; }, states: STATES.map((s) => s[0]) };
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+})();
+</script>

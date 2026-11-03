@@ -87,6 +87,11 @@
 | `D0_sheet-judge.svg` | 0일차 연수 | 5 고르는 법 · 볼 줄 (가리킴 표시 셋) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `P02_test-cover.svg` | P02 업체 선정서 | 시험하기 막힘 · 장비 덮개 (1~5일차 예시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
 | `P02_test-no-tests.svg` | P02 업체 선정서 | 시험하기 막힘 · 시험 횟수 0 (1~5일차 예시) | `S01-P05-D0_title-tutorial.html` | [타이틀·0일차](https://claude.ai/artifact/1kDmKCeDDPLDCnfHapabTp) |
+| `P01_pick-open.svg` | P01 구매요청서 고르기 | 열린 장 (1일차 둘째 묶음 1/3 · 압착) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-locked.svg` | P01 구매요청서 고르기 | 잠긴 장 (2/3 · 낙하 시험대 없음) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-owned.svg` | P01 구매요청서 고르기 | 장비 산 뒤 (3일차 둘째 묶음 3/3 · 내열) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-taken.svg` | P01 구매요청서 고르기 | 맡은 뒤 (한 장만 남음) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P01_pick-swipe.svg` | P01 구매요청서 고르기 | 끌어 넘기는 중 (터치 기기 — 다음 장이 오른쪽에서 들어온다) | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
 
 - "시험 중"은 시료를 올린 뒤 조종을 기다리는 첫 모습이다. "판정 뒤"는 제어반이 닫히고 도장이 찍힌 방이다 (합격·미달 판정 창 P03 은 펼침 창 쪽에 있다)
 - R01 의 펼침 창(구매요청서·요청서 결과)은 첫 판이라 넣지 않았다 — 정본은 P01·P04
