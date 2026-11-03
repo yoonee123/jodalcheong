@@ -25,6 +25,7 @@ namespace Jodal.PressLab.Room
         static readonly int[] Lamps = { 120, 190, 260 };                    // 천장 조명: 왼쪽 위 안내 문구·오른쪽 위 일차 글자·장비를 피한다
         // 벽 아래 띠 윗줄: 실험실 어두운 색으로 세 방을 구분한다 (압착 노랑 · 낙하 청록 · 내열 주황 — 시안 보고 정할 것 6)
         static readonly int[] Band = { 0xa8770a, 0x2c7a73, 0xa84a1f };
+        static readonly string[] EquipName = { "프레스", "감개", "토치" };     // 클립보드의 시험하기 뒤 안내 문구 "… 앞으로 가서 시험하세요"
 
         // 직원이 서는 자리 (발 가운데 x)
         const float DoorX = 26, BoardX = 94;
@@ -54,6 +55,7 @@ namespace Jodal.PressLab.Room
         Phase phase;
         bool locked;                // 첫 시험을 시작해 업체를 바꿀 수 없다 (GameDesign 3.2)
         bool atEquip;               // 직원이 장비 앞에 서 있다 (압착: 판정 뒤에도 걷기 전까지는 계속 돌려 부숴 볼 수 있다)
+        bool goTest;                // 클립보드에서 시험하기를 눌렀다 — 안내 문구가 장비로 가라고 한다 (시험을 시작하거나 클립보드를 다시 열면 끝)
         RoomWalker walker;
         bool keyPull, autoPull;
         int keyAim, autoAim;
@@ -160,6 +162,7 @@ namespace Jodal.PressLab.Room
             round = game.Round;
             spec = round?.Spec;
             locked = false;
+            goTest = false;
             marks.Clear();
             ReleaseAll();
             StopResult();
@@ -188,6 +191,7 @@ namespace Jodal.PressLab.Room
         void OpenClipboard()
         {
             phase = Phase.Clipboard;
+            goTest = false;
             hud.HideBubble();
             FillClipboard();
             ui.OpenClipboard();
@@ -223,8 +227,9 @@ namespace Jodal.PressLab.Room
             FillClipboard();
         }
 
-        // P02 "시험하기": 클립보드를 닫고 직원이 장비 앞으로 걸어가 시험을 연다 — 장비를 누른 것과 같은 시작이고 시험 횟수도 그때 준다.
-        // 할 수 없으면 클립보드를 연 채 이유를 알린다 (11/03 사용자 "업체 선정하고 뭘 눌러야 할지 모르겠어", 브레인 승인 지시서 덧붙임)
+        // P02 "시험하기": 클립보드만 닫고 안내 문구가 장비로 가라고 한다 — 직원은 걸어가지 않는다. 장비까지는 플레이어가 걸어가 누르고, 시험 횟수도 그때 준다.
+        // 할 수 없으면 클립보드를 연 채 이유를 알린다 (11/03 사용자 "업체 선정하고 뭘 눌러야 할지 모르겠어" → "왜 자동으로 감개로 가지? 이거 없애" — "창만 닫기",
+        // 브레인 승인 지시서 덧붙임)
         public void TestFromClipboard()
         {
             if (phase != Phase.Clipboard) return;
@@ -233,7 +238,7 @@ namespace Jodal.PressLab.Room
                 : Career.TestsLeft <= 0 ? "오늘 시험 횟수를 다 썼어요" : null;
             if (why != null) { hud.Toast(why); return; }
             CloseClipboard();
-            UseOrGo(Spot.Equip);
+            goTest = true;
         }
 
         public void ApproveWithoutTest()
@@ -262,6 +267,7 @@ namespace Jodal.PressLab.Room
             atEquip = true;
             test.BeginTest(spec, round.Chosen.Breaking);
             phase = Phase.Test;
+            goTest = false;
             hud.HideBubble();
             ui.HideStamp();
             ui.ShowConsole(lab, ConsoleItem, Career.TestsLeft, Career.TestsPerDay);
@@ -595,6 +601,7 @@ namespace Jodal.PressLab.Room
             hud.SetGuide(phase == Phase.Done || phase == Phase.Verdict ? "사무실로 돌아가세요"
                 : phase == Phase.Test || phase == Phase.Result ? test.Guide
                 : round.Chosen == null ? "클립보드에서 업체를 고르세요!"
+                : goTest ? $"{EquipName[lab]} 앞으로 가서 시험하세요"
                 : "시험하거나 시험 없이 승인하세요");
 
             // 머리 위 [E] 는 지금 할 수 있는 물건이 범위 안에 있을 때만: 말풍선·제어반이 떠 있으면 숨기고, 판정 뒤에는 사무실 문
