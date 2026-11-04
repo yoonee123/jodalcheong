@@ -53,6 +53,7 @@ namespace Jodal.PressLab
     public sealed class Round
     {
         public int Number;
+        public int Day;             // 그 요청서가 온 일차 (수수료 요율이 일차에 따라 다르다 — Rules.FeeRate)
         public SampleSpec Spec;
         public List<Vendor> Vendors;
         public Vendor Chosen;
@@ -107,8 +108,10 @@ namespace Jodal.PressLab
     {
         public const float KnPerMpa = 7.854f;   // Ø100 mm 공시체 단면적 기준
         public const double LowRate = 0.842;    // 물품 분야 낙찰하한율
-        // 조달수수료 요율 (게임 값, 실제 요율 아님): 압착 요청서 0.5% · 낙하·내열 요청서는 그 1.5배 0.75% (11/03 사용자 — GameDesign 3.11 ⚠ 초기값)
+        // 조달수수료 요율 (게임 값, 실제 요율 아님): 압착 요청서 0.5% · 낙하·내열 요청서는 그 1.5배 0.75% (11/03 사용자 — GameDesign 3.11 ⚠ 초기값).
+        // SameRateDay 일차부터는 실험실마다 같은 0.5% (11/04 사용자 "나중에는 압착실을 사용 안하게 됨" → 브레인 결정, ⚠ 초기값)
         public const double PressRate = 0.005, LabRate = 0.0075;
+        public const int SameRateDay = 4;
 
         public static readonly SampleSpec Concrete = new SampleSpec
         {
@@ -297,15 +300,18 @@ namespace Jodal.PressLab
         public static string FormatLoad(float kn, SampleSpec s) =>
             s.ShowMpa ? $"{kn:F1} kN ({kn / KnPerMpa:F1} MPa)" : $"{kn:F1} kN";
 
-        public static double FeeRate(SampleSpec s) => s.Lab == Labs.Press ? PressRate : LabRate;
+        public static double FeeRate(Round r) => r.Spec.Lab == Labs.Press || r.Day >= SameRateDay ? PressRate : LabRate;
 
-        public static long ContractFee(long bid, SampleSpec s) => (long)Math.Round(bid * FeeRate(s) / 100, MidpointRounding.AwayFromZero) * 100;
+        // 압착 요청서보다 높은 요율인가 (P01 "수수료 1.5배" 칩 — SameRateDay 일차부터는 없다)
+        public static bool HigherRate(Round r) => FeeRate(r) > PressRate;
+
+        public static long ContractFee(long bid, Round r) => (long)Math.Round(bid * FeeRate(r) / 100, MidpointRounding.AwayFromZero) * 100;
 
         // 구매요청서의 예상 수수료 "약 ○○원": 예정가격 × 그 요청서 요율 (GameDesign 3.11 — 고를 때 1.5배가 보이게)
-        public static long ExpectedFee(SampleSpec s) => ContractFee(s.Budget, s);
+        public static long ExpectedFee(Round r) => ContractFee(r.Spec.Budget, r);
 
         // 함정 업체를 골라 다시 공고하는 비용: 그 요청서 예정가격에 그 요청서 요율을 곱한 만큼 — 예상 수수료와 같다 (초기값)
-        public static long ReTenderCost(SampleSpec s) => ExpectedFee(s);
+        public static long ReTenderCost(Round r) => ExpectedFee(r);
 
         public static List<Issue> IssuesOf(Vendor v, SampleSpec s)
         {
@@ -328,7 +334,7 @@ namespace Jodal.PressLab
             if (iss.Count > 0)
             {
                 r.Title = "감사 지적"; r.Tone = Tone.Fail; r.Delta = -10; r.Warning = true; r.Audit = true;
-                r.Fee = -ReTenderCost(round.Spec);
+                r.Fee = -ReTenderCost(round);
                 r.Lines.Add(new Reason($"함정 업체 선정 · {string.Join(", ", iss.Select(i => IssueNames[(int)i]))}", r.Delta));
                 if (tested && !passed) r.Lines.Add(new Reason("시료도 합격기준 미달"));
                 if (best != null) r.Lines.Add(new Reason($"적격 최저가 업체 · {best.Name} {Won(best.Bid)}"));
@@ -346,7 +352,7 @@ namespace Jodal.PressLab
             else
             {
                 r.Title = "계약 체결"; r.Tone = Tone.Pass; r.Delta = 10; r.Contract = true;
-                r.Fee = ContractFee(v.Bid, round.Spec);
+                r.Fee = ContractFee(v.Bid, round);
                 r.Lines.Add(new Reason(tested ? "시료가 합격기준 통과" : "시험 없이 승인 · 품질은 납품 뒤에 드러나요", 10));
                 if (best == v) { r.Delta += 5; r.Lines.Add(new Reason("적격 업체 중 최저가", 5)); }
                 else if (best != null) r.Lines.Add(new Reason($"더 싼 적격 업체 · {best.Name} {Won(best.Bid)}"));

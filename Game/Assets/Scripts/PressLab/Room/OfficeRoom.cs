@@ -6,7 +6,7 @@ namespace Jodal.PressLab.Room
     // R01 사무실 (T-032). 배치·그림·상태·문구는 사무실 시안(Prototypes/screens/R01_office.html, 10/29 사용자 확인)과 같다: 왼쪽부터 팩스 · 책상 · 문 문 문.
     // 새 요청서가 오면 팩스가 울린다(흔들림·울림 표시) → 플레이어가 직원을 걸려 팩스를 쓰면 받는다 → P01 이 열린다 → 닫으면 그 실험실로 간다.
     // 자동 이동과 물건 빛남은 없다 (10/30 사용자: "직접 가서 상호작용하게 해 어차피 울리는 건 보이니까", "노란 하이라이트는 다 빼").
-    // 왼쪽 위 안내 문구도 없다 (11/03 사용자 — 0일차 연수가 가르친다). 갈 곳은 팩스 울림과 잠기지 않은 실험실 문이 보여 준다.
+    // 왼쪽 위 안내 문구도 없다 (11/03 사용자 — 0일차 연수가 가르친다). 갈 곳은 팩스 울림과 요청서의 사용할 실험실 칸이 알려 준다 (문은 늘 닫힌 그림 — 11/04).
     // 받은 요청서는 책상에 놓여 언제든 다시 본다. 실험실에서 판정을 마치고 돌아오면 P04 요청서 결과가 뜬다 (Screens R01).
     // 이동은 압착실과 같다: 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 쓰고, 범위 밖이면 범위에 들 때까지만 걸어가 쓴다 (지시서 6-2).
     // 키보드 A·D(←→)·E(Space) 는 보조.
@@ -290,14 +290,11 @@ namespace Jodal.PressLab.Room
             art.SetDesk(HasPaper, Labs.Color[game.Lab]);
             for (var i = 0; i < 3; i++)
             {
-                // 맡은 요청서의 실험실 문만 열린다. 맡기 전에는 장비가 있는 실험실 문은 닫힘, 없으면 잠김 — 묶음의 잠긴 장과 같은 모습 (시안 P01).
-                // 0일차는 요청서가 오기 전에는 모두 닫힘 (시안)
-                var state = game.Training && game.Round == null ? Office2D.DoorState.Closed
-                    : game.Round == null ? (game.Career.Owns(i) ? Office2D.DoorState.Closed : Office2D.DoorState.Locked)
-                    : i != game.Lab ? Office2D.DoorState.Locked : opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed;
-                art.SetDoor(i, state);
+                // 문은 늘 닫힌 그림 · 문패 색 그대로이고, 맡은 요청서의 실험실 문만 지나갈 때 열린다. 자물쇠 그림은 쓰지 않는다
+                // (11/04 사용자 — 판정 뒤 보이던 잠금 표시가 팩스가 울리면 사라지는 게 어색하다 → 브레인 결정). 못 들어가는 문은 누르면 직원 말풍선이 알려 준다 (Use)
+                art.SetDoor(i, opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed);
                 var p = Office2D.Plate(i);
-                hud.SetPlate(i, Labs.Names[i], p.center.x, p.center.y, state == Office2D.DoorState.Locked);
+                hud.SetPlate(i, Labs.Names[i], p.center.x, p.center.y, false);
             }
         }
 

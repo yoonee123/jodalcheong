@@ -259,7 +259,7 @@ namespace Jodal.PressLab.Dev
                 if (room.PageLocked(i)) continue;
                 if (best < 0) { best = i; continue; }
                 int lab = b.Pages[i].Spec.Lab, bestLab = b.Pages[best].Spec.Lab;
-                if (labTaken[lab] < labTaken[bestLab] || (labTaken[lab] == labTaken[bestLab] && Rules.ExpectedFee(b.Pages[i].Spec) > Rules.ExpectedFee(b.Pages[best].Spec))) best = i;
+                if (labTaken[lab] < labTaken[bestLab] || (labTaken[lab] == labTaken[bestLab] && Rules.ExpectedFee(b.Pages[i]) > Rules.ExpectedFee(b.Pages[best]))) best = i;
             }
             labTaken[b.Pages[best].Spec.Lab]++;
             Log.Append($"  [묶음 {c.Day}-{c.RequestInDay}] {string.Join(" · ", b.Pages.Select((p, i) => $"{Labs.Names[p.Spec.Lab]} {p.Spec.Short}{(room.PageLocked(i) ? "(잠김)" : "")}"))} → {best + 1}장\n");

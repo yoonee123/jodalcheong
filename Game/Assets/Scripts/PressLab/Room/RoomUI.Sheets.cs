@@ -177,7 +177,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 사용할 실험실 · 예상 수수료 (시안 .labbox): 칸 띠 없는 어두운 칸 하나 — 4px 테두리, 두 단 1 : 1.25 사이 점선.
-        // 낙하·내열은 실험실 색 "수수료 1.5배" 칩. 잠긴 장은 실험실 단을 흐리게 하고 아래에 "장비가 필요해요 — 상점에서 ○○" 한 줄
+        // 압착보다 요율이 높은 장(1~3일차의 낙하·내열)은 실험실 색 "수수료 1.5배" 칩. 잠긴 장은 실험실 단을 흐리게 하고 아래에 "장비가 필요해요 — 상점에서 ○○" 한 줄
         void BuildLabBox(Component parent)
         {
             var box = UiKit.Plate("Lab Box", parent, UiKit.Panel, 4, 0);
@@ -325,9 +325,9 @@ namespace Jodal.PressLab.Room
 
             SetLabTag(reqLab, s.Lab, locked);
             reqLabCell.color = locked ? LockedCell : UiKit.Panel;
-            reqFee.text = Rules.Won(Rules.ExpectedFee(s));
+            reqFee.text = Rules.Won(Rules.ExpectedFee(round));
             reqFee.color = Practice ? UiKit.PanelMuted : UiKit.Accent;      // 0일차는 수수료가 쌓이지 않는다 (흐리게, GameDesign 3.10)
-            reqMult.gameObject.SetActive(s.Lab != Labs.Press);
+            reqMult.gameObject.SetActive(Rules.HigherRate(round));         // 4일차부터는 요율이 같아 칩이 없다
             reqMult.color = Labs.Color[s.Lab];
             reqNote.SetActive(locked);
             reqNoteGear.text = s.Lab == Labs.Heat ? "내열 토치" : "낙하 시험대";
@@ -378,7 +378,8 @@ namespace Jodal.PressLab.Room
                 var t = reqTabItems[k];
                 t.Row.gameObject.SetActive(k < b.Pages.Length);
                 if (k >= b.Pages.Length) continue;
-                var s = b.Pages[k].Spec;
+                var r = b.Pages[k];
+                var s = r.Spec;
                 var on = k == page;
                 t.Row.padding = new RectOffset(on ? 0 : TabOverlap, 0, 0, 0);
                 t.Size.preferredWidth = t.Size.minWidth = on ? TabW + TabOverlap : TabW;
@@ -386,7 +387,7 @@ namespace Jodal.PressLab.Room
                 t.Plate.color = t.Seam.color = on ? UiKit.Paper : UiKit.Rule;
                 SetLabTag(t.Lab, s.Lab, locked[k]);
                 t.Item.text = s.Short;
-                t.Fee.text = Rules.Won(Rules.ExpectedFee(s));
+                t.Fee.text = Rules.Won(Rules.ExpectedFee(r));
                 t.Item.color = t.Approx.color = t.Fee.color = locked[k] ? UiKit.PaperMuted : UiKit.PaperInk;
             }
             request.X = TabShift;

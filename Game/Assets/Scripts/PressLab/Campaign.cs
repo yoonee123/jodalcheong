@@ -379,7 +379,9 @@ namespace Jodal.PressLab
             var k = RequestInDay - 1;
             var roles = Plan.Roles != null && k < Plan.Roles.Length ? Plan.Roles[k] : RoundFactory.RandomRoles(rng);
             var defective = Serial - 1 < defects.Length && defects[Serial - 1];
-            return new Bundle { Pages = BundleItems(k).Select(s => RoundFactory.Make(Serial, s, roles, defective, rng)).ToArray() };
+            var pages = BundleItems(k).Select(s => RoundFactory.Make(Serial, s, roles, defective, rng)).ToArray();
+            foreach (var p in pages) p.Day = Day;       // 요율이 일차에 따라 다르다 (Rules.FeeRate)
+            return new Bundle { Pages = pages };
         }
 
         // 옛 한 화면 씬(PressLabGame)은 고르지 않고 묶음의 첫 장을 맡는다 (압착 장)
