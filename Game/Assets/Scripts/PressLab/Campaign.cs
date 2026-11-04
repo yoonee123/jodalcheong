@@ -10,11 +10,15 @@ namespace Jodal.PressLab
         public int Day;
         public string Title;
         public string[] Intro;          // 옛 한 화면 씬의 아침 브리핑: 오늘 새로 나오는 규칙·함정
-        public string Hint;             // 걷는 방의 아침 브리핑(S02) 유의사항: 새 함정을 직접 말하지 않는 귀띔 한 줄 (GameDesign 5.1, 시안 문구 초기안)
+        // 걷는 방의 아침 브리핑(S02) 유의사항: 새 함정을 직접 말하지 않는 귀띔 한 줄 (GameDesign 5.1, 시안 문구 초기안).
+        // 핵심 문구는 <b>…</b> 로 감싼다 — 그 부분만 굵은 본문 글꼴로 그려진다(크기·글꼴 계열은 본문 그대로, GameDesign 3.12 T-049)
+        public string Hint;
         public int Requests;            // 그날 맡는 건수
         public int[][] Bundles;         // 팩스 한 번에 오는 요청서 3장의 실험실 (Labs). 그날 k번째 묶음 — 모자라면 마지막 줄을 되풀이한다
         public SampleSpec First;        // 그날 첫 묶음의 첫 장 품목 (1일차 레미콘 — 아침 일보의 "급히 필요" 기사, GameDesign 3.8). null 이면 정하지 않는다
-        public string[][] Roles;        // 그날 k번째로 맡는 요청서의 업체 역할 조합 — 그 묶음의 세 장이 같은 조합을 쓴다. null 이면 묶음마다 무작위
+        // 그날 k번째 묶음 업체 배치의 바탕 (5.1 T-013 배치). 함정 수는 장마다 위험이 정하고, 이 배치의 함정은 둘째 함정·낮음의 함정 하나로 먼저 쓴다
+        // (RoundFactory.RolesFor, GameDesign 3.12). null 이면 무작위
+        public string[][] Roles;
     }
 
     // 1~5일차. 팩스가 울릴 때마다 요청서 3장 묶음이 오고 플레이어가 1장을 맡는다 (11/03 사용자 결정 — GameDesign 3.11, T-047).
@@ -40,7 +44,7 @@ namespace Jodal.PressLab
                     "고른 업체의 물품은 유압 프레스로 시험해요. 버튼을 누르고 있으면 가압돼요.",
                     "시험은 하루 2회까지 할 수 있어요. 남은 횟수는 다음 날로 넘어가지 않아요.",
                 },
-                Hint = "요즘 터무니없이 싼 견적이 자주 들어온다고 하네요. 싸게 사면 다 좋은 걸까요?",
+                Hint = "요즘 <b>터무니없이 싼 견적</b>이 자주 들어온다고 하네요. 싸게 사면 다 좋은 걸까요?",
                 Bundles = new[] { new[] { P, P, P }, new[] { P, P, D } },
                 First = Rules.Concrete,
                 Roles = new[]
@@ -58,7 +62,7 @@ namespace Jodal.PressLab
                     "요청서는 3건인데 시험은 2회예요. 한 건은 시험 없이 승인해야 해요.",
                     "시험 없이 승인한 물품이 기준 미달이면 다음 날 아침 사고 소식이 오고, 계약이 취소되며 경고를 받아요.",
                 },
-                Hint = "어디서 만들었는지 모를 물건이 섞여 들어온다는 얘기가 돌아요. 업체가 직접 만드는지 궁금해지네요.",
+                Hint = "어디서 만들었는지 모를 물건이 섞여 들어온다는 얘기가 돌아요. <b>업체가 직접 만드는지</b> 궁금해지네요.",
                 Bundles = new[] { new[] { P, P, D }, new[] { P, P, H }, new[] { P, P, D } },     // 압착 2 + 낙하 또는 내열 1 (묶음마다 번갈아)
                 Roles = new[]
                 {
@@ -74,7 +78,7 @@ namespace Jodal.PressLab
                 {
                     "새 함정 · 중대재해 이력: 가격과 성능이 좋아 보여도 중대재해를 낸 업체는 고를 수 없어요.",
                 },
-                Hint = "값도 싸고 성능도 좋은 업체가 있다면, 서류 끝 칸까지 한 번 더 읽어 보래요.",
+                Hint = "값도 싸고 성능도 좋은 업체가 있다면, <b>서류 끝 칸까지</b> 한 번 더 읽어 보래요.",
                 Bundles = new[] { new[] { P, P, D }, new[] { P, D, H }, new[] { P, P, H } },
                 Roles = new[]
                 {
@@ -90,7 +94,7 @@ namespace Jodal.PressLab
                 {
                     "새 함정 · 담합: 같은 컴퓨터로 입찰하고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요.",
                 },
-                Hint = "입찰가가 이상하리만큼 비슷한 업체들이 있다는 말이 돌아요.",
+                Hint = "<b>입찰가가 이상하리만큼 비슷한 업체들</b>이 있다는 말이 돌아요.",
                 Bundles = new[] { new[] { P, D, H } },
                 Roles = new[]
                 {
@@ -106,7 +110,7 @@ namespace Jodal.PressLab
                 {
                     "마지막 날이에요. 지금까지 나온 함정이 모두 섞여 나와요.",
                 },
-                Hint = "마지막 날이에요. 지금까지 본 수상한 점이 한꺼번에 섞여 올지도 몰라요.",
+                Hint = "마지막 날이에요. 지금까지 본 <b>수상한 점이 한꺼번에</b> 섞여 올지도 몰라요.",
                 Bundles = new[] { new[] { P, D, H } },
             },
         };
@@ -168,7 +172,7 @@ namespace Jodal.PressLab
     }
 
     // 팩스 한 번에 오는 요청서 묶음 (GameDesign 3.11): 플레이어가 한 장을 맡고, 나머지 두 장은 다른 팀이 맡는다 (사라진다, 불이익 없음).
-    // 세 장은 같은 일차·같은 자리의 요청서라 업체 역할 조합과 불량 건 표시가 같다. 0일차는 한 장뿐이고 처음부터 맡은 채로 온다
+    // 세 장은 위험이 서로 다르고(3.12 — 함정 수 · 불량 확률 · 수수료), 그날 긴급 장이 섞이는 묶음도 있다. 0일차는 한 장뿐이고 처음부터 맡은 채로 온다
     public sealed class Bundle
     {
         public Round[] Pages;
@@ -201,9 +205,10 @@ namespace Jodal.PressLab
     public sealed class AccidentReport
     {
         public Round Round;
-        public string Title, Sub, Body;     // 큰 제목 · 작은 제목 · 본문 (SampleSpec.News*)
+        public string Title, Sub, Body;     // 큰 제목 · 작은 제목 · 본문 (SampleSpec.News*, 긴급 건이면 본문 끝에 UrgentNews 한 줄)
         public string Item, Vendor;         // 계약 취소 칸: 짧은 품목 이름 · 업체
-        public int Points;      // 실제로 잃은 평가 점수 (그날 받은 점수 + 10, 0 아래로는 내려가지 않는다)
+        public bool Urgent;                 // 긴급 요청서였다 (벌점 두 배 — GameDesign 3.12)
+        public int Points;      // 실제로 잃은 평가 점수 (그날 받은 점수 + 10, 긴급 건은 + 20. 0 아래로는 내려가지 않는다)
         public long Clawback;   // 회수한 조달수수료
         public int Warnings;    // 이 사고 뒤 경고 수
     }
@@ -215,8 +220,9 @@ namespace Jodal.PressLab
     // 한 판(1~5일차) 동안의 진행 상태: 일차, 평가 점수, 경고, 조달수수료, 누적 기록.
     public sealed class Career
     {
-        public const int BaseTests = 2;         // 하루 시험 횟수 (초기값)
-        public const int DefectCount = 4;       // 정답 업체의 물품이 기준에 못 미치는 요청서 수: 15건 중 4건 ≈ 27% (초기값 20~30%)
+        public const int BaseTests = 2;         // 하루 시험 횟수 (초기값). 정답 업체가 불량일지는 요청서의 위험이 정한다 (Rules.RiskOf — GameDesign 3.12, 전에는 15건 중 4건 고정)
+        // 사고 소식 본문 끝에 붙는 긴급 건 한 줄 (GameDesign 3.12, 문구 통합 초기안 ⚠)
+        public const string UrgentNews = "긴급 요청 건이라 벌점이 두 배다.";
         // 상점 가격 (초기값, 하루 수입 3건 ≈ 38만 원 기준): 시험 횟수 +1 은 살 때마다 10만 원씩 오른다
         public const long TestPriceBase = 200_000, TestPriceStep = 100_000, AiPrice = 250_000;
         // 낙하 시험대·내열 토치 (초기값, 10/29 브레인 ⚠ 확인 필요). 처음 열리는 상점(1일차 정산 뒤)부터, 어느 것을 먼저 사도 된다. 한 번 사면 계속 쓴다
@@ -231,8 +237,8 @@ namespace Jodal.PressLab
 
         readonly Random rng;
         readonly bool pressOnly;    // 옛 한 화면 씬(PressLabGame)은 압착실뿐이라 낙하·내열 장 자리도 압착 품목으로 채운다
-        readonly bool[] defects;
         readonly List<Pending> pending = new List<Pending>();
+        int urgentBundle = -1;      // 오늘 긴급 장이 섞이는 묶음 (그날 몇 번째 묶음, 0부터. 없으면 −1)
 
         public int Day { get; private set; }
         public int RequestInDay { get; private set; }   // 오늘 지금 몇 번째 요청서인지 (1부터)
@@ -271,13 +277,10 @@ namespace Jodal.PressLab
         {
             this.rng = rng;
             this.pressOnly = pressOnly;
-            // 불량 건은 첫 요청서(조작을 처음 배우는 건)를 빼고 고르게 흩는다
-            defects = new bool[Campaign.TotalRequests];
-            var slots = RoundFactory.Shuffle(Enumerable.Range(1, defects.Length - 1).ToList(), rng);
-            foreach (var i in slots.Take(DefectCount)) defects[i] = true;
         }
 
-        // 아침: 그날 기록을 새로 열고 시험 횟수를 채운다 (남은 횟수는 넘어가지 않는다). 전날의 사고 소식은 ResolveAccidents 로 따로 받는다
+        // 아침: 그날 기록을 새로 열고 시험 횟수를 채운다 (남은 횟수는 넘어가지 않는다). 전날의 사고 소식은 ResolveAccidents 로 따로 받는다.
+        // 2일차부터는 그날 묶음 중 하나에 긴급 장이 섞인다 (GameDesign 3.12 ⚠ 하루 1장)
         public void StartDay(int day)
         {
             Day = day;
@@ -286,6 +289,7 @@ namespace Jodal.PressLab
             AiUses = AiOwned ? Campaign.AiUsesPerDay : 0;
             Yesterday = day > 1 ? Today : null;
             Today = new DayLedger { ScoreStart = Score, WarnStart = Warnings };
+            urgentBundle = day >= Rules.UrgentFromDay ? rng.Next(Plan.Requests) : -1;
         }
 
         // 그날 k번째 묶음의 품목 (GameDesign 3.11 묶음 구성표): 압착 장은 압착 품목 셋 중 겹치지 않게, 낙하 장은 안전모, 내열 장은 방화복.
@@ -365,8 +369,9 @@ namespace Jodal.PressLab
 
         public bool Buy(Gear g) => g == Gear.Tests ? BuyExtraTest() : g == Gear.Ai ? BuyAi() : BuyLabGear(g == Gear.Drop ? Labs.Drop : Labs.Heat);
 
-        // 팩스로 오는 다음 묶음. 함정·불량은 자리에 붙는다 (GameDesign 3.11): 그날 k번째로 맡는 요청서의 업체 배치는 진행표(5.1)의 그날 k번째 배치이고,
-        // 정답 업체가 불량인 건 표시도 몇 번째 요청서인지에 붙는다 — 세 장 모두 같다. 그래서 함정이 처음 나오는 날과 불량 건 수는 고르기 전과 같다
+        // 팩스로 오는 다음 묶음 (GameDesign 3.12): 세 장의 위험은 낮음 · 보통 · 높음이 하나씩(1일차 첫 묶음은 낮음 · 낮음 · 보통 ⚠)이고 장마다 섞는다.
+        // 장마다 위험대로 함정 업체를 넣고(RoundFactory.RolesFor — 그날 새 함정은 보통·높음 장에 꼭), 정답 업체가 불량일지도 위험의 확률로 정한다
+        // (첫 요청서 — 1일차 첫 건은 불량이 아니다). 오늘 긴급이 섞이는 묶음이면 맡을 수 있는 장 하나가 긴급이 되고 그 장이 보통 위험이다
         public Bundle NextBundle()
         {
             RequestInDay++;
@@ -377,10 +382,26 @@ namespace Jodal.PressLab
                 return new Bundle { Pages = new[] { only }, Taken = only };
             }
             var k = RequestInDay - 1;
-            var roles = Plan.Roles != null && k < Plan.Roles.Length ? Plan.Roles[k] : RoundFactory.RandomRoles(rng);
-            var defective = Serial - 1 < defects.Length && defects[Serial - 1];
-            var pages = BundleItems(k).Select(s => RoundFactory.Make(Serial, s, roles, defective, rng)).ToArray();
-            foreach (var p in pages) p.Day = Day;       // 요율이 일차에 따라 다르다 (Rules.FeeRate)
+            var items = BundleItems(k);
+            var risks = RoundFactory.Shuffle(Day == 1 && k == 0 ? new List<Risk> { Risk.Low, Risk.Low, Risk.Mid } : new List<Risk> { Risk.Low, Risk.Mid, Risk.High }, rng);
+            var urgent = -1;
+            if (k == urgentBundle)
+            {
+                var open = Enumerable.Range(0, items.Count).Where(i => pressOnly || Owns(items[i].Lab)).ToList();
+                urgent = open[rng.Next(open.Count)];
+                var mid = risks.IndexOf(Risk.Mid);
+                (risks[urgent], risks[mid]) = (risks[mid], risks[urgent]);
+            }
+            var baseRoles = Plan.Roles != null && k < Plan.Roles.Length ? Plan.Roles[k] : null;
+            var pages = items.Select((s, i) =>
+            {
+                var risk = risks[i];
+                var defective = Serial > 1 && rng.NextDouble() < Rules.RiskOf(risk).Defect;
+                var r = RoundFactory.Make(Serial, s, RoundFactory.RolesFor(risk, Day, baseRoles, rng), defective, rng, risk);
+                r.Day = Day;
+                r.Urgent = i == urgent;
+                return r;
+            }).ToArray();
             return new Bundle { Pages = pages };
         }
 
@@ -438,7 +459,7 @@ namespace Jodal.PressLab
         static LedgerLine LineOf(DayLedger d, Round r) => d?.Lines.Find(l => l.Round == r);
 
         // 시험 없이 승인한 건 중 실제로 기준에 못 미친 것이 사고 소식으로 돌아온다:
-        // 그 계약을 취소해 그날 받은 점수와 수수료를 되돌리고, −10 과 경고 1회를 더한다 (10/26 결정).
+        // 그 계약을 취소해 그날 받은 점수와 수수료를 되돌리고, −10(긴급 건은 −20 — GameDesign 3.12)과 경고 1회를 더한다 (10/26 결정).
         // 그 요청서의 처리 내역 줄은 "계약 취소"가 된다 (5일차는 그날 정산에서 보인다).
         public List<AccidentReport> ResolveAccidents()
         {
@@ -450,7 +471,7 @@ namespace Jodal.PressLab
                 var vendor = p.Round.Chosen.Name;
                 var score0 = Score;
                 var back = Math.Min(Fee, p.Fee);
-                Score = Math.Max(0, Score - (p.Points + 10));
+                Score = Math.Max(0, Score - (p.Points + Rules.PenaltyOf(p.Round)));
                 Fee -= back;
                 Today.Clawback += back;
                 Warnings++;
@@ -467,9 +488,10 @@ namespace Jodal.PressLab
                     Round = p.Round,
                     Title = spec.NewsTitle,
                     Sub = string.Format(spec.NewsSub, spec.Agency, vendor),
-                    Body = spec.NewsBody,
+                    Body = p.Round.Urgent ? spec.NewsBody + "\n" + UrgentNews : spec.NewsBody,
                     Item = spec.Short,
                     Vendor = vendor,
+                    Urgent = p.Round.Urgent,
                     Points = score0 - Score,
                     Clawback = back,
                     Warnings = Warnings,

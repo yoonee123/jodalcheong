@@ -275,6 +275,7 @@ namespace Jodal.PressLab.Room
             if (!Career.UseTest()) return;      // 시작할 때 1 줄고, 그만두거나 시험 실패여도 돌아오지 않는다
             locked = true;
             round.Tested = true;
+            round.TestStarted = true;           // 긴급 건은 이것으로 납기가 늦는다 (그만두고 시험 없이 승인해도 — GameDesign 3.12)
             ReleaseAll();
             StopResult();
             walker.Place(test.StandX, false);

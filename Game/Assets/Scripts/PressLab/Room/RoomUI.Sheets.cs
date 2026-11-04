@@ -51,7 +51,7 @@ namespace Jodal.PressLab.Room
             public Text Name;
         }
 
-        // P01 묶음의 색인 탭 한 장 (시안 .tab): 실험실 꼬리표 · 품목 · 약 n원
+        // P01 묶음의 색인 탭 한 장 (시안 .tab): 실험실 꼬리표 · 품목 · 약 n원 · 최저 n% (GameDesign 3.12 서류 단서), 긴급 장은 오른쪽 위에 긴급 도장
         sealed class IndexTab
         {
             public HorizontalLayoutGroup Row;
@@ -59,7 +59,8 @@ namespace Jodal.PressLab.Room
             public Image Plate, Seam;
             public VerticalLayoutGroup Inner;
             public LabTag Lab;
-            public Text Item, Approx, Fee;
+            public Text Item, Approx, Fee, LowWord, Low;
+            public GameObject Urgent;
         }
 
         // P01 묶음 (GameDesign 3.11, 시안 Prototypes/screens/P01_request-pick.html 2판 D 색인 탭 — 보고 Docs/Reviews/2026-11-03_S2_Design_RequestPick.md 2·10장)
@@ -72,11 +73,11 @@ namespace Jodal.PressLab.Room
         static readonly float[] ShakeX = { 0, -16, 14, -9, 5, 0 };     // 잠긴 장의 맡기를 누르면 문서가 흔들린다 (시안 nudge — 0.36초 9계단)
 
         Doc request, verdict, result;
-        Text reqNo, reqCount, reqPageNo, reqAgency, reqItem, reqQty, reqBudget, reqCriterion, reqFee, reqNoteGear, reqTakeText;
+        Text reqNo, reqCount, reqPageNo, reqAgency, reqItem, reqQty, reqBudget, reqCriterion, reqFee, reqNoteGear, reqTakeText, reqLowest, reqFew;
         Image[] reqDots, reqDotRings;
         LabTag reqLab;
-        Image reqLabCell, reqMult;
-        GameObject reqPager, reqNote, reqPickRow, reqCloseOnly, reqTakeLock, reqTakeStripes, reqTabKeys;
+        Image reqLabCell;
+        GameObject reqPager, reqNote, reqPickRow, reqCloseOnly, reqTakeLock, reqTakeStripes, reqTabKeys, reqUrgent, reqBids;
         Button reqTake;
         RectTransform reqTabs;
         IndexTab[] reqTabItems;
@@ -114,10 +115,11 @@ namespace Jodal.PressLab.Room
             d.Raise = true;
             reqPaper = d.Paper.gameObject.AddComponent<CanvasGroup>();
 
-            // 머리: 문서 번호 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건
+            // 머리: 문서 번호 · (긴급 장) 긴급 도장 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
             reqNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted);
+            reqUrgent = UrgentStamp(meta).gameObject;
             UiKit.Spacer(meta);
             var pager = UiKit.Node("Pager", meta);
             reqPager = pager.gameObject;
@@ -177,7 +179,8 @@ namespace Jodal.PressLab.Room
         }
 
         // 사용할 실험실 · 예상 수수료 (시안 .labbox): 칸 띠 없는 어두운 칸 하나 — 4px 테두리, 두 단 1 : 1.25 사이 점선.
-        // 압착보다 요율이 높은 장(1~3일차의 낙하·내열)은 실험실 색 "수수료 1.5배" 칩. 잠긴 장은 실험실 단을 흐리게 하고 아래에 "장비가 필요해요 — 상점에서 ○○" 한 줄
+        // 그 아래 점선 뒤 "입찰 현황" 한 줄 — 서류 단서 두 값(최저 입찰가가 예정가격의 몇 % · 실적 10건 미만 업체 수, GameDesign 3.12. 0일차는 없다).
+        // 잠긴 장은 실험실 단을 흐리게 하고 맨 아래에 "장비가 필요해요 — 상점에서 ○○" 한 줄. (3.11 의 "수수료 1.5배" 칩은 3.12 에서 뺐다)
         void BuildLabBox(Component parent)
         {
             var box = UiKit.Plate("Lab Box", parent, UiKit.Panel, 4, 0);
@@ -191,9 +194,23 @@ namespace Jodal.PressLab.Room
             UiKit.Text(fee, "약", TextRole.Body, UiKit.PanelInk);
             reqFee = UiKit.Text(fee, "", TextRole.Number, UiKit.Accent);
             reqFee.horizontalOverflow = HorizontalWrapMode.Overflow;
-            reqMult = UiKit.Plate("Mult", fee, Labs.Color[Labs.Drop], 3, 0);
-            UiKit.HStack(reqMult, 0, new RectOffset(13, 13, 5, 5), TextAnchor.MiddleCenter);
-            UiKit.Text(reqMult, "수수료 1.5배", TextRole.CaptionStrong, UiKit.Ink, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            // 입찰 현황: 작은 머리(Caption — 위 두 단의 머리와 같다) · 값 이름(Body) · 값(Number) 두 쌍
+            var bids = UiKit.Node("Bids", box);
+            reqBids = bids.gameObject;
+            UiKit.VStack(bids, 0);
+            UiKit.DottedLine(bids, UiKit.Panel2, 4);
+            var row = UiKit.Node("Line", bids);
+            UiKit.HStack(row, 8, new RectOffset(18, 18, 10, 12), TextAnchor.MiddleLeft);
+            UiKit.Text(row, "입찰 현황", TextRole.Caption, UiKit.PanelMuted);
+            UiKit.Size(UiKit.Node("Gap", row), prefW: 10, minW: 10);
+            UiKit.Text(row, "최저 입찰가", TextRole.Body, UiKit.PanelInk);
+            reqLowest = UiKit.Text(row, "", TextRole.Number, UiKit.PanelInk);
+            reqLowest.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Size(UiKit.Node("Gap", row), prefW: 14, minW: 14);
+            UiKit.Text(row, $"실적 {Rules.FewRecord}건 미만", TextRole.Body, UiKit.PanelInk);
+            reqFew = UiKit.Text(row, "", TextRole.Number, UiKit.PanelInk);
+            reqFew.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             var note = UiKit.Node("Note", box);
             reqNote = note.gameObject;
@@ -226,6 +243,19 @@ namespace Jodal.PressLab.Room
             t.Name = UiKit.Text(t.Plate, "", TextRole.Label, UiKit.Ink, TextAnchor.MiddleCenter);
             t.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
             return t;
+        }
+
+        // 긴급 도장 (GameDesign 3.12 — 도장 꼴): 빨간 4px 테두리 · 옅게 깐 바탕 · 기울임, 작은 도장 역할(Label). 판정 도장(BuildStamp)의 작은 꼴
+        static Image UrgentStamp(Component parent)
+        {
+            var fill = UiKit.Box("Urgent", parent, UiKit.Mix(UiKit.Fail, 0.12f, UiKit.Paper));
+            UiKit.HStack(fill, 0, new RectOffset(14, 14, 5, 5), TextAnchor.MiddleCenter);
+            var ring = UiKit.Ring("Ring", fill, UiKit.Fail, 4);
+            ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            UiKit.Stretch(ring.rectTransform);
+            UiKit.Text(fill, "긴급", TextRole.Label, UiKit.Fail, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            fill.rectTransform.localRotation = Quaternion.Euler(0, 0, 6);
+            return fill;
         }
 
         static void SetLabTag(LabTag t, int lab, bool locked)
@@ -296,6 +326,17 @@ namespace Jodal.PressLab.Room
                 UiKit.HStack(fee, 6, null, TextAnchor.MiddleLeft);
                 t.Approx = UiKit.Text(fee, "약", TextRole.Body, UiKit.PaperInk);
                 t.Fee = UiKit.Text(fee, "", TextRole.Number, UiKit.PaperInk);
+                // 서류 단서 짧게: "최저 82%" (P01 입찰 현황의 최저 입찰가 — 값 줄과 같은 꼴)
+                var low = UiKit.Node("Low", t.Plate);
+                UiKit.HStack(low, 6, null, TextAnchor.MiddleLeft);
+                t.LowWord = UiKit.Text(low, "최저", TextRole.Body, UiKit.PaperInk);
+                t.Low = UiKit.Text(low, "", TextRole.Number, UiKit.PaperInk);
+                // 긴급 장: 탭 오른쪽 위 모서리에 긴급 도장 (탭 테두리 밖으로 조금 나온다)
+                var stamp = UrgentStamp(t.Plate);
+                stamp.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                UiKit.FitBoth(stamp);
+                UiKit.Anchor(stamp.rectTransform, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-26, -34), Vector2.zero);
+                t.Urgent = stamp.gameObject;
                 var page = k;
                 Clickable(t.Plate, () => PagePicked?.Invoke(page));
             }
@@ -323,12 +364,14 @@ namespace Jodal.PressLab.Room
             reqBudget.text = Rules.Won(s.Budget);
             reqCriterion.text = s.Criterion;
 
+            reqUrgent.SetActive(round.Urgent);
             SetLabTag(reqLab, s.Lab, locked);
             reqLabCell.color = locked ? LockedCell : UiKit.Panel;
             reqFee.text = Rules.Won(Rules.ExpectedFee(round));
             reqFee.color = Practice ? UiKit.PanelMuted : UiKit.Accent;      // 0일차는 수수료가 쌓이지 않는다 (흐리게, GameDesign 3.10)
-            reqMult.gameObject.SetActive(Rules.HigherRate(round));         // 4일차부터는 요율이 같아 칩이 없다
-            reqMult.color = Labs.Color[s.Lab];
+            reqBids.SetActive(!Practice);                                   // 0일차는 위험 · 단서가 없다 (GameDesign 3.12)
+            reqLowest.text = Rules.LowestPercent(round) + "%";
+            reqFew.text = Rules.FewRecordCount(round) + "곳";
             reqNote.SetActive(locked);
             reqNoteGear.text = s.Lab == Labs.Heat ? "내열 토치" : "낙하 시험대";
 
@@ -388,7 +431,9 @@ namespace Jodal.PressLab.Room
                 SetLabTag(t.Lab, s.Lab, locked[k]);
                 t.Item.text = s.Short;
                 t.Fee.text = Rules.Won(Rules.ExpectedFee(r));
-                t.Item.color = t.Approx.color = t.Fee.color = locked[k] ? UiKit.PaperMuted : UiKit.PaperInk;
+                t.Low.text = Rules.LowestPercent(r) + "%";
+                t.Item.color = t.Approx.color = t.Fee.color = t.LowWord.color = t.Low.color = locked[k] ? UiKit.PaperMuted : UiKit.PaperInk;
+                t.Urgent.SetActive(r.Urgent);
             }
             request.X = TabShift;
             OpenRequestDoc(fresh);
