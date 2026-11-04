@@ -18,6 +18,8 @@ namespace Jodal.PressLab.Room
         const string Minus = "−";
 
         public event Action RequestClosed, VerdictNext, ResultConfirmed;
+        public event Action<int> PagePicked, PageFlicked;   // P01 묶음: 누른 색인 탭 · 튕긴 쪽 (+1 다음 장)
+        public event Action PageTaken;                      // P01 묶음: 이 요청서 맡기
 
         sealed class Stamp
         {
@@ -41,8 +43,45 @@ namespace Jodal.PressLab.Room
             public Text Text, Points;
         }
 
+        // 실험실 꼬리표 (시안 .lab-plate): 실험실 색 · 윗줄 밝은 색 · 3px 테두리, 꼬리표 역할. 잠기면 회색 + 자물쇠 (사무실 잠긴 문패와 같은 색)
+        sealed class LabTag
+        {
+            public Image Plate, Hi;
+            public GameObject Lock;
+            public Text Name;
+        }
+
+        // P01 묶음의 색인 탭 한 장 (시안 .tab): 실험실 꼬리표 · 품목 · 약 n원
+        sealed class IndexTab
+        {
+            public HorizontalLayoutGroup Row;
+            public LayoutElement Size;
+            public Image Plate, Seam;
+            public VerticalLayoutGroup Inner;
+            public LabTag Lab;
+            public Text Item, Approx, Fee;
+        }
+
+        // P01 묶음 (GameDesign 3.11, 시안 Prototypes/screens/P01_request-pick.html 2판 D 색인 탭 — 보고 Docs/Reviews/2026-11-03_S2_Design_RequestPick.md 2·10장)
+        const float TabShift = -130;        // 고르는 동안 문서+탭 덩어리를 왼쪽으로 (오른쪽 위 일차·일시정지와 겹치지 않게)
+        const float TabTop = 76, TabW = 260, TabGap = 14;       // 탭: 상자 위 끝에서 76 · 폭 260 · 사이 14
+        const int TabOverlap = 12;                              // 고른 탭은 상자 테두리를 12 덮는다 (272)
+        static readonly Color LockedTag = UiKit.Hex(0x3a4250), LockedTagHi = UiKit.Hex(0x4b5567);
+        static readonly Color LockedCell = UiKit.Mix(UiKit.Panel2, 0.7f, UiKit.Panel);
+        static readonly string TakeKey = UiKit.HexOf(UiKit.Mix(UiKit.AccentInk, 0.55f, UiKit.Accent));
+        static readonly float[] ShakeX = { 0, -16, 14, -9, 5, 0 };     // 잠긴 장의 맡기를 누르면 문서가 흔들린다 (시안 nudge — 0.36초 9계단)
+
         Doc request, verdict, result;
-        Text reqNo, reqCount, reqAgency, reqItem, reqQty, reqBudget, reqLabBar, reqCriterion;
+        Text reqNo, reqCount, reqPageNo, reqAgency, reqItem, reqQty, reqBudget, reqCriterion, reqFee, reqNoteGear, reqTakeText;
+        Image[] reqDots, reqDotRings;
+        LabTag reqLab;
+        Image reqLabCell, reqMult;
+        GameObject reqPager, reqNote, reqPickRow, reqCloseOnly, reqTakeLock, reqTakeStripes, reqTabKeys;
+        Button reqTake;
+        RectTransform reqTabs;
+        IndexTab[] reqTabItems;
+        CanvasGroup reqPaper;
+        Coroutine reqFlash, reqShake;
 
         VerdictHead verHead, resHead;
         Text verScore, verFee, verWarn, verPolicyLabel, verPolicyText, verNext, verNote;
@@ -66,16 +105,34 @@ namespace Jodal.PressLab.Room
         }
 
         // ---------- P01 구매요청서 ----------
+        // 팩스마다 요청서 3장 묶음이 오고 한 장을 맡는다 (GameDesign 3.11). 고르는 동안은 문서 오른쪽에 장마다 색인 탭이 붙고(시안 2판 D), 맡으면 그 한 장만 남는다(taken).
+        // 장을 바꿀 때 문서는 움직이지 않고 종이만 두 계단 깜빡인다. 0일차는 한 장을 맡은 채로 온다 (고르기 없음)
 
         void BuildRequest()
         {
             var d = request = NewDoc("P01 Request", Layer.Sheet, "구매요청서", SheetW, BoxH, true, true);
             d.Raise = true;
-            // 머리: 문서 번호 | 오늘 n/m건
+            reqPaper = d.Paper.gameObject.AddComponent<CanvasGroup>();
+
+            // 머리: 문서 번호 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
             reqNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted);
             UiKit.Spacer(meta);
+            var pager = UiKit.Node("Pager", meta);
+            reqPager = pager.gameObject;
+            UiKit.HStack(pager, 8, null, TextAnchor.MiddleLeft);
+            reqDots = new Image[3];
+            reqDotRings = new Image[3];
+            for (var i = 0; i < reqDots.Length; i++)
+            {
+                reqDots[i] = UiKit.Box("Dot", pager, UiKit.Paper);
+                UiKit.Size(reqDots[i], prefW: 16, prefH: 16, minW: 16, minH: 16);
+                reqDotRings[i] = UiKit.Ring("Edge", reqDots[i], UiKit.PaperMuted, 3);
+                reqDotRings[i].gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                UiKit.Stretch(reqDotRings[i].rectTransform);
+            }
+            reqPageNo = UiKit.Text(pager, "", TextRole.Number, UiKit.PaperInk);
             reqCount = Count(meta);
 
             Secbar(d.Content, "요청 내용", out _);
@@ -86,18 +143,176 @@ namespace Jodal.PressLab.Room
             reqQty = UiKit.Apply(cells[2], TextRole.Number);
             reqBudget = UiKit.Apply(cells[3], TextRole.Number);
 
-            // 합격기준 · 실험실 이름 (시안 2판: 시험할 실험실은 칸 띠에 이름으로, 칸 안에는 합격기준만 크게 — 4px 테두리, 노란 바탕 없음).
-            // 실험실 색 꼬리표와 가상 문구 줄은 뺐다 (10/30 사용자 — 가상 표기는 타이틀 S01 한 줄, GameDesign 3.5)
-            reqLabBar = Secbar(d.Content, "", out _);
-            var key = Bordered("Criterion", Block(d.Content, bottom: 4), UiKit.Paper, UiKit.PaperInk, 4);
+            // 합격기준만 (11/03 — 칸 띠에서 실험실 이름을 뺐다. 실험실은 아래 칸으로)
+            Secbar(d.Content, "합격기준", out _);
+            var key = Bordered("Criterion", Block(d.Content), UiKit.Paper, UiKit.PaperInk, 4);
             UiKit.VStack(key, 0, new RectOffset(20, 20, 15, 15));
             reqCriterion = UiKit.Text(key, "", TextRole.Heading, UiKit.PaperInk);
-            FootButton(d.Foot, () => RequestClosed?.Invoke(), out _).text = "닫기" + Key("Esc");
+            BuildLabBox(Block(d.Content, bottom: 4));
+
+            // 아래 버튼 — 고르는 동안: 이 요청서 맡기(노랑 + 아래 줄무늬, Enter) · 닫기 260(Esc). 맡은 뒤: 닫기 하나. 높이는 다른 문서 버튼과 같은 84 (Screens P01 결정 ①)
+            var row = UiKit.Node("Pick", d.Foot);
+            UiKit.HStack(row, 14);
+            reqPickRow = row.gameObject;
+            reqTakeText = FootButton(row, () => PageTaken?.Invoke(), out reqTake);
+            UiKit.Size(reqTake, prefW: 0, prefH: 84, flexW: 1, minH: 84);
+            reqTakeStripes = Stripes((Image)reqTake.targetGraphic, 5).gameObject;
+            reqTakeStripes.transform.SetAsFirstSibling();
+            reqTakeLock = LockIcon(reqTake).gameObject;
+            UiKit.Anchor((RectTransform)reqTakeLock.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32, 36));
+            FootButton(row, () => RequestClosed?.Invoke(), out var close).text = "닫기" + Key("Esc");
+            UiKit.Size(close, prefW: 260, prefH: 84, minW: 260, minH: 84);
+            FootButton(d.Foot, () => RequestClosed?.Invoke(), out var closeOnly).text = "닫기" + Key("Esc");
+            reqCloseOnly = closeOnly.gameObject;
+
+            BuildIndexTabs(d);
+
+            // 문서 위를 옆으로 튕기면 장이 넘어간다 (문서는 따라 움직이지 않는다)
+            var box = d.Box.GetComponent<Image>();
+            box.raycastTarget = true;
+            var flick = box.gameObject.AddComponent<SheetFlick>();
+            flick.Scale = () => scaler.scaleFactor;
+            flick.Flicked += dir => { if (reqTabs.gameObject.activeSelf) PageFlicked?.Invoke(dir); };
             d.Root.SetActive(false);
         }
 
-        // n: 오늘 몇 번째 요청서, of: 오늘 몇 건, lab: 시험할 실험실 (Labs)
-        public void ShowRequest(Round round, int n, int of, int lab)
+        // 사용할 실험실 · 예상 수수료 (시안 .labbox): 칸 띠 없는 어두운 칸 하나 — 4px 테두리, 두 단 1 : 1.25 사이 점선.
+        // 압착보다 요율이 높은 장(1~3일차의 낙하·내열)은 실험실 색 "수수료 1.5배" 칩. 잠긴 장은 실험실 단을 흐리게 하고 아래에 "장비가 필요해요 — 상점에서 ○○" 한 줄
+        void BuildLabBox(Component parent)
+        {
+            var box = UiKit.Plate("Lab Box", parent, UiKit.Panel, 4, 0);
+            UiKit.VStack(box, 0, new RectOffset(4, 4, 4, 4));
+            var cols = UiKit.Node("Row", box);
+            UiKit.HStack(cols, 0, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
+            reqLabCell = UiKit.Box("Lab", cols, UiKit.Panel);
+            reqLab = BuildLabTag(LabColumn(reqLabCell, "사용할 실험실", 1));
+            UiKit.DottedLineV(cols, UiKit.Panel2, 4);
+            var fee = LabColumn(UiKit.Node("Fee", cols), "예상 수수료", 1.25f);
+            UiKit.Text(fee, "약", TextRole.Body, UiKit.PanelInk);
+            reqFee = UiKit.Text(fee, "", TextRole.Number, UiKit.Accent);
+            reqFee.horizontalOverflow = HorizontalWrapMode.Overflow;
+            reqMult = UiKit.Plate("Mult", fee, Labs.Color[Labs.Drop], 3, 0);
+            UiKit.HStack(reqMult, 0, new RectOffset(13, 13, 5, 5), TextAnchor.MiddleCenter);
+            UiKit.Text(reqMult, "수수료 1.5배", TextRole.CaptionStrong, UiKit.Ink, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            var note = UiKit.Node("Note", box);
+            reqNote = note.gameObject;
+            UiKit.VStack(note, 0);
+            UiKit.DottedLine(note, UiKit.Panel2, 4);
+            var line = UiKit.Node("Line", note);
+            UiKit.HStack(line, 6, new RectOffset(18, 18, 9, 11), TextAnchor.MiddleLeft);
+            UiKit.Text(line, "장비가 필요해요", TextRole.CaptionStrong, UiKit.PanelInk);
+            UiKit.Text(line, "— 상점에서", TextRole.Caption, UiKit.PanelInk);
+            reqNoteGear = UiKit.Text(line, "", TextRole.CaptionStrong, UiKit.Accent);
+        }
+
+        // 어두운 칸의 한 단: 작은 머리 + 값 줄 (값 줄을 돌려준다)
+        static RectTransform LabColumn(Component col, string caption, float flex)
+        {
+            UiKit.VStack(col, 6, new RectOffset(18, 18, 12, 14));
+            UiKit.Size(col, prefW: 0, flexW: flex, minW: 0);     // 두 단 폭을 1 : 1.25 그대로 (안의 꼬리표 폭이 나눔에 끼면 수수료 단이 좁아져 "약"이 줄 바뀐다)
+            UiKit.Text(col, caption, TextRole.Caption, UiKit.PanelMuted);
+            var value = UiKit.Node("Value", col);
+            UiKit.HStack(value, 12, null, TextAnchor.MiddleLeft);
+            return value;
+        }
+
+        static LabTag BuildLabTag(Component parent)
+        {
+            var t = new LabTag { Plate = UiKit.Plate("Lab Tag", parent, Labs.Color[Labs.Press], 3, 0) };
+            UiKit.HStack(t.Plate, 10, new RectOffset(21, 21, 7, 7), TextAnchor.MiddleCenter);
+            t.Hi = EdgeLine(t.Plate, Labs.Hi[Labs.Press], 6, true, 3);
+            t.Lock = LockIcon(t.Plate).gameObject;
+            t.Name = UiKit.Text(t.Plate, "", TextRole.Label, UiKit.Ink, TextAnchor.MiddleCenter);
+            t.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            return t;
+        }
+
+        static void SetLabTag(LabTag t, int lab, bool locked)
+        {
+            t.Plate.color = locked ? LockedTag : (Color)Labs.Color[lab];
+            t.Hi.color = locked ? LockedTagHi : (Color)Labs.Hi[lab];
+            t.Lock.SetActive(locked);
+            t.Name.text = Labs.Names[lab];
+            t.Name.color = locked ? UiKit.PanelMuted : UiKit.Ink;
+        }
+
+        // 자물쇠 8×9 도트 · 도트 1 = 4px (사무실 잠긴 문의 자물쇠와 같은 색 — 시안 lockIcon)
+        static readonly string[] LockDots = { "..####..", ".#....#.", ".#....#.", "########", "#pppppp#", "#rr##rr#", "#rr##rr#", "#rrrrrr#", "########" };
+        static Sprite lockSprite;
+
+        static Image LockIcon(Component parent)
+        {
+            if (lockSprite == null)
+            {
+                int w = LockDots[0].Length, h = LockDots.Length;
+                var px = new Color32[w * h];
+                for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                {
+                    var ch = LockDots[y][x];
+                    px[(h - 1 - y) * w + x] = ch == '#' ? (Color32)UiKit.Ink : ch == 'r' ? (Color32)UiKit.Hex(0xe24b4a) : ch == 'p' ? (Color32)UiKit.Hex(0xf09595) : new Color32(0, 0, 0, 0);
+                }
+                var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Lock" };
+                tex.SetPixels32(px);
+                tex.Apply(false, true);
+                lockSprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            }
+            var img = UiKit.Box("Lock", parent, Color.white);
+            img.sprite = lockSprite;
+            UiKit.Size(img, prefW: 32, prefH: 36, minW: 32, minH: 36);
+            return img;
+        }
+
+        // 색인 탭 셋 (시안 .tabs): 상자 오른쪽 바깥, 위 끝에서 76 아래부터 사이 14. 탭은 회색 종이에 왼쪽 테두리가 없고(상자에 붙는다) 8px 그림자,
+        // 고른 탭은 종이 색으로 상자 테두리를 덮는다. 아래에 키 표시 [↑] [↓] (키보드 기기만)
+        void BuildIndexTabs(Doc d)
+        {
+            reqTabs = UiKit.Node("Tabs", d.Box);
+            UiKit.Anchor(reqTabs, Vector2.one, new Vector2(0, 1), new Vector2(-TabOverlap, -TabTop), new Vector2(TabW + TabOverlap, 0));
+            UiKit.VStack(reqTabs, TabGap).childForceExpandWidth = false;
+            UiKit.FitHeight(reqTabs);
+            reqTabItems = new IndexTab[3];
+            for (var k = 0; k < reqTabItems.Length; k++)
+            {
+                var t = reqTabItems[k] = new IndexTab();
+                var row = UiKit.Node("Tab", reqTabs);
+                t.Row = UiKit.HStack(row, 0, null, TextAnchor.UpperLeft);
+                t.Plate = UiKit.Plate("Paper", row, UiKit.Rule, 5, 8, raycast: true);
+                t.Size = UiKit.Size(t.Plate, prefW: TabW, minW: TabW);
+                // 왼쪽 테두리를 탭 바탕으로 덮는다 (상자에 붙는 쪽)
+                t.Seam = UiKit.Box("Seam", t.Plate, UiKit.Rule);
+                t.Seam.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                var sr = t.Seam.rectTransform;
+                sr.anchorMin = Vector2.zero;
+                sr.anchorMax = new Vector2(0, 1);
+                sr.offsetMin = new Vector2(0, 5);
+                sr.offsetMax = new Vector2(5, -5);
+                t.Inner = UiKit.VStack(t.Plate, 6, new RectOffset(20, 21, 17, 19));
+                t.Inner.childForceExpandWidth = false;
+                t.Lab = BuildLabTag(t.Plate);
+                t.Item = UiKit.Text(t.Plate, "", TextRole.BodyStrong, UiKit.PaperInk);
+                var fee = UiKit.Node("Fee", t.Plate);
+                UiKit.HStack(fee, 6, null, TextAnchor.MiddleLeft);
+                t.Approx = UiKit.Text(fee, "약", TextRole.Body, UiKit.PaperInk);
+                t.Fee = UiKit.Text(fee, "", TextRole.Number, UiKit.PaperInk);
+                var page = k;
+                Clickable(t.Plate, () => PagePicked?.Invoke(page));
+            }
+            var keys = UiKit.Node("Keys", reqTabs);
+            reqTabKeys = keys.gameObject;
+            UiKit.HStack(keys, 10, new RectOffset(TabOverlap + 8, 0, 6, 0));
+            foreach (var k in new[] { "↑", "↓" })
+            {
+                var cap = UiKit.Plate("Key", keys, UiKit.Panel, 3, 0);
+                UiKit.HardShadow(cap, 4, 4);
+                UiKit.HStack(cap, 0, new RectOffset(13, 13, 5, 5), TextAnchor.MiddleCenter);
+                UiKit.Text(cap, k, TextRole.Code, UiKit.PanelInk, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            }
+        }
+
+        // 펼친 장 하나를 채운다. locked: 그 실험실 장비가 없다 · picking: 묶음에서 고르는 중 (아래 버튼 줄이 다르다)
+        void FillRequest(Round round, int n, int of, bool locked, bool picking)
         {
             var s = round.Spec;
             reqCount.text = $"오늘 {n}/{of}건";
@@ -107,8 +322,96 @@ namespace Jodal.PressLab.Room
             reqQty.text = s.Qty;
             reqBudget.text = Rules.Won(s.Budget);
             reqCriterion.text = s.Criterion;
-            reqLabBar.text = $"합격기준 · {Labs.Names[lab]}";
-            OpenDoc(request, true, true);
+
+            SetLabTag(reqLab, s.Lab, locked);
+            reqLabCell.color = locked ? LockedCell : UiKit.Panel;
+            reqFee.text = Rules.Won(Rules.ExpectedFee(round));
+            reqFee.color = Practice ? UiKit.PanelMuted : UiKit.Accent;      // 0일차는 수수료가 쌓이지 않는다 (흐리게, GameDesign 3.10)
+            reqMult.gameObject.SetActive(Rules.HigherRate(round));         // 4일차부터는 요율이 같아 칩이 없다
+            reqMult.color = Labs.Color[s.Lab];
+            reqNote.SetActive(locked);
+            reqNoteGear.text = s.Lab == Labs.Heat ? "내열 토치" : "낙하 시험대";
+
+            reqPickRow.SetActive(picking);
+            reqCloseOnly.SetActive(!picking);
+            if (!picking) return;
+            // 잠긴 장의 맡기는 흐린 회색에 "맡을 수 없어요" + 자물쇠 (업체 선정서의 "버튼 글자로 이유"와 같은 꼴 — Screens P01 결정 ③). 눌러도 된다 (문서가 흔들린다)
+            var img = (Image)reqTake.targetGraphic;
+            img.color = locked ? UiKit.Rule : UiKit.Accent;
+            img.GetComponent<Shadow>().enabled = !locked;
+            reqTakeStripes.SetActive(!locked);
+            reqTakeText.color = locked ? UiKit.PaperMuted : UiKit.AccentInk;
+            reqTakeText.text = locked ? "맡을 수 없어요" : "이 요청서 맡기" + Key("Enter", TakeKey);
+            reqTakeText.rectTransform.anchoredPosition = new Vector2(locked ? 21 : 0, 0);
+            reqTakeLock.SetActive(locked);
+            if (locked) ((RectTransform)reqTakeLock.transform).anchoredPosition = new Vector2(-reqTakeText.preferredWidth / 2 - 5, 0);
+        }
+
+        // 맡은 요청서 한 장 (0일차는 처음부터 이 모양). n: 오늘 몇 번째 요청서, of: 오늘 몇 건. fresh: 창이 위에서 내려온다
+        public void ShowRequest(Round round, int n, int of, bool fresh)
+        {
+            FillRequest(round, n, of, false, false);
+            reqPager.SetActive(false);
+            reqTabs.gameObject.SetActive(false);
+            request.X = 0;
+            OpenRequestDoc(fresh);
+        }
+
+        // 묶음에서 고르는 중: 펼친 장 page 와 장마다 색인 탭. locked[i]: i 장의 실험실 장비가 없다.
+        // fresh: 팩스에서 열 때 (창이 위에서 내려온다). 아니면 장만 바꾼다 — 문서는 움직이지 않고 종이만 두 계단 깜빡인다 (시안 swap 0.16초)
+        public void ShowBundle(Bundle b, int page, bool[] locked, int n, int of, bool fresh)
+        {
+            FillRequest(b.Pages[page], n, of, locked[page], true);
+            reqPager.SetActive(true);
+            for (var i = 0; i < reqDots.Length; i++)
+            {
+                reqDots[i].gameObject.SetActive(i < b.Pages.Length);
+                reqDots[i].color = i == page ? UiKit.Accent : UiKit.Paper;
+                reqDotRings[i].color = i == page ? UiKit.Edge : UiKit.PaperMuted;
+            }
+            reqPageNo.text = $"{page + 1}/{b.Pages.Length}";
+
+            reqTabs.gameObject.SetActive(true);
+            reqTabKeys.SetActive(showKeys);
+            for (var k = 0; k < reqTabItems.Length; k++)
+            {
+                var t = reqTabItems[k];
+                t.Row.gameObject.SetActive(k < b.Pages.Length);
+                if (k >= b.Pages.Length) continue;
+                var r = b.Pages[k];
+                var s = r.Spec;
+                var on = k == page;
+                t.Row.padding = new RectOffset(on ? 0 : TabOverlap, 0, 0, 0);
+                t.Size.preferredWidth = t.Size.minWidth = on ? TabW + TabOverlap : TabW;
+                t.Inner.padding = new RectOffset(on ? 32 : 20, 21, 17, 19);
+                t.Plate.color = t.Seam.color = on ? UiKit.Paper : UiKit.Rule;
+                SetLabTag(t.Lab, s.Lab, locked[k]);
+                t.Item.text = s.Short;
+                t.Fee.text = Rules.Won(Rules.ExpectedFee(r));
+                t.Item.color = t.Approx.color = t.Fee.color = locked[k] ? UiKit.PaperMuted : UiKit.PaperInk;
+            }
+            request.X = TabShift;
+            OpenRequestDoc(fresh);
+            if (!fresh) Restart(ref reqFlash, UiKit.Tween(0.16f, t => reqPaper.alpha = Mathf.Lerp(0.15f, 1, UiKit.Steps(t, 2))));
+        }
+
+        void OpenRequestDoc(bool animate)
+        {
+            if (reqFlash != null) StopCoroutine(reqFlash);
+            reqPaper.alpha = 1;
+            OpenDoc(request, animate, true);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(reqTabs);
+        }
+
+        // 잠긴 장의 맡기를 누르면 문서가 살짝 옆으로 흔들린다 (−16 · +14 · −9 · +5 px, 0.36초 9계단)
+        public void ShakeRequest()
+        {
+            Restart(ref reqShake, UiKit.Tween(0.36f, t =>
+            {
+                var s = UiKit.Steps(t, 9) * (ShakeX.Length - 1);
+                var i = Mathf.Min(Mathf.FloorToInt(s), ShakeX.Length - 2);
+                request.Box.anchoredPosition = new Vector2(request.X + Mathf.Lerp(ShakeX[i], ShakeX[i + 1], s - i), request.Y);
+            }));
         }
 
         public void HideRequest() => request.Root.SetActive(false);

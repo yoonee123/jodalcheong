@@ -1,5 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System.Collections;
+using System.Linq;
 using System.Text;
 using Jodal.PressLab.Room;
 using UnityEngine;
@@ -27,7 +28,7 @@ namespace Jodal.PressLab.Dev
         public float pressRate = PressTest.Target;     // 압착 핸들 빠르기 (바퀴/초). 0.85 넘게 주면 과부하
         public bool heatFollow = true;  // 끄면 내열 구역을 따라가지 않아 가스가 떨어진다 (시도 실패)
         public float labActual;         // 0 이 아니면 낙하·내열 요청서에서 고른 업체의 실제 성능을 기준의 이 배로 바꾼다 (미달 모습 확인용: 0.75 → 깨짐·탐)
-        public string shotDir;          // 정해 두면 장면마다 화면을 찍는다 (시험 중 2.5초 · 판정 · 결과 동작 · 시험 실패 말풍선 · 덮개) — 예 "Temp/Shots"
+        public string shotDir;          // 정해 두면 장면마다 화면을 찍는다 (P01 묶음 · 시험 중 2.5초 · 판정 · 결과 동작 · 시험 실패 말풍선 · 덮개) — 예 "Temp/Shots"
         public bool go;
         public bool done;
         public readonly StringBuilder Log = new StringBuilder();
@@ -39,6 +40,7 @@ namespace Jodal.PressLab.Dev
         bool letGo;
         readonly System.Collections.Generic.HashSet<Round> gaveUp = new System.Collections.Generic.HashSet<Round>();   // 시험 실패한 요청서는 다시 시험하지 않는다
         readonly System.Collections.Generic.HashSet<Round> shotCover = new System.Collections.Generic.HashSet<Round>();
+        readonly System.Collections.Generic.HashSet<Bundle> shotBundle = new System.Collections.Generic.HashSet<Bundle>();
 
         void Start()
         {
@@ -110,8 +112,9 @@ namespace Jodal.PressLab.Dev
         // 걷는 방 한 판: 아침 브리핑 → [사무실 요청서 → 그 실험실에서 업체 선정 → 시험 또는 시험 없이 승인 → 판정 → 사무실 결과] → 정산 → 상점 → … → 엔딩·인사위원회
         IEnumerator RunRoom()
         {
+            // 끝없이 돌지 않게 세는 수는 시험 밖 걸음(0.15초씩)만 센다 — 시험 중 매 프레임까지 세면 에디터가 빠를 때(수백 fps) 한 판이 끝나기 전에 멈춘다
             var guard = 0;
-            while (guard++ < 60000)
+            while (guard < 20000)
             {
                 var testing = room.Where == RoomGame.Place.Lab && room.ActiveLab.CurrentPhase == LabRoom.Phase.Test;
                 if (testing)
@@ -121,6 +124,7 @@ namespace Jodal.PressLab.Dev
                     yield return null;
                     continue;
                 }
+                guard++;
                 testT = -1;
                 yield return new WaitForSecondsRealtime(0.15f);
                 if (room.Busy || room.Paused) continue;
@@ -170,7 +174,18 @@ namespace Jodal.PressLab.Dev
                         break;
 
                     case RoomGame.Place.Office:
-                        if (hud.RequestOpen) room.CloseRequest();
+                        if (hud.RequestOpen && room.Picking)
+                        {
+                            // 찍을 때는 묶음이 다 내려온 뒤 한 장 찍고 고른다
+                            if (!string.IsNullOrEmpty(shotDir) && shotBundle.Add(room.Bundle))
+                            {
+                                Shot($"p01_{c.Day}-{c.RequestInDay}", 0.4f);
+                                yield return new WaitForSecondsRealtime(0.7f);
+                                break;
+                            }
+                            PickPage();
+                        }
+                        else if (hud.RequestOpen) room.CloseRequest();
                         else if (hud.ResultOpen) room.ConfirmResult();
                         else if (room.Now == RoomGame.Step.Ringing) room.Office.UseNow(OfficeRoom.Spot.Fax);
                         else if (room.Now == RoomGame.Step.ToLab) room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab);
@@ -227,6 +242,29 @@ namespace Jodal.PressLab.Dev
             }
             Log.Append("[중단: 너무 오래 걸림]\n");
             done = true;
+        }
+
+        // 묶음에서 한 장 맡기 (GameDesign 3.11): 맡을 수 있는 장 중 이 판에서 덜 맡은 실험실의 장, 같으면 예상 수수료가 큰 장 —
+        // 장비를 산 뒤에는 낙하·내열 장을 번갈아 골라 한 판에 세 시험을 모두 쓴다 (수수료만 보면 안전모가 방화복보다 조금 커서 내열실을 거의 고르지 않는다).
+        // 묶음 구성(실험실 · 품목 · 잠김)을 기록에 남긴다
+        readonly int[] labTaken = new int[3];
+
+        void PickPage()
+        {
+            var b = room.Bundle;
+            var c = room.Career;
+            var best = -1;
+            for (var i = 0; i < b.Pages.Length; i++)
+            {
+                if (room.PageLocked(i)) continue;
+                if (best < 0) { best = i; continue; }
+                int lab = b.Pages[i].Spec.Lab, bestLab = b.Pages[best].Spec.Lab;
+                if (labTaken[lab] < labTaken[bestLab] || (labTaken[lab] == labTaken[bestLab] && Rules.ExpectedFee(b.Pages[i]) > Rules.ExpectedFee(b.Pages[best]))) best = i;
+            }
+            labTaken[b.Pages[best].Spec.Lab]++;
+            Log.Append($"  [묶음 {c.Day}-{c.RequestInDay}] {string.Join(" · ", b.Pages.Select((p, i) => $"{Labs.Names[p.Spec.Lab]} {p.Spec.Short}{(room.PageLocked(i) ? "(잠김)" : "")}"))} → {best + 1}장\n");
+            room.SelectPage(best);
+            room.TakePage();
         }
 
         string lastLine;
