@@ -11,15 +11,18 @@ namespace Jodal.PressLab
         public string Title;
         public string[] Intro;          // 옛 한 화면 씬의 아침 브리핑: 오늘 새로 나오는 규칙·함정
         public string Hint;             // 걷는 방의 아침 브리핑(S02) 유의사항: 새 함정을 직접 말하지 않는 귀띔 한 줄 (GameDesign 5.1, 시안 문구 초기안)
-        public int Requests;
-        public SampleSpec[] Items;      // 요청서마다 품목. 배열이 null 이거나 칸이 null 이면 그 자리는 압착 품목을 섞어 낸다
-        public string[][] Roles;        // 요청서마다 업체 역할 조합. null 이면 무작위
+        public int Requests;            // 그날 맡는 건수
+        public int[][] Bundles;         // 팩스 한 번에 오는 요청서 3장의 실험실 (Labs). 그날 k번째 묶음 — 모자라면 마지막 줄을 되풀이한다
+        public SampleSpec First;        // 그날 첫 묶음의 첫 장 품목 (1일차 레미콘 — 아침 일보의 "급히 필요" 기사, GameDesign 3.8). null 이면 정하지 않는다
+        public string[][] Roles;        // 그날 k번째로 맡는 요청서의 업체 역할 조합 — 그 묶음의 세 장이 같은 조합을 쓴다. null 이면 묶음마다 무작위
     }
 
-    // 1~5일차. 3일차에 안전모(낙하실), 4일차에 방화복(내열실), 5일차에 둘 다 한 건씩 나온다 (GameDesign 5.1·5.2 ⚠ 초기안, T-016·T-017).
-    // 그 자리는 하루 둘째(5일차는 둘째·셋째) 요청서다 (통합 초기값). 나머지는 압착 품목을 섞어 낸다
+    // 1~5일차. 팩스가 울릴 때마다 요청서 3장 묶음이 오고 플레이어가 1장을 맡는다 (11/03 사용자 결정 — GameDesign 3.11, T-047).
+    // 묶음 구성은 3.11 표(⚠ 초기안): 앞 일차는 압착 위주에 낙하 장이 가끔, 뒤로 갈수록 낙하·내열이 늘어난다. 압착 장은 묶음마다 1장 이상이다
     public static class Campaign
     {
+        const int P = Labs.Press, D = Labs.Drop, H = Labs.Heat;
+
         public const int AiUsesPerDay = 2;      // AI 분석기 하루 사용 횟수 (초기값)
 
         // 함정(Issue 순서: 하한율·브로커·중대재해·담합)이 처음 나오는 일차 (GameDesign 3.2). 클립보드 체크리스트는 그날까지 나온 것만 보인다
@@ -38,7 +41,8 @@ namespace Jodal.PressLab
                     "시험은 하루 2회까지 할 수 있어요. 남은 횟수는 다음 날로 넘어가지 않아요.",
                 },
                 Hint = "요즘 터무니없이 싼 견적이 자주 들어온다고 하네요. 싸게 사면 다 좋은 걸까요?",
-                Items = new[] { Rules.Concrete, Rules.Block },
+                Bundles = new[] { new[] { P, P, P }, new[] { P, P, D } },
+                First = Rules.Concrete,
                 Roles = new[]
                 {
                     new[] { "honest", "lowball", "honest2" },
@@ -55,7 +59,7 @@ namespace Jodal.PressLab
                     "시험 없이 승인한 물품이 기준 미달이면 다음 날 아침 사고 소식이 오고, 계약이 취소되며 경고를 받아요.",
                 },
                 Hint = "어디서 만들었는지 모를 물건이 섞여 들어온다는 얘기가 돌아요. 업체가 직접 만드는지 궁금해지네요.",
-                Items = new[] { Rules.Crate, Rules.Concrete, Rules.Block },
+                Bundles = new[] { new[] { P, P, D }, new[] { P, P, H }, new[] { P, P, D } },     // 압착 2 + 낙하 또는 내열 1 (묶음마다 번갈아)
                 Roles = new[]
                 {
                     new[] { "honest", "broker", "lowball" },
@@ -71,7 +75,7 @@ namespace Jodal.PressLab
                     "새 함정 · 중대재해 이력: 가격과 성능이 좋아 보여도 중대재해를 낸 업체는 고를 수 없어요.",
                 },
                 Hint = "값도 싸고 성능도 좋은 업체가 있다면, 서류 끝 칸까지 한 번 더 읽어 보래요.",
-                Items = new[] { null, Rules.Helmet, null },
+                Bundles = new[] { new[] { P, P, D }, new[] { P, D, H }, new[] { P, P, H } },
                 Roles = new[]
                 {
                     new[] { "honest", "accident", "lowball" },
@@ -87,7 +91,7 @@ namespace Jodal.PressLab
                     "새 함정 · 담합: 같은 컴퓨터로 입찰하고 입찰가가 거의 같은 두 업체는 서로 짰다고 의심해요.",
                 },
                 Hint = "입찰가가 이상하리만큼 비슷한 업체들이 있다는 말이 돌아요.",
-                Items = new[] { null, Rules.Jacket, null },
+                Bundles = new[] { new[] { P, D, H } },
                 Roles = new[]
                 {
                     new[] { "honest", "colludeA", "colludeB" },
@@ -103,7 +107,7 @@ namespace Jodal.PressLab
                     "마지막 날이에요. 지금까지 나온 함정이 모두 섞여 나와요.",
                 },
                 Hint = "마지막 날이에요. 지금까지 본 수상한 점이 한꺼번에 섞여 올지도 몰라요.",
-                Items = new[] { null, Rules.Helmet, Rules.Jacket, null },
+                Bundles = new[] { new[] { P, D, H } },
             },
         };
 
@@ -130,10 +134,10 @@ namespace Jodal.PressLab
             GoodTitle = Rules.Helmet.GoodTitle, GoodSub = Rules.Helmet.GoodSub, GoodBody = Rules.Helmet.GoodBody,
         };
 
+        // 0일차는 지금처럼 요청서 한 장이다 — 고르기 없음 (GameDesign 3.11)
         public static readonly DayPlan Practice = new DayPlan
         {
             Day = 0, Title = "품질검사 연수", Requests = 1, Hint = "",
-            Items = new[] { PracticeHelmet },
         };
 
         // 0일차의 요청서 (최저가는 다솜세이프 — 다른 곳을 골라도 판정서 이유 줄이 "더 싼 적격 업체"를 알려 준다)
@@ -161,6 +165,14 @@ namespace Jodal.PressLab
         public static DayPlan Plan(int day) => day <= 0 ? Practice : Days[Math.Min(day, Days.Length) - 1];
 
         public static int TotalRequests => Days.Sum(d => d.Requests);
+    }
+
+    // 팩스 한 번에 오는 요청서 묶음 (GameDesign 3.11): 플레이어가 한 장을 맡고, 나머지 두 장은 다른 팀이 맡는다 (사라진다, 불이익 없음).
+    // 세 장은 같은 일차·같은 자리의 요청서라 업체 역할 조합과 불량 건 표시가 같다. 0일차는 한 장뿐이고 처음부터 맡은 채로 온다
+    public sealed class Bundle
+    {
+        public Round[] Pages;
+        public Round Taken;     // 맡은 장 (고르는 동안 null)
     }
 
     // 요청서 한 건의 판정 (하루 정산 처리 내역의 도장). Cancel 은 시험 없이 승인한 계약이 사고로 취소된 것
@@ -218,10 +230,9 @@ namespace Jodal.PressLab
         }
 
         readonly Random rng;
-        readonly bool pressOnly;    // 옛 한 화면 씬(PressLabGame)은 압착실뿐이라 낙하·내열 품목 자리도 압착 품목으로 채운다
+        readonly bool pressOnly;    // 옛 한 화면 씬(PressLabGame)은 압착실뿐이라 낙하·내열 장 자리도 압착 품목으로 채운다
         readonly bool[] defects;
         readonly List<Pending> pending = new List<Pending>();
-        List<SampleSpec> items = new List<SampleSpec>();
 
         public int Day { get; private set; }
         public int RequestInDay { get; private set; }   // 오늘 지금 몇 번째 요청서인지 (1부터)
@@ -247,7 +258,7 @@ namespace Jodal.PressLab
         public DayLedger Yesterday { get; private set; }    // 아침 일보에 쓴다 (1일차는 없다)
 
         public DayPlan Plan => Campaign.Plan(Day);
-        public SampleSpec FirstItem => items.Count > 0 ? items[0] : null;     // 오늘 첫 요청서의 품목 (1일차 아침 일보, GameDesign 3.8)
+        public SampleSpec FirstItem => Plan.First;      // 오늘 첫 묶음의 첫 장 품목 (1일차 아침 일보, GameDesign 3.8)
         // 0일차 연수: 점수·수수료·경고·시험 횟수가 쌓이지 않고, 낙하 시험대를 사기 전이지만 쓸 수 있다 (GameDesign 3.10).
         // 연수가 끝나면 이 기록은 버리고 1일차는 새 Career 로 시작한다 (RoomGame)
         public bool Practice => Day == 0;
@@ -275,19 +286,21 @@ namespace Jodal.PressLab
             AiUses = AiOwned ? Campaign.AiUsesPerDay : 0;
             Yesterday = day > 1 ? Today : null;
             Today = new DayLedger { ScoreStart = Score, WarnStart = Warnings };
-            items = DayItems();
         }
 
-        // 그날 요청서 품목: 진행표에 정한 칸은 그 품목, 빈 칸은 압착 품목을 섞어 채운다
-        List<SampleSpec> DayItems()
+        // 그날 k번째 묶음의 품목 (GameDesign 3.11 묶음 구성표): 압착 장은 압착 품목 셋 중 겹치지 않게, 낙하 장은 안전모, 내열 장은 방화복.
+        // 장 순서는 섞되 첫 장은 지금 맡을 수 있는 실험실의 장이다("묶음을 열면 첫 장은 열린 실험실의 장"). 그날 첫 묶음의 첫 장 품목을 정해 둔 날(1일차 레미콘)은 그 품목
+        List<SampleSpec> BundleItems(int k)
         {
-            var plan = Plan.Items ?? new SampleSpec[Plan.Requests];
-            var fixedItems = plan.Select(s => s == null || (pressOnly && s.Lab != Labs.Press) ? null : s).ToList();
-            var mixed = MixedItems(fixedItems.Count(s => s == null));
-            var k = 0;
-            for (var i = 0; i < fixedItems.Count; i++)
-                if (fixedItems[i] == null) fixedItems[i] = mixed[k++];
-            return fixedItems;
+            var labs = Plan.Bundles[Math.Min(k, Plan.Bundles.Length - 1)];
+            var press = RoundFactory.Shuffle(Rules.Catalog.ToList(), rng);
+            var first = k == 0 ? Plan.First : null;
+            if (first != null && press.Remove(first)) press.Insert(0, first);     // 정해 둔 첫 장은 압착 품목이다
+            var p = 0;
+            var list = RoundFactory.Shuffle(labs.Select(lab => pressOnly || lab == Labs.Press ? press[p++] : lab == Labs.Drop ? Rules.Helmet : Rules.Jacket).ToList(), rng);
+            var front = first != null && list.Contains(first) ? list.IndexOf(first) : list.FindIndex(s => Owns(s.Lab));
+            (list[0], list[front]) = (list[front], list[0]);
+            return list;
         }
 
         // 그 실험실 장비가 있는가 (압착 프레스는 처음부터 있다)
@@ -352,25 +365,25 @@ namespace Jodal.PressLab
 
         public bool Buy(Gear g) => g == Gear.Tests ? BuyExtraTest() : g == Gear.Ai ? BuyAi() : BuyLabGear(g == Gear.Drop ? Labs.Drop : Labs.Heat);
 
-        // 압착 품목 3종을 한 바퀴씩 섞어 n 개를 고른다 (같은 품목이 몰리지 않게)
-        List<SampleSpec> MixedItems(int n)
-        {
-            var list = new List<SampleSpec>();
-            while (list.Count < n)
-                list.AddRange(RoundFactory.Shuffle(Rules.Catalog.ToList(), rng));
-            return list.Take(n).ToList();
-        }
-
-        public Round NextRound()
+        // 팩스로 오는 다음 묶음. 함정·불량은 자리에 붙는다 (GameDesign 3.11): 그날 k번째로 맡는 요청서의 업체 배치는 진행표(5.1)의 그날 k번째 배치이고,
+        // 정답 업체가 불량인 건 표시도 몇 번째 요청서인지에 붙는다 — 세 장 모두 같다. 그래서 함정이 처음 나오는 날과 불량 건 수는 고르기 전과 같다
+        public Bundle NextBundle()
         {
             RequestInDay++;
             Serial++;
-            if (Practice) return Campaign.PracticeRound();
-            var i = RequestInDay - 1;
-            var spec = items[i % items.Count];
-            var roles = Plan.Roles != null && i < Plan.Roles.Length ? Plan.Roles[i] : null;
-            return RoundFactory.Make(Serial, spec, roles, Serial - 1 < defects.Length && defects[Serial - 1], rng);
+            if (Practice)
+            {
+                var only = Campaign.PracticeRound();
+                return new Bundle { Pages = new[] { only }, Taken = only };
+            }
+            var k = RequestInDay - 1;
+            var roles = Plan.Roles != null && k < Plan.Roles.Length ? Plan.Roles[k] : RoundFactory.RandomRoles(rng);
+            var defective = Serial - 1 < defects.Length && defects[Serial - 1];
+            return new Bundle { Pages = BundleItems(k).Select(s => RoundFactory.Make(Serial, s, roles, defective, rng)).ToArray() };
         }
+
+        // 옛 한 화면 씬(PressLabGame)은 고르지 않고 묶음의 첫 장을 맡는다 (압착 장)
+        public Round NextRound() => NextBundle().Pages[0];
 
         // 판정을 반영한다. 직급이 올랐으면 true
         public bool Apply(Round round, Verdict v)

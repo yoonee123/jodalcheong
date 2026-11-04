@@ -110,7 +110,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 버튼 아래 끝 사선 줄무늬 (압착·낙하 제어반의 가압·당기기 버튼과 같은 무늬). inset: 테두리 두께
-        static void Stripes(Image button, float inset)
+        static Image Stripes(Image button, float inset)
         {
             var stripes = UiKit.Box("Stripes", button, Color.white);
             stripes.sprite = LabRoomUI.Stripes();
@@ -122,6 +122,7 @@ namespace Jodal.PressLab.Room
             rt.pivot = new Vector2(0.5f, 0);
             rt.offsetMin = new Vector2(inset, inset);
             rt.offsetMax = new Vector2(-inset, inset + 14);
+            return stripes;
         }
 
         // 문서 버튼 (시안 .sheet-btn: 5px 선 · 7px 그림자, 보통 버튼 글자) 안에 글자

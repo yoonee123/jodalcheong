@@ -158,7 +158,7 @@ namespace Jodal.PressLab.Room
             : s >= Spot.Door0 && s - Spot.Door0 == game.Lab ? DayZero.Act.LabDoor
             : DayZero.Act.Other;
 
-        bool HasPaper => game.Now >= RoomGame.Step.Reading;     // 받은 요청서가 책상에 있다 (P04 를 닫을 때까지)
+        bool HasPaper => game.Round != null && game.Now >= RoomGame.Step.Reading;     // 맡은 요청서 한 장이 책상에 있다 (P04 를 닫을 때까지 — 묶음의 다른 장은 놓이지 않는다)
         bool Free => !game.Busy && !hud.SheetOpen;
 
         // 물건을 쓴다. 지금 할 수 없으면 직원이 말풍선으로 이유를 말한다 (Screens 2.3·R01 예외, 문구는 초기안)
@@ -264,7 +264,16 @@ namespace Jodal.PressLab.Room
             var esc = kb.escapeKey.wasPressedThisFrame;
             var enter = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
 
-            if (hud.RequestOpen) { if (esc || use || enter) game.CloseRequest(); return; }
+            if (hud.RequestOpen)
+            {
+                // 묶음에서 고르는 중: ↑↓·←→ 장 바꾸기 · Enter 맡기 · Esc 닫기 (시안 2판 D). 맡은 요청서는 Esc·E·Enter 로 닫는다
+                if (!game.Picking) { if (esc || use || enter) game.CloseRequest(); }
+                else if (esc) game.CloseRequest();
+                else if (enter) game.TakePage();
+                else if (kb.upArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) game.TurnPage(-1);
+                else if (kb.downArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame) game.TurnPage(1);
+                return;
+            }
             if (esc) { game.OpenPause(); return; }      // 닫을 것이 없으면 일시정지 (P04 는 Esc 로 닫지 않는다 — Screens P05)
             if (hud.ResultOpen) { if (enter || use) game.ConfirmResult(); return; }
             if (!Free || !(use || space)) return;
@@ -281,8 +290,10 @@ namespace Jodal.PressLab.Room
             art.SetDesk(HasPaper, Labs.Color[game.Lab]);
             for (var i = 0; i < 3; i++)
             {
-                // 이번 요청서의 실험실 문만 열린다 (안전모는 낙하실, 방화복은 내열실 — 3일차부터). 0일차는 요청서가 오기 전에는 모두 닫힘 (시안)
+                // 맡은 요청서의 실험실 문만 열린다. 맡기 전에는 장비가 있는 실험실 문은 닫힘, 없으면 잠김 — 묶음의 잠긴 장과 같은 모습 (시안 P01).
+                // 0일차는 요청서가 오기 전에는 모두 닫힘 (시안)
                 var state = game.Training && game.Round == null ? Office2D.DoorState.Closed
+                    : game.Round == null ? (game.Career.Owns(i) ? Office2D.DoorState.Closed : Office2D.DoorState.Locked)
                     : i != game.Lab ? Office2D.DoorState.Locked : opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed;
                 art.SetDoor(i, state);
                 var p = Office2D.Plate(i);

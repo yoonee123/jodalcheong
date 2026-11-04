@@ -31,8 +31,8 @@ namespace Jodal.PressLab.Room
         public enum Step
         {
             Waiting,    // 다음 요청서를 기다린다 (팩스 조용함)
-            Ringing,    // 새 요청서가 와서 팩스가 울린다. 플레이어가 팩스로 걸어가 받을 때까지 울린다
-            Reading,    // 받은 요청서(P01)를 처음 읽는다
+            Ringing,    // 새 요청서 묶음이 와서 팩스가 울린다. 플레이어가 팩스로 걸어가 받을 때까지 울린다 (고르지 않고 닫은 묶음도 팩스에 남아 울린다)
+            Reading,    // 받은 묶음(P01)에서 한 장을 고르거나, 맡은 요청서를 처음 읽는다
             ToLab,      // 요청서를 읽었다: 그 실험실로 간다
             Judged,     // 판정(P03)이 났다: 사무실로 돌아간다
             Result,     // 사무실로 돌아와 요청서 결과(P04)를 본다
@@ -61,7 +61,10 @@ namespace Jodal.PressLab.Room
         List<AccidentReport> late = new List<AccidentReport>();    // 5일차 정산에서 드러난 사고
 
         public Career Career { get; private set; }
-        public Round Round { get; private set; }
+        public Bundle Bundle { get; private set; }      // 팩스로 온 요청서 묶음 (GameDesign 3.11)
+        public Round Round => Bundle?.Taken;            // 맡은 요청서 (고르는 동안 null)
+        public int Page { get; private set; }           // 고르는 동안 펼친 장
+        public bool Picking => Bundle != null && Bundle.Taken == null;
         public Step Now { get; private set; }
         public Place Where { get; private set; }
         public DayScreen Showing { get; private set; }
@@ -92,6 +95,9 @@ namespace Jodal.PressLab.Room
             hud.RoomDrag += p => { if (Where == Place.Office) office.PointerDrag(p); else if (Where == Place.Lab) ActiveLab.PointerDrag(p); };
             hud.RoomUp += () => { if (Where == Place.Office) office.PointerUp(); else if (Where == Place.Lab) ActiveLab.PointerUp(); };
             hud.RequestClosed += CloseRequest;
+            hud.PagePicked += SelectPage;
+            hud.PageFlicked += TurnPage;
+            hud.PageTaken += TakePage;
             hud.VerdictNext += VerdictNext;
             hud.ResultConfirmed += ConfirmResult;
             hud.DayNext += DayPrimary;
@@ -272,7 +278,7 @@ namespace Jodal.PressLab.Room
             news = Career.ResolveAccidents();
             late = new List<AccidentReport>();
             NewsPage = 0;
-            Round = null;
+            Bundle = null;
             Last = null;
             Now = Step.Waiting;
             office.ResetDay();
@@ -353,29 +359,68 @@ namespace Jodal.PressLab.Room
 
         // ---------- 요청서 (사무실) ----------
 
-        // 팩스로 새 요청서가 온다
+        // 팩스로 새 요청서 묶음이 온다
         public void NextRequest()
         {
-            Round = Career.NextRound();
+            Bundle = Career.NextBundle();
             Now = Step.Ringing;
         }
 
-        // 직원이 팩스에서 요청서를 받았다: 책상에 놓이고 P01 이 열린다
+        // 직원이 팩스에서 묶음을 받았다: P01 이 열린다 (0일차는 한 장을 맡은 채로 온다)
         public void Receive()
         {
             Now = Step.Reading;
             OpenRequest();
         }
 
-        public void OpenRequest() => hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, Lab);
+        // 맡은 요청서는 그 한 장을, 고르는 중이면 묶음을 연다 — 첫 장은 지금 맡을 수 있는 실험실의 장 (GameDesign 3.11. 장 순서를 정할 때 그 장을 맨 앞에 두었다)
+        public void OpenRequest()
+        {
+            if (Round != null) hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, true);
+            else
+            {
+                Page = 0;
+                ShowPage(true);
+            }
+        }
 
-        // P01 닫기: 처음 읽은 것이면 그 요청서의 실험실로 갈 차례다
+        // 그 장의 실험실 장비가 없다 — 맡을 수 없고 넘겨 볼 수만 있다. 장비를 사면 다음 묶음부터 맡는다 (상점은 하루 끝에만 열린다)
+        public bool PageLocked(int i) => !Career.Owns(Bundle.Pages[i].Spec.Lab);
+
+        void ShowPage(bool fresh)
+        {
+            var locked = new bool[Bundle.Pages.Length];
+            for (var i = 0; i < locked.Length; i++) locked[i] = PageLocked(i);
+            hud.ShowBundle(Bundle, Page, locked, Career.RequestInDay, Career.Plan.Requests, fresh);
+        }
+
+        // 색인 탭을 누르거나 ↑↓·←→ · 손가락 튕기기로 장을 바꾼다. 움직임 없이 바로 바뀌고, 끝 장에서 멈춘다 (한 바퀴 돌지 않는다 — Screens P01 결정 ②)
+        public void SelectPage(int i)
+        {
+            if (!Picking || !hud.RequestOpen || Busy || i == Page || i < 0 || i >= Bundle.Pages.Length) return;
+            Page = i;
+            ShowPage(false);
+        }
+
+        public void TurnPage(int dir) => SelectPage(Mathf.Clamp(Page + dir, 0, Bundle != null ? Bundle.Pages.Length - 1 : 0));
+
+        // 이 요청서 맡기 (Enter): 잠긴 장이면 문서가 살짝 흔들린다. 맡으면 그 한 장만 지금의 P01 처럼 남고, 닫으면 그 실험실로 간다
+        public void TakePage()
+        {
+            if (!Picking || !hud.RequestOpen || Busy) return;
+            if (PageLocked(Page)) { hud.ShakeRequest(); return; }
+            Bundle.Taken = Bundle.Pages[Page];
+            hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, true);
+        }
+
+        // P01 닫기: 맡은 요청서를 처음 읽은 것이면 그 실험실로 갈 차례다. 고르지 않고 닫으면 묶음은 팩스에 남는다 — 팩스를 다시 쓰면 그 묶음이 다시 열린다
         public void CloseRequest()
         {
             if (!hud.RequestOpen) return;
             if (!Lets(DayZero.Act.CloseRequest)) { Nudge(); return; }
             hud.HideRequest();
-            if (Now == Step.Reading) Now = Step.ToLab;
+            if (Picking) Now = Step.Ringing;
+            else if (Now == Step.Reading) Now = Step.ToLab;
         }
 
         // ---------- 판정 (실험실) ----------

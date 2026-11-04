@@ -43,6 +43,7 @@ namespace Jodal.PressLab.Room
             public float BaseMaxH;          // 만들 때의 MaxH · Fit (0일차에 바꿨다가 되돌린다)
             public bool BaseFit;
             public float Y;                 // 상자 가운데의 화면 가운데에서 위로 (1080p px)
+            public float X;                 // 상자 가운데의 화면 가운데에서 오른쪽으로 (P01 묶음은 오른쪽 색인 탭과 한 덩어리로 왼쪽으로 옮긴다)
             public bool Raise;              // 0일차에는 대화창 위로 올린다 (P01·P02·P04 — 가운데 y 489, 내용 높이, 최대 910. P03 은 그대로)
         }
 
@@ -595,7 +596,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 판의 위·아래 끝에 붙는 선 (레이아웃 밖). inset: 판 테두리 안쪽으로 들인 만큼
-        internal static void EdgeLine(Component parent, Color color, float thickness, bool top, float inset)
+        internal static Image EdgeLine(Component parent, Color color, float thickness, bool top, float inset)
         {
             var line = UiKit.Box("Edge", parent, color);
             line.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -605,6 +606,7 @@ namespace Jodal.PressLab.Room
             rt.pivot = new Vector2(0.5f, top ? 1 : 0);
             rt.anchoredPosition = new Vector2(0, top ? -inset : inset);
             rt.sizeDelta = new Vector2(-2 * inset, thickness);
+            return line;
         }
 
         static RectTransform Fill(RectTransform rt, float px)
@@ -637,13 +639,13 @@ namespace Jodal.PressLab.Room
                 d.Scroll.verticalNormalizedPosition = 1;
             }
             if (d.Routine != null) StopCoroutine(d.Routine);
-            d.Box.anchoredPosition = new Vector2(0, d.Y);
+            d.Box.anchoredPosition = new Vector2(d.X, d.Y);
             d.Group.alpha = 1;
             if (!animate) return;
             d.Routine = StartCoroutine(UiKit.Tween(0.28f, t =>
             {
                 var k = UiKit.Steps(t, 4);
-                d.Box.anchoredPosition = new Vector2(0, d.Y + 24 * (1 - k));
+                d.Box.anchoredPosition = new Vector2(d.X, d.Y + 24 * (1 - k));
                 d.Group.alpha = Mathf.Lerp(0.3f, 1, k);
             }));
         }
