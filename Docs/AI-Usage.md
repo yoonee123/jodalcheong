@@ -34,3 +34,4 @@
 | 2026-11-03 | 개발 | Claude (Claude Code) | 제출용 Windows exe 빌드 메뉴(방 구조 씬 하나 · ZIP · 실행 안내문) | `Game/Assets/Scripts/Editor/WindowsBuild.cs` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 구매요청서 고르기 HTML 시안과 SVG | `Prototypes/screens/P01_request-pick.html` |
 | 2026-11-03 | 개발 | Claude (Claude Code) | 다듬기 묶음: 왼쪽 위 안내 문구 빼기, 1일차 아침 일보(급한 요청 기사), Esc 일시정지, 업체명 "(가상)" 빼기와 가상 지역명, 타이틀·일시정지 끝내기 버튼, 실행 안내문 끄기 줄 | `Game/Assets/Scripts/PressLab/`, `Game/Assets/Scripts/Editor/WindowsBuild.cs` |
+| 2026-11-04 | 개발 | Claude (Claude Code) | 구매요청서 고르기: 3장 묶음 구성 · 잠긴 장 · 실험실별 수수료 요율(4일차부터 같게) · 예상 수수료 · 색인 탭 화면과 튕기기 · 문 잠금 표시 없앰 · 자동 플레이 고르기, 밸런스 시뮬레이션 | `Game/Assets/Scripts/PressLab/`, `Game/Assets/Scenes/LabRoomProto.unity` |
