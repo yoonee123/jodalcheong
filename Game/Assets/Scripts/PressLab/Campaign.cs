@@ -131,7 +131,7 @@ namespace Jodal.PressLab
             Size = Rules.Helmet.Size,
             Test = Rules.Helmet.Test,
             R = 100,
-            Criterion = "100 cm에서 떨어뜨려 깨짐·금 없음",
+            Criterion = "100 cm 낙하에 깨짐·금 없음",      // 다른 안전모와 같은 한 줄 꼴 (11/05 브레인 결정 — 전 "100 cm에서 떨어뜨려 깨짐·금 없음")
             VendorNames = new[] { "튼튼안전", "한빛보호구", "다솜세이프" },
             Short = Rules.Helmet.Short,
             NewsTitle = Rules.Helmet.NewsTitle, NewsSub = Rules.Helmet.NewsSub, NewsBody = Rules.Helmet.NewsBody,
