@@ -1,0 +1,865 @@
+<title>세로 클립보드 배치 초안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  P02 업체 선정서 — 세로 클립보드 배치 초안 (디자인 시안, 임시, 2026-11-05)
+  요청서: Docs/Design/Briefs/2026-11-05_ClipboardVertical.md · 화면: Docs/Design/Screens.md P02 · 글자: Screens 7.1 · 작업 보드 T-051
+  그림: 디자이너 PNG 를 그대로 data URI 로 넣었다 (파일은 고치지 않는다) — 클립보드 Game/Assets/Art/UI/ui_clipboard.png (124×178, 6배 = 744×1068, 늘리지 않음)
+        · 방 Game/Assets/Art/Sprites/spr_bg_lab_press.png (420×200) + 넘김 문서 Docs/Art/Handoff_2026-11-05.md 자리의 프레스·램·밸브·문·문패·벽 클립보드·직원
+  글자·버튼·상자 모양은 앞 시안(S01-P05-D0_title-tutorial.html · P01-P04_popups.html)에서 옮겼다. 디자이너 그림이 오면 그 그림이 우선한다.
+
+  ── 안 · 상태 id (찍기 모드 ?shot=<안>&state=<상태>, * 기본) ──────────────────────────────────────────
+  a  표를 좁게           · 종이에 머리(제목·요청서 요약) + 업체 세 열 표 + 선정 버튼. 오른쪽에 함정 체크리스트 쪽지 + 버튼 넷
+  b  업체마다 한 장       · 종이에 요청서 요약 + 업체 한 곳의 서류(넓은 줄) + 선정 버튼 + 함정 체크리스트. 오른쪽에 색인 탭 셋(업체 이름 · 예정가격 대비 % · 입찰한 컴퓨터 — 한눈 비교) + 버튼 넷
+  c  업체 띠를 위아래로   · 종이에 업체마다 가로 띠(6칸을 세 칸씩 두 줄, 같은 항목이 같은 x) 셋. 왼쪽에 요청서 요약 + 함정 체크리스트 쪽지, 오른쪽에 버튼 넷
+  d  클립보드 + 옆 판     · 종이에는 업체 서류 표만(줄 간격 넉넉히). 오른쪽 어두운 옆 판에 요청서 요약 · 남은 시험 · 경고 · 함정 체크리스트 · 버튼 넷
+  상태 · open*  업체를 고르기 전 — 4일차 압착(레미콘) 요청서, 체크리스트 넷, 남은 시험 2/2, 경고 ●○○, AI 분석기 산 뒤(남은 2회)
+       · picked 업체를 고른 뒤 — 가람레미콘 선정(옅은 파랑 + "선정" 도장), 시험하기 강조, AI 표시 한 칸(누리건자재 입찰한 컴퓨터, 주황 + "AI · 같은 컴퓨터로 입찰")
+  b 의 앞 장: open 은 첫 업체, picked 는 고른 업체. 시안에서는 업체 선정 · AI 분석 · 탭(b) · 키보드 1·2·3 / 0 / Enter / Esc / A / ←→(b) 를 눌러 볼 수 있다.
+  찍기 모드는 1920×1080 1:1, 시안 보기 도구를 숨기고 움직임을 멈춘다. 글꼴·그림이 다 오면 <html data-ready="1">.
+
+  ── 크기 · 칸 (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다) ─────────────
+  이름                         · 자리 (x, y)                         · 크기                · 메모
+  클립보드 (디자이너 PNG ×6)     · a 340 · b 370 · c 600 · d 300, y 6   · 744 × 1068          · 1080 높이를 거의 다 쓴다(위아래 6). 가로로 늘리지 않았고 세로로도 늘리지 않았다 (조각은 쓰지 않음)
+  종이 (맨 위 장, 도트 7~114 × 12~165) · 클립보드 안 42, 72          · 648 × 924           · 안쪽 여백 좌우 18 · 아래 18 → 글 폭 612
+  집게가 덮는 곳 (도트 36~87 × 8~24) · 종이 안 x 174~486, y 0~78    · —                   · 종이 글은 종이 위 84 부터. 집게 양옆 빈자리(174×78 · 162×78)에 "남은 시험" · "경고" 작은 어두운 칩 (a·b·c)
+  제목 줄                       · 종이 글 맨 위                       · 612 × 52            · "업체 선정서" Heading 왼쪽 · "오늘 2/3건" 칩 Label 오른쪽 (c 는 높이가 모자라 제목 줄이 왼쪽 쪽지로 간다)
+  요청서 요약 (a·b)             · 제목 줄 아래                        · 612 × 약 111         · 세 칸 한 줄: 품명·규격 · 예정가격 · 합격기준 (이름 Caption · 값 BodyStrong / Number), 4px 테두리 + 점선 칸막이
+  업체 표 (a·d)                 · 요약 아래 (d 는 제목 아래)            · 612 × 약 585 (d 약 690) · 세 열 각 약 199(글 폭 179). 머리 줄 업체 이름 Label(갈색 띠) · 줄마다 위에 이름 띠 Tag(이름은 첫 열에만) · 값 두 줄까지 · 맨 아래 선정 버튼 68.
+                                                                                            고른 열은 머리가 파랗고, "선정" 도장은 그 열의 선정 칸에 버튼 대신 찍는다 (이름 옆에 도장 자리가 없다)
+  업체 한 장 (b)                · 요약 아래                           · 612 × 약 380         · 갈색 머리(업체 이름 Label · n/3 · 선정 버튼 68 × 236 오른쪽) · 여섯 줄(이름 Caption 214 열 | 값 한 줄)
+  색인 탭 (b)                   · 클립보드 오른쪽 끝 − 16 (판 밑에 끼움), y 168 부터 · 396 × 약 100 셋, 사이 14 · 이름 BodyStrong · "88.4%" Number · "PC-3F2A" Number. 앞 장 = 종이 색, 나머지 회색
+  업체 띠 (c)                   · 종이 글 맨 위부터                    · 612 × 약 250 셋, 사이 10 · 머리(이름 Label · 선정 버튼 68 × 236) · 칸 3 × 2 (이름 띠 Tag · 값)
+  함정 체크리스트 쪽지 (a·c)      · a 오른쪽 1124 · c 왼쪽 150             · a 440 · c 420 폭     · 종이 쪽지(5px 선 + 8 그림자) · 칸 띠 Label · 네모 칸 + 항목 Body · "시험을 시작하면 남은 시험 −1" Caption
+  버튼 넷 (a·b·c)               · 오른쪽 열 아래, 아래 끝 y 1040        · 폭 400~440 × 84, 사이 14 · AI 분석 · 남은 n회 [A] · 시험하기 [Enter] · 시험 없이 승인 [0] · 닫기 [Esc] (BodyStrong + 키 Code)
+  옆 판 (d)                     · 1080, 170 ~ 1040                     · 520 × 870            · 어두운 판(시험 제어반과 같은 꼴 6px 선 + 10 그림자). 요약 줄 · 남은 시험 | 경고 · 함정 체크리스트 · 버튼 2 × 2 (84)
+  오른쪽 위 일차 · 일시정지       · 여백 24                              · 120 높이            · 앞 시안 그대로. 옆 판·탭·버튼 열은 그 아래(y 150 넘어서)에 둔다
+
+  ── 지킨 것 ─────────────────────────────────────────────────────────────────────────────────────
+  글자는 역할 클래스(.t-hero … .t-code, .t-tag 포함)로만. 자간 없음. 줄 바꿈은 띄어쓰기에서만(word-break: keep-all). 가운데 맞춤 글자(버튼·칩·탭·도장)는 .vc 로 상하 가운데(measureVc).
+  숫자 역할에는 숫자·기호·단위만 ("원·건·회"는 둔다). 좁은 칸의 값은 띄어쓰기에서 두 줄로 나눴다 — "직접생산 / (자체 공장)", "24,398,400원 / 88.4%".
+  누르는 것은 모두 높이 68 이상 (선정 버튼 68, 아래 버튼 84, 탭 약 100). 업체 수 · 칸 · 함정 · 버튼 동작은 지금 게임 그대로다. 값(금액·업체·컴퓨터)은 예시이고 업체명은 가상이다.
+  글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<style>
+  /* 제목 글꼴: 저장소의 티몬 몬소리체를 상대 경로로 먼저 쓴다. 게시본에는 이 파일을 올리지 않는다(라이선스) → 그때는 Do Hyeon */
+  @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
+  /* Layout: the 420x200 press-lab room drawn by whole-pixel scaling under one 1920x1080 UI frame scaled with it; the designer's portrait clipboard (x6) holds the vendor papers, with a side column, index tabs or a side board around it per draft */
+  :root {
+    --bg: #141821;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --ink: #11141a;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --paper: #edf1f3;
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --pass: #3d7dff;
+    --fail: #ff5543;
+    --warn: #f0a020;
+    --box-edge: #7a5531;
+    --cb-paper: #f7f6f1;          /* 디자이너 클립보드 맨 위 종이 색 (ui_clipboard.png) */
+    --cb-rule: #cfd1cf;           /* 같은 그림의 옅은 회색 — 종이 위 점선 */
+    --pick: color-mix(in srgb, var(--pass) 8%, var(--cb-paper));
+    --ai: color-mix(in srgb, var(--warn) 32%, var(--cb-paper));
+    --ai-ink: color-mix(in srgb, var(--warn) 62%, var(--paper-ink));
+    --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;   /* 숫자 글꼴에 없는 한글은 본문 글꼴로 */
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden; background: var(--bg); color: var(--panel-ink);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) — 앞 시안과 같은 블록 ---------- */
+  .t-hero          { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 1;    --vc: var(--vc-hero, 0px); }
+  .t-title         { font-family: var(--font-display); font-weight: 400; font-size: 64px;  line-height: 1;    --vc: var(--vc-title, 0px); }
+  .t-heading       { font-family: var(--font-display); font-weight: 400; font-size: 46px;  line-height: 1.05; --vc: var(--vc-heading, 0px); }
+  .t-label         { font-family: var(--font-display); font-weight: 400; font-size: 32px;  line-height: 1.1;  --vc: var(--vc-label, 0px); }
+  .t-body          { font-family: var(--font-body);    font-weight: 400; font-size: 26px;  line-height: 1.35; --vc: var(--vc-body, 0px); }
+  .t-body-strong   { font-family: var(--font-body);    font-weight: 700; font-size: 26px;  line-height: 1.35; --vc: var(--vc-body-strong, 0px); }
+  .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption, 0px); }
+  .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3;  --vc: var(--vc-caption-strong, 0px); }
+  .t-tag           { font-family: var(--font-body);    font-weight: 700; font-size: 17px;  line-height: 1.1;  --vc: var(--vc-tag, 0px); }
+  .t-dialog        { font-family: var(--font-body);    font-weight: 400; font-size: 39px;  line-height: 1.3;  --vc: var(--vc-dialog, 0px); }
+  .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; --vc: var(--vc-number, 0px); }
+  .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1;    --vc: var(--vc-number-lg, 0px); }
+  .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2;  --vc: var(--vc-code, 0px); }
+  h1, h2, h3, b, small, kbd, th, button, dt, dd, li { font: inherit; }
+  .vc { position: relative; top: var(--vc, 0px); }
+
+  /* 찍기 모드 (?shot=): 시안 보기 도구를 숨기고 움직임을 멈춰 게임 화면과 같은 1920×1080 한 장으로 */
+  html[data-shot] .tool { display: none; }
+  html[data-shot] #stage { width: 1920px; height: 1080px; }
+  html[data-shot] *, html[data-shot] *::before, html[data-shot] *::after { animation: none !important; transition: none !important; }
+
+  /* ---------- UI 틀: 1080p 기준 (도트 1 = 6px) ---------- */
+  .frame { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; pointer-events: none; z-index: 1; word-break: keep-all; }
+  .frame > * { position: absolute; }
+  .scr { inset: 0; z-index: 5; }
+  .scr > * { position: absolute; pointer-events: auto; }
+  .dim { inset: -6000px; z-index: 4; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+
+  .hud { right: 24px; top: 24px; z-index: 9; display: flex; gap: 16px; align-items: stretch; pointer-events: auto; }
+  .day {
+    display: grid; place-items: center; height: 120px; box-sizing: border-box; padding: 0 30px;
+    background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+  }
+  .pause {
+    width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 0;
+    background: var(--panel); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line); cursor: pointer;
+  }
+  .pause i { width: 16px; height: 48px; background: var(--panel-ink); }
+  .toast {
+    left: 50%; top: 40px; transform: translateX(-50%); z-index: 10; pointer-events: none;
+    background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
+    padding: 13px 36px; white-space: nowrap;
+  }
+
+  /* ---------- 클립보드 (디자이너 PNG ×6) 와 종이 ---------- */
+  .cb { top: 6px; width: 744px; height: 1068px; z-index: 2; }
+  .cb-art { position: absolute; left: 0; top: 0; width: 744px; height: 1068px; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .cb-paper {
+    position: absolute; left: 42px; top: 72px; width: 648px; height: 924px; box-sizing: border-box;
+    padding: 84px 18px 18px; display: flex; flex-direction: column; gap: 10px; color: var(--paper-ink);
+  }
+  .cb-paper > * { flex: none; }
+  /* 집게 양옆 빈자리 (종이 안 x 0~174 · 486~648, y 0~78) */
+  .cz { position: absolute; top: 5px; }
+  .cz.l { left: 10px; width: 152px; }
+  .cz.r { left: 494px; width: 144px; }
+  .chip-st {
+    display: grid; gap: 2px; justify-items: start; padding: 5px 12px 7px; box-sizing: border-box; width: 100%;
+    background: var(--panel); color: var(--panel-ink); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line);
+  }
+  .chip-st span { color: var(--muted); white-space: nowrap; }
+  .chip-st b { color: var(--accent); white-space: nowrap; }
+  .dots { white-space: nowrap; }
+  .dots i { font-style: normal; color: var(--fail); }
+  .dots s { text-decoration: none; opacity: 0.45; }
+
+  .trow { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 52px; }
+  .trow h2 { margin: 0; white-space: nowrap; }
+  .count { padding: 6px 14px; white-space: nowrap; background: var(--panel); color: var(--accent); border: 3px solid var(--line); }
+
+  /* 요청서 요약 (P01 칸 표와 같은 꼴) */
+  .sum3 { margin: 0; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.98fr) minmax(0, 1.1fr); border: 4px solid var(--paper-ink); }
+  .sum3 > div { display: grid; gap: 2px; align-content: start; padding: 8px 12px 9px; min-width: 0; }
+  .sum3 > div + div { border-left: 4px dotted var(--cb-rule); }
+  .sum3 dt { color: var(--paper-muted); white-space: nowrap; }
+  .sum3 dd { margin: 0; }
+
+  /* 업체 표 (a · d): 지금 게임 B 표 — 세 열, 줄마다 위에 얇은 이름 띠(이름은 첫 열에만), 업체 사이 세로선 */
+  .vt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 4px solid var(--line); background: var(--cb-paper); }
+  .vt > div { position: relative; min-width: 0; padding: 0 10px 8px; }
+  .vt > .c2, .vt > .c3 { border-left: 4px solid var(--paper-ink); }
+  .vt > .hd { background: var(--box-edge); color: var(--cb-paper); padding: 8px 10px 6px; border-bottom: 4px solid var(--line); white-space: nowrap; }
+  .vt > .hd.c2, .vt > .hd.c3 { border-left-color: var(--line); }
+  .vt > .cap { padding: 4px 10px 2px; border-top: 3px dotted var(--cb-rule); color: var(--paper-muted); white-space: nowrap; }
+  .vt > .cap.first { border-top: 0; }
+  .vt > .pk { padding: 8px 6px 10px; border-top: 4px solid var(--paper-ink); }
+  .vt > .is-chosen:not(.hd) { background: var(--pick); }
+  .vt > .is-ai:not(.hd) { background: var(--ai); }
+  .vt > .cap.is-ai { white-space: normal; }
+  .blk { display: block; }
+  .pct { color: var(--paper-muted); }
+  .ai-note { display: block; color: var(--ai-ink); }
+  .vt.roomy > div { padding-bottom: 14px; }
+  .vt.roomy > .cap { padding: 7px 10px 3px; }
+  .vt.roomy > .hd { padding: 12px 10px 10px; }
+  .vt.roomy > .pk { padding: 12px 6px 14px; }
+  .pick-stamp {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%) rotate(-8deg);
+    padding: 4px 8px; border: 3px solid currentColor; background: var(--cb-paper); white-space: nowrap; color: var(--pass);
+  }
+  /* 좁은 열(a · d): 이름(약 150) 옆에 도장(약 82) 자리가 없어(열 안 179) 머리를 파랗게 칠하고, "선정" 도장은 그 열의 선정 칸에 버튼 대신 찍는다 */
+  .vt > .hd.is-chosen { background: color-mix(in srgb, var(--pass) 72%, var(--box-edge)); }
+  .vt > .pk { display: grid; place-items: center; min-height: 68px; }
+  .vt > .pk .pick-stamp { position: static; transform: rotate(-8deg); padding: 6px 18px; border-width: 5px; }
+  .nw { white-space: nowrap; }
+
+  /* 버튼 (앞 시안 .sheet-btn) */
+  .btn {
+    width: 100%; height: 84px; flex: none; box-sizing: border-box; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    box-shadow: 0 7px 0 var(--line); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap; padding: 0 12px;
+  }
+  .btn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+  .btn:active:not(:disabled) { transform: translateY(7px); box-shadow: none; }
+  .btn:disabled, .btn.is-off { cursor: default; box-shadow: none; transform: translateY(7px); background: var(--rule); color: var(--paper-muted); border-color: var(--paper-muted); }
+  .btn.is-off { cursor: pointer; }
+  .btn.is-ready { background: var(--accent); color: var(--accent-ink); }
+  .btn .key { padding: 0 7px; border: 3px solid currentColor; }
+  .pick-btn { height: 68px; box-shadow: 0 6px 0 var(--line); border-width: 4px; padding: 0 4px; }
+  .pick-btn:active:not(:disabled) { transform: translateY(6px); }
+  .pick-btn.is-chosen { background: var(--accent); color: var(--accent-ink); }
+  .ai-btn i { width: 34px; height: 26px; border: 4px solid currentColor; box-sizing: border-box; position: relative; flex: none; }
+  .ai-btn i::after { content: ""; position: absolute; left: 4px; right: 4px; top: 7px; height: 4px; background: currentColor; }
+
+  /* 오른쪽 열 (a · b · c): 위에 쪽지·탭, 아래 끝에 버튼 넷 */
+  .side { top: 156px; bottom: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+  .acts { display: grid; gap: 14px; padding-bottom: 7px; }
+  .acts .rule { margin: 0 0 -2px; color: var(--muted); text-align: center; }
+
+  /* 종이 쪽지 (함정 체크리스트 · 요청서 요약) */
+  .memo { box-sizing: border-box; display: grid; gap: 12px; padding: 0 22px 18px; background: var(--paper); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 8px 8px 0 var(--line); }
+  .secbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px; white-space: nowrap;
+    background: var(--box-edge); color: var(--cb-paper); border-block: 4px solid var(--line);
+  }
+  .secbar small { color: color-mix(in srgb, var(--cb-paper) 78%, var(--box-edge)); }
+  .memo > .secbar { margin: 0 -22px; border-top: 0; }
+  .cb-paper > .secbar { margin: 0 -18px; }
+  .checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .checks li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start; }
+  .checks li::before { content: ""; width: 22px; height: 22px; box-sizing: border-box; margin-top: 7px; border: 4px solid currentColor; }
+  .rule-line { margin: 0; color: var(--paper-muted); }
+  .rows { margin: 0; display: grid; }
+  .rows > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
+  .rows dt { color: var(--paper-muted); }
+  .rows dd { margin: 0; min-width: 0; }
+
+  /* b: 업체 한 장 + 색인 탭 */
+  .vs { border: 4px solid var(--line); background: var(--cb-paper); }
+  .vs.is-chosen { background: var(--pick); }
+  .vs-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 14px; background: var(--box-edge); color: var(--cb-paper); border-bottom: 4px solid var(--line); white-space: nowrap; }
+  .vs-head .who { display: flex; align-items: center; gap: 14px; }
+  .vs-head .nth { color: color-mix(in srgb, var(--cb-paper) 70%, var(--box-edge)); }
+  .vs-head .pick-stamp { position: static; transform: rotate(-8deg); }
+  .vs-head .pick-btn { width: 236px; flex: none; }
+  .vrows { margin: 0; display: grid; padding: 0 14px; }
+  .vrows > div { display: grid; grid-template-columns: 214px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 5px 8px 6px; margin: 0 -8px; border-bottom: 3px dotted var(--cb-rule); }
+  .vrows > div:last-child { border-bottom: 0; }
+  .vrows > div.is-ai { background: var(--ai); }
+  .vrows dt { color: var(--paper-muted); }
+  .vrows dd { margin: 0; min-width: 0; }
+  .vrows .pct { margin-left: 14px; }
+  .tabs { top: 168px; z-index: 1; display: grid; gap: 14px; width: 396px; }
+  .tabs-cap { margin: 0 0 -4px 30px; color: var(--muted); white-space: nowrap; }
+  .tab {
+    display: grid; gap: 4px; justify-items: start; text-align: left; cursor: pointer; box-sizing: border-box; width: 100%;
+    padding: 12px 18px 12px 34px; background: var(--rule); color: var(--paper-ink);
+    border: 5px solid var(--line); box-shadow: 8px 8px 0 var(--line);
+  }
+  .tab.is-front { background: var(--cb-paper); }
+  .tab.is-chosen:not(.is-front) { background: color-mix(in srgb, var(--pass) 18%, var(--rule)); }
+  .tab .tname { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  .tab .tname .mark { color: var(--pass); padding: 0 6px; border: 3px solid currentColor; }
+  .tab .ai-chip { padding: 3px 7px; background: var(--ai); color: var(--ai-ink); border: 3px solid currentColor; }   /* 뒤쪽 장에 붙은 AI 표시를 탭에서 알린다 */
+  .tab .tvals { display: flex; align-items: baseline; gap: 20px; white-space: nowrap; }
+  .tab .tvals .pct { color: var(--paper-muted); }
+
+  /* c: 업체 띠 */
+  .vb { border: 4px solid var(--line); background: var(--cb-paper); }
+  .vb.is-chosen { background: var(--pick); }
+  .vb-head { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 14px; background: var(--box-edge); color: var(--cb-paper); border-bottom: 4px solid var(--line); white-space: nowrap; }
+  .vb-head .who { display: flex; align-items: center; gap: 14px; }
+  .vb-head .pick-stamp { position: static; transform: rotate(-8deg); }
+  .vb-head .pick-btn { width: 236px; flex: none; }
+  .vb-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vb-cells > div { min-width: 0; padding: 4px 10px 6px; }
+  .vb-cells > div:nth-child(3n + 2), .vb-cells > div:nth-child(3n) { border-left: 4px solid var(--paper-ink); }
+  .vb-cells > div:nth-child(n + 4) { border-top: 3px dotted var(--cb-rule); }
+  .vb-cells > div.is-ai { background: var(--ai); }
+  .vb-cells .cap { display: block; color: var(--paper-muted); white-space: nowrap; }
+  .vb-cells .ai-note { white-space: normal; }
+
+  /* d: 옆 판 (시험 제어반과 같은 어두운 판) */
+  .board {
+    top: 170px; bottom: 40px; width: 520px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;
+    padding: 20px 26px 26px; background: var(--panel); color: var(--panel-ink); border: 6px solid var(--line); box-shadow: 10px 10px 0 var(--line);
+  }
+  .board > * { flex: none; }
+  .bd-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; white-space: nowrap; }
+  .bd-head h2 { margin: 0; }
+  .bd-head .no { color: var(--muted); }
+  .board .rows > div { border-bottom-color: var(--panel-2); grid-template-columns: 130px minmax(0, 1fr); }
+  .board .rows dt { color: var(--muted); }
+  .bd-stat { display: grid; grid-template-columns: 1fr 1fr; border: 4px solid var(--line); background: var(--panel-2); }
+  .bd-stat > div { display: grid; gap: 2px; padding: 8px 16px 10px; }
+  .bd-stat > div + div { border-left: 4px solid var(--line); }
+  .bd-stat span { color: var(--muted); }
+  .bd-stat b { color: var(--accent); white-space: nowrap; }
+  .board .secbar { margin: 0 -26px; background: var(--panel-2); color: var(--panel-ink); border-color: var(--line); }
+  .board .secbar small { color: var(--muted); }
+  .board .rule-line { color: var(--muted); }
+  .bd-acts { margin-top: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; padding-bottom: 7px; }
+  .bd-acts .btn { padding: 0 8px; gap: 10px; white-space: normal; text-align: center; }   /* 반 폭이라 "업체를 먼저 고르세요" 는 띄어쓰기에서 두 줄 */
+  .bd-acts .ai-btn i { display: none; }   /* 반 폭에 아이콘까지 넣으면 "AI 분석 · 남은 2회" 가 두 줄이 된다 */
+  .board .btn:not(.is-ready):not(:disabled):not(.is-off) { background: var(--panel-2); }
+
+  /* ---------- 시안 보기 도구 (게임 UI 가 아니다 — 1920 틀 밖의 작은 도구라 역할 표를 쓰지 않는다. 찍기 모드에서는 숨긴다) ---------- */
+  .tool {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; pointer-events: none;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  }
+  .tool-box {
+    pointer-events: auto; width: min(1240px, 100%); max-height: 46vh; overflow: auto; box-sizing: border-box;
+    display: grid; gap: 8px; padding: 10px 12px 12px; font-family: var(--font-body); font-size: 12px;
+    background: color-mix(in srgb, var(--bg) 92%, transparent); border: 2px dashed var(--accent);
+  }
+  .tool.is-collapsed { justify-content: flex-end; }
+  .tool.is-collapsed .tool-box { width: auto; }
+  .tool.is-collapsed .tool-head h2, .tool.is-collapsed .tool-body, .tool.is-collapsed #toolReset { display: none; }   /* 접으면 "펴기" 하나만 — 폰 가로에서 오른쪽 아래 버튼을 덮지 않게 */
+  .tool.is-collapsed .tool-box { padding: 6px; }
+  .tool-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+  .tool-head h2 { margin: 0; font-family: var(--font-data); font-size: 13px; font-weight: 400; color: var(--accent); }
+  .tool-head h2 small { margin-left: 8px; font-family: var(--font-body); font-size: 11.5px; color: var(--muted); }
+  .tool-btns { display: flex; gap: 6px; }
+  .tool-body { display: grid; gap: 8px; }
+  .groups { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .grp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .grp > span { margin-right: 2px; color: var(--muted); white-space: nowrap; }
+  .seg {
+    font-family: var(--font-body); font-size: 12px; font-weight: 500; line-height: 1.2; padding: 4px 8px; cursor: pointer; white-space: nowrap;
+    background: var(--panel-2); color: var(--panel-ink); border: 2px solid var(--line);
+  }
+  .seg:hover { border-color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .seg kbd { margin-right: 4px; font-family: var(--font-data); font-size: 11px; color: var(--muted); }
+  .seg[aria-pressed="true"] kbd { color: var(--accent-ink); }
+  .why { margin: 0; color: var(--muted); line-height: 1.45; }
+  @media (hover: none) { .seg kbd { display: none; } }
+</style>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<div class="frame" id="frame">
+  <div class="dim"></div>
+  <div class="hud"><span class="day t-heading"><span class="vc">4일차</span></span><button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button></div>
+  <div class="scr" id="scr" role="dialog" aria-label="업체 선정서"></div>
+  <div class="toast t-heading" id="toast" hidden><span class="vc" id="toastText"></span></div>
+</div>
+
+<aside class="tool" id="tool" aria-label="시안 보기 도구">
+  <div class="tool-box" id="toolBox">
+    <div class="tool-head">
+      <h2>세로 클립보드 배치 초안<small>안 넷 · 상태 둘 · 업체 선정 · AI 분석 · 탭(B)을 눌러 볼 수 있다 · 키 A~D 안, 1·2·3 업체, 0 승인, Enter 시험하기, Esc 닫기, ←→ 탭</small></h2>
+      <div class="tool-btns">
+        <button class="seg" id="toolReset" type="button">이 상태 처음으로</button>
+        <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
+      </div>
+    </div>
+    <div class="tool-body">
+      <div class="groups" id="groups"></div>
+      <p class="why" id="why"></p>
+    </div>
+  </div>
+</aside>
+
+<script>
+(() => {
+const $ = (s) => document.querySelector(s);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+/* ---------- 찍기 모드: ?shot=<안>&state=<상태> (맨 위 주석의 id 목록) ---------- */
+const QS = new URLSearchParams(location.search);
+const SHOT = (QS.get('shot') || '').toLowerCase() || null;
+const SHOT_STATE = (QS.get('state') || '').toLowerCase() || null;
+if (SHOT) document.documentElement.dataset.shot = SHOT;
+
+/* ---------- 디자이너 그림 (Game/Assets/Art — data URI, 파일은 고치지 않는다) ---------- */
+const IMG = {
+  clipboard: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAACyCAYAAACA/Kt6AAADMklEQVR42u3aMY7TQBhA4RwEiZI7bLP9HoIG0XMKOko4AxUNDbeIoKZEFHQ0UC6aSP9q4rUT26zifyafpaddJbbi9cubsUe7213J9uz5i/tT7Gx9yf775/eB/df9KKR3JLsI/fT5y4Fh2fH623cfSO9N+JjQkE444TZD+hXezbZILXyKEN4bZ0VP3cW2ylLhPf3t9Zd4dNibc2G2JltB2a9XLf6R8HhWLcQB9e8ZZNfnmIEWpB8Jr4e8THKnhGecMrILP5I+Jfzl6zfpyHhxyzllukaLhNeUgzMOn+XEM5FpminOyjl1JTzjqNOs8Dgo2FJsDzRReDno54/vmwkfe2K49BfnKT57i+G+aeHDG6NL3VD9z2eNXeBLC7+5vRu9gWtGeFy0qW/uOQnlAgRTN171PmuEj53jVsL371/d//r28VHtTQkvJ3vqkWOu8DmsFT48R8I3GtIvITzTkN6s8Kd6Rl5Dq8/oY8JjPk8tPOMqXwvP6M0WvnQYzkoW4akLt/ByZYWf+3fiVthqabXJwnGFhUPhUDgUTrjCr1l4+pU2KBzmcCgcCidc4QonXOGEKxwKh5U2KBzmcCgcCofCoXAonHCFK1zhVtoIV7iLaA6HwqFwKBwKh8KhcCgcVtqgcMLN4QonXOGEKxwKh8KhcCgcVtqgcJjDoXAonHCFE65whROucMIVDittUDjM4VA4FA6FQ+FQOBROuMKttBGucMLN4VA4FA6FQ+FQOBQOhcNKGxROuDmccIUrnHCFE65wKBwKh8JhpQ0KhzkcCofCoXDCFa5wwhVOuMJdRCttUDjM4VA4FA6FQ+FQOBQOhRNupU3hhJvDCVc4FA6FQ+FQOBQOhcNKGxQOczjhCle4whVOuMIJVzgUDoXDShsUDnM4FA6FQ+FQOOEKVzjhCifcShsUDnM4FA6FI3XhaI/VhRfK62VH5KO4CW5u7w6ig1WFox3qsoNFwtHuUL5YeLxZMxwykJPVwocoqE0mhZc3Twkfqx5tUEf7ILwM2eeE1wfaL89+cymOD8LLFpXP+ZDYx88cP+f4eqg7tqi8YO7ri/B6JDyk1+LRB+F1N7XFDuiDod9/HU7uMlqrbJYAAAAASUVORK5CYII=',
+  bg: 'data:image/png;base64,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',
+  press: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAB+CAYAAAC6XDaRAAADNklEQVR42u2dPU4DMRBGcxAkSjqoaBASJRKHoKOn5gAUSLRUnIGGhpYTRNyAhgNAAQUFyEgbjLHX3t3x/4v0SWhJSPwy4/kydvBqlfi2tb3zlVKr1m9qkJ8vV0nUDVAiNHKkvj3uLtbLxa+qAikVIbGBPh8fOnW7t/9VFND10zpIOYEqaDYVCfTu/iFIOYG6nhegAAXoZKCX1zdB8gHVIUjK9rzF2ipJoCkjVF07ODr5oyhAUxvt1vUD9OP9FQnoD9BQb2lKFZ+5j61FIWPcFOGlQEscXK7XNQq0pchzjcU3RvP3Y/evNkJTRvEAydRsoD3Mj75ehFm0XVCridBcb6oJUvlqE2wyoDVGtv6ahyg0IepwzUhteg6Vjs4x35kM6NwoXRLdUplRJNCa3UEIUNW1AujE6u6aQweYRQPNMUUsSXtvlS9tQCU8X1QfOmcgcx4Tmi3S9/NBFfmklENq3spxv+jNEQTQcoCGrmKigFXeKYtuKGBRkoW1SIt0U+YK9W6UvC9UYp/oMM6pFispUH0N3bauHutabKB6DyALUP3nFNeyR6j+Cce2UDUXaKytN3O25jSR8lmLRWtAa7uZQEP6EgBNEaE2uPq1XoGOcRmt8rZ3RV0bHtQrUJOLLYL/AQ3dFEXKM4cCFKAABWhyoLYiBVAiFGNfm7EfBeoy9r0D9XEJTnmp9l0rKT/24Yc5lKIEUIAC1A10bGloMtDe23dEKMYeY9+lsdfnToy9UMrr9YQ5lKLUAFDf98IBSoQCFKAAxdhj7Fvo2JvpTspjm8osSrTvqPKiQNnBTISWC9S39AHQFBE6kDdNPMZewNibYY2xX1sLFB17qnxjVZ4Nt5Fsk2kbAErKlwmUbtNEoHyTLmHHvvduEx37Gjr2pPyCouTavwNQoQ23AMWHAhSgAAVoMcaejn0EY9/zZ3mMPXMoDWaAEqEABShAJx5DCVCMPR17jD0pzzIyVb5GoKzLR4jQkBOtAUrKA5RuE0CJ0KKAus63bOUo35D/iiMONOScttOz8x8tOest9d/wAY0WoQB1AEURDvlDy7UBysmxcsUMoAAFaH9AB0uBlmkD9ODoBAkIHxpB3wQyL0yxtdX/AAAAAElFTkSuQmCC',
+  ram: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAAOCAYAAABgmT8gAAAAZUlEQVR42mNgIBHIyKv/pydmoDUAWfL7aRddMN089OmgHl0wWR6idxKieRIFEecvnh8WGO4hGMYW5UNJHsVDQ90z8Dw3XDyD00ND1TNYPTSUPYPhoeHgGbiH2nqnDQs8/Ouh4YABw0jU7GwBvr8AAAAASUVORK5CYII=',
+  valve: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAcCAYAAAB2+A+pAAAAz0lEQVR42mNgGAWjYBTQA8jIq/9Hx3Sz+PzF8//Xbd7xv613Gu0txuZTuvgc5lNcmKYWg4IWF6aqxcQEL02CnVDw0izYQQaAUi8yxuY7ZHmqBDu6oTCLvn/7CMfolhNrMd6oQTYQ3UKQBegOINViWHmA02KYq9AtQ3YEshpiEyBRFmOzEB3DLAbpISYBIocm1SwmhKlm8QN3GxSL8RU2sOggymJ8cQyzlNQ4JmgxMb4mJ1XjLG4HRT6me8lFKJHQpKYCGRCXWkAyporF9KwWAWBRWEb5HqOsAAAAAElFTkSuQmCC',
+  wheel: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAAPCAYAAABNwOWEAAACaklEQVR42u2aMU7EQAxFcxAkSrqlokFIlEgcgo6emgPQ0VJxBhoaWm5CwwW4wCKv9Fd/LXvGniRLEhJppEXMs/3jGWdmkq4zrpPTs620n8/NFr+74IX+urWyffyu7DLY5jHFnWUwS/t+3ISM4P/SH43tZFlpXzdXTX5Xdlksj6Ewy51hhP8WAzBSYtHv9fzCnBhRFr9b/LayT88vf+J31euzevyEWHYqAAajCIYRNsQGLFYHxJMiysrFsegqr1mJ1WIzMcNGq17YaGUzfueiF3lr1asLbYTdw1awOgDPsWbB86TIsKVZarHwpfmM36H0trBZv1PXG3k6R/2iuIb0AsSjoCaYq2aJ1XyJvbt/2DVLrNjQyx/PrydYbyamrhdVr+bX0xuNOaIXrUUv5+1Yeg8GNHd8e//YXl7f7pq3DBiSRZKZ5QrvDcqaX72pmIPeMf1mWWtTH2W5HUuv+0gRCAZqNwvBomXYPn5LLG6WVeGXrhcVr69fXjLMRW/nVQ7MhJaZxGy2cgzN6k1FRm/0yTAlvdFKmcmvXgNPWW/HR3Itazs+itEM27LWWB6rY4iyVuxWYqN6rbP4Oej1lg3SsvktraGnqHdfxbwkuTOBKmApwQgiw3qCS6w3OLMxW0eO+nSlppePqcbQy5W2pjd72rCE/HZ6RnjnhSXHHitBZFl9kyJsadZnY2ZGD4ISqzdREb8YnDwJSjF7G7Uayy8mlp5f17nVvDc6Q7L6Jh3Lb1/Wq+oe670JK/n1+s/pXh0jvwfv3D0o8r7+P7PeJqr2zYzetNZY7r/mKPmR0voV2PhfF/JgHtvn0nP0CxjvlMUbizOvAAAAAElFTkSuQmCC',
+  door: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAsCAYAAADGiP4LAAABj0lEQVR42u2bKw4CMRCG9yAkSBwoDCFBknAIHB7NAVBgUZwBg+EA+A03wJBgMSAhJSnpPrqdttPSyY74V+w27fTLTB/Tbtbp9t4svTLxyC95EMlGKNf/A3Q4nlC13u4KHaBafwEQllvqOkCx/gogX/L/BoRtfy0g8dFF88USBEh+l+VHkxlYEECY9icBCFJ3qwGR9yDdWEAFkI/9YECb870gaoAg77wAvZ6Pr6gCEm2pCgKIsgcFB0Q9xBhQKoBkqDGgGkA8SHOIMSAGxIASBcR7MYfdcLkxart5iP3egGRy2xaQeBcTUJ33yPLegJrSnxQAmdK3KIDkbl4VJUC6IyM0QLoEtyugWGMQ5AAgyRCLCei26tcKDVCIQTomoOt0XNF+MIwDKPVpXgUky6uAgk7zFBaKJkCtP/YxhRgDMsxifHDYlqPn8prsr4BcLxy5AiqnIpoEAYRpP+r1l1QAYdqvBSQK2NzGSg0Qlv3sQa4exIA4xNxDLPY0jw2I/DqorOQB2Rho2xnq9Wf8u0GzPuvnbts+SyMwAAAAAElFTkSuQmCC',
+  plate: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAMCAYAAADBJPs9AAAAiElEQVR42mNgAAIZefX/tMAMUDCkzQcxfj/togmGWdRz5AVNMMz8Twf1aILBgURrC0BYa24/TTDM/KdVejTBowE0GkCjAUS/AAIJUCtgYGYhB5C8fRXVAgZmFnIAzdE3pVrAwMwaTUGjWWw0gOgTQLS0AIRBZQYtMMx8UJlBC4zSmh7tamA3HwAaG7iIG45SQwAAAABJRU5ErkJggg==',
+  wallclip: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAWCAYAAADJqhx8AAAAqElEQVR42mNgwAFk5NX/I2MGUgFIU1vvNDAmaAC6bcRiuObv3z6C8fmL5/8j89ExSA6kBobBhsA0xKUWgDGIv27zDjC2svcCYxgfWQ7uNRDx7MkdsGaYLfgwQQNgXsGGQWpeXVoBpvEagAvDDMDrAly2IxswMC4Y2DBAN2C4xwIxBuB0ATEYqwtgBQchDNKM1QWgQAKZen5qMlEYwwWwfE8qRimVyC3SAASpXrnCKuLdAAAAAElFTkSuQmCC',
+  worker: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABTElEQVR42u2YsQrCQAyGfRCho5vuLt19CAfF3bmPIK6+hIMILq6CqxQfouCqoA4OlVRSzuvd9aiF5CSBH2w49P/S85K205GQkJCQkJCQkGgtulEvd4m98Ve2qChL+vnt8BFLEJtxEwAIrtlAqOZVky4AVhAIoBsMCkA3FwxA3d73ESkE/DhU8heRA7QhcoD7ad1I7ADUqtrMmtaTAjStvgpBZj5dTa2V9s3Dd5BABA8Q/BbyAfA5pVh04yCr7/N/sIl03/t0ZRMMmg7iyez5uBYaTLaF8DoI4zikwefl8VICYD49pzy3D1ZZnTTBfBQnXzlYwwoCzYOpzW5fgtiEa9hA6AB1878AyBb6xzugNiqfZ2BsdGwAwBACDONRKXzzoOb09ezGCDj3XWI9ToApbF4uANbjhApguisCIAAO8+PZvHLi2PIsASheJ74BQslZltDAopUAAAAASUVORK5CYII=',
+};
+
+/* ---------- 예시 값: 4일차 압착 요청서 (P01-P04 시안의 d4 예시 = GameDesign 5.1 T-013 [정상 · 담합 A · 담합 B], 순서는 섞었다) ---------- */
+const REQ = { day: 4, n: 2, of: 3, no: 'No. QA-2026-4127', buy: '레미콘 · 25-24-150', budget: 27600000, crit: '압축강도 24 MPa 이상' };
+const VENDORS = [
+  { name: '동해산업', bid: 24398400, perf: '26.1 MPa', factory: true, acc: null, rec: 15, pc: 'PC-3F2A' },
+  { name: '가람레미콘', bid: 25198800, perf: '27.8 MPa', factory: true, acc: null, rec: 23, pc: 'PC-7C1E' },
+  { name: '누리건자재', bid: 24420000, perf: '25.9 MPa', factory: true, acc: null, rec: 11, pc: 'PC-3F2A' },
+];
+const BEST = 1;
+// AI 분석기가 표시하는 차례 (ProcurementRules.Findings 의 칸과 이유 — P01-P04 시안 그대로)
+const FINDINGS = [[2, 'pc', '같은 컴퓨터로 입찰'], [0, 'pc', '같은 컴퓨터로 입찰']];
+// 함정 체크리스트 (지금 게임 LabRoomUI.TrapChecks 그대로, 4일차까지 넷 다)
+const TRAPS = ['입찰가가 예정가격의 84.2%보다 낮음', '생산 방식이 유통 (직접생산 미확인)', '중대재해 이력 있음', '다른 업체와 같은 컴퓨터로 입찰 (담합)'];
+const ROWS = [['bid', '입찰가 · 예정가격 대비'], ['perf', '제시 성능'], ['make', '생산 방식'], ['acc', '중대재해'], ['rec', '납품 실적'], ['pc', '입찰한 컴퓨터']];
+const won = (n) => `${n.toLocaleString('ko-KR')}원`;
+const pct = (v) => `${(v.bid / REQ.budget * 100).toFixed(1)}%`;
+
+const OPTS = {
+  a: { name: 'A 표를 좁게', cbX: 340, why: '지금 게임의 세 열 표를 종이 폭(612)에 그대로 — 값은 두 줄까지. 머리·요약·표·선정 버튼은 종이에, 체크리스트 쪽지와 버튼 넷은 오른쪽 열에. 통합이 가장 적게 바뀐다.' },
+  b: { name: 'B 업체마다 한 장', cbX: 370, why: '종이에는 업체 한 곳의 서류만 넓은 줄로(값이 한 줄). 오른쪽 색인 탭(P01 고르기와 같은 꼴)이 세 업체의 예정가격 대비 %와 입찰한 컴퓨터를 한눈에 보여 줘 최저가·담합을 탭에서 견준다.' },
+  c: { name: 'C 업체 띠를 위아래로', cbX: 600, why: '업체마다 가로 띠 하나, 같은 항목이 같은 x 자리라 위아래로 견준다. 선정 버튼이 그 업체 띠 머리에 붙는다. 종이가 띠로 꽉 차 요청서 요약·체크리스트는 왼쪽 쪽지로.' },
+  d: { name: 'D 클립보드 + 옆 판', cbX: 300, why: '클립보드에는 업체 서류 표만 — 줄 간격이 넉넉하다. 요청서 요약 · 남은 시험 · 경고 · 체크리스트 · 버튼은 오른쪽 어두운 옆 판(시험 제어반과 같은 꼴)에 모았다.' },
+};
+const STATES = { open: '업체 고르기 전', picked: '업체 고른 뒤 (AI 표시 하나)' };
+
+const S = { opt: 'a', state: 'open', picked: -1, ai: 0, front: 0 };
+function resetState() {
+  if (S.state === 'picked') { S.picked = BEST; S.ai = 1; S.front = BEST; }
+  else { S.picked = -1; S.ai = 0; S.front = 0; }
+}
+const marks = () => FINDINGS.slice(0, S.ai);
+const markOf = (i, key) => marks().find(([mi, mk]) => mi === i && mk === key);
+
+/* ---------- 조각 만들기 ---------- */
+function vcSpan(text) { return el('span', 'vc', text); }
+function keyHint(k) { return el('span', 'key t-code', k); }
+function stampEl() { return el('span', 'pick-stamp t-label', '선정'); }
+function dotsEl(n) {
+  const b = el('b', 't-number dots');
+  for (let i = 0; i < 3; i++) b.append(i < n ? el('i', null, '●') : el('s', null, '○'));
+  return b;
+}
+function chipSt(label, value) {
+  const c = el('div', 'chip-st status');
+  c.append(el('span', 't-tag', label));
+  if (typeof value === 'string') c.append(el('b', 't-number', value)); else c.append(value);
+  return c;
+}
+function clipZones(paper) {
+  const l = el('div', 'cz l'); l.append(chipSt('남은 시험', '2/2회'));
+  const r = el('div', 'cz r'); r.append(chipSt('경고', dotsEl(1)));
+  paper.append(l, r);
+}
+function titleRow() {
+  const r = el('div', 'trow');
+  r.append(el('h2', 't-heading', '업체 선정서'));
+  const c = el('span', 'count t-label'); c.append(vcSpan(`오늘 ${REQ.n}/${REQ.of}건`));
+  r.append(c);
+  return r;
+}
+// 요청서 요약 세 줄: 규격 번호("25-24-150")와 "24 MPa" 는 한 덩어리로 (하이픈·숫자 뒤에서 줄이 바뀌지 않게)
+function reqItems() {
+  const buy = el('dd', 't-body-strong'); buy.append('레미콘 · ', el('span', 'nw', '25-24-150'));
+  const crit = el('dd', 't-body-strong'); crit.append('압축강도 ', el('span', 'nw', '24 MPa'), ' 이상');
+  return [['품명·규격', buy], ['예정가격', el('dd', 't-number', won(REQ.budget))], ['합격기준', crit]];
+}
+function summary3() {
+  const d = el('dl', 'sum3 p2head');
+  for (const [name, dd] of reqItems()) { const c = el('div'); c.append(el('dt', 't-caption', name), dd); d.append(c); }
+  return d;
+}
+function reqRows() {
+  const rows = el('dl', 'rows');
+  for (const [name, dd] of reqItems()) { const r = el('div'); r.append(el('dt', 't-caption', name), dd); rows.append(r); }
+  return rows;
+}
+// 값 칸: narrow = 좁은 칸(띄어쓰기에서 두 줄), 아니면 한 줄
+function valueNodes(v, key, narrow) {
+  switch (key) {
+    case 'bid': return narrow ? [el('span', 't-number blk', won(v.bid)), el('span', 't-number blk pct', pct(v))]
+      : [el('span', 't-number', won(v.bid)), el('span', 't-number pct', pct(v))];
+    case 'perf': return [el('span', 't-number blk', v.perf)];
+    case 'make': {
+      const [a, b] = v.factory ? ['직접생산', '(자체 공장)'] : ['유통', '(외부 제품 구매)'];
+      return narrow ? [el('span', 't-body blk', a), el('span', 't-body blk', b)] : [el('span', 't-body', `${a} ${b}`)];
+    }
+    case 'acc': {
+      if (!v.acc) return [el('span', 't-body blk', '없음')];
+      return narrow ? [el('span', 't-body blk', '1건'), el('span', 't-body blk', `(${v.acc})`)] : [el('span', 't-body', `1건 (${v.acc})`)];
+    }
+    case 'rec': return [el('span', 't-number blk', `${v.rec}건`)];
+    default: return [el('span', 't-number blk', v.pc)];
+  }
+}
+function pickText(i) { return S.picked === i ? '선정한 업체' : S.picked >= 0 ? '이 업체로 바꾸기' : '이 업체 선정'; }
+function pickBtn(i, withKey) {
+  const b = el('button', `btn pick-btn t-body-strong${S.picked === i ? ' is-chosen' : ''}`);
+  b.type = 'button'; b.append(vcSpan(pickText(i)));
+  if (withKey && S.picked !== i) b.append(keyHint(String(i + 1)));
+  b.addEventListener('click', () => pick(i));
+  return b;
+}
+function checklist(inPaper) {
+  const frag = [];
+  const bar = el('div', 'secbar t-label');
+  bar.append(el('span', null, '함정 체크리스트'), el('small', 't-caption', `${REQ.day}일차까지`));
+  const ul = el('ul', 'checks');
+  for (const t of TRAPS) ul.append(el('li', 't-body', t));
+  frag.push(bar, ul);
+  if (inPaper !== 'no-rule') frag.push(el('p', 'rule-line t-caption', '시험을 시작하면 남은 시험 −1'));
+  return frag;
+}
+function actButtons(wrap, opt) {
+  const left = 2 - S.ai;
+  const ai = el('button', 'btn sheet-btn ai-btn t-body-strong'); ai.type = 'button';
+  ai.append(el('i'), vcSpan(left > 0 ? `AI 분석 · 남은 ${left}회` : 'AI 분석 · 오늘 끝'));
+  if (left > 0 && !opt.noKeys) ai.append(keyHint('A'));
+  ai.disabled = left <= 0;
+  ai.addEventListener('click', useAi);
+  const test = el('button', `btn sheet-btn t-body-strong${S.picked >= 0 ? ' is-ready' : ' is-off'}`); test.type = 'button';
+  test.append(vcSpan('시험하기')); if (S.picked >= 0) test.append(keyHint('Enter'));
+  test.addEventListener('click', doTest);
+  const appr = el('button', 'btn sheet-btn t-body-strong'); appr.type = 'button';
+  appr.append(vcSpan(S.picked >= 0 ? '시험 없이 승인' : '업체를 먼저 고르세요'));
+  if (S.picked >= 0 && !opt.noKeys) appr.append(keyHint('0'));
+  appr.disabled = S.picked < 0;
+  appr.addEventListener('click', doApprove);
+  const close = el('button', 'btn sheet-btn t-body-strong'); close.type = 'button';
+  close.append(vcSpan('닫기')); if (!opt.noKeys) close.append(keyHint('Esc'));
+  close.addEventListener('click', () => toast('실험실로'));
+  return { ai, test, appr, close };
+}
+function clipboard(x) {
+  const cb = el('div', 'cb'); cb.style.left = `${x}px`;
+  const art = makeCanvas(124, 178); art.className = 'cb-art';
+  if (IMGS.clipboard) art.getContext('2d').drawImage(IMGS.clipboard, 0, 0);
+  const paper = el('div', 'cb-paper paper');   // paper · sheet · foot-row · sheet-btn · p2head · status: SVG 뽑기 도구(dom2svg NAMES)가 레이어 이름을 붙이는 클래스 (CSS 는 없다)
+  cb.append(art, paper);
+  return { cb, paper };
+}
+
+/* ---------- 업체 표 (a · d) ---------- */
+function vendorTable(roomy) {
+  const t = el('div', `vt${roomy ? ' roomy' : ''}`); t.setAttribute('role', 'table');
+  const chosen = (i) => (S.picked === i ? ' is-chosen' : '');
+  VENDORS.forEach((v, i) => {
+    const h = el('div', `hd c${i + 1}${chosen(i)}`); h.setAttribute('role', 'columnheader');
+    h.append(el('span', 't-label', v.name));
+    t.append(h);
+  });
+  ROWS.forEach(([key, label], r) => {
+    for (let j = 0; j < 3; j++) {
+      const m = markOf(j, key);
+      const cap = el('div', `cap c${j + 1}${r === 0 ? ' first' : ''}${chosen(j)}${m ? ' is-ai' : ''}`);
+      if (j === 0) cap.append(el('span', 't-tag blk', label));
+      if (m) cap.append(el('span', 't-tag ai-note', `AI · ${m[2]}`));
+      t.append(cap);
+    }
+    VENDORS.forEach((v, i) => {
+      const d = el('div', `val c${i + 1}${chosen(i)}${markOf(i, key) ? ' is-ai' : ''}`); d.setAttribute('role', 'cell');
+      d.append(...valueNodes(v, key, true));
+      t.append(d);
+    });
+  });
+  VENDORS.forEach((v, i) => {
+    const d = el('div', `pk c${i + 1}${chosen(i)}`);
+    if (S.picked === i) { const st = stampEl(); st.replaceChildren(vcSpan('선정')); d.append(st); } else d.append(pickBtn(i, false));
+    t.append(d);
+  });
+  return t;
+}
+
+/* ---------- 안마다 ---------- */
+function buildA(scr) {
+  const o = OPTS.a, { cb, paper } = clipboard(o.cbX);
+  clipZones(paper);
+  paper.append(titleRow(), summary3(), vendorTable(false));
+  const side = el('div', 'side'); side.style.left = `${o.cbX + 744 + 40}px`; side.style.width = '440px';
+  const memo = el('div', 'memo sheet'); memo.append(...checklist());
+  const acts = el('div', 'acts foot-row'); const b = actButtons(acts, {});
+  acts.append(b.ai, b.test, b.appr, b.close);
+  side.append(memo, acts);
+  scr.append(cb, side);
+}
+function buildB(scr) {
+  const o = OPTS.b, { cb, paper } = clipboard(o.cbX);
+  clipZones(paper);
+  const f = S.front, v = VENDORS[f];
+  const sheet = el('div', `vs${S.picked === f ? ' is-chosen' : ''}`);
+  const head = el('div', 'vs-head');
+  const who = el('div', 'who'); who.append(el('span', 't-label', v.name), el('span', 'nth t-number', `${f + 1}/3`));
+  if (S.picked === f) who.append(stampEl());
+  head.append(who, pickBtn(f, true));
+  const rows = el('dl', 'vrows');
+  for (const [key, label] of ROWS) {
+    const m = markOf(f, key);
+    const r = el('div', m ? 'is-ai' : null);
+    const dt = el('dt'); dt.append(el('span', 't-caption blk', label));
+    if (m) dt.append(el('span', 't-tag ai-note', `AI · ${m[2]}`));
+    const dd = el('dd'); dd.append(...valueNodes(v, key, false));
+    r.append(dt, dd); rows.append(r);
+  }
+  sheet.append(head, rows);
+  paper.append(titleRow(), summary3(), sheet, ...checklist('no-rule'));
+
+  const tabs = el('div', 'tabs'); tabs.style.left = `${o.cbX + 744 - 16}px`;
+  const cap = el('p', 'tabs-cap t-caption', '세 업체 한눈에');
+  tabs.append(cap);
+  VENDORS.forEach((w, i) => {
+    const t = el('button', `tab${i === f ? ' is-front' : ''}${S.picked === i ? ' is-chosen' : ''}`); t.type = 'button';
+    const nm = el('span', 'tname'); nm.append(el('span', 't-body-strong', w.name));
+    if (S.picked === i) { const mk = el('span', 'mark t-label'); mk.append(vcSpan('선정')); nm.append(mk); }
+    if (marks().some(([mi]) => mi === i)) { const ac = el('span', 'ai-chip t-tag'); ac.append(vcSpan('AI 표시')); nm.append(ac); }
+    const vals = el('span', 'tvals'); vals.append(el('span', 't-number pct', pct(w)), el('span', 't-number', w.pc));
+    t.append(nm, vals);
+    t.addEventListener('click', () => { S.front = i; render(); });
+    tabs.append(t);
+  });
+  const acts = el('div', 'acts foot-row'); acts.style.left = `${o.cbX + 744 + 40}px`; acts.style.width = '400px'; acts.style.bottom = '40px';
+  const b = actButtons(acts, {});
+  acts.append(el('p', 'rule t-caption', '시험을 시작하면 남은 시험 −1'), b.ai, b.test, b.appr, b.close);
+  scr.append(tabs, cb, acts);
+}
+function buildC(scr) {
+  const o = OPTS.c, { cb, paper } = clipboard(o.cbX);
+  clipZones(paper);
+  VENDORS.forEach((v, i) => {
+    const band = el('div', `vb${S.picked === i ? ' is-chosen' : ''}`);
+    const head = el('div', 'vb-head');
+    const who = el('div', 'who'); who.append(el('span', 't-label', v.name));
+    if (S.picked === i) who.append(stampEl());
+    head.append(who, pickBtn(i, false));
+    const cells = el('div', 'vb-cells');
+    for (const [key, label] of ROWS) {
+      const m = markOf(i, key);
+      const c = el('div', m ? 'is-ai' : null);
+      c.append(el('span', 'cap t-tag', label));
+      if (m) c.append(el('span', 't-tag ai-note', `AI · ${m[2]}`));
+      c.append(...valueNodes(v, key, true));
+      cells.append(c);
+    }
+    band.append(head, cells);
+    paper.append(band);
+  });
+  paper.style.gap = '10px';
+  const left = el('div', 'side'); left.style.left = '150px'; left.style.width = '420px'; left.style.justifyContent = 'flex-start';
+  const memo = el('div', 'memo sheet');
+  const bar = el('div', 'secbar t-label'); bar.append(el('span', null, '업체 선정서'), el('small', 't-caption', `오늘 ${REQ.n}/${REQ.of}건`));
+  memo.append(bar, reqRows(), ...checklist());
+  left.append(memo);
+  const right = el('div', 'side'); right.style.left = `${o.cbX + 744 + 36}px`; right.style.width = '360px'; right.style.justifyContent = 'flex-end';
+  const acts = el('div', 'acts foot-row'); const b = actButtons(acts, {});
+  acts.append(b.ai, b.test, b.appr, b.close);
+  right.append(acts);
+  scr.append(left, cb, right);
+}
+function buildD(scr) {
+  const o = OPTS.d, { cb, paper } = clipboard(o.cbX);
+  paper.append(titleRow(), vendorTable(true));
+  const board = el('div', 'board'); board.style.left = `${o.cbX + 744 + 36}px`;
+  const head = el('div', 'bd-head'); head.append(el('h2', 't-label', '구매요청서'), el('span', 'no t-code', REQ.no));
+  const rows = reqRows();
+  const stat = el('div', 'bd-stat');
+  const s1 = el('div'); s1.append(el('span', 't-caption', '오늘 남은 시험'), el('b', 't-number', '2/2회'));
+  const s2 = el('div'); s2.append(el('span', 't-caption', '경고'), dotsEl(1));
+  stat.append(s1, s2);
+  const acts = el('div', 'bd-acts foot-row'); const b = actButtons(acts, { noKeys: true });
+  acts.append(b.test, b.appr, b.ai, b.close);
+  board.append(head, rows, stat, ...checklist(), acts);
+  scr.append(cb, board);
+}
+
+/* ---------- 그리기 ---------- */
+const scr = $('#scr');
+function render() {
+  const build = { a: buildA, b: buildB, c: buildC, d: buildD }[S.opt];
+  scr.replaceChildren();
+  build(scr);
+  refreshTool();
+}
+
+/* ---------- 누르기 ---------- */
+let toastTimer = 0;
+function toast(msg) {
+  if (SHOT) return;
+  $('#toastText').textContent = msg; $('#toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 2000);
+}
+function pick(i) { if (S.picked === i) return; S.picked = i; S.front = i; render(); }
+function useAi() { if (S.ai < FINDINGS.length && S.ai < 2) { S.ai++; render(); } else toast('더 표시할 수상한 칸이 없어요'); }
+function doTest() { toast(S.picked >= 0 ? '클립보드를 닫았어요' : '먼저 업체를 고르세요'); }
+function doApprove() { if (S.picked >= 0) toast('판정서(P03)로'); }
+window.addEventListener('keydown', (e) => {
+  if (SHOT || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key;
+  if (k >= '1' && k <= '3') pick(Number(k) - 1);
+  else if (k === '0') doApprove();
+  else if (k === 'Enter') doTest();
+  else if (k === 'Escape') toast('실험실로');
+  else if (k === 'a' || k === 'A') useAi();
+  else if (S.opt === 'b' && (k === 'ArrowLeft' || k === 'ArrowUp')) { S.front = Math.max(0, S.front - 1); render(); }
+  else if (S.opt === 'b' && (k === 'ArrowRight' || k === 'ArrowDown')) { S.front = Math.min(2, S.front + 1); render(); }
+  else return;
+  e.preventDefault();
+});
+
+/* ---------- 방 그림: 420×200 압착실을 정수배로, 그 너머는 가장자리 줄을 늘려 채운다 ---------- */
+const canvas = $('#stage'), ctx = canvas.getContext('2d');
+const room = makeCanvas(420, 200), rg = room.getContext('2d');
+const IMGS = {};
+function composeRoom() {
+  const I = IMGS;
+  rg.drawImage(I.bg, 0, 0);
+  rg.drawImage(I.press, 234, 18);
+  rg.drawImage(I.ram, 250, 56);
+  rg.drawImage(I.valve, 205, 116);
+  rg.drawImage(I.wheel, 0, 0, 15, 15, 207, 111, 15, 15);
+  rg.drawImage(I.door, 0, 0, 24, 44, 64, 100, 24, 44);
+  rg.drawImage(I.plate, 0, 0, 24, 12, 64, 84, 24, 12);
+  rg.drawImage(I.wallclip, 136, 97);
+  rg.drawImage(I.worker, 166 - 24, 96);
+}
+const view = { s: 6, x: 0, y: 0, dpr: 1 };
+function drawRoom() {
+  const { s, x, y } = view, k = view.dpr;
+  const W = canvas.width, H = canvas.height, sk = s * k;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#141821'; ctx.fillRect(0, 0, W, H);
+  if (!IMGS.bg) return;
+  const ox = Math.round(x * k - 50 * sk), oy = Math.round(y * k - 10 * sk), rw = Math.round(420 * sk), rh = Math.round(200 * sk);
+  if (oy > 0) ctx.drawImage(room, 0, 0, 420, 1, ox, 0, rw, oy);
+  if (oy + rh < H) ctx.drawImage(room, 0, 199, 420, 1, ox, oy + rh, rw, H - oy - rh);
+  ctx.drawImage(room, 0, 0, 420, 200, ox, oy, rw, rh);
+  if (ox > 0) ctx.drawImage(canvas, ox, 0, 1, H, 0, 0, ox, H);
+  if (ox + rw < W) ctx.drawImage(canvas, ox + rw - 1, 0, 1, H, ox + rw, 0, W - ox - rw, H);
+}
+
+/* ---------- 화면 맞춤: 320×180 이 다 들어가는 가장 큰 정수배 (2 미만이면 소수), UI 틀은 그 ÷ 6 ---------- */
+const frame = $('#frame'), tool = $('#tool'), toolBox = $('#toolBox');
+let toolPinned = null;
+function layout() {
+  if (!SHOT) {
+    const auto = window.innerHeight < 560;
+    tool.classList.toggle('is-collapsed', toolPinned === null ? auto : toolPinned);
+    $('#toolToggle').textContent = tool.classList.contains('is-collapsed') ? '펴기' : '접기';
+  }
+  const dpr = SHOT ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+  const Wc = SHOT ? 1920 : window.innerWidth, Hc = SHOT ? 1080 : window.innerHeight;
+  const freeH = SHOT || tool.classList.contains('is-collapsed') ? Hc : Math.max(90, toolBox.getBoundingClientRect().top - 8);
+  canvas.width = Math.round(Wc * dpr); canvas.height = Math.round(Hc * dpr);
+  let s = Math.min(Wc / 320, freeH / 180);
+  if (s >= 2) s = Math.floor(s);
+  view.s = s; view.dpr = dpr;
+  view.x = Math.floor((Wc - 320 * s) / 2); view.y = Math.floor((freeH - 180 * s) / 2);
+  frame.style.transform = `translate(${view.x}px, ${view.y}px) scale(${s / 6})`;
+  drawRoom();
+}
+window.addEventListener('resize', layout);
+
+/* ---------- 시안 보기 도구 ---------- */
+function group(label, opts, isOn, pickFn) {
+  const grp = el('div', 'grp');
+  grp.append(el('span', null, label));
+  for (const [val, text, key] of opts) {
+    const btn = el('button', 'seg'); btn.type = 'button';
+    if (key) btn.append(el('kbd', null, key));
+    btn.append(document.createTextNode(text));
+    btn.setAttribute('aria-pressed', String(isOn(val)));
+    btn.addEventListener('click', () => pickFn(val));
+    grp.append(btn);
+  }
+  return grp;
+}
+function refreshTool() {
+  if (SHOT) return;
+  $('#groups').replaceChildren(
+    group('안', Object.entries(OPTS).map(([k, o]) => [k, o.name, null]), (v) => v === S.opt, (v) => { S.opt = v; resetState(); render(); }),
+    group('상태', Object.entries(STATES).map(([k, n]) => [k, n, null]), (v) => v === S.state, (v) => { S.state = v; resetState(); render(); }),
+  );
+  $('#why').textContent = OPTS[S.opt].why;
+}
+$('#toolReset').addEventListener('click', () => { resetState(); render(); });
+$('#toolToggle').addEventListener('click', () => { toolPinned = !tool.classList.contains('is-collapsed'); layout(); });
+window.addEventListener('keydown', (e) => {
+  if (SHOT || e.metaKey || e.ctrlKey || e.altKey || !e.shiftKey) return;
+  const o = { A: 'a', B: 'b', C: 'c', D: 'd' }[e.key.toUpperCase()];
+  if (o) { S.opt = o; resetState(); render(); e.preventDefault(); }
+});
+
+/* ---------- 상하 가운데 보정 (.vc): 역할마다 실제 글꼴의 글자 모양 가운데와 줄 상자 가운데의 차이를 잰다 (앞 시안 그대로) ---------- */
+const VC_ROLES = [['hero', '가'], ['title', '가'], ['heading', '가'], ['label', '가'], ['body', '가'], ['body-strong', '가'], ['caption', '가'], ['caption-strong', '가'], ['tag', '가'], ['dialog', '가'], ['number', '0'], ['number-lg', '0'], ['code', '0']];
+function measureVc() {
+  const probe = el('span'); probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';
+  document.body.append(probe);
+  const c = makeCanvas(8, 8).getContext('2d'), root = document.documentElement;
+  for (const [role, sample] of VC_ROLES) {
+    probe.className = `t-${role}`; probe.textContent = sample;
+    const cs = getComputedStyle(probe), size = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight) || size * 1.2;
+    c.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+    const m = c.measureText(sample);
+    const asc = Math.round(m.fontBoundingBoxAscent), desc = Math.round(m.fontBoundingBoxDescent);
+    const base = (lh - (asc + desc)) / 2 + asc;
+    const inkMid = base - (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+    root.style.setProperty(`--vc-${role}`, `${(lh / 2 - inkMid).toFixed(1)}px`);
+  }
+  probe.remove();
+}
+
+/* ---------- 확인용: 역할 없는 글자 · 칸을 넘친 글자 (Tag 포함) — __clip.check() ---------- */
+function check() {
+  const roles = '.t-hero,.t-title,.t-heading,.t-label,.t-body,.t-body-strong,.t-caption,.t-caption-strong,.t-tag,.t-dialog,.t-number,.t-number-lg,.t-code';
+  const out = { unroled: [], overflow: [] };
+  const shown = (e) => e.getClientRects().length && !e.closest('.tool');
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    const p = n.parentElement;
+    if (!n.textContent.trim() || !p || p.closest('script,style') || !shown(p)) continue;
+    if (!p.closest(roles)) out.unroled.push(n.textContent.trim().slice(0, 24));
+  }
+  for (const e of document.querySelectorAll(roles)) {
+    if (!shown(e) || e.closest('.tool')) continue;
+    const r = e.getBoundingClientRect();
+    for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (cs.display === 'inline') continue;
+      const b = a.getBoundingClientRect();
+      const bl = parseFloat(cs.borderLeftWidth) || 0, br = parseFloat(cs.borderRightWidth) || 0;
+      if (r.right > b.right - br + 1 || r.left < b.left + bl - 1) { out.overflow.push(`${e.className} "${e.textContent.trim().slice(0, 16)}" +${Math.round(Math.max(r.right - (b.right - br), b.left + bl - r.left))}px`); }
+      break;
+    }
+    if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline') out.overflow.push(`${e.className} "${e.textContent.trim().slice(0, 16)}" 글자 넘침`);
+  }
+  const paper = document.querySelector('.cb-paper');
+  if (paper) {
+    const pb = paper.getBoundingClientRect(), k = pb.height / 924;
+    let bottom = 0; for (const c of paper.children) bottom = Math.max(bottom, c.getBoundingClientRect().bottom);
+    out.paperRoom = Math.round((pb.bottom - 18 * k - bottom) / k);   // 종이 아래 여백 18 안쪽에 남은 높이 (음수면 넘침)
+  }
+  return out;
+}
+window.__clip = { S, render, check, resetState };
+
+/* ---------- 글꼴·그림이 다 오면 <html data-ready="1"> (겹쳐 보기·SVG 도구가 기다린다) ---------- */
+function loadImages() {
+  return Promise.all(Object.entries(IMG).map(([k, src]) => new Promise((res) => {
+    const im = new Image(); im.onload = () => { IMGS[k] = im; res(); }; im.onerror = () => res(); im.src = src;
+  })));
+}
+function markReady() {
+  const root = document.documentElement;
+  const tmon = document.fonts ? [...document.fonts].find((f) => f.family.replace(/["']/g, '') === 'TmonMonsori') : null;
+  const title = tmon ? tmon.load().then(() => 'TmonMonsori', () => 'Do Hyeon') : Promise.resolve('Do Hyeon');
+  const faces = ['46px "Do Hyeon"', '26px "IBM Plex Sans KR"', '700 26px "IBM Plex Sans KR"', '28px DotGothic16'];
+  return Promise.all([title, ...faces.map((f) => document.fonts.load(f, '가A0●').catch(() => null))])
+    .then(([t]) => document.fonts.ready.then(() => { root.dataset.titleFont = t; }));
+}
+
+/* ---------- 시작 ---------- */
+function start() {
+  if (SHOT) {
+    const st = SHOT_STATE || 'open';
+    if (!OPTS[SHOT] || !STATES[st]) { document.documentElement.dataset.shotError = `없는 안·상태: ${SHOT} · ${SHOT_STATE ?? '(기본)'}`; return; }
+    S.opt = SHOT; S.state = st;
+  }
+  resetState();
+  layout();
+  Promise.all([loadImages(), markReady()]).then(() => {
+    composeRoom();
+    measureVc();
+    render();
+    layout();
+    requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; }));
+  });
+}
+start();
+})();
+</script>
