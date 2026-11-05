@@ -68,6 +68,7 @@ namespace Jodal.PressLab.Room
         readonly List<Image> keyCaps = new List<Image>();
         readonly List<Text> keyTexts = new List<Text>();
         readonly RectTransform[] marks = new RectTransform[4];
+        SpotlightDim spotlight;
         Sprite fingerTap, fingerHold;
         DialogHint shownHint;
         bool shownTouch, shownFinish;
@@ -79,6 +80,7 @@ namespace Jodal.PressLab.Room
 
         void BuildDialog()
         {
+            spotlight = SpotlightDim.Create(Slot(Layer.Mark), UiKit.SpotlightShade);     // 덮개가 먼저(뒤), 칸 둘레 선이 그 위 (11/05 B 스포트라이트)
             for (var i = 0; i < marks.Length; i++) marks[i] = UiKit.PointMark(Slot(Layer.Mark));
 
             dlgRoot = UiKit.Stretch(UiKit.Node("Dialog", Slot(Layer.Dialog)));
@@ -243,7 +245,7 @@ namespace Jodal.PressLab.Room
             return true;
         }
 
-        // 가리킴 표시: 묶음마다 상자 하나 (최대 넷). null 이면 모두 숨긴다
+        // 가리킴 표시: 묶음마다 상자 하나 (최대 넷) — 상자 자리만 밝고 나머지는 덮개로 어둡게 (11/05 B 스포트라이트). null 이면 모두 숨긴다
         public void SetMarks(IReadOnlyList<RectTransform>[] groups)
         {
             for (var i = 0; i < marks.Length; i++)
@@ -251,6 +253,7 @@ namespace Jodal.PressLab.Room
                 if (groups != null && i < groups.Length) UiKit.PlaceMark(marks[i], groups[i]);
                 else if (marks[i].gameObject.activeSelf) marks[i].gameObject.SetActive(false);
             }
+            spotlight.SetHoles(marks);
         }
     }
 }
