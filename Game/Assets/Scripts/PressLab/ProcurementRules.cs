@@ -136,12 +136,13 @@ namespace Jodal.PressLab
         // 요청서의 위험 배수(RiskOf(…).Fee)나 긴급 배수(UrgentFee)를 곱한다
         public const double BaseRate = 0.005;
 
-        // 위험 표 (GameDesign 3.12 ⚠ 초기값 — 함정 · 불량 확률 · 수수료는 브레인 초기안, 단서 값은 통합 초기안). 순서는 Risk
+        // 위험 표 (GameDesign 3.12 ⚠ 초기값 — 함정 · 불량 확률 · 수수료는 브레인 초기안, 단서 값은 통합 초기안). 순서는 Risk.
+        // 높음 수수료 ×1.8 (11/04 사용자 3층 → 브레인 결정, 전 ×1.4): 시험으로 확인할 수 있으면 기대 수수료가 가장 높고(0.5 × 1.8 = 0.9), 시험이 없으면 피해야 하는 장
         static readonly RiskSpec[] RiskTable =
         {
             new RiskSpec("낮음", 1, 0.10, 0.8, 0.88, 0.95, 8, 40),
             new RiskSpec("보통", 1, 0.25, 1.0, 0.865, 0.945, 6, 40),
-            new RiskSpec("높음", 2, 0.50, 1.4, 0.85, 0.92, 3, 30),
+            new RiskSpec("높음", 2, 0.50, 1.8, 0.85, 0.92, 3, 30),
         };
         public const double LowTrapChance = 0.5;    // 낮음 장에 함정이 하나 있을 확률 (나머지는 함정 없음 — "0~1곳" ⚠ 통합 초기안)
 

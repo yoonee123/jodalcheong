@@ -17,8 +17,9 @@ namespace Jodal.PressLab.Dev
     public sealed class AutoPilot : MonoBehaviour
     {
         public enum Pick { Best, Trap }
-        // 묶음에서 맡을 장 (GameDesign 3.12 밸런스 표): Even (가) 덜 맡은 실험실의 장(같으면 예상 수수료가 큰 장) · MaxFee (나) 늘 예상 수수료가 가장 큰 장
-        public enum PagePick { Even, MaxFee }
+        // 묶음에서 맡을 장 (GameDesign 3.12 밸런스 표): Even (가) 덜 맡은 실험실의 장(같으면 예상 수수료가 큰 장) · MaxFee (나) 늘 예상 수수료가 가장 큰 장 ·
+        // TestFirst (다) 남은 시험이 있으면 예상 수수료가 가장 큰 장, 없으면 단서가 가장 좋은 장(실적 적은 업체가 가장 적고, 같으면 최저 입찰가가 가장 높고, 같으면 수수료가 큰 장)
+        public enum PagePick { Even, MaxFee, TestFirst }
 
         public bool training = true;    // 걷는 방: 타이틀에서 시작 → 0일차 연수 (끄면 연수 건너뛰기)
         public Pick pick = Pick.Best;
@@ -177,6 +178,20 @@ namespace Jodal.PressLab.Dev
                         break;
 
                     case RoomGame.Place.Office:
+                        if (room.Guide.Active)
+                        {
+                            // 처음 볼 때 나르미 안내: 줄마다 한 번 찍고 넘긴다 (글자가 다 나온 뒤)
+                            var text = room.Guide.Text;
+                            if (text != lastLine)
+                            {
+                                lastLine = text;
+                                Log.Append($"  [안내] {text}\n");
+                                Shot($"guide_{c.Day}-{c.RequestInDay}", 1.6f);
+                                yield return new WaitForSecondsRealtime(2.2f);
+                            }
+                            room.Guide.PressNext();
+                            break;
+                        }
                         if (hud.RequestOpen && room.Picking)
                         {
                             // 찍을 때는 묶음이 다 내려온 뒤 한 장 찍고 고른다
@@ -262,7 +277,14 @@ namespace Jodal.PressLab.Dev
                 if (room.PageLocked(i)) continue;
                 if (best < 0) { best = i; continue; }
                 long fee = Rules.ExpectedFee(b.Pages[i]), bestFee = Rules.ExpectedFee(b.Pages[best]);
-                if (pagePick == PagePick.MaxFee) { if (fee > bestFee) best = i; continue; }
+                if (pagePick == PagePick.MaxFee || (pagePick == PagePick.TestFirst && c.TestsLeft > 0)) { if (fee > bestFee) best = i; continue; }
+                if (pagePick == PagePick.TestFirst)
+                {
+                    int few = Rules.FewRecordCount(b.Pages[i]), bestFew = Rules.FewRecordCount(b.Pages[best]);
+                    int low = Rules.LowestPercent(b.Pages[i]), bestLow = Rules.LowestPercent(b.Pages[best]);
+                    if (few < bestFew || (few == bestFew && (low > bestLow || (low == bestLow && fee > bestFee)))) best = i;
+                    continue;
+                }
                 int lab = b.Pages[i].Spec.Lab, bestLab = b.Pages[best].Spec.Lab;
                 if (labTaken[lab] < labTaken[bestLab] || (labTaken[lab] == labTaken[bestLab] && fee > bestFee)) best = i;
             }

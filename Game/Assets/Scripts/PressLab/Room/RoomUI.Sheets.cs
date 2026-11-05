@@ -115,11 +115,10 @@ namespace Jodal.PressLab.Room
             d.Raise = true;
             reqPaper = d.Paper.gameObject.AddComponent<CanvasGroup>();
 
-            // 머리: 문서 번호 · (긴급 장) 긴급 도장 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건
+            // 머리: 문서 번호 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건. 긴급 장은 그 아래 줄에 긴급 도장 + 짧은 설명
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
             reqNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted);
-            reqUrgent = UrgentStamp(meta).gameObject;
             UiKit.Spacer(meta);
             var pager = UiKit.Node("Pager", meta);
             reqPager = pager.gameObject;
@@ -136,6 +135,13 @@ namespace Jodal.PressLab.Room
             }
             reqPageNo = UiKit.Text(pager, "", TextRole.Number, UiKit.PaperInk);
             reqCount = Count(meta);
+
+            // 긴급 줄 (GameDesign 3.12 · 11/04 사용자 3층 → 브레인 결정): 긴급 도장 옆에 늘 보이는 짧은 설명 (Caption). 머리 한 줄에는 자리가 없어 다음 줄로
+            var urgent = UiKit.Node("Urgent", d.Head);
+            reqUrgent = urgent.gameObject;
+            UiKit.HStack(urgent, 16, new RectOffset(0, 0, 2, 2), TextAnchor.MiddleLeft);
+            UrgentStamp(urgent);
+            UiKit.Text(urgent, $"시험하면 {Minus}{Rules.UrgentDelay} · 넘긴 불량은 사고 ×2", TextRole.Caption, UiKit.PaperInk);
 
             Secbar(d.Content, "요청 내용", out _);
             // 값은 줄 값(BodyStrong), 수량·예정가격은 숫자(Number) — 시안 dd · dd.mono
@@ -201,7 +207,7 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(bids, 0);
             UiKit.DottedLine(bids, UiKit.Panel2, 4);
             var row = UiKit.Node("Line", bids);
-            UiKit.HStack(row, 8, new RectOffset(18, 18, 10, 12), TextAnchor.MiddleLeft);
+            UiKit.HStack(row, 8, new RectOffset(18, 18, 10, 2), TextAnchor.MiddleLeft);
             UiKit.Text(row, "입찰 현황", TextRole.Caption, UiKit.PanelMuted);
             UiKit.Size(UiKit.Node("Gap", row), prefW: 10, minW: 10);
             UiKit.Text(row, "최저 입찰가", TextRole.Body, UiKit.PanelInk);
@@ -211,6 +217,10 @@ namespace Jodal.PressLab.Room
             UiKit.Text(row, $"실적 {Rules.FewRecord}건 미만", TextRole.Body, UiKit.PanelInk);
             reqFew = UiKit.Text(row, "", TextRole.Number, UiKit.PanelInk);
             reqFew.horizontalOverflow = HorizontalWrapMode.Overflow;
+            // 늘 보이는 짧은 설명 (11/04 사용자 3층 → 브레인 결정, Caption)
+            var how = UiKit.Node("How", bids);
+            UiKit.VStack(how, 0, new RectOffset(18, 18, 0, 11));
+            UiKit.Text(how, "최저가가 낮을수록 · 실적 적은 업체가 많을수록 위험해요", TextRole.Caption, UiKit.PanelMuted);
 
             var note = UiKit.Node("Note", box);
             reqNote = note.gameObject;
@@ -438,6 +448,14 @@ namespace Jodal.PressLab.Room
             request.X = TabShift;
             OpenRequestDoc(fresh);
             if (!fresh) Restart(ref reqFlash, UiKit.Tween(0.16f, t => reqPaper.alpha = Mathf.Lerp(0.15f, 1, UiKit.Steps(t, 2))));
+        }
+
+        // 펼친 요청서를 지금 자리 규칙대로 다시 놓는다 (처음 볼 때 안내가 끝나 제자리로 돌아올 때 — 움직임 없이)
+        public void RefitRequest()
+        {
+            if (!RequestOpen) return;
+            OpenDoc(request, false, false);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(reqTabs);
         }
 
         void OpenRequestDoc(bool animate)
