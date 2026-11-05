@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // R03 낙하실 그림 (T-016): 소품 · 낙하 시험대(받침판·기둥·가로보·도르래·모루·머리 모형·높이 눈금) · 감개와 줄 손잡이 · 덮개 천 · 추와 줄 · 안전모 시료.
+    // R03 낙하실 그림 (T-016): 소품 · 낙하 시험대(받침판·기둥·가로보·도르래·모루·머리 모형·높이 눈금) · 감개와 줄 손잡이 · 추와 줄 · 안전모 시료.
+    // 장비 덮개 천은 걷었다 — 장비 없이 이 방에 들어오는 길이 없다 (11/05 사용자 결정, GameDesign 3.7)
     // 시안 Prototypes/screens/R03-R04_labs.html (아티팩트 6판)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같은 방 도트 (320×180, 바닥 134).
     // 감개는 시안에 없다 — 직원이 서는 자리에 잡을 물건이 없어 어디서 시험하는지 모르겠다는 사용자 의견으로 더했다 (11/03 브레인 승인 지시서 덧붙임)
     // 움직이는 것(추·줄·안전모·파편)은 시안처럼 매 프레임 다시 그린다. 물건마다 층을 따로 둔다 — 디자이너 그림이 오면 층 단위로 바꾼다.
@@ -26,12 +27,11 @@ namespace Jodal.PressLab
 
         [SerializeField] Material material;
 
-        PixelLayer props, stand, winch, cover, back, ropeLayer, front;
-        bool built, covered;
+        PixelLayer props, stand, winch, back, ropeLayer, front;
+        bool built;
 
         public Material Material => material;
         public LabFx2D Fx { get; private set; }
-        public bool Covered => covered;
 
         void Awake() => Build();
 
@@ -48,24 +48,10 @@ namespace Jodal.PressLab
             winch = PixelLayer.Create("Winch", transform, 170, 98, 24, 38, 2, material);
             PaintWinch(winch);
             winch.Apply();
-            cover = PixelLayer.Create("Cover", transform, 176, 6, 100, 130, 3, material);
-            PaintCover(cover);
-            cover.Apply();
             back = PixelLayer.Create("Weight", transform, 100, 10, 220, 145, 10, material);
             ropeLayer = PixelLayer.Create("Held Rope", transform, 130, 15, 110, 125, 13, material);
             front = PixelLayer.Create("Dust", transform, 100, 30, 220, 150, 16, material);
             Fx = new LabFx2D(transform, material, FloorY, new RectInt(Anvil.x, Anvil.y, Anvil.width, 0));
-            SetCovered(false);
-        }
-
-        // 상점에서 낙하 시험대를 사기 전에는 시험대가 천으로 덮여 있다
-        public void SetCovered(bool on)
-        {
-            covered = on;
-            cover.gameObject.SetActive(on);
-            stand.gameObject.SetActive(!on);
-            winch.gameObject.SetActive(!on);
-            back.gameObject.SetActive(!on);
         }
 
         // ---------- 고정 그림 ----------
@@ -135,53 +121,6 @@ namespace Jodal.PressLab
             g.Disc(Reel.x, Reel.y, 1, C(0x5a6578)); g.R(Reel.x, Reel.y, 1, 1, Ink);
             g.R(Reel.x - 3, Reel.y - ReelR, 6, 1, LabHi);
             g.R(Reel.x - 5, Reel.y + 9, 3, 1, Ink); g.R(Reel.x - 5, Reel.y + 10, 1, 2, Ink);         // 고리
-        }
-
-        // 덮개 천 (시안 cloth·drawCover 'drop'): 위는 평평하고 아래로 퍼지는 천, 세로 접힘 셋, 묶은 끈, 끈에 매단 "준비 중" 꼬리표(글자 없이 주황 줄)
-        static void PaintCover(PixelLayer g)
-        {
-            var edge = Cloth(g, 9, 188, 264, 182, 270, 46);
-            var tr = edge(46).y;
-            g.Thick(tr - 8, 47, tr - 6, 52, 1, Ink);
-            g.OR(tr - 10, 52, 7, 9, C(0xedf1f3)); g.R(tr - 9, 54, 5, 1, C(0xf0a020)); g.R(tr - 9, 56, 4, 1, C(0x9aa5b1));
-        }
-
-        // 천 한 장: 윗변 top 에서 바닥까지, 왼쪽 l0→l1 · 오른쪽 r0→r1 로 퍼진다. 돌려주는 함수는 y 에서 (왼쪽, 오른쪽) 끝
-        public static System.Func<int, Vector2Int> Cloth(PixelLayer g, int top, int l0, int r0, int l1, int r1, int tieY)
-        {
-            Color32 c = C(0xcbbf9f), hi = C(0xddd3b8), lo = C(0xa89d80), fold = C(0x8a8068);
-            var rows = FloorY - top;
-            Vector2Int EdgeAt(int y)
-            {
-                var k = (float)(y - top) / rows;
-                return new Vector2Int(Mathf.FloorToInt(l0 + (l1 - l0) * k + 0.5f), Mathf.FloorToInt(r0 + (r1 - r0) * k + 0.5f));
-            }
-            g.R(l0 + 1, top - 1, r0 - l0 - 2, 1, Ink);
-            for (var y = top; y < FloorY; y++)
-            {
-                var e = EdgeAt(y);
-                int l = e.x, r = e.y;
-                if (y == top) { l += 2; r -= 2; } else if (y == top + 1) { l += 1; r -= 1; }
-                g.R(l - 1, y, r - l + 2, 1, Ink);
-                g.R(l, y, r - l, 1, c);
-                var w = r - l;
-                if (y > top + 3)
-                    foreach (var f in new[] { 0.22f, 0.48f, 0.74f })
-                    {
-                        var fx = l + Mathf.FloorToInt(w * f + 0.5f);
-                        g.R(fx, y, 1, 1, fold); g.R(fx + 1, y, 1, 1, hi);
-                    }
-                g.R(l, y, 1, 1, hi); g.R(r - 2, y, 2, 1, lo);
-            }
-            g.R(l0 + 2, top, r0 - l0 - 4, 1, hi);
-            var b = EdgeAt(FloorY - 1);
-            for (var x = b.x; x < b.y; x++) if (((x >> 2) & 1) == 1) g.R(x, FloorY - 2, 1, 2, lo);
-            if (tieY > 0)
-            {
-                var t = EdgeAt(tieY);
-                g.R(t.x - 1, tieY - 1, t.y - t.x + 2, 3, Ink); g.R(t.x, tieY, t.y - t.x, 1, Rope);
-            }
-            return EdgeAt;
         }
 
         // ---------- 매 프레임 ----------

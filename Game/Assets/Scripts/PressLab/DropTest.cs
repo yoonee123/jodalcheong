@@ -60,8 +60,6 @@ namespace Jodal.PressLab
             cam.ReduceMotion = reduceMotion;
         }
 
-        public override void SetCovered(bool on) => bay.SetCovered(on);
-
         public override void SetHeld(bool on) => held = on;
 
         public override void BeginTest(SampleSpec s, float actualCm)
@@ -297,14 +295,11 @@ namespace Jodal.PressLab
             var testing = spec != null;
             var holdingDraw = testing && AtEquip && !Mood.HasValue && flinchT <= 0
                 && (phase == Phase.Ready || phase == Phase.Haul || phase == Phase.Rise || phase == Phase.Loading);
-            if (!bay.Covered)
-            {
-                bay.DrawSpecMark(h, testing && phase != Phase.Loading);
-                bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
-                bay.DrawWeight(h);
-                bay.DrawPulleys();
-                if (!holdingDraw) bay.DrawHandleHanging();
-            }
+            bay.DrawSpecMark(h, testing && phase != Phase.Loading);
+            bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
+            bay.DrawWeight(h);
+            bay.DrawPulleys();
+            if (!holdingDraw) bay.DrawHandleHanging();
             DrawWorker(realDt, holdingDraw);
             bay.EndFrame();
         }

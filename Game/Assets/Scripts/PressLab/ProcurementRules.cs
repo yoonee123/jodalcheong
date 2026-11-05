@@ -310,10 +310,11 @@ namespace Jodal.PressLab
 
         public static readonly string[] RuleChips = { "입찰가 예정가격의 84.2% 이상", "직접생산", "중대재해 없음", "담합 없음", "그중 최저가" };
 
-        // 5일·15건 구조 기준 (만점 약 225점). 초기값 — GameDesign 3.6
+        // 5일·15건 구조 기준 (만점 약 225점). 초기값 — GameDesign 3.6. 국장 ⚠ 140 (11/05 사용자 "경고 없이 마치면 대개 국장" — 전 160).
+        // 엔딩 직급 사다리 · 승진 알림 · 정산 · P04 "다음 직급까지"가 모두 이 표를 쓴다
         static readonly (string Name, int Min)[] Ranks =
         {
-            ("주무관", 0), ("사무관", 30), ("서기관", 70), ("부이사관", 115), ("국장", 160),
+            ("주무관", 0), ("사무관", 30), ("서기관", 70), ("부이사관", 115), ("국장", 140),
         };
 
         public static int RankIndex(int score)

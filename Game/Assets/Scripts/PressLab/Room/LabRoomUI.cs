@@ -363,9 +363,10 @@ namespace Jodal.PressLab.Room
         public void CloseClipboard() => clip.Root.SetActive(false);
 
         // 클립보드 내용을 지금 상태로 채운다. n·of: 오늘 몇 번째 요청서 · 오늘 몇 건, chosen: 고른 업체 번호(없으면 −1), locked: 첫 시험을 시작해 업체를 바꿀 수 없음,
-        // aiUses: AI 분석기 오늘 남은 횟수(사지 않았으면 −1, 버튼이 없다), marks: 이 요청서에서 AI 분석기가 표시한 칸, equip: 이 방 장비를 샀는가(덮개가 없는가)
+        // aiUses: AI 분석기 오늘 남은 횟수(사지 않았으면 −1, 버튼이 없다), marks: 이 요청서에서 AI 분석기가 표시한 칸.
+        // 장비가 없는 실험실의 요청서는 맡을 수 없으므로 클립보드는 늘 장비가 있는 방에서 열린다 (T-047 · 11/05 덮개 걷기)
         public void FillClipboard(Round round, int n, int of, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
-            int aiUses, IReadOnlyList<Finding> marks, bool equip)
+            int aiUses, IReadOnlyList<Finding> marks)
         {
             var spec = round.Spec;
             var practice = hud.Practice;    // 0일차: 시험 횟수·경고가 쌓이지 않아 "—", 함정 체크리스트와 "남은 시험 −1" 줄이 없다 (시안 4판)
@@ -441,8 +442,8 @@ namespace Jodal.PressLab.Room
             approve.interactable = chosen >= 0;
             approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
 
-            // 시험하기: 업체를 고르고 장비·남은 시험이 있으면 강조색 주 버튼. 아니면 흐리게 두되 눌리기는 한다 — 누르면 왜 못 하는지 알려 준다 (LabRoom.TestFromClipboard)
-            var canTest = chosen >= 0 && equip && (testsLeft > 0 || practice);
+            // 시험하기: 업체를 고르고 남은 시험이 있으면 강조색 주 버튼. 아니면 흐리게 두되 눌리기는 한다 — 누르면 왜 못 하는지 알려 준다 (LabRoom.TestFromClipboard)
+            var canTest = chosen >= 0 && (testsLeft > 0 || practice);
             ((Image)testButton.targetGraphic).color = canTest ? UiKit.Accent : UiKit.Panel;
             testText.color = canTest ? UiKit.AccentInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
             testText.text = "시험하기" + (canTest ? Key("Enter") : "");

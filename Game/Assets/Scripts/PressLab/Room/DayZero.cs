@@ -54,7 +54,8 @@ namespace Jodal.PressLab.Room
         static readonly RoomUI.DialogHint EquipHint = new RoomUI.DialogHint { Keys = new[] { "E" }, Main = "시작", Sub = "감개 앞에서 · 또는 감개 누르기", Touch = "감개 누르기" };
         static readonly RoomUI.DialogHint HoldHint = new RoomUI.DialogHint { Keys = new[] { "Space" }, Main = "누르고 있기", Sub = "또는 당기기 버튼", Touch = "당기기 누르고 있기", Hold = true };
         static readonly RoomUI.DialogHint ReleaseHint = new RoomUI.DialogHint { Keys = new[] { "Space" }, Main = "떼기", Sub = "게이지가 규격 띠에 들 때", Touch = "띠에서 손 떼기", Hold = true };
-        static readonly RoomUI.DialogHint OkHint = new RoomUI.DialogHint { Keys = new[] { "Enter" }, Main = "확인", Sub = "또는 확인 버튼", Touch = "확인 누르기" };
+        // result 줄: P04 아래 버튼 글자("하루 정산으로" — 0일차는 그날 마지막 요청서)에 맞춘다 (11/05 사용자 결정, Screens 2.6 — 전 "확인 · 또는 확인 버튼")
+        static readonly RoomUI.DialogHint SettleHint = new RoomUI.DialogHint { Keys = new[] { "Enter" }, Main = "하루 정산으로", Sub = "또는 하루 정산으로 버튼", Touch = "하루 정산으로 누르기" };
         // P01 묶음 (11/05): 장 바꾸기는 탭 누르기가 먼저(키는 ↑↓ · ←→ 보조 — 키 모양의 제목 글꼴에 화살표가 없어 다른 방법 줄에 적는다), 맡기는 Enter
         static readonly RoomUI.DialogHint FlipHint = new RoomUI.DialogHint { Main = "탭 누르기", Sub = "또는 ↑↓ 키", Touch = "탭 누르기" };
         static readonly RoomUI.DialogHint TakeHint = new RoomUI.DialogHint { Keys = new[] { "Enter" }, Main = "맡기", Sub = "또는 ‘이 요청서 맡기’", Touch = "‘이 요청서 맡기’ 누르기" };
@@ -113,7 +114,7 @@ namespace Jodal.PressLab.Room
             // 판정서(P03)가 떠 있는 동안은 대화창을 숨기고 그 다음만 기다린다 (11/03 브레인 결정)
             new Line { Id = "judge", Text = "", Need = Need.CloseVerdict, Allow = Act.VerdictNext },
             new Line { Id = "back", Text = "합격이에요! 이제 사무실로 돌아가요.", Need = Need.EnterOffice, Allow = Act.Walk | Act.OfficeDoor, Hint = DoorHint, Pose = Narumi2D.Pose.Joy },
-            new Line { Id = "result", Text = "1일차부터는 여기서 점수와 수수료가 쌓여요.", Need = Need.CloseResult, Allow = Act.ResultOk, Hint = OkHint,     // 11/05 사용자 확정값 (전 "실제 업무라면 …")
+            new Line { Id = "result", Text = "1일차부터는 여기서 점수와 수수료가 쌓여요.", Need = Need.CloseResult, Allow = Act.ResultOk, Hint = SettleHint,     // 11/05 사용자 확정값 (전 "실제 업무라면 …")
                 ResultMark = true },
             new Line { Id = "end", Text = "오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.", Need = Need.Finish, Pose = Narumi2D.Pose.Wave },
         };

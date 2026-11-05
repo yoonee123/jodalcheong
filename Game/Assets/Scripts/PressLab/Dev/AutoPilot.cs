@@ -32,7 +32,7 @@ namespace Jodal.PressLab.Dev
         public float pressRate = PressTest.Target;     // 압착 핸들 빠르기 (바퀴/초). 0.85 넘게 주면 과부하
         public bool heatFollow = true;  // 끄면 내열 구역을 따라가지 않아 가스가 떨어진다 (시도 실패)
         public float labActual;         // 0 이 아니면 낙하·내열 요청서에서 고른 업체의 실제 성능을 기준의 이 배로 바꾼다 (미달 모습 확인용: 0.75 → 깨짐·탐)
-        public string shotDir;          // 정해 두면 장면마다 화면을 찍는다 (P01 묶음 · 시험 중 2.5초 · 판정 · 결과 동작 · 시험 실패 말풍선 · 덮개) — 예 "Temp/Shots"
+        public string shotDir;          // 정해 두면 장면마다 화면을 찍는다 (P01 묶음 · 시험 중 2.5초 · 판정 · 결과 동작 · 시험 실패 말풍선) — 예 "Temp/Shots"
         public bool go;
         public bool done;
         public readonly StringBuilder Log = new StringBuilder();
@@ -43,7 +43,6 @@ namespace Jodal.PressLab.Dev
         float testT = -1;
         bool letGo;
         readonly System.Collections.Generic.HashSet<Round> gaveUp = new System.Collections.Generic.HashSet<Round>();   // 시험 실패한 요청서는 다시 시험하지 않는다
-        readonly System.Collections.Generic.HashSet<Round> shotCover = new System.Collections.Generic.HashSet<Round>();
         readonly System.Collections.Generic.HashSet<Bundle> shotBundle = new System.Collections.Generic.HashSet<Bundle>();
 
         void Start()
@@ -205,19 +204,11 @@ namespace Jodal.PressLab.Dev
                             break;
                         }
                         var r = lab.CurrentRound;
-                        var test = !neverTest && c.TestsLeft > 0 && !lab.Covered && !gaveUp.Contains(r);
+                        var test = !neverTest && c.TestsLeft > 0 && !gaveUp.Contains(r);
                         switch (lab.CurrentPhase)
                         {
                             case LabRoom.Phase.Walk:
                                 overs = 0;
-                                if (lab.Covered && !string.IsNullOrEmpty(shotDir) && shotCover.Add(r))
-                                {
-                                    // 덮개: 장비를 눌러 말풍선("상점에서 … 사야 쓸 수 있어요")을 띄우고 찍는다
-                                    lab.UseNow(LabRoom.Spot.Equip);
-                                    Shot($"lab{lab.Lab}_cover", 0.3f);
-                                    yield return new WaitForSecondsRealtime(1.4f);
-                                    break;
-                                }
                                 lab.UseNow(r.Chosen == null || !test ? LabRoom.Spot.Clipboard : LabRoom.Spot.Equip);
                                 break;
                             case LabRoom.Phase.Clipboard:
@@ -225,7 +216,7 @@ namespace Jodal.PressLab.Dev
                                 {
                                     if (useAi && c.AiOwned && c.AiUses > 0 && pick == Pick.Best) { lab.UseAi(); Log.Append("(AI) "); }
                                     var target = pick == Pick.Best ? r.BestEligible() : r.Vendors.Find(v => r.IssuesOf(v).Count > 0) ?? r.BestEligible();
-                                    Log.Append($"  {c.Day}-{c.RequestInDay} {r.Spec.Key}({Labs.Names[lab.Lab]}{(lab.Covered ? ", 덮개" : "")}): {target.Name}({target.Role}, 실제 {target.Breaking:F1}) ");
+                                    Log.Append($"  {c.Day}-{c.RequestInDay} {r.Spec.Key}({Labs.Names[lab.Lab]}):{target.Name}({target.Role}, 실제 {target.Breaking:F1}) ");
                                     if (labActual > 0 && lab.Lab != Labs.Press) target.Breaking = r.Spec.R * labActual;
                                     lab.ChooseVendor(r.Vendors.IndexOf(target));
                                 }
