@@ -270,7 +270,7 @@ namespace Jodal.PressLab.Room
                 Finish = line.Need == Need.Finish,
                 Hint = waiting ? null : line.Hint,
                 Testing = testing,
-                // 요청서 묶음은 왼쪽으로 130 옮겨 떠서 사무실 자리(420)면 문서를 가린다 — 실험실 자리(210)로 (11/05)
+                // 요청서 묶음은 왼쪽으로 130 옮겨 떠서 사무실 자리(그때 420)면 문서를 가린다 — 실험실 자리(210)로 (11/05). 사무실 자리도 T-030 에서 210 이 됐다
                 NarumiX = testing ? RoomUI.NarumiTest : inLab || (Hud.RequestOpen && game.Picking) ? RoomUI.NarumiLab : RoomUI.NarumiOffice,
                 Pose = PoseOf(line, sheet),
                 Talking = Typing,

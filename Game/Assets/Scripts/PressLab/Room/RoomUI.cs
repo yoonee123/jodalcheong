@@ -47,7 +47,7 @@ namespace Jodal.PressLab.Room
         RectTransform prompt, bubble, bubbleTail;
         Text bubbleText;
         float bubbleT;
-        readonly Text[] plates = new Text[3];
+        readonly Text[] plates = new Text[4];     // 사무실 문 셋 + 압착실의 사무실 문 (T-030)
 
         Image fade;
         CanvasGroup toastGroup, promoGroup;
@@ -160,7 +160,7 @@ namespace Jodal.PressLab.Room
 
         void BuildRoomText()
         {
-            // 문패 이름 (시안 .plate, 잠기면 회색, 명패 역할). 사무실에서만 보인다
+            // 문패 이름 (시안 .plate, 잠기면 회색, Label 역할). 0~2 는 사무실 문 셋(사무실에서만), 3 은 압착실의 사무실 문(압착실에서만)
             for (var i = 0; i < plates.Length; i++)
             {
                 plates[i] = UiKit.Text(Slot(Layer.Room), "", TextRole.Label, UiKit.Ink, TextAnchor.MiddleCenter, "Plate");
@@ -179,10 +179,13 @@ namespace Jodal.PressLab.Room
             p.rectTransform.anchoredPosition = DotPos(cx, cy);
         }
 
+        // 사무실 문 셋의 문패
         public void ShowPlates(bool on)
         {
-            foreach (var p in plates) p.gameObject.SetActive(on);
+            for (var i = 0; i < 3; i++) plates[i].gameObject.SetActive(on);
         }
+
+        public void ShowPlate(int i, bool on) => plates[i].gameObject.SetActive(on);
 
         // ---------- 직원 머리 위 [E]: 흰 3×5 도트 글자(괄호·E)에 1도트 검정 외곽, 도트 1 = 6px. 상자·테두리 없음 ----------
         // (10/30 사용자 요청 "흰색 도트 느낌의 [E], 테두리·상자 빼기" + 브레인 승인. 글꼴 없이 그림으로 굽는다)

@@ -22,15 +22,26 @@ namespace Jodal.PressLab
         public Action<PixelLayer, Vector2Int, Vector2Int> Mid;  // 몸·머리 위, 앞팔 아래에 그릴 것 (그림 좌표의 뒷손·앞손) — 토치
     }
 
-    // 플레이어 입력을 몸으로 연기하는 도트 직원 (FR-13). 시제품의 코드 도트를 옮긴 임시 그림이다.
+    // 플레이어 입력을 몸으로 연기하는 도트 직원 (FR-13).
     // 입력의 결과(하중·램·추·불꽃)는 시험이 즉시 만들고, 직원은 손잡이를 쫓아가고 몸을 천천히 기울이며 따라온다.
+    // 디자이너 대기 그림(idle — 사무실 · 실험실 복장)이 연결돼 있으면 그 한 장을 찍고 지금 코드 효과(기울기 · 떨림 · 땀 · "!" · 음표)만 얹는다 (T-030, 11/05 사용자 결정 2).
+    // 걷기는 다리 줄을 번갈아 드는 코드 걷기, 앞을 보는 그림이라 좌우로 뒤집지 않는다 (WorkerSprite). 표정 · 동작 그림(T-036)이 오면 그 칸으로 바꾼다.
+    // 그림이 없으면(옛 2D 시험실 씬) 시제품의 코드 도트 직원을 그린다.
     public sealed class Worker2D : MonoBehaviour
     {
         public const int X = 182;   // 발 가운데 (그림 좌표)
 
+        [SerializeField] Texture2D idle;    // spr_worker_office_idle · spr_worker_lab_idle (씬 메뉴가 연결)
+        // 장비를 잡을 때(밸브 핸들 · 감개 줄 · 토치) 늘어진 두 팔을 지우고 짧은 팔을 코드로 그려 장비에 닿게 한다. 끄면 팔 없이 대기 그림 그대로 장비 옆에 선다
+        // (지시서 1-2 의 6 — 2층에서 둘 다 찍어 보고 3층에서 사용자에게 묻는다)
+        [SerializeField] bool arms = true;
+
         int floorY = PressBay2D.FloorY;
         PixelLayer layer;
+        DotSheet sheet;
         float lean, clock;
+
+        public bool Arms { get => arms; set => arms = value; }
 
         public WorkerPose Pose { get; private set; }
 
@@ -45,7 +56,11 @@ namespace Jodal.PressLab
         {
             if (layer != null) return;
             floorY = floor;
-            layer = PixelLayer.Create("Worker", transform, X - 22, floorY - 54, 56, 60, 14, material);
+            sheet = DotSheet.Of(idle);
+            // 그림 칸(48×48) · 머리 위 말풍선 · 장비까지 뻗는 팔 · 토치가 들어가게 넉넉히
+            layer = sheet != null
+                ? PixelLayer.Create("Worker", transform, X - 30, floorY - 62, 68, 66, 14, material)
+                : PixelLayer.Create("Worker", transform, X - 22, floorY - 54, 56, 60, 14, material);
         }
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
@@ -70,6 +85,7 @@ namespace Jodal.PressLab
 
         public void Draw(in WorkerLook o, float motion, float realDt)
         {
+            if (sheet != null) { DrawSprite(o, motion, realDt); return; }
             var pose = o.Pose;
             Pose = pose;
             clock += realDt;
@@ -139,6 +155,74 @@ namespace Jodal.PressLab
             }
             if (o.Mark != WorkerMark.None) Bubble(hx + 13, hy - 16, o.Mark == WorkerMark.Alarm);
             g.Apply();
+        }
+
+        // ---------- 디자이너 대기 그림 + 지금 코드 효과 (T-030) ----------
+
+        static readonly Color32 Sweat = PixelLayer.Hex(0x8cc4e8), BubbleFill = PixelLayer.Hex(0xf7f6f1), Alarm = PixelLayer.Hex(0xe0473c);   // 팔레트 v2
+
+        void DrawSprite(in WorkerLook o, float motion, float realDt)
+        {
+            var pose = o.Pose;
+            Pose = pose;
+            clock += realDt;
+            var t = clock;
+            var foot = Mathf.FloorToInt(FootX + 0.5f);
+            transform.localPosition = new Vector3(foot - X, 0, 0);     // 앞을 보는 그림이라 뒤집지 않는다
+            transform.localScale = Vector3.one;
+            var shift = foot - X;   // 부모 좌표 → 그림 좌표
+            var eff = o.Eff >= 0 ? o.Eff : EffOf(pose);
+            var hold = o.Front.HasValue;
+
+            if (o.Lean.HasValue) lean = o.Lean.Value;
+            else
+            {
+                float goalLean = eff == 3 ? 4 : eff == 2 ? 3 : eff == 1 ? 2 : pose == WorkerPose.Hold ? 1 : 0;
+                if (pose == WorkerPose.Flinch) goalLean = -3;
+                lean = Mathf.Lerp(lean, goalLean, 1 - Mathf.Exp(-realDt * 18));
+            }
+            var ln = Mathf.FloorToInt(lean + 0.5f);
+
+            int liftL = 0, liftR = 0, bob = 0;
+            if (Walking && eff == 0 && !hold) WorkerSprite.Step(t, out liftL, out liftR, out bob);
+            var hop = pose == WorkerPose.Joy ? -(Mathf.FloorToInt(t * 6) % 2) : 0;     // 기쁨: 통통 뛴다
+            var jit = eff == 3 && o.Jitter && motion > 0.5f ? (UnityEngine.Random.value < 0.5f ? -1 : 0) : 0;
+            int x = X - WorkerSprite.FootX + jit, y = floorY - WorkerSprite.Size + hop;
+
+            var g = layer;
+            g.Clear();
+            var useArms = arms && hold;
+            Vector2Int h1 = default, h2 = default;
+            if (hold)
+            {
+                h2 = new Vector2Int(o.Front.Value.x - shift, o.Front.Value.y);
+                h1 = o.Back.HasValue ? new Vector2Int(o.Back.Value.x - shift, o.Back.Value.y) : new Vector2Int(h2.x - 3, h2.y + 2);
+            }
+            if (useArms) WorkerSprite.Arm(g, sheet, WorkerSprite.Shoulder(WorkerSprite.ShoulderL, x, y, bob, ln), h1);     // 뒷팔은 몸 뒤
+            WorkerSprite.Paint(g, sheet, x, y, liftL, liftR, bob, ln, useArms);
+            if (hold) o.Mid?.Invoke(g, h1, h2);     // 토치 · 감개 줄 손잡이 (몸 위, 앞팔 아래)
+            if (useArms) WorkerSprite.Arm(g, sheet, WorkerSprite.Shoulder(WorkerSprite.ShoulderR, x, y, bob, ln), h2);
+
+            // 땀 (힘주기 2·3 · 우울 · 시험이 시킬 때): 머리 옆으로 흐른다
+            if (eff >= 2 || pose == WorkerPose.Sad || o.Sweat)
+            {
+                var d = Mathf.FloorToInt(t * 14) % 6;
+                var hx = x + WorkerSprite.LeanAt(WorkerSprite.SweatY, ln);
+                g.R(hx + WorkerSprite.SweatRx, y + WorkerSprite.SweatY + d, 1, 2, Sweat);
+                if (eff == 3) g.R(hx + WorkerSprite.SweatLx, y + WorkerSprite.SweatY + 2 + (d + 3) % 6, 1, 2, Sweat);
+            }
+            if (o.Mark != WorkerMark.None)
+                SpriteBubble(g, WorkerSprite.Outline(sheet), x + WorkerSprite.BubbleAt.x + ln, y + WorkerSprite.BubbleAt.y, o.Mark == WorkerMark.Alarm);
+            g.Apply();
+        }
+
+        // 머리 위 말풍선 (움찔 "!" · 기쁨 음표) — 지금 코드 그림을 팔레트 v2 색으로. 하루 앞뒤 화면(Day2D)도 쓴다
+        public static void SpriteBubble(PixelLayer g, Color32 ink, int x, int y, bool alarm)
+        {
+            g.R(x - 1, y - 1, 11, 11, ink); g.R(x, y, 9, 9, BubbleFill);
+            g.R(x + 2, y + 9, 3, 1, BubbleFill); g.R(x + 1, y + 9, 1, 1, ink); g.R(x + 5, y + 9, 1, 1, ink); g.R(x + 2, y + 10, 3, 1, ink);
+            if (alarm) { g.R(x + 4, y + 1, 1, 5, Alarm); g.R(x + 4, y + 7, 1, 1, Alarm); }
+            else { g.R(x + 5, y + 1, 1, 5, ink); g.R(x + 6, y + 1, 2, 1, ink); g.R(x + 3, y + 5, 3, 2, ink); }
         }
 
         void Face(int hx, int hy, WorkerPose pose, int eff)

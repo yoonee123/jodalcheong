@@ -8,16 +8,21 @@ using UnityEngine.Rendering.Universal;
 
 namespace Jodal.PressLab.EditorTools
 {
-    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(사무실 시안 그림)과 실험실 셋 — R02 압착실(Figma 압착실 배치에 아티팩트 그림체, 밸브 핸들) ·
-    // R03 낙하실 · R04 내열실(낙하·내열 시안) — , 하루 앞뒤 독립 화면(S02~S06)을 한 씬에 두고 RoomGame 이 지금 것만 켠다 (T-032, T-040, T-016·T-017·T-044).
+    // 걷는 방 씬을 처음부터 다시 만든다: R01 사무실(디자이너 그림)과 실험실 셋 — R02 압착실(디자이너 그림, 밸브 핸들) ·
+    // R03 낙하실 · R04 내열실(낙하·내열 시안) — , 하루 앞뒤 독립 화면(S02~S06)을 한 씬에 두고 RoomGame 이 지금 것만 켠다 (T-032, T-040, T-016·T-017·T-044, T-030).
     // 하루가 아침 브리핑에서 시작해 요청서를 사무실 → 그 요청서의 실험실 → 사무실로 처리하고 정산·상점을 거쳐 다음 날로 간다.
     // 방·장비·직원·독립 화면 그림은 실행할 때 코드로 그린다 (Office2D·LabRoom·PressBay2D·DropBay2D·HeatBay2D·Worker2D·Day2D). 다시 실행하면 같은 경로의 씬을 덮어쓴다.
     // 메뉴 이름은 앞 묶음 문서가 가리키는 그대로 둔다 ("사무실·압착실").
     // 렌더러·도트 머티리얼은 2D 시험실 씬 메뉴가 만들어 둔 것을 그대로 쓰고, 빌드 목록에는 넣지 않는다 (빌드 설정은 바꾸지 않는다).
+    // 디자이너 그림(Assets/Art/Sprites — 11/05 넘김, T-030)은 여기서 사무실 · 압착실 · 직원 · 하루 앞뒤 화면 직원에 연결한다. 씬이 참조를 들고 있어 웹 빌드에도 들어간다.
+    // 그림이 없는 것(낙하실 · 내열실 방 등)은 코드 그림으로 돈다.
     public static class LabRoomProtoSceneBuilder
     {
         const string ScenePath = "Assets/Scenes/LabRoomProto.unity";
         const string MaterialPath = "Assets/Materials/PixelUnlit.mat";
+        const string Sprites = "Assets/Art/Sprites/";
+        // 장비를 잡는 손 (지시서 1-2 의 6): 켜면 대기 그림의 늘어진 팔을 지우고 짧은 팔을 코드로 그려 장비에 닿게, 끄면 팔 없이 장비 옆에 선다
+        const bool WorkerArms = true;
         // 제목 글꼴 (글자 역할 Hero·Title·Heading·Label, Screens 7장). 아직 없으면 제목도 본문 굵게로 돈다.
         // 본문 Regular·Bold 와 숫자 글꼴은 개발 폴더 Assets/Fonts 의 임시 글꼴이다 (T-042, 디자이너가 T-010 에서 본문 글꼴을 정하면 바꾼다) — UiFontSetup
         const string FontFolder = "Assets/Art/Fonts", FontName = "TmonMonsori";
@@ -56,11 +61,17 @@ namespace Jodal.PressLab.EditorTools
             var officeGo = new GameObject("Office");
             var art = officeGo.AddComponent<Office2D>();
             Assign(art, "material", mat);
+            Assign(art, "background", Art("spr_bg_office"));
+            Assign(art, "deskArt", Art("spr_desk_office"));
+            Assign(art, "faxArt", Art("spr_fax"));
+            Assign(art, "doorArt", Art("spr_door"));
+            Assign(art, "plateArt", Art("spr_doorplate"));
             var lift = new GameObject("Worker Offset").transform;
             lift.SetParent(officeGo.transform, false);
             lift.localPosition = new Vector3(0, PressBay2D.FloorY - Office2D.FloorY, 0);
             var officeWorker = new GameObject("Worker").AddComponent<Worker2D>();
             officeWorker.transform.SetParent(lift, false);
+            SetWorker(officeWorker, "spr_worker_office_idle");
             var office = officeGo.AddComponent<OfficeRoom>();
             Assign(office, "game", game);
             Assign(office, "art", art);
@@ -78,11 +89,22 @@ namespace Jodal.PressLab.EditorTools
             so.FindProperty("leverX").intValue = PressTest.RoomLeverX;
             so.FindProperty("valve").boolValue = true;
             so.ApplyModifiedPropertiesWithoutUndo();
+            Assign(bay, "pressArt", Art("spr_press"));
+            Assign(bay, "ramArt", Art("spr_press_ram"));
+            Assign(bay, "rodArt", Art("spr_press_rod"));
+            Assign(bay, "valveArt", Art("spr_valve"));
+            Assign(bay, "wheelArt", Art("spr_valve_wheel"));
+            Assign(bay, "gaugeArt", Art("spr_gauge"));
             var pressWorker = new GameObject("Worker").AddComponent<Worker2D>();
             pressWorker.transform.SetParent(bay.transform, false);
             var pressTest = new GameObject("Press Test").AddComponent<PressTest>();
             Assign(pressTest, "bay", bay);
             var press = LabRoomOf(pressGo, Labs.Press, pressTest, pressWorker, mat, game, hud, labUi, cam);
+            // 압착실 방 그림: 바닥 안전선 있는 배경 (11/05 사용자 결정 4 — _noline 은 쓰지 않는다) · 사무실 문 · 문패 · 벽 클립보드
+            Assign(press, "background", Art("spr_bg_lab_press"));
+            Assign(press, "doorArt", Art("spr_door"));
+            Assign(press, "plateArt", Art("spr_doorplate"));
+            Assign(press, "boardArt", Art("spr_clipboard"));
 
             // R03 낙하실 · R04 내열실: 장비·직원을 방 도트 그대로 그린다 (바닥 134)
             var drop = BuildLab<DropBay2D, DropTest>("Drop Room", Labs.Drop, mat, game, hud, labUi, cam);
@@ -91,6 +113,8 @@ namespace Jodal.PressLab.EditorTools
             // 하루 앞뒤 독립 화면(S02~S06)의 그림: 소품 없는 방 배경 · 직원 두 자세 · 상점 장비 아이콘 (T-040)
             var dayArt = new GameObject("Day Screens").AddComponent<Day2D>();
             Assign(dayArt, "material", mat);
+            // S05 짐 상자 · S06 기쁨: 실험실 복장 (지금처럼 안전모. 하루 앞뒤 화면 배경이 어두워 사무실 복장의 검은 머리가 묻힌다)
+            Assign(dayArt, "worker", Art("spr_worker_lab_idle"));
 
             Assign(game, "office", office);
             var gso = new SerializedObject(game);
@@ -125,6 +149,7 @@ namespace Jodal.PressLab.EditorTools
 
         static LabRoom LabRoomOf(GameObject go, int lab, LabTest test, Worker2D worker, Material mat, RoomGame game, RoomUI hud, LabRoomUI ui, PixelCamera cam)
         {
+            SetWorker(worker, "spr_worker_lab_idle");       // 실험실 셋 모두 실험실 복장 (지시서 1-2 의 4)
             test.transform.SetParent(go.transform, false);
             Assign(test, "worker", worker);
             Assign(test, "cam", cam);
@@ -178,6 +203,23 @@ namespace Jodal.PressLab.EditorTools
                     return AssetDatabase.LoadAssetAtPath<Font>(path);
             }
             return null;
+        }
+
+        // 디자이너 그림 (없으면 null — 그 물건은 코드 그림으로 돈다 / 그리지 않는다)
+        static Texture2D Art(string name)
+        {
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sprites + name + ".png");
+            if (tex == null) Debug.LogWarning($"디자이너 그림이 없습니다: {Sprites}{name}.png");
+            else if (!tex.isReadable) Debug.LogError($"디자이너 그림의 Read/Write 가 꺼져 있습니다: {name}. Tools > 조달 검수 > 아트: 임포트 설정 다시 맞추기");
+            return tex;
+        }
+
+        static void SetWorker(Worker2D worker, string idle)
+        {
+            Assign(worker, "idle", Art(idle));
+            var so = new SerializedObject(worker);
+            so.FindProperty("arms").boolValue = WorkerArms;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void Assign(Object target, string field, Object value)

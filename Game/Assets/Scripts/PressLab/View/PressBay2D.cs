@@ -7,14 +7,21 @@ namespace Jodal.PressLab
     // 모두 시제품(Prototypes/press-test-lab-2d.html)의 코드 도트를 옮긴 임시 그림이다. 좌표는 PixelLayer 와 같다 (320×180, 왼쪽 위 원점).
     // 시제품보다 시험장을 오른쪽(+50)·아래(+10)로 옮겼다: 왼쪽에 서류·제어반 UI 가 놓이기 때문이다.
     // 걷는 압착실(Room/PressRoom)은 벽·바닥을 따로 그리고(backdrop 끔) 이 오브젝트를 통째로 옮겨 프레스를 Figma 자리에 놓는다.
+    // 걷는 압착실의 프레스 · 램 · 램 막대 · 밸브 받침 · 밸브 핸들(12칸) · 압력계 얼굴은 디자이너 그림이다 (11/05 넘김, T-030). 바늘 · 속도 안내 점 · 시료 · 파편 · 입자는 코드.
+    // 이 시험장 좌표 = 넘김 문서의 압착실 배경 좌표 − (26, 0) (배경 좌표 − (50, 10) 이 방 도트, 이 오브젝트는 방 도트에서 (−24, −10) 옮겨 놓인다).
+    // 그림이 연결되지 않은 옛 2D 시험실 씬(레버)은 시제품의 코드 도트로 그린다.
     public sealed class PressBay2D : MonoBehaviour
     {
         public const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
-        public const int FloorY = 144, PlatenTop = 132, RamRest = 50, RamH = 8, PressX = 250;
+        // 램: 높이 14, 쉬는 자리 윗면 56 (프레스 몸체 기준 y 38 — 11/05 넘김. 전 8 · 50)
+        public const int FloorY = 144, PlatenTop = 132, RamRest = 56, RamH = 14, PressX = 250;
         public const int PlatenLeft = 222, PlatenRight = 278;
         public const int DefaultLeverX = 200;
         const int LeverY = 132, LeverLen = 18;
         const int DialX = 282, DialY = 39;
+        const int PressArtX = 208, PressArtY = 18;      // spr_press 84×126 (배경 234, 18)
+        const int RamX = 224, RodX = 242;               // spr_press_ram 52×14 (배경 250) · spr_press_rod 16×2 (배경 268~283)
+        const int ValveGaugeY = 135;                    // 밸브 받침 압력계 바늘 가운데 (배경 214, 135 — x 는 밸브 축)
 
         // 시료 겉모습 (시제품 값)
         public sealed class Look
@@ -69,7 +76,17 @@ namespace Jodal.PressLab
         [SerializeField] bool valve;
         public const int ValveY = 118, ValveR = 7;
 
-        PixelLayer bg, frameLayer, ramLayer, dialLayer, leverLayer, sampleLayer, pacerLayer;
+        // 디자이너 그림 (씬 메뉴가 걷는 압착실에만 연결한다)
+        [SerializeField] Texture2D pressArt;    // spr_press: H 모양 틀 · 노란 실린더 · 압력계
+        [SerializeField] Texture2D ramArt;      // spr_press_ram
+        [SerializeField] Texture2D rodArt;      // spr_press_rod: 램이 내려간 만큼 세로로 반복
+        [SerializeField] Texture2D valveArt;    // spr_valve 30×28: 받침 · 기둥 · 프레스로 가는 배관 · 압력계
+        [SerializeField] Texture2D wheelArt;    // spr_valve_wheel 15×15 × 12칸: 30°씩 시계 방향
+        [SerializeField] Texture2D gaugeArt;    // spr_gauge 11×11: 압력계 얼굴 (바늘은 코드)
+        DotSheet pressS, ramS, rodS, valveS, wheelS, gaugeS;
+        static readonly Color32 Needle = PixelLayer.Hex(0xe0473c), PacerDot = PixelLayer.Hex(0x86c05a);     // 팔레트 v2
+
+        PixelLayer bg, frameLayer, ramLayer, dialLayer, leverLayer, sampleLayer, pacerLayer, valveDial;
         Sample sample;
         readonly List<Frag> frags = new List<Frag>();
         readonly Stack<Frag> pool = new Stack<Frag>();
@@ -111,10 +128,27 @@ namespace Jodal.PressLab
                 PaintProps(bg);
                 bg.Apply();
             }
-            // 프레스 틀은 벽과 다른 층에 그린다 (디자이너 그림이 오면 층 단위로 스프라이트로 바꾼다)
-            var fx = Mathf.Min(leverX - 7, 200);
-            frameLayer = PixelLayer.Create("Press Frame", transform, fx, 17, 305 - fx, FloorY + 8 - 17, 1, material);
-            PaintPress(frameLayer);
+            pressS = DotSheet.Of(pressArt);
+            ramS = DotSheet.Of(ramArt);
+            rodS = DotSheet.Of(rodArt);
+            valveS = DotSheet.Of(valveArt);
+            wheelS = DotSheet.Of(wheelArt, 12);
+            gaugeS = DotSheet.Of(gaugeArt);
+
+            // 프레스 틀은 벽과 다른 층에 그린다. 디자이너 그림이 있으면 프레스와 밸브 받침을 찍는다 (바닥 안전선은 방 배경에 있다)
+            if (pressS != null)
+            {
+                var fx = valve ? Mathf.Min(leverX - 9, PressArtX) : PressArtX;
+                frameLayer = PixelLayer.Create("Press Frame", transform, fx, PressArtY, PressArtX + pressS.W - fx, FloorY - PressArtY, 1, material);
+                frameLayer.Blit(pressS, 0, PressArtX, PressArtY);
+                if (valve) frameLayer.Blit(valveS, 0, leverX - 9, ValveY - 2);
+            }
+            else
+            {
+                var fx = Mathf.Min(leverX - 7, 200);
+                frameLayer = PixelLayer.Create("Press Frame", transform, fx, 17, 305 - fx, FloorY + 8 - 17, 1, material);
+                PaintPress(frameLayer);
+            }
             frameLayer.Apply();
             sampleLayer = PixelLayer.Create("Sample", transform, PressX - 32, PlatenTop - 44, 64, 46, 10, material);
             fragRoot = new GameObject("Fragments").transform;
@@ -126,6 +160,7 @@ namespace Jodal.PressLab
                 // 밸브 핸들은 직원 뒤(13), 속도 안내 점은 직원 팔에 가리지 않게 직원 위(15)
                 leverLayer = PixelLayer.Create("Valve", transform, leverX - 12, ValveY - 12, 25, PlatenTop - (ValveY - 12), 13, material);
                 pacerLayer = PixelLayer.Create("Valve Pacer", transform, leverX - 12, ValveY - 12, 25, 25, 15, material);
+                if (valveS != null) valveDial = PixelLayer.Create("Valve Needle", transform, leverX - 6, ValveGaugeY - 6, 13, 13, 2, material);
             }
             else leverLayer = PixelLayer.Create("Lever", transform, leverX - 14, 108, 26, 28, 13, material);
 
@@ -230,14 +265,21 @@ namespace Jodal.PressLab
 
             ramLayer.Clear();
             var top = Mathf.FloorToInt(ramTop + 0.5f);
-            if (top > 46) { ramLayer.OR(247, 46, 6, top - 46, C(0xd9dee3)); ramLayer.R(248, 46, 1, top - 46, C(0xf4f6f8)); }
-            ramLayer.OR(224, top, 52, RamH, C(0x353d45)); ramLayer.R(224, top, 52, 1, C(0xd99f0c)); ramLayer.R(224, top + RamH - 2, 52, 2, C(0xb6bec5));
+            if (ramS != null)
+            {
+                // 램 막대: 쉬는 자리 윗면부터 램 윗면까지 그림 두 줄씩 이어 붙인다
+                for (var y = RamRest; y < top; y += 2) ramLayer.Blit(rodS, 0, new RectInt(0, 0, rodS?.FrameW ?? 0, Mathf.Min(2, top - y)), RodX, y);
+                ramLayer.Blit(ramS, 0, RamX, top);
+            }
+            else
+            {
+                if (top > 46) { ramLayer.OR(247, 46, 6, top - 46, C(0xd9dee3)); ramLayer.R(248, 46, 1, top - 46, C(0xf4f6f8)); }
+                ramLayer.OR(224, top, 52, RamH, C(0x353d45)); ramLayer.R(224, top, 52, 1, C(0xd99f0c)); ramLayer.R(224, top + RamH - 2, 52, 2, C(0xb6bec5));
+            }
             ramLayer.Apply();
 
-            dialLayer.Clear();
-            var a = (-135 + 270 * Mathf.Clamp01(gauge)) * Mathf.Deg2Rad;
-            dialLayer.Thick(DialX, DialY, DialX + Mathf.Sin(a) * 3.6f, DialY - Mathf.Cos(a) * 3.6f, 1, C(0xd63a2b));
-            dialLayer.Apply();
+            DrawNeedle(dialLayer, DialX, DialY, gauge);
+            if (valveDial != null) DrawNeedle(valveDial, leverX, ValveGaugeY, gauge);   // 밸브 받침 압력계도 같은 하중을 가리킨다
 
             leverLayer.Clear();
             if (valve) { DrawValve(); return; }
@@ -250,11 +292,33 @@ namespace Jodal.PressLab
             leverLayer.Apply();
         }
 
-        // 밸브 핸들 (시안 drawValve): 받침 위 기둥 + 빨간 테두리(바퀴살 셋) + 가운데 축 + 어두운 손잡이. 손잡이는 처음에 오른쪽 위(−45°)에 있고 테두리를 따라 돈다
+        // 압력계 바늘 (−135° ~ +135°). 디자이너 그림이 있으면 얼굴(spr_gauge)을 깔고 그 위에 그린다 — 프레스 · 밸브 받침 그림 속 얼굴과 같은 그림이다
+        void DrawNeedle(PixelLayer g, int cx, int cy, float gauge)
+        {
+            g.Clear();
+            if (gaugeS != null) g.Blit(gaugeS, 0, cx - gaugeS.W / 2, cy - gaugeS.H / 2);
+            var a = (-135 + 270 * Mathf.Clamp01(gauge)) * Mathf.Deg2Rad;
+            g.Thick(cx, cy, cx + Mathf.Sin(a) * 3.6f, cy - Mathf.Cos(a) * 3.6f, 1, gaugeS != null ? Needle : C(0xd63a2b));
+            g.Apply();
+        }
+
+        // 밸브 핸들. 디자이너 그림이면 돌린 각도로 12칸(30°씩 시계 방향, 0칸은 손잡이가 맨 위) 중 하나를 고르고 손잡이 자리를 그 칸에 맞춘다.
+        // 그림이 없으면 시안 drawValve: 받침 위 기둥 + 빨간 테두리(바퀴살 셋) + 가운데 축 + 어두운 손잡이 (손잡이는 처음에 오른쪽 위 −45°)
         void DrawValve()
         {
             var g = leverLayer;
             int x = leverX, y = ValveY, r = ValveR;
+            if (wheelS != null)
+            {
+                const float step = Mathf.PI / 6;
+                var k = ((Mathf.RoundToInt(ValveAngle / step) % 12) + 12) % 12;
+                g.Blit(wheelS, k, x - wheelS.FrameW / 2, y - wheelS.H / 2);
+                var q = -Mathf.PI / 2 + k * step;
+                Grip = new Vector2Int(Mathf.RoundToInt(x + Mathf.Cos(q) * (r - 1)), Mathf.RoundToInt(y + Mathf.Sin(q) * (r - 1)));
+                g.Apply();
+                DrawPacer(x, y, r);
+                return;
+            }
             Vector2 At(float deg, float rr)
             {
                 var q = deg * Mathf.Deg2Rad + ValveAngle;
@@ -273,13 +337,18 @@ namespace Jodal.PressLab
             Grip = new Vector2Int(Mathf.FloorToInt(gp.x + 0.5f), Mathf.FloorToInt(gp.y + 0.5f));
             g.OR(Grip.x - 1, Grip.y - 1, 3, 3, C(0x353d45));
             g.Apply();
+            DrawPacer(x, y, r);
+        }
 
-            // 속도 안내 점 (시안 drawPacer): 핸들 둘레(반지름 +3)를 목표 속도로 도는 초록 1도트
+        // 속도 안내 점 (시안 drawPacer): 핸들 둘레(반지름 +3)를 목표 속도로 도는 초록 1도트
+        void DrawPacer(int x, int y, int r)
+        {
             pacerLayer.Clear();
             if (PacerPhase >= 0)
             {
                 var q = -Mathf.PI / 2 + PacerPhase * Mathf.PI * 2;
-                pacerLayer.OR(Mathf.FloorToInt(x + Mathf.Cos(q) * (r + 3) + 0.5f), Mathf.FloorToInt(y + Mathf.Sin(q) * (r + 3) + 0.5f), 1, 1, C(0x5fbf5a));
+                pacerLayer.OR(Mathf.FloorToInt(x + Mathf.Cos(q) * (r + 3) + 0.5f), Mathf.FloorToInt(y + Mathf.Sin(q) * (r + 3) + 0.5f), 1, 1,
+                    wheelS != null ? PacerDot : C(0x5fbf5a));
             }
             pacerLayer.Apply();
         }
