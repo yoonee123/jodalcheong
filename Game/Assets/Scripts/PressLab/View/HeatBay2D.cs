@@ -2,8 +2,8 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // R04 내열실 그림 (T-017): 소품(배기 덕트·후드·내열판·소화기·경고 표지·기록표·캐비닛) · 내열 시험대 · 덮개 천 둘 · 방화복 시료와 그을음 ·
-    // 움직이는 표시 구역 · 조준 표시 · 가스통·호스·토치·불꽃.
+    // R04 내열실 그림 (T-017): 소품(배기 덕트·후드·내열판·소화기·경고 표지·기록표·캐비닛) · 내열 시험대 · 방화복 시료와 그을음 ·
+    // 움직이는 표시 구역 · 조준 표시 · 가스통·호스·토치·불꽃. 장비 덮개 천은 걷었다 — 장비 없이 이 방에 들어오는 길이 없다 (11/05 사용자 결정, GameDesign 3.7)
     // 시안 Prototypes/screens/R03-R04_labs.html (아티팩트 6판)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같은 방 도트 (320×180, 바닥 134).
     // 움직이는 것은 시안처럼 매 프레임 다시 그린다. 벽·바닥·사무실 문·클립보드는 실험실 공통 틀(Room/LabRoom)이 그린다.
     public sealed class HeatBay2D : MonoBehaviour
@@ -18,12 +18,11 @@ namespace Jodal.PressLab
 
         [SerializeField] Material material;
 
-        PixelLayer props, stand, cover, back, front;
-        bool built, covered;
+        PixelLayer props, stand, back, front;
+        bool built;
 
         public Material Material => material;
         public LabFx2D Fx { get; private set; }
-        public bool Covered => covered;
         public float[] SootGrid { get; } = new float[Soot.width * Soot.height];
 
         void Awake() => Build();
@@ -38,26 +37,12 @@ namespace Jodal.PressLab
             stand = PixelLayer.Create("Heat Stand", transform, 196, 68, 52, 68, 2, material);
             PaintStand(stand);
             stand.Apply();
-            cover = PixelLayer.Create("Cover", transform, 140, 68, 118, 68, 3, material);
-            DropBay2D.Cloth(cover, 72, 196, 248, 192, 252, 98);
-            DropBay2D.Cloth(cover, 92, 147, 163, 145, 165, 110);
-            cover.Apply();
-            back = PixelLayer.Create("Jacket", transform, 140, 60, 120, 85, 10, material);
+            back =PixelLayer.Create("Jacket", transform, 140, 60, 120, 85, 10, material);
             front = PixelLayer.Create("Flame", transform, 140, 30, 130, 120, 16, material);
             Fx = new LabFx2D(transform, material, FloorY, new RectInt(0, -100, 0, 0))
             {
                 DripGround = x => x >= 200 && x <= 243 ? 127 : FloorY + 1,   // 녹은 방울은 받침 위에 검게 남는다
             };
-            SetCovered(false);
-        }
-
-        // 상점에서 내열 토치를 사기 전에는 시험대와 가스통이 천으로 덮여 있다
-        public void SetCovered(bool on)
-        {
-            covered = on;
-            cover.gameObject.SetActive(on);
-            stand.gameObject.SetActive(!on);
-            back.gameObject.SetActive(!on);
         }
 
         public void ClearSoot() => System.Array.Clear(SootGrid, 0, SootGrid.Length);

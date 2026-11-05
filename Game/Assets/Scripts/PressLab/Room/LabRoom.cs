@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 namespace Jodal.PressLab.Room
 {
     // 실험실 하나 (R02 압착실 · R03 낙하실 · R04 내열실 — T-032, T-016·T-017). 세 실험실은 같은 틀이고 이 클래스가 그 틀이다:
-    // 벽·바닥 · 사무실 문 · 클립보드(P02) · 장비 자리와 덮개 · 걷기 · 시험 흐름(시작 → 손동작 → 판정 또는 시험 실패) · 결과 뒤 직원 동작 2초 · 판정서(P03).
+    // 벽·바닥 · 사무실 문 · 클립보드(P02) · 장비 자리 · 걷기 · 시험 흐름(시작 → 손동작 → 판정 또는 시험 실패) · 결과 뒤 직원 동작 2초 · 판정서(P03).
     // 시험마다 다른 것(손동작·장비 그림·제어반 칸)은 LabTest(PressTest·DropTest·HeatTest)가 맡는다. 배치는 Figma 압착실(31:63)과 낙하·내열 시안의 같은 틀이다:
     // 바닥 y 134, 사무실 문 14,90, 클립보드 86,87, 장비는 그 오른쪽. 직원을 걸려 클립보드에서 업체를 고르고, 장비로 시험하거나 시험 없이 승인하면 판정서가 뜬다.
     // 판정을 닫으면 문으로 사무실(R01)에 돌아간다. 요청서·일차·점수는 RoomGame 이 갖고, 업체·판정 규칙은 Rules 다.
@@ -73,7 +73,6 @@ namespace Jodal.PressLab.Room
         public bool Walking => walker.Walking;
         public bool Locked => locked;
         public bool GoTest => goTest;           // 클립보드의 시험하기로 창을 닫고 장비로 갈 차례다
-        public bool Covered => !Career.Owns(lab);
         Career Career => game.Career;
         float MaxX => test.StandX + (lab == Labs.Press ? 4 : 0);    // 장비 앞까지만 걷는다 (압착실은 레버 앞 150 — T-032 그대로)
         RectInt Equip => test.Equip;
@@ -150,11 +149,11 @@ namespace Jodal.PressLab.Room
         // ---------- 방에 들어오고 나가기 (RoomGame 이 부른다) ----------
 
         // 사무실 문으로 들어온다. 새 요청서면 이 방을 처음 상태로 돌린다 (업체·시험 기록은 요청서마다).
-        // 상점에서 장비를 사기 전이면 장비가 천으로 덮여 있다 (방에는 들어와 클립보드로 업체를 고르고 시험 없이 승인할 수 있다 — Screens 8장)
+        // 장비가 없는 실험실의 요청서는 잠긴 장이라 맡을 수 없고(RoomGame.PageLocked) 맡은 요청서의 실험실 문만 열리므로, 여기 들어오면 장비는 늘 있다.
+        // 그래서 장비 덮개는 걷었다 (11/05 사용자 결정, GameDesign 3.7 — 0일차는 장비 없이 연수: Career.Owns)
         public void Enter()
         {
             if (round != game.Round) ResetRound();
-            test.SetCovered(Covered);
             walker.Place(DoorX, false);
             atEquip = false;
             test.Mood = null;
@@ -215,7 +214,7 @@ namespace Jodal.PressLab.Room
         }
 
         void FillClipboard() => ui.FillClipboard(round, Career.RequestInDay, Career.Plan.Requests, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
-            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks, !Covered);
+            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks);
 
         // AI 분석기 (상점에서 산 뒤, 하루 2회): 함정 업체의 단서 칸 중 아직 표시하지 않은 하나를 노랗게 칠하고 이유를 붙인다.
         // 미리 정한 규칙(Rules.Findings)으로 동작하고 생성형 AI 를 부르지 않는다. 옛 씬 PressLabGame.UseAi 와 같다 (GameDesign 3.2)
@@ -246,7 +245,6 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Clipboard) return;
             if (!game.Lets(DayZero.Act.TestButton)) { game.Nudge(); return; }
             var why = round.Chosen == null ? "먼저 업체를 고르세요"
-                : Covered ? "장비가 없어요 — 상점에서 살 수 있어요"
                 : Career.TestsLeft <= 0 && !Career.Practice ? "오늘 시험 횟수를 다 썼어요" : null;
             if (why != null) { hud.Toast(why); return; }
             ShutClipboard();
@@ -502,7 +500,6 @@ namespace Jodal.PressLab.Room
                 case Spot.Equip:
                     if (phase == Phase.Done && test.StillGoing) OpenBreak();
                     else if (phase == Phase.Done) hud.Say("이 요청서는 끝났어요");
-                    else if (Covered) hud.Say($"상점에서 {(lab == Labs.Drop ? "낙하 시험대" : "내열 토치")}를 사야 쓸 수 있어요");
                     else if (round.Chosen == null) hud.Say("먼저 업체를 골라야 해요");
                     else if (Career.TestsLeft <= 0 && !Career.Practice) hud.Say("오늘 시험 횟수를 다 썼어요");
                     else StartTest();

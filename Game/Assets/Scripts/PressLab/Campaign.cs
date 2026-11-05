@@ -308,7 +308,7 @@ namespace Jodal.PressLab
         public int TestsLeft { get; private set; }
         public bool AiOwned { get; private set; }
         public int AiUses { get; private set; }
-        public bool DropOwned { get; private set; }     // 낙하 시험대 (낙하실 장비 덮개가 벗겨진다)
+        public bool DropOwned { get; private set; }     // 낙하 시험대 (사면 낙하실 장을 맡을 수 있다 — 잠긴 장이 풀린다)
         public bool HeatOwned { get; private set; }     // 내열 토치
         public long ShopSpent { get; private set; }
         public long TestPrice => TestPriceBase + TestPriceStep * ExtraTests;

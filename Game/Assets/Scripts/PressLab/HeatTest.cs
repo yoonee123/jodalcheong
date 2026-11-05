@@ -57,8 +57,6 @@ namespace Jodal.PressLab
             cam.ReduceMotion = reduceMotion;
         }
 
-        public override void SetCovered(bool on) => bay.SetCovered(on);
-
         // −1 위로 · +1 아래로 · 0 멈춤 (제어반 ▲▼ 를 누르고 있는 동안)
         public override void SetAim(int dir) => aim = dir;
 
@@ -248,17 +246,14 @@ namespace Jodal.PressLab
             bay.BeginFrame();
             var testing = spec != null;
             var holding = testing && AtEquip && !Mood.HasValue && phase != Phase.Idle;
-            if (!bay.Covered)
+            bay.DrawJacket(testing ? pop : 0);
+            if (testing && pop >= 1) bay.DrawSoot(hole, holeR, emberT > 0, flameT, motion);
+            if (testing && phase == Phase.Ready && !ended)
             {
-                bay.DrawJacket(testing ? pop : 0);
-                if (testing && pop >= 1) bay.DrawSoot(hole, holeR, emberT > 0, flameT, motion);
-                if (testing && phase == Phase.Ready && !ended)
-                {
-                    bay.DrawZone(TipAt(zoneAng, out _), inZone);
-                    bay.DrawAim(TipAt(aimAng, out _));
-                }
-                bay.DrawGasTank(!holding);
+                bay.DrawZone(TipAt(zoneAng, out _), inZone);
+                bay.DrawAim(TipAt(aimAng, out _));
             }
+            bay.DrawGasTank(!holding);
             var nozzle = DrawWorker(holding);
             if (nozzle.HasValue)
             {

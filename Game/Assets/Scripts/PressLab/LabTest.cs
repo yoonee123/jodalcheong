@@ -50,7 +50,6 @@ namespace Jodal.PressLab
         // actual: 업체 물품의 실제 성능 (그 품목 단위 — 압착 kN · 낙하 cm · 내열 초)
         public abstract void BeginTest(SampleSpec spec, float actual);
         public abstract void Clear();
-        public virtual void SetCovered(bool on) { }     // 장비 덮개 (상점에서 사기 전, Screens R02~R04)
 
         // 입력 (시험마다 쓰는 것만 받는다). 방 누르기는 방 도트, 돌리기는 시계 방향 라디안
         public virtual void RoomDown(Vector2 dot) { }
