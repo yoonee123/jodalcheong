@@ -546,16 +546,20 @@ namespace Jodal.PressLab.UI
             return b;
         }
 
-        // ---------- 가리킴 표시 (0일차 연수, Screens 2.6 11/03 결정) ----------
-        // 짚는 칸들을 감싼 상자: 가리킴 색 3px 테두리 + 같은 색 8% 바탕 (11/03 사용자 확정값 — 처음 6px + 안팎 3px 검은 선은 "너무 굵고 별로",
-        // 초안 다섯 중 "얇은 초록 선"). 노란 물건 빛남이 아니라 창 안의 표시다. 디자이너 그림이 오면 이 상자만 갈아 끼운다. 자리는 PlaceMark 가 칸의 실제 자리로 맞춘다
+        // ---------- 가리킴 표시 (0일차 연수, Screens 2.6) ----------
+        // 11/05 사용자 3층 "가이드 초록색 띠가 별로" → 초안 다섯 중 B "스포트라이트": 짚는 칸만 밝게 두고 나머지 화면을 어둡게(SpotlightDim — 구멍 = 이 상자 자리),
+        // 칸 둘레에 강조색 선. 전에는 가리킴 색(초록) 3px 테두리 + 같은 색 8% 바탕(11/03 확정값). 디자이너 그림이 오면 이 상자와 덮개를 갈아 끼운다.
+        // 자리는 PlaceMark 가 칸의 실제 자리로 맞춘다
+        // 덮개 (⚠ 화면에서 검정 약 60% — 초안 B). 이 프로젝트는 선형 색 공간이라 알파 0.6 은 눈에 34% 쯤만 어둡다(종이 237 → 157) — 0.85 면 종이 237 → 약 100 으로 초안과 같다
+        public static readonly Color SpotlightShade = new Color(0, 0, 0, 0.85f);
+        public const float SpotlightLine = 3;                                        // 칸 둘레 선 (⚠ 3px, 강조색)
+
         public static RectTransform PointMark(Component parent)
         {
-            var fill = Box("Point Mark", parent, new Color(Point.r, Point.g, Point.b, 0.08f));
-            var rt = fill.rectTransform;
+            var ring = Ring("Point Mark", parent, Accent, SpotlightLine);
+            var rt = ring.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
-            Inset(Ring("Edge", fill, Point, 3).rectTransform, 0);
-            fill.gameObject.SetActive(false);
+            ring.gameObject.SetActive(false);
             return rt;
         }
 

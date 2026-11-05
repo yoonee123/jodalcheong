@@ -398,8 +398,17 @@ namespace Jodal.PressLab.Room
         public void SelectPage(int i)
         {
             if (!Picking || !hud.RequestOpen || Busy || i == Page || i < 0 || i >= Bundle.Pages.Length) return;
+            if (!Lets(DayZero.Act.Flip)) { Nudge(); return; }       // 0일차: 그 줄이 장 바꾸기를 시킬 때만
             Page = i;
             ShowPage(false);
+        }
+
+        // 0일차 대사가 보여 줄 장을 펼친다 (그 줄로 넘어갈 때 — 플레이어의 장 바꾸기가 아니라 막지 않는다)
+        public void ShowTutorialPage(int i)
+        {
+            if (!Picking || i == Page || i < 0 || i >= Bundle.Pages.Length) return;
+            Page = i;
+            if (hud.RequestOpen) ShowPage(false);
         }
 
         public void TurnPage(int dir) => SelectPage(Mathf.Clamp(Page + dir, 0, Bundle != null ? Bundle.Pages.Length - 1 : 0));
@@ -408,6 +417,8 @@ namespace Jodal.PressLab.Room
         public void TakePage()
         {
             if (!Picking || !hud.RequestOpen || Busy) return;
+            // 0일차: 그 줄이 맡기를 시킬 때, 맡을 장(안전모 — 첫 장)만. 다른 장은 대화창이 흔들린다 (GameDesign 3.10, 11/05 브레인 결정)
+            if (!Lets(DayZero.Act.Take) || (Training && Page != Campaign.PracticeTake)) { Nudge(); return; }
             if (PageLocked(Page)) { hud.ShakeRequest(); return; }
             Bundle.Taken = Bundle.Pages[Page];
             hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, true);

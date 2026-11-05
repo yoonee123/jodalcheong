@@ -50,15 +50,21 @@ namespace Jodal.PressLab
         public float Breaking;      // 실제 성능 (압착은 파괴 하중 kN, 낙하는 버티는 높이 cm, 내열은 버티는 가열 시간 초)
     }
 
+    // 요청서의 위험 (GameDesign 3.12, T-048): 함정 수 · 정답 업체가 불량일 확률 · 수수료 배수가 다르다. 값은 Rules.RiskOf
+    public enum Risk { Low, Mid, High }
+
     public sealed class Round
     {
         public int Number;
-        public int Day;             // 그 요청서가 온 일차 (수수료 요율이 일차에 따라 다르다 — Rules.FeeRate)
+        public int Day;             // 그 요청서가 온 일차
+        public Risk Risk = Risk.Mid;
+        public bool Urgent;         // 긴급 요청서 (GameDesign 3.12): 수수료 ×1.5 · 시험을 시작하면 납기 지연 · 넘긴 불량은 사고 두 배
         public SampleSpec Spec;
         public List<Vendor> Vendors;
         public Vendor Chosen;
         public string DocNo;
         public bool Tested;
+        public bool TestStarted;    // 한 번이라도 시험을 시작했다 (그만두거나 시험 실패여도 남는다 — 긴급 건의 납기 지연)
 
         public List<Issue> IssuesOf(Vendor v) => Rules.IssuesOf(v, Spec);
 
@@ -104,14 +110,55 @@ namespace Jodal.PressLab
         public Finding(int vendor, int row, string note) { Vendor = vendor; Row = row; Note = note; }
     }
 
+    // 위험 하나의 값 (GameDesign 3.12 초기안 표 ⚠): 함정 수 · 정답 업체가 불량일 확률 · 수수료 배수, 그리고 서류 단서를 만드는 업체 값(통합 초기안 ⚠).
+    // 함정 수는 함정 가짓수다 — 담합은 두 업체가 한 함정이다 (업체가 셋뿐이라 담합이 든 장은 함정이 그것 하나)
+    public readonly struct RiskSpec
+    {
+        public readonly string Name;
+        public readonly int Traps;              // 낮음은 0~1 (LowTrapChance), 보통 1, 높음 2
+        public readonly double Defect;          // 정답 업체가 불량일 확률
+        public readonly double Fee;             // 수수료 배수 (기본 요율에 곱함)
+        public readonly double RateMin, RateMax;        // 정답 업체(honest)의 입찰가 비율 — 위험이 높을수록 낮게 써낸다 (최저 입찰가 단서)
+        public readonly int RecordMin, RecordMax;       // 함정 아닌 업체(honest · honest2)의 납품 실적 — 위험이 높을수록 적다 (실적 적은 업체 단서)
+
+        public RiskSpec(string name, int traps, double defect, double fee, double rateMin, double rateMax, int recordMin, int recordMax)
+        {
+            Name = name; Traps = traps; Defect = defect; Fee = fee;
+            RateMin = rateMin; RateMax = rateMax; RecordMin = recordMin; RecordMax = recordMax;
+        }
+    }
+
     public static class Rules
     {
         public const float KnPerMpa = 7.854f;   // Ø100 mm 공시체 단면적 기준
         public const double LowRate = 0.842;    // 물품 분야 낙찰하한율
-        // 조달수수료 요율 (게임 값, 실제 요율 아님): 압착 요청서 0.5% · 낙하·내열 요청서는 그 1.5배 0.75% (11/03 사용자 — GameDesign 3.11 ⚠ 초기값).
-        // SameRateDay 일차부터는 실험실마다 같은 0.5% (11/04 사용자 "나중에는 압착실을 사용 안하게 됨" → 브레인 결정, ⚠ 초기값)
-        public const double PressRate = 0.005, LabRate = 0.0075;
-        public const int SameRateDay = 4;
+        // 조달수수료 기본 요율 (게임 값, 실제 요율 아님): 0.5%. 실험실마다 같고(11/04 사용자 — 3.11 의 낙하·내열 1.5배를 뺐다, GameDesign 3.12),
+        // 요청서의 위험 배수(RiskOf(…).Fee)나 긴급 배수(UrgentFee)를 곱한다
+        public const double BaseRate = 0.005;
+
+        // 위험 표 (GameDesign 3.12 ⚠ 초기값 — 함정 · 불량 확률 · 수수료는 브레인 초기안, 단서 값은 통합 초기안). 순서는 Risk.
+        // 높음 수수료 ×1.8 (11/04 사용자 3층 → 브레인 결정, 전 ×1.4): 시험으로 확인할 수 있으면 기대 수수료가 가장 높고(0.5 × 1.8 = 0.9), 시험이 없으면 피해야 하는 장
+        static readonly RiskSpec[] RiskTable =
+        {
+            new RiskSpec("낮음", 1, 0.10, 0.8, 0.88, 0.95, 8, 40),
+            new RiskSpec("보통", 1, 0.25, 1.0, 0.865, 0.945, 6, 40),
+            new RiskSpec("높음", 2, 0.50, 1.8, 0.85, 0.92, 3, 30),
+        };
+        public const double LowTrapChance = 0.5;    // 낮음 장에 함정이 하나 있을 확률 (나머지는 함정 없음 — "0~1곳" ⚠ 통합 초기안)
+
+        public static RiskSpec RiskOf(Risk r) => RiskTable[(int)r];
+
+        // 긴급 요청서 (GameDesign 3.12 ⚠): 2일차부터 하루 1장, 위험 보통 고정, 수수료 ×1.5. 시험을 시작하면 납기 지연 −3, 시험 없이 넘긴 불량은 다음 날 사고 벌점 두 배
+        public const int UrgentFromDay = 2;
+        public const double UrgentFee = 1.5;
+        public const int UrgentDelay = 3;
+        public const int AccidentPenalty = 10;      // 사고 소식의 벌점 (그날 받은 점수를 되돌리고 더 잃는다, 10/26 결정). 긴급 건은 두 배
+        public static int PenaltyOf(Round r) => r.Urgent ? AccidentPenalty * 2 : AccidentPenalty;
+
+        // 서류 단서 "입찰 현황" (GameDesign 3.12 ⚠): 최저 입찰가가 예정가격의 몇 % (내림) · 납품 실적이 FewRecord 건 미만인 업체 수. 실제 업체 값에서 센다
+        public const int FewRecord = 10;
+        public static int LowestPercent(Round r) => (int)Math.Floor(r.Vendors.Min(v => v.Bid) * 100.0 / r.Spec.Budget + 1e-9);
+        public static int FewRecordCount(Round r) => r.Vendors.Count(v => v.Record < FewRecord);
 
         public static readonly SampleSpec Concrete = new SampleSpec
         {
@@ -186,7 +233,7 @@ namespace Jodal.PressLab
         };
 
         // 낙하실 품목 (T-016). 성능은 "버티는 낙하 높이(cm)", 기준 100 cm — 예시 값이다 (T-020 미확인, GameDesign 5.2 ⚠).
-        // 예정가격은 낙하·내열 요청서의 예상 수수료 평균이 압착 품목 평균(약 141,700원)의 약 1.5배가 되게 맞췄다 (T-047 ⚠ — 전 32,000,000원)
+        // 예정가격(⚠): 요율이 실험실마다 같아진 뒤(T-048) 같은 위험이면 예상 수수료가 압착 품목 평균(약 141,700원)과 비슷하다 — 144,000원(+1.6%). T-047 값 그대로 (전 32,000,000원)
         public static readonly SampleSpec Helmet = new SampleSpec
         {
             Key = "helmet",
@@ -212,7 +259,7 @@ namespace Jodal.PressLab
         };
 
         // 내열실 품목 (T-017). 성능은 "버티는 가열 시간(초)", 기준 5초 — 예시 값이다 (T-020 미확인, GameDesign 5.2 ⚠).
-        // 예정가격은 안전모와 같은 까닭으로 맞췄다 (T-047 ⚠ — 전 27,000,000원)
+        // 예정가격(⚠): 안전모와 같은 까닭 — 같은 위험이면 141,000원(압착 평균의 −0.5%). T-047 값 그대로 (전 27,000,000원)
         public static readonly SampleSpec Jacket = new SampleSpec
         {
             Key = "jacket",
@@ -300,14 +347,12 @@ namespace Jodal.PressLab
         public static string FormatLoad(float kn, SampleSpec s) =>
             s.ShowMpa ? $"{kn:F1} kN ({kn / KnPerMpa:F1} MPa)" : $"{kn:F1} kN";
 
-        public static double FeeRate(Round r) => r.Spec.Lab == Labs.Press || r.Day >= SameRateDay ? PressRate : LabRate;
-
-        // 압착 요청서보다 높은 요율인가 (P01 "수수료 1.5배" 칩 — SameRateDay 일차부터는 없다)
-        public static bool HigherRate(Round r) => FeeRate(r) > PressRate;
+        // 그 요청서의 요율: 기본 0.5% × 위험 배수 (긴급은 위험 배수 대신 ×1.5) — GameDesign 3.12
+        public static double FeeRate(Round r) => BaseRate * (r.Urgent ? UrgentFee : RiskOf(r.Risk).Fee);
 
         public static long ContractFee(long bid, Round r) => (long)Math.Round(bid * FeeRate(r) / 100, MidpointRounding.AwayFromZero) * 100;
 
-        // 구매요청서의 예상 수수료 "약 ○○원": 예정가격 × 그 요청서 요율 (GameDesign 3.11 — 고를 때 1.5배가 보이게)
+        // 구매요청서의 예상 수수료 "약 ○○원": 예정가격 × 그 요청서 요율 (GameDesign 3.11 — 고를 때 차이가 보이게, 3.12 위험·긴급 배수까지 넣은 값)
         public static long ExpectedFee(Round r) => ContractFee(r.Spec.Budget, r);
 
         // 함정 업체를 골라 다시 공고하는 비용: 그 요청서 예정가격에 그 요청서 요율을 곱한 만큼 — 예상 수수료와 같다 (초기값)
@@ -360,6 +405,13 @@ namespace Jodal.PressLab
                 r.PolicyLabel = "조달청에서는";
                 r.PolicyText = tested ? PassPolicy : FailPolicy;
             }
+
+            // 긴급 요청서를 시험했으면(시작만 했어도) 납기가 늦는다 — 판정과 상관없이 −3, 판정 첫 줄 바로 아래 (GameDesign 3.12)
+            if (round.Urgent && (tested || round.TestStarted))
+            {
+                r.Delta -= UrgentDelay;
+                r.Lines.Insert(1, new Reason("긴급 · 납기 지연", -UrgentDelay));
+            }
             return r;
         }
 
@@ -385,14 +437,65 @@ namespace Jodal.PressLab
         }
     }
 
-    // 요청서마다 입찰 업체 3곳을 만든다. 역할 조합은 일차 진행표(Campaign)가 정하고, 없으면 무작위로 섞는다.
+    // 요청서마다 입찰 업체 3곳을 만든다. 역할 조합은 요청서의 위험이 정하고(RolesFor — 그날 진행표 배치를 바탕으로), 없으면 무작위로 섞는다.
     public static class RoundFactory
     {
-        public static Round Make(int n, SampleSpec spec, string[] roles, bool bestDefective, Random rng)
+        // 함정 역할 (Issue 순서: 하한율 · 브로커 · 중대재해 · 담합). 담합은 두 업체(colludeA · colludeB)가 한 함정이다
+        static readonly string[] TrapRoles = { "lowball", "broker", "accident", "collude" };
+
+        // 위험에 맞는 업체 역할 셋 (GameDesign 3.12): 정답 업체(honest) 하나 + 함정 + 나머지는 정상 업체(honest2).
+        // 함정은 그날까지 나온 것만 (5.1 "등장 함정" — 처음 나오는 날은 그대로). 그날 새로 나오는 함정은 보통·높음 장에 꼭 넣고,
+        // 둘째 함정(높음)과 낮음의 함정 하나는 진행표의 그날 k번째 배치(baseRoles)에 있는 함정부터 쓴다 (5일차처럼 배치가 없으면 무작위).
+        // 담합이 든 장은 업체가 모자라 함정이 그것 하나다. 둘째 함정으로 고를 것이 없으면(1일차) 같은 함정 업체가 둘이다
+        public static string[] RolesFor(Risk risk, int day, string[] baseRoles, Random rng)
+        {
+            var pool = Enumerable.Range(0, TrapRoles.Length).Where(i => Campaign.IssueDay[i] <= day).Select(i => TrapRoles[i]).ToList();
+            var fresh = Enumerable.Range(0, TrapRoles.Length).Where(i => Campaign.IssueDay[i] == day).Select(i => TrapRoles[i]).FirstOrDefault();
+            var prefer = (baseRoles ?? new string[0]).Select(r => r.StartsWith("collude") ? "collude" : r).Where(pool.Contains).Distinct().ToList();
+
+            string Pick(Func<string, bool> ok)
+            {
+                var p = prefer.FirstOrDefault(ok);
+                if (p != null) return p;
+                var c = pool.Where(ok).ToList();
+                return c.Count > 0 ? c[rng.Next(c.Count)] : null;
+            }
+
+            var traps = new List<string>();
+            if (pool.Count > 0)
+            {
+                switch (risk)
+                {
+                    case Risk.Low:
+                        if (rng.NextDouble() < Rules.LowTrapChance)
+                            traps.Add(Pick(r => r != "collude" && r != fresh) ?? (fresh != "collude" ? fresh : Pick(r => r != "collude")));
+                        break;
+                    case Risk.Mid:
+                        traps.Add(fresh ?? Pick(r => true));
+                        break;
+                    default:
+                        var first = fresh ?? Pick(r => true);
+                        traps.Add(first);
+                        if (first != "collude") traps.Add(Pick(r => r != first && r != "collude") ?? first);
+                        break;
+                }
+            }
+            var roles = new List<string> { "honest" };
+            foreach (var t in traps.Where(t => t != null))
+            {
+                if (t == "collude") { roles.Add("colludeA"); roles.Add("colludeB"); }
+                else roles.Add(t);
+            }
+            while (roles.Count < 3) roles.Add("honest2");
+            return roles.Take(3).ToArray();
+        }
+
+        public static Round Make(int n, SampleSpec spec, string[] roles, bool bestDefective, Random rng, Risk risk = Risk.Mid)
         {
             var names = Shuffle(spec.VendorNames.ToList(), rng);
             roles = roles ?? RandomRoles(rng);
-            var vendors = roles.Select((role, i) => MakeVendor(role, spec, names[i], rng)).ToList();
+            var profile = Rules.RiskOf(risk);
+            var vendors = roles.Select((role, i) => MakeVendor(role, spec, names[i], rng, profile)).ToList();
 
             var honest = vendors.FirstOrDefault(v => v.Role == "honest");
             var ca = vendors.FirstOrDefault(v => v.Role == "colludeA");
@@ -416,6 +519,7 @@ namespace Jodal.PressLab
             var round = new Round
             {
                 Number = n,
+                Risk = risk,
                 Spec = spec,
                 Vendors = Shuffle(vendors, rng),
                 DocNo = $"No. QA-2026-{Int(rng, 1000, 9999)}",
@@ -437,7 +541,8 @@ namespace Jodal.PressLab
             return new[] { "honest", extra, rest[0] };
         }
 
-        static Vendor MakeVendor(string role, SampleSpec spec, string name, Random rng)
+        // p: 요청서 위험의 업체 값 — 정답 업체의 입찰가 비율과 함정 아닌 업체의 납품 실적 (서류 단서가 위험을 따라가게, GameDesign 3.12)
+        static Vendor MakeVendor(string role, SampleSpec spec, string name, Random rng, RiskSpec p)
         {
             var R = spec.R;
             var v = new Vendor
@@ -450,10 +555,12 @@ namespace Jodal.PressLab
             switch (role)
             {
                 case "honest":
-                    v.Rate = Range(rng, 0.865, 0.945); v.Claim = R * F(rng, 1.05, 1.22); v.Breaking = R * F(rng, 0.94, 1.4);
+                    v.Rate = Range(rng, p.RateMin, p.RateMax); v.Claim = R * F(rng, 1.05, 1.22); v.Breaking = R * F(rng, 0.94, 1.4);
+                    v.Record = Int(rng, p.RecordMin, p.RecordMax);
                     break;
                 case "honest2":
                     v.Rate = Range(rng, 0.9, 0.985); v.Claim = R * F(rng, 1.05, 1.2); v.Breaking = R * F(rng, 0.98, 1.4);
+                    v.Record = Int(rng, p.RecordMin, p.RecordMax);
                     break;
                 case "lowball":
                     v.Rate = Range(rng, 0.7, 0.815); v.Claim = R * F(rng, 1.15, 1.35); v.Breaking = R * F(rng, 0.6, 0.92);

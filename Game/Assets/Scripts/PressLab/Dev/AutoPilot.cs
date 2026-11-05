@@ -17,9 +17,13 @@ namespace Jodal.PressLab.Dev
     public sealed class AutoPilot : MonoBehaviour
     {
         public enum Pick { Best, Trap }
+        // 묶음에서 맡을 장 (GameDesign 3.12 밸런스 표): Even (가) 덜 맡은 실험실의 장(같으면 예상 수수료가 큰 장) · MaxFee (나) 늘 예상 수수료가 가장 큰 장 ·
+        // TestFirst (다) 남은 시험이 있으면 예상 수수료가 가장 큰 장, 없으면 단서가 가장 좋은 장(실적 적은 업체가 가장 적고, 같으면 최저 입찰가가 가장 높고, 같으면 수수료가 큰 장)
+        public enum PagePick { Even, MaxFee, TestFirst }
 
         public bool training = true;    // 걷는 방: 타이틀에서 시작 → 0일차 연수 (끄면 연수 건너뛰기)
         public Pick pick = Pick.Best;
+        public PagePick pagePick = PagePick.Even;
         public bool neverTest;          // 시험 없이 승인만 한다
         public bool shop = true;        // 상점에서 낙하 시험대 · 내열 토치 · AI 분석기, 이어서 시험 횟수를 산다
         public bool useAi = true;       // AI 분석기가 있으면 업체를 고르기 전에 쓴다
@@ -151,7 +155,7 @@ namespace Jodal.PressLab.Dev
                                 else room.SkipTraining();
                                 break;
                             case RoomGame.DayScreen.Briefing:
-                                Log.Append($"[{c.Day}일차 아침] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee} 사고 {room.News.Count}건 (쪽 {room.NewsPage + 1})\n");
+                                Log.Append($"[{c.Day}일차 아침] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee} 사고 {room.News.Count}건{string.Concat(room.News.Select(a => $" ({a.Item}{(a.Urgent ? " 긴급" : "")} −{a.Points}점)"))} (쪽 {room.NewsPage + 1})\n");
                                 room.DayPrimary();
                                 break;
                             case RoomGame.DayScreen.Settlement:
@@ -196,7 +200,7 @@ namespace Jodal.PressLab.Dev
                         var lab = room.ActiveLab;
                         if (hud.VerdictOpen)
                         {
-                            Log.Append($"→ {room.Last.Verdict.Title} 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
+                            Log.Append($"→ {room.Last.Verdict.Title} {room.Last.ScoreDelta:+0;-0;0}점 [{string.Join(" / ", room.Last.Verdict.Lines.Where(l => !l.Fee).Select(l => l.Text + (l.Points.HasValue ? $" {l.Points:+0;-0}" : "")))}] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
                             room.VerdictNext();
                             break;
                         }
@@ -244,9 +248,9 @@ namespace Jodal.PressLab.Dev
             done = true;
         }
 
-        // 묶음에서 한 장 맡기 (GameDesign 3.11): 맡을 수 있는 장 중 이 판에서 덜 맡은 실험실의 장, 같으면 예상 수수료가 큰 장 —
-        // 장비를 산 뒤에는 낙하·내열 장을 번갈아 골라 한 판에 세 시험을 모두 쓴다 (수수료만 보면 안전모가 방화복보다 조금 커서 내열실을 거의 고르지 않는다).
-        // 묶음 구성(실험실 · 품목 · 잠김)을 기록에 남긴다
+        // 묶음에서 한 장 맡기 (GameDesign 3.11 · 3.12). (가) Even: 맡을 수 있는 장 중 이 판에서 덜 맡은 실험실의 장, 같으면 예상 수수료가 큰 장 —
+        // 장비를 산 뒤에는 낙하·내열 장을 번갈아 골라 한 판에 세 시험을 모두 쓴다. (나) MaxFee: 맡을 수 있는 장 중 예상 수수료가 가장 큰 장.
+        // 묶음 구성(실험실 · 품목 · 위험 · 긴급 · 단서 · 불량 · 잠김)을 기록에 남긴다
         readonly int[] labTaken = new int[3];
 
         void PickPage()
@@ -258,14 +262,27 @@ namespace Jodal.PressLab.Dev
             {
                 if (room.PageLocked(i)) continue;
                 if (best < 0) { best = i; continue; }
+                long fee = Rules.ExpectedFee(b.Pages[i]), bestFee = Rules.ExpectedFee(b.Pages[best]);
+                if (pagePick == PagePick.MaxFee || (pagePick == PagePick.TestFirst && c.TestsLeft > 0)) { if (fee > bestFee) best = i; continue; }
+                if (pagePick == PagePick.TestFirst)
+                {
+                    int few = Rules.FewRecordCount(b.Pages[i]), bestFew = Rules.FewRecordCount(b.Pages[best]);
+                    int low = Rules.LowestPercent(b.Pages[i]), bestLow = Rules.LowestPercent(b.Pages[best]);
+                    if (few < bestFew || (few == bestFew && (low > bestLow || (low == bestLow && fee > bestFee)))) best = i;
+                    continue;
+                }
                 int lab = b.Pages[i].Spec.Lab, bestLab = b.Pages[best].Spec.Lab;
-                if (labTaken[lab] < labTaken[bestLab] || (labTaken[lab] == labTaken[bestLab] && Rules.ExpectedFee(b.Pages[i]) > Rules.ExpectedFee(b.Pages[best]))) best = i;
+                if (labTaken[lab] < labTaken[bestLab] || (labTaken[lab] == labTaken[bestLab] && fee > bestFee)) best = i;
             }
             labTaken[b.Pages[best].Spec.Lab]++;
-            Log.Append($"  [묶음 {c.Day}-{c.RequestInDay}] {string.Join(" · ", b.Pages.Select((p, i) => $"{Labs.Names[p.Spec.Lab]} {p.Spec.Short}{(room.PageLocked(i) ? "(잠김)" : "")}"))} → {best + 1}장\n");
+            Log.Append($"  [묶음 {c.Day}-{c.RequestInDay}] {string.Join(" · ", b.Pages.Select((p, i) => Page(p, room.PageLocked(i))))} → {best + 1}장\n");
             room.SelectPage(best);
             room.TakePage();
         }
+
+        static string Page(Round p, bool locked) =>
+            $"{Labs.Names[p.Spec.Lab]} {p.Spec.Short} {Rules.RiskOf(p.Risk).Name}{(p.Urgent ? " 긴급" : "")} 약{Rules.ExpectedFee(p) / 1000}천 " +
+            $"최저{Rules.LowestPercent(p)}% 실적적음{Rules.FewRecordCount(p)} [{string.Join(",", p.Vendors.Select(v => v.Role))}]{(p.BestEligible() != null && p.BestEligible().Breaking < p.Spec.R ? " 불량" : "")}{(locked ? "(잠김)" : "")}";
 
         string lastLine;
 
@@ -291,6 +308,11 @@ namespace Jodal.PressLab.Dev
                     break;
                 case DayZero.Need.NearFax:
                 case DayZero.Need.UseFax: room.Office.UseNow(OfficeRoom.Spot.Fax); break;
+                case DayZero.Need.Flip: room.TurnPage(1); break;                // 묶음 넘기기 (11/05)
+                case DayZero.Need.Take:                                          // 안전모 장으로 돌아와 맡기
+                    if (room.Page != Campaign.PracticeTake) room.SelectPage(Campaign.PracticeTake);
+                    else room.TakePage();
+                    break;
                 case DayZero.Need.CloseRequest: room.CloseRequest(); break;
                 case DayZero.Need.EnterLab: room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab); break;
                 case DayZero.Need.UseClip: lab.UseNow(LabRoom.Spot.Clipboard); break;
