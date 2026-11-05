@@ -97,6 +97,10 @@
 | `P01_pick-tabs.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | D 색인 탭 — 1/3 을 펼친 모습, 탭 셋 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
 | `P01_pick-tabs-locked.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | D 색인 탭 — 2/3 잠긴 장을 펼친 모습 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
 | `P01_pick-grid.svg` | P01 구매요청서 고르기 (2판 넘김 방식) | E 세 장 한눈에 — 요약 카드 셋 | `P01_request-pick.html` | [구매요청서 고르기](https://claude.ai/artifact/Bqa5qhiZNzYPDccbFhYTWJ) |
+| `P02_clipboard-a_open.svg` | P02 업체 선정서 (세로 클립보드 초안, 11/05) | A 표를 좁게 — 업체 고르기 전 | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
+| `P02_clipboard-b_open.svg` | P02 업체 선정서 (세로 클립보드 초안, 11/05) | B 업체마다 한 장 (색인 탭) — 업체 고르기 전 | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
+| `P02_clipboard-c_open.svg` | P02 업체 선정서 (세로 클립보드 초안, 11/05) | C 업체 띠를 위아래로 — 업체 고르기 전 | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
+| `P02_clipboard-d_open.svg` | P02 업체 선정서 (세로 클립보드 초안, 11/05) | D 클립보드 + 옆 판 — 업체 고르기 전 | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
 
 - "시험 중"은 시료를 올린 뒤 조종을 기다리는 첫 모습이다. "판정 뒤"는 제어반이 닫히고 도장이 찍힌 방이다 (합격·미달 판정 창 P03 은 펼침 창 쪽에 있다)
 - R01 의 펼침 창(구매요청서·요청서 결과)은 첫 판이라 넣지 않았다 — 정본은 P01·P04
