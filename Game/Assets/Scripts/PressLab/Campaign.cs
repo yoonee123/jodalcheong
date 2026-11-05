@@ -138,31 +138,83 @@ namespace Jodal.PressLab
             GoodTitle = Rules.Helmet.GoodTitle, GoodSub = Rules.Helmet.GoodSub, GoodBody = Rules.Helmet.GoodBody,
         };
 
-        // 0일차는 지금처럼 요청서 한 장이다 — 고르기 없음 (GameDesign 3.11)
+        // 0일차도 요청서 3장 묶음으로 온다 (11/05 사용자 "안내가 다 0일차에서 진행됐으면" → 브레인 결정, GameDesign 3.10): 맡을 장은 안전모 하나(첫 장),
+        // 나머지 둘은 고르기 · 단서 · 긴급을 보여 주는 장이라 맡을 수 없다 (RoomGame.TakePage — 대화창이 흔들린다). 맡는 건수는 1건
         public static readonly DayPlan Practice = new DayPlan
         {
             Day = 0, Title = "품질검사 연수", Requests = 1, Hint = "",
         };
 
-        // 0일차의 요청서 (최저가는 다솜세이프 — 다른 곳을 골라도 판정서 이유 줄이 "더 싼 적격 업체"를 알려 준다)
+        public const int PracticeTake = 0;      // 0일차 묶음에서 맡을 장 (안전모)
+
+        // 0일차 묶음: ① 안전모 — 위험 낮음, 맡을 장(값은 디자인 시안 4판 그대로) ② 보도블록 — 위험 높음, 나쁜 단서(최저 79% · 실적 10건 미만 2곳)
+        // ③ 레미콘 — 긴급(위험 보통). ②③ 은 보여 주기만 해 업체 값은 예시다 (통합 초기안 ⚠)
+        public static Round[] PracticeBundle() => new[] { PracticeRound(), PracticeBlock(), PracticeConcrete() };
+
+        static Vendor V(string role, string name, long bid, long budget, float claim, float breaking, int record, string pc) => new Vendor
+        {
+            Role = role, Name = name, Bid = bid, Rate = bid / (double)budget,
+            Claim = claim, Breaking = breaking, Record = record, Terminal = pc,
+        };
+
+        // 0일차의 맡는 요청서 (최저가는 다솜세이프 — 다른 곳을 골라도 판정서 이유 줄이 "더 싼 적격 업체"를 알려 준다)
         public static Round PracticeRound()
         {
-            Vendor V(string name, long bid, float claim, int record, string pc) => new Vendor
-            {
-                Role = "honest", Name = name, Bid = bid, Rate = bid / (double)PracticeHelmet.Budget,
-                Claim = claim, Breaking = claim, Record = record, Terminal = pc,
-            };
+            var b = PracticeHelmet.Budget;
             return new Round
             {
                 Number = 1,
+                Risk = Risk.Low,
                 Spec = PracticeHelmet,
                 Vendors = new List<Vendor>
                 {
-                    V("튼튼안전", 2_760_000, 120, 14, "PC-4D21"),
-                    V("한빛보호구", 2_835_000, 110, 21, "PC-8A03"),
-                    V("다솜세이프", 2_694_000, 105, 9, "PC-1C7F"),
+                    V("honest", "튼튼안전", 2_760_000, b, 120, 120, 14, "PC-4D21"),
+                    V("honest", "한빛보호구", 2_835_000, b, 110, 110, 21, "PC-8A03"),
+                    V("honest", "다솜세이프", 2_694_000, b, 105, 105, 9, "PC-1C7F"),
                 },
                 DocNo = "No. QA-2026-0001",
+            };
+        }
+
+        static Round PracticeBlock()
+        {
+            var s = Rules.Block;
+            var broker = V("broker", "새벽콘크리트", 34_320_000, s.Budget, s.R * 1.25f, s.R * 0.9f, 2, "PC-6B12");
+            broker.Factory = false;
+            return new Round
+            {
+                Number = 1,
+                Risk = Risk.High,
+                Spec = s,
+                Vendors = new List<Vendor>
+                {
+                    V("honest", "다온블록", 33_930_000, s.Budget, s.R * 1.12f, s.R * 1.1f, 14, "PC-2E40"),
+                    V("lowball", "한결건자재", 30_810_000, s.Budget, s.R * 1.3f, s.R * 0.8f, 3, "PC-9A77"),
+                    broker,
+                },
+                DocNo = "No. QA-2026-0002",
+            };
+        }
+
+        static Round PracticeConcrete()
+        {
+            var s = Rules.Concrete;
+            var accident = V("accident", "누리건자재", 24_150_000, s.Budget, s.R * 1.15f, s.R * 1.2f, 31, "PC-3C58");
+            accident.Accident = true;
+            accident.AccidentMonth = 5;
+            return new Round
+            {
+                Number = 1,
+                Risk = Risk.Mid,
+                Urgent = true,
+                Spec = s,
+                Vendors = new List<Vendor>
+                {
+                    V("honest", "가람레미콘", 24_564_000, s.Budget, s.R * 1.1f, s.R * 1.15f, 18, "PC-7D04"),
+                    V("honest2", "동해산업", 25_668_000, s.Budget, s.R * 1.12f, s.R * 1.2f, 25, "PC-5F19"),
+                    accident,
+                },
+                DocNo = "No. QA-2026-0003",
             };
         }
 
@@ -172,7 +224,7 @@ namespace Jodal.PressLab
     }
 
     // 팩스 한 번에 오는 요청서 묶음 (GameDesign 3.11): 플레이어가 한 장을 맡고, 나머지 두 장은 다른 팀이 맡는다 (사라진다, 불이익 없음).
-    // 세 장은 위험이 서로 다르고(3.12 — 함정 수 · 불량 확률 · 수수료), 그날 긴급 장이 섞이는 묶음도 있다. 0일차는 한 장뿐이고 처음부터 맡은 채로 온다
+    // 세 장은 위험이 서로 다르고(3.12 — 함정 수 · 불량 확률 · 수수료), 그날 긴급 장이 섞이는 묶음도 있다. 0일차 묶음은 정해 둔 세 장이다 (Campaign.PracticeBundle)
     public sealed class Bundle
     {
         public Round[] Pages;
@@ -376,11 +428,7 @@ namespace Jodal.PressLab
         {
             RequestInDay++;
             Serial++;
-            if (Practice)
-            {
-                var only = Campaign.PracticeRound();
-                return new Bundle { Pages = new[] { only }, Taken = only };
-            }
+            if (Practice) return new Bundle { Pages = Campaign.PracticeBundle() };     // 0일차 묶음 — 맡기는 안전모만 (11/05)
             var k = RequestInDay - 1;
             var items = BundleItems(k);
             var risks = RoundFactory.Shuffle(Day == 1 && k == 0 ? new List<Risk> { Risk.Low, Risk.Low, Risk.Mid } : new List<Risk> { Risk.Low, Risk.Mid, Risk.High }, rng);

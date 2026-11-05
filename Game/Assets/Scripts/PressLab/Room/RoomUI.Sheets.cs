@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Globalization;
 using Jodal.PressLab.UI;
 using UnityEngine;
@@ -81,6 +82,7 @@ namespace Jodal.PressLab.Room
         Button reqTake;
         RectTransform reqTabs;
         IndexTab[] reqTabItems;
+        int reqShownPage;
         CanvasGroup reqPaper;
         Coroutine reqFlash, reqShake;
 
@@ -219,7 +221,7 @@ namespace Jodal.PressLab.Room
             reqFew.horizontalOverflow = HorizontalWrapMode.Overflow;
             // 늘 보이는 짧은 설명 (11/04 사용자 3층 → 브레인 결정, Caption)
             var how = UiKit.Node("How", bids);
-            UiKit.VStack(how, 0, new RectOffset(18, 18, 0, 11));
+            UiKit.VStack(how, 0, new RectOffset(18, 18, 0, 9));      // 아래 9: 보통 장이 0일차 펼침 창 최대 높이 940 에 넘김 없이 든다
             UiKit.Text(how, "최저가가 낮을수록 · 실적 적은 업체가 많을수록 위험해요", TextRole.Caption, UiKit.PanelMuted);
 
             var note = UiKit.Node("Note", box);
@@ -379,7 +381,7 @@ namespace Jodal.PressLab.Room
             reqLabCell.color = locked ? LockedCell : UiKit.Panel;
             reqFee.text = Rules.Won(Rules.ExpectedFee(round));
             reqFee.color = Practice ? UiKit.PanelMuted : UiKit.Accent;      // 0일차는 수수료가 쌓이지 않는다 (흐리게, GameDesign 3.10)
-            reqBids.SetActive(!Practice);                                   // 0일차는 위험 · 단서가 없다 (GameDesign 3.12)
+            reqBids.SetActive(true);                                        // 0일차도 1일차와 같은 모습 (0일차 묶음에서 단서를 배운다 — 11/05 브레인 결정)
             reqLowest.text = Rules.LowestPercent(round) + "%";
             reqFew.text = Rules.FewRecordCount(round) + "곳";
             reqNote.SetActive(locked);
@@ -414,6 +416,7 @@ namespace Jodal.PressLab.Room
         // fresh: 팩스에서 열 때 (창이 위에서 내려온다). 아니면 장만 바꾼다 — 문서는 움직이지 않고 종이만 두 계단 깜빡인다 (시안 swap 0.16초)
         public void ShowBundle(Bundle b, int page, bool[] locked, int n, int of, bool fresh)
         {
+            reqShownPage = page;
             FillRequest(b.Pages[page], n, of, locked[page], true);
             reqPager.SetActive(true);
             for (var i = 0; i < reqDots.Length; i++)
@@ -450,12 +453,22 @@ namespace Jodal.PressLab.Room
             if (!fresh) Restart(ref reqFlash, UiKit.Tween(0.16f, t => reqPaper.alpha = Mathf.Lerp(0.15f, 1, UiKit.Steps(t, 2))));
         }
 
-        // 펼친 요청서를 지금 자리 규칙대로 다시 놓는다 (처음 볼 때 안내가 끝나 제자리로 돌아올 때 — 움직임 없이)
-        public void RefitRequest()
+        // 0일차 대사의 가리킴 표시가 짚는 P01 자리 (GameDesign 3.10 — 11/05 브레인 결정). TakeOrTab: 맡을 장(첫 장)이 펼쳐져 있으면 맡기 버튼, 아니면 그 장의 탭
+        public enum ReqPart { Tabs, Bids, Urgent, TakeOrTab }
+
+        public void AddRequestPart(ReqPart p, int takePage, List<RectTransform> into)
         {
-            if (!RequestOpen) return;
-            OpenDoc(request, false, false);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(reqTabs);
+            switch (p)
+            {
+                case ReqPart.Tabs:
+                    foreach (var t in reqTabItems) if (t.Row.gameObject.activeSelf) into.Add(t.Plate.rectTransform);
+                    break;
+                case ReqPart.Bids: into.Add((RectTransform)reqBids.transform); break;
+                case ReqPart.Urgent: into.Add((RectTransform)reqUrgent.transform); break;
+                default:
+                    into.Add(reqShownPage == takePage ? (RectTransform)reqTake.transform : reqTabItems[takePage].Plate.rectTransform);
+                    break;
+            }
         }
 
         void OpenRequestDoc(bool animate)

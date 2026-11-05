@@ -80,8 +80,6 @@ namespace Jodal.PressLab.Room
         public RoomUI Hud => hud;
         public bool Training { get; private set; }  // 0일차 연수 중
         public DayZero Tutorial { get; private set; }
-        public FirstGuide Guide { get; private set; }   // 처음 볼 때 나르미 안내 (고르기 · 긴급, 한 판에 한 번씩)
-        bool pickGuided, urgentGuided;
         public bool Paused => hud.Paused != RoomUI.PauseView.Closed;
         public bool SoundOn { get; private set; } = true;   // 타이틀·일시정지의 소리 (저장하지 않는다 — Screens S01)
 
@@ -92,7 +90,6 @@ namespace Jodal.PressLab.Room
         {
             PauseState.On = false;
             Tutorial = new DayZero(this);
-            Guide = new FirstGuide(this);
             rng = seed != 0 ? new System.Random(seed) : new System.Random();
             hud.RoomDown += p => { if (Where == Place.Office) office.PointerDown(p); else if (Where == Place.Lab) ActiveLab.PointerDown(p); };
             hud.RoomDrag += p => { if (Where == Place.Office) office.PointerDrag(p); else if (Where == Place.Lab) ActiveLab.PointerDrag(p); };
@@ -114,14 +111,9 @@ namespace Jodal.PressLab.Room
             hud.PauseResumed += ClosePause;
             hud.PauseRestarted += RestartFromPause;
             hud.QuitPressed += QuitGame;
-            hud.DialogPressed += () =>
-            {
-                if (Paused) return;
-                if (Guide.Active) Guide.PressNext();
-                else if (Training) Tutorial.Pressed();
-            };
+            hud.DialogPressed += () => { if (Training && !Paused) Tutorial.Pressed(); };
             hud.DialogFinished += FinishTraining;
-            hud.DialogSkipped += () => { if (Guide.Active) Guide.End(); else FinishTraining(); };     // 안내의 건너뛰기는 안내만 끝낸다
+            hud.DialogSkipped += FinishTraining;
         }
 
         // 방은 모두 켠 채로 씬에 저장되어 있다 (Awake 에서 그림을 다 그려 두려고). 여기서 타이틀(뒤에 사무실)만 남긴다
@@ -145,8 +137,6 @@ namespace Jodal.PressLab.Room
         void NewCareer(int day)
         {
             Career = new Career(rng);
-            Guide.End();
-            pickGuided = urgentGuided = false;      // 처음 볼 때 안내는 한 판에 한 번씩
             BeginDay(day);
         }
 
@@ -190,14 +180,13 @@ namespace Jodal.PressLab.Room
             if (!on) hud.ShowDialog(false);
         }
 
-        // 연수 중이면 그 줄이 이것을 쓰게 하는가 (연수가 아니면 늘 된다). 처음 볼 때 안내 중에는 아무것도 쓰지 않는다(넘기는 줄만). 방·창이 묻는다
-        public bool Lets(DayZero.Act a) => !Guide.Active && (!Training || Tutorial.Allows(a));
+        // 연수 중이면 그 줄이 이것을 쓰게 하는가 (연수가 아니면 늘 된다). 방·창이 묻는다
+        public bool Lets(DayZero.Act a) => !Training || Tutorial.Allows(a);
 
-        // 연수·안내 중 시키지 않은 것을 했다: 대화창을 흔든다
+        // 연수 중 시키지 않은 것을 했다: 대화창을 흔든다
         public void Nudge()
         {
-            if (Guide.Active) Guide.Nudge();
-            else if (Training) Tutorial.Nudge();
+            if (Training) Tutorial.Nudge();
         }
 
         // 떠 있는 창을 모두 닫는다 (타이틀로 돌아갈 때 · 연수를 끝낼 때)
@@ -252,7 +241,6 @@ namespace Jodal.PressLab.Room
 
         void BackToTitle()
         {
-            Guide.End();
             SetTraining(false);
             CloseWindows();
         }
@@ -385,22 +373,13 @@ namespace Jodal.PressLab.Room
             OpenRequest();
         }
 
-        // 맡은 요청서는 그 한 장을, 고르는 중이면 묶음을 연다 — 첫 장은 지금 맡을 수 있는 실험실의 장 (GameDesign 3.11. 장 순서를 정할 때 그 장을 맨 앞에 두었다).
-        // 1일차 첫 묶음 · 긴급 장이 처음 섞인 묶음이면 처음 볼 때 나르미 안내가 그 위에 뜬다 (한 판에 한 번씩 — GameDesign 3.12 11/04 결정)
+        // 맡은 요청서는 그 한 장을, 고르는 중이면 묶음을 연다 — 첫 장은 지금 맡을 수 있는 실험실의 장 (GameDesign 3.11. 장 순서를 정할 때 그 장을 맨 앞에 두었다)
         public void OpenRequest()
         {
             if (Round != null) hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, true);
             else
             {
                 Page = 0;
-                if (!Training && !pickGuided) { pickGuided = true; Guide.Begin(FirstGuide.Topic.Pick); }
-                else if (!Training && !urgentGuided && System.Array.Exists(Bundle.Pages, p => p.Urgent))
-                {
-                    // 긴급 안내는 긴급 장을 펼친 채로 (긴급 장은 늘 맡을 수 있는 장이다 — Career.NextBundle)
-                    urgentGuided = true;
-                    Page = System.Array.FindIndex(Bundle.Pages, p => p.Urgent);
-                    Guide.Begin(FirstGuide.Topic.Urgent);
-                }
                 ShowPage(true);
             }
         }
@@ -419,9 +398,17 @@ namespace Jodal.PressLab.Room
         public void SelectPage(int i)
         {
             if (!Picking || !hud.RequestOpen || Busy || i == Page || i < 0 || i >= Bundle.Pages.Length) return;
-            if (!Lets(DayZero.Act.Other)) { Nudge(); return; }      // 처음 볼 때 안내 중
+            if (!Lets(DayZero.Act.Flip)) { Nudge(); return; }       // 0일차: 그 줄이 장 바꾸기를 시킬 때만
             Page = i;
             ShowPage(false);
+        }
+
+        // 0일차 대사가 보여 줄 장을 펼친다 (그 줄로 넘어갈 때 — 플레이어의 장 바꾸기가 아니라 막지 않는다)
+        public void ShowTutorialPage(int i)
+        {
+            if (!Picking || i == Page || i < 0 || i >= Bundle.Pages.Length) return;
+            Page = i;
+            if (hud.RequestOpen) ShowPage(false);
         }
 
         public void TurnPage(int dir) => SelectPage(Mathf.Clamp(Page + dir, 0, Bundle != null ? Bundle.Pages.Length - 1 : 0));
@@ -430,7 +417,8 @@ namespace Jodal.PressLab.Room
         public void TakePage()
         {
             if (!Picking || !hud.RequestOpen || Busy) return;
-            if (!Lets(DayZero.Act.Other)) { Nudge(); return; }      // 처음 볼 때 안내 중
+            // 0일차: 그 줄이 맡기를 시킬 때, 맡을 장(안전모 — 첫 장)만. 다른 장은 대화창이 흔들린다 (GameDesign 3.10, 11/05 브레인 결정)
+            if (!Lets(DayZero.Act.Take) || (Training && Page != Campaign.PracticeTake)) { Nudge(); return; }
             if (PageLocked(Page)) { hud.ShakeRequest(); return; }
             Bundle.Taken = Bundle.Pages[Page];
             hud.ShowRequest(Round, Career.RequestInDay, Career.Plan.Requests, true);
@@ -579,7 +567,6 @@ namespace Jodal.PressLab.Room
             }
             if (PauseState.On) return;      // 방금 닫았다 (이 프레임 끝에 다시 돈다)
             if (Training) Tutorial.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
-            if (Guide.Active) Guide.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
             if (kb == null || Busy || Where != Place.Day) return;
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { DayPrimary(); return; }
             if (Showing != DayScreen.Shop) return;

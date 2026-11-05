@@ -178,20 +178,6 @@ namespace Jodal.PressLab.Dev
                         break;
 
                     case RoomGame.Place.Office:
-                        if (room.Guide.Active)
-                        {
-                            // 처음 볼 때 나르미 안내: 줄마다 한 번 찍고 넘긴다 (글자가 다 나온 뒤)
-                            var text = room.Guide.Text;
-                            if (text != lastLine)
-                            {
-                                lastLine = text;
-                                Log.Append($"  [안내] {text}\n");
-                                Shot($"guide_{c.Day}-{c.RequestInDay}", 1.6f);
-                                yield return new WaitForSecondsRealtime(2.2f);
-                            }
-                            room.Guide.PressNext();
-                            break;
-                        }
                         if (hud.RequestOpen && room.Picking)
                         {
                             // 찍을 때는 묶음이 다 내려온 뒤 한 장 찍고 고른다
@@ -322,6 +308,11 @@ namespace Jodal.PressLab.Dev
                     break;
                 case DayZero.Need.NearFax:
                 case DayZero.Need.UseFax: room.Office.UseNow(OfficeRoom.Spot.Fax); break;
+                case DayZero.Need.Flip: room.TurnPage(1); break;                // 묶음 넘기기 (11/05)
+                case DayZero.Need.Take:                                          // 안전모 장으로 돌아와 맡기
+                    if (room.Page != Campaign.PracticeTake) room.SelectPage(Campaign.PracticeTake);
+                    else room.TakePage();
+                    break;
                 case DayZero.Need.CloseRequest: room.CloseRequest(); break;
                 case DayZero.Need.EnterLab: room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab); break;
                 case DayZero.Need.UseClip: lab.UseNow(LabRoom.Spot.Clipboard); break;

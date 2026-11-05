@@ -15,14 +15,16 @@ namespace Jodal.PressLab.Room
     // 띠를 세 번 넘겨 안전모가 깨지면 "시험 실패" 대신 갈래 줄 → 새 안전모로 당기기 줄부터 (11/03 브레인 결정)
     public sealed class DayZero
     {
-        public enum Need { Next, NearFax, UseFax, CloseRequest, EnterLab, UseClip, Pick, TestButton, UseEquip, Haul, Drop, CloseVerdict, EnterOffice, CloseResult, Finish }
+        public enum Need { Next, NearFax, UseFax, Flip, Take, CloseRequest, EnterLab, UseClip, Pick, TestButton, UseEquip, Haul, Drop, CloseVerdict, EnterOffice, CloseResult, Finish }
 
-        // 그 줄에서 쓸 수 있는 것. Other 는 0일차에 쓰지 않는 것(책상 · 다른 실험실 문 · 시험 없이 승인 · 클립보드 닫기 · 시험 그만두기 …)이라 늘 막는다
+        // 그 줄에서 쓸 수 있는 것. Other 는 0일차에 쓰지 않는 것(책상 · 다른 실험실 문 · 시험 없이 승인 · 클립보드 닫기 · 시험 그만두기 …)이라 늘 막는다.
+        // Flip · Take 는 P01 묶음의 장 바꾸기 · 맡기 (11/05)
         [System.Flags]
         public enum Act
         {
             None = 0, Walk = 1, Fax = 2, LabDoor = 4, Clip = 8, Equip = 16, OfficeDoor = 32,
             CloseRequest = 64, Pick = 128, TestButton = 256, Drop = 512, VerdictNext = 1024, ResultOk = 2048, Other = 4096,
+            Flip = 8192, Take = 16384,
         }
 
         public sealed class Line
@@ -33,6 +35,8 @@ namespace Jodal.PressLab.Room
             public RoomUI.DialogHint Hint;
             public Narumi2D.Pose? Pose;
             public LabRoomUI.Part[][] Marks;    // 가리키는 칸 묶음 (묶음마다 상자 하나, 업체 선정서가 떠 있을 때)
+            public RoomUI.ReqPart[][] ReqMarks; // 가리키는 P01 자리 묶음 (구매요청서 묶음이 떠 있을 때 — 11/05)
+            public int ShowPage = -1;           // 이 줄로 넘어갈 때 펼칠 묶음의 장 (−1 이면 그대로)
         }
 
         const float TypeRate = 40;      // 글자 흘림 40 글자/초 (시안 초기값)
@@ -50,11 +54,15 @@ namespace Jodal.PressLab.Room
         static readonly RoomUI.DialogHint HoldHint = new RoomUI.DialogHint { Keys = new[] { "Space" }, Main = "누르고 있기", Sub = "또는 당기기 버튼", Touch = "당기기 누르고 있기", Hold = true };
         static readonly RoomUI.DialogHint ReleaseHint = new RoomUI.DialogHint { Keys = new[] { "Space" }, Main = "떼기", Sub = "게이지가 규격 띠에 들 때", Touch = "띠에서 손 떼기", Hold = true };
         static readonly RoomUI.DialogHint OkHint = new RoomUI.DialogHint { Keys = new[] { "Enter" }, Main = "확인", Sub = "또는 확인 버튼", Touch = "확인 누르기" };
+        // P01 묶음 (11/05): 장 바꾸기는 탭 누르기가 먼저(키는 ↑↓ · ←→ 보조 — 키 모양의 제목 글꼴에 화살표가 없어 다른 방법 줄에 적는다), 맡기는 Enter
+        static readonly RoomUI.DialogHint FlipHint = new RoomUI.DialogHint { Main = "탭 누르기", Sub = "또는 ↑↓ 키", Touch = "탭 누르기" };
+        static readonly RoomUI.DialogHint TakeHint = new RoomUI.DialogHint { Keys = new[] { "Enter" }, Main = "맡기", Sub = "또는 ‘이 요청서 맡기’", Touch = "‘이 요청서 맡기’ 누르기" };
 
         static LabRoomUI.Part[][] Mark(params LabRoomUI.Part[][] groups) => groups;
         static LabRoomUI.Part[] G(params LabRoomUI.Part[] parts) => parts;
+        static RoomUI.ReqPart[][] Req(params RoomUI.ReqPart[] parts) => new[] { parts };
 
-        // 대사 26 줄 (+갈래 하나). 문구는 시안 초안 그대로, 12 · 12a 는 지시서 초안
+        // 대사 32 줄 (+갈래 하나). 문구는 시안 초안 그대로, 12 · 12a 는 지시서 초안, 묶음 줄(tabs ~ take)은 11/05 브레인 초안 ⚠
         static readonly Line[] Lines =
         {
             new Line { Id = "hello", Text = "어서 와요. 오늘은 품질검사 연수 날이에요.", Pose = Narumi2D.Pose.Wave },
@@ -62,6 +70,17 @@ namespace Jodal.PressLab.Room
             new Line { Id = "today", Text = "오늘은 요청서 한 건을 같이 처리해 봐요." },
             new Line { Id = "walk", Text = "먼저 팩스까지 걸어가 볼까요?", Need = Need.NearFax, Allow = Act.Walk | Act.Fax, Hint = WalkHint },
             new Line { Id = "fax", Text = "요청서가 왔어요. 팩스에서 받아 봐요.", Need = Need.UseFax, Allow = Act.Walk | Act.Fax, Hint = FaxHint },
+            // 요청서 묶음 (11/05 사용자 "안내가 다 0일차에서 진행됐으면" → 브레인 결정): 넘기기 · 입찰 현황 · 시험 · 긴급 · 맡기
+            new Line { Id = "tabs", Text = "요청서가 세 장 왔어요. 오른쪽 탭을 눌러 넘겨 봐요.", Need = Need.Flip, Allow = Act.Flip, Hint = FlipHint,
+                ReqMarks = Req(RoomUI.ReqPart.Tabs) },
+            new Line { Id = "bids", Text = "입찰 현황을 봐요. 최저가가 너무 낮거나 실적 적은 업체가 많으면, 수수료가 높아도 함정이나 불량이 섞였을 수 있어요.",
+                ShowPage = 1, ReqMarks = Req(RoomUI.ReqPart.Bids) },
+            new Line { Id = "testWhy", Text = "그런 건 시험으로 확인해야 안전해요. 시험은 하루 횟수가 정해져 있으니, 어느 요청서에 쓸지 생각하며 골라요." },
+            new Line { Id = "urgent", Text = "이건 긴급 요청서예요. 수수료가 1.5배예요.", ShowPage = 2, ReqMarks = Req(RoomUI.ReqPart.Urgent) },
+            new Line { Id = "urgent2", Text = "대신 시험하면 납기가 늦어 3점을 잃고, 시험 없이 넘겼다가 불량이면 다음 날 사고 벌점이 두 배예요.",
+                ReqMarks = Req(RoomUI.ReqPart.Urgent) },
+            new Line { Id = "take", Text = "오늘은 연습이니 안전모 요청서를 맡아 봐요.", Need = Need.Take, Allow = Act.Flip | Act.Take, Hint = TakeHint,
+                ReqMarks = Req(RoomUI.ReqPart.TakeOrTab) },
             new Line { Id = "p01", Text = "안전모 100개 요청이에요. 아래에 합격기준과 시험할 실험실이 적혀 있어요." },
             new Line { Id = "close", Text = "다 읽었으면 닫아요.", Need = Need.CloseRequest, Allow = Act.CloseRequest, Hint = CloseHint },
             new Line { Id = "toLab", Text = "시험은 낙하실에서 해볼게요. 낙하실 문으로 들어가요.", Need = Need.EnterLab, Allow = Act.Walk | Act.LabDoor, Hint = DoorHint },
@@ -102,6 +121,7 @@ namespace Jodal.PressLab.Room
 
         readonly RoomGame game;
         int index;
+        int flipFrom;       // 장 바꾸기 줄에 들어올 때 펼쳐 있던 장
         bool retry;
         float typed, shake;
         List<RectTransform>[] marks;
@@ -133,6 +153,8 @@ namespace Jodal.PressLab.Room
             marks = null;
             // 걷기 줄에서 팩스가 울린다 (시안 walk 줄의 enter)
             if (Current.Id == "walk" && game.Now == RoomGame.Step.Waiting) game.NextRequest();
+            if (Current.Need == Need.Flip) flipFrom = game.Page;
+            if (Current.ShowPage >= 0) game.ShowTutorialPage(Current.ShowPage);
         }
 
         // 그 줄이 이것을 쓰게 하는가
@@ -204,6 +226,8 @@ namespace Jodal.PressLab.Room
             {
                 case Need.NearFax: return where == RoomGame.Place.Office && !game.Busy && game.Office.Near(OfficeRoom.Spot.Fax);
                 case Need.UseFax: return Hud.RequestOpen;
+                case Need.Flip: return Hud.RequestOpen && game.Picking && game.Page != flipFrom;
+                case Need.Take: return game.Round != null;
                 case Need.CloseRequest: return !Hud.RequestOpen && game.Now == RoomGame.Step.ToLab;
                 case Need.EnterLab: return where == RoomGame.Place.Lab && !game.Busy;
                 case Need.UseClip: return where == RoomGame.Place.Lab && Lab.UI.ClipboardOpen;
@@ -243,7 +267,8 @@ namespace Jodal.PressLab.Room
                 Finish = line.Need == Need.Finish,
                 Hint = waiting ? null : line.Hint,
                 Testing = testing,
-                NarumiX = testing ? RoomUI.NarumiTest : inLab ? RoomUI.NarumiLab : RoomUI.NarumiOffice,
+                // 요청서 묶음은 왼쪽으로 130 옮겨 떠서 사무실 자리(420)면 문서를 가린다 — 실험실 자리(210)로 (11/05)
+                NarumiX = testing ? RoomUI.NarumiTest : inLab || (Hud.RequestOpen && game.Picking) ? RoomUI.NarumiLab : RoomUI.NarumiOffice,
                 Pose = PoseOf(line, sheet),
                 Talking = Typing,
                 Shake = shake,
@@ -264,13 +289,24 @@ namespace Jodal.PressLab.Room
                 }
                 Hud.SetMarks(marks);
             }
+            // P01 묶음의 자리: 펼친 장에 따라 바뀌므로(맡기 줄 — 안전모 탭 → 맡기 버튼) 매 프레임 다시 모은다
+            else if (Hud.RequestOpen && game.Picking && line.ReqMarks != null)
+            {
+                var groups = new List<RectTransform>[line.ReqMarks.Length];
+                for (var i = 0; i < groups.Length; i++)
+                {
+                    groups[i] = new List<RectTransform>();
+                    foreach (var p in line.ReqMarks[i]) Hud.AddRequestPart(p, Campaign.PracticeTake, groups[i]);
+                }
+                Hud.SetMarks(groups);
+            }
             else Hud.SetMarks(null);
         }
 
         // 나르미 자세 (시안 seniorPose): 펼침 창이 떠 있으면 팔(날개)을 내리고 칸을 짚는 줄만 가리킨다. 아니면 그 줄의 자세, 없으면 넘기는 줄은 보통 · 입력을 시키는 줄은 가리키기
         static Narumi2D.Pose PoseOf(Line line, bool sheet)
         {
-            if (sheet) return line.Pose == Narumi2D.Pose.Joy ? Narumi2D.Pose.Joy : line.Marks != null ? Narumi2D.Pose.Point : Narumi2D.Pose.Idle;
+            if (sheet) return line.Pose == Narumi2D.Pose.Joy ? Narumi2D.Pose.Joy : line.Marks != null || line.ReqMarks != null ? Narumi2D.Pose.Point : Narumi2D.Pose.Idle;
             return line.Pose ?? (line.Need == Need.Next || line.Need == Need.Finish ? Narumi2D.Pose.Idle : Narumi2D.Pose.Point);
         }
     }

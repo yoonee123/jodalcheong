@@ -259,7 +259,6 @@ namespace Jodal.PressLab.Room
             var kb = Keyboard.current;
             if (kb == null || game.Busy) return;
             if (game.Training && game.Tutorial.Keys(Free)) return;     // 0일차: 넘기는 줄의 Enter · Space
-            if (game.Guide.Keys()) return;                              // 처음 볼 때 안내: Enter · Space 로 넘긴다 (다른 키는 아래에서 막혀 대화창이 흔들린다)
             var use = kb.eKey.wasPressedThisFrame;
             var space = kb.spaceKey.wasPressedThisFrame;
             var esc = kb.escapeKey.wasPressedThisFrame;

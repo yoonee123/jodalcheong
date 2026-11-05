@@ -64,10 +64,6 @@ namespace Jodal.PressLab.Room
         // 0일차 연수 중 (RoomGame 이 정한다): 펼침 창 P01·P02·P04 를 대화창 위로 올리고, 쌓이지 않는 값을 흐리게 한다 (Screens 2.6, GameDesign 3.10)
         public bool Practice { get; set; }
 
-        // 처음 볼 때 나르미 안내 중 (RoomGame.Guide 가 정한다): P01 을 0일차처럼 위로 올린다 — 상자 위 끝 26. 넘겨 읽기가 생기지 않게 높이는 그대로라
-        // 아래 버튼 줄은 대화창에 가린다 (안내 동안은 버튼이 막혀 있다)
-        public bool Guiding { get; set; }
-
         void Awake() => Build();
 
         public void Build()

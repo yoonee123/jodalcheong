@@ -633,7 +633,6 @@ namespace Jodal.PressLab.Room
             PlaceDoc(d);
             FitDoc(d);
             if (d.Raise && Practice) d.Y = RefH / 2 - Mathf.Max(PracticeCenter, PracticeTop + d.Box.sizeDelta.y / 2);
-            else if (d.Raise && Guiding) d.Y = RefH / 2 - (PracticeTop + d.Box.sizeDelta.y / 2);     // 처음 볼 때 안내: 위 끝 26 (높이는 그대로)
             if (top)
             {
                 d.Scroll.StopMovement();
