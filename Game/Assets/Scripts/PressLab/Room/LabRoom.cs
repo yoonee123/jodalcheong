@@ -50,6 +50,19 @@ namespace Jodal.PressLab.Room
         [SerializeField] Worker2D worker;
         [SerializeField] RoomUI hud;
         [SerializeField] LabRoomUI ui;
+        // 디자이너 그림 (11/05 넘김, T-030 — 씬 메뉴가 압착실에만 연결한다. 낙하실 · 내열실은 아직 코드 그림)
+        [SerializeField] Texture2D background;  // spr_bg_lab_press 420×200 (바닥 안전선 있는 판 — 11/05 사용자 결정 4)
+        [SerializeField] Texture2D doorArt;     // spr_door 24×44 × 3칸: 닫힘 · 열림 · 잠김
+        [SerializeField] Texture2D plateArt;    // spr_doorplate 24×12 × 3칸 (이 방의 실험실 색 칸)
+        [SerializeField] Texture2D boardArt;    // spr_clipboard 16×22
+
+        const string PlateText = "사무실";    // 사무실 문 문패 글자 (UI 글자, Label 역할 — 사무실의 문패와 같다)
+        const int PlateSlot = 3;                // RoomUI 문패 글자 칸 (0~2 는 사무실 문 셋)
+        static readonly RectInt Plate = new RectInt(Door.x, 74, Door.width, 12);     // 문과 같은 폭, 문 위 (넘김 문서 — 배경 (문 x, 84))
+
+        PixelLayer doorLayer;
+        DotSheet doorS;
+        bool doorOpen;              // 사무실로 나가며 문을 열었다 (사무실 문처럼 지나갈 때만 열림 칸)
 
         Round round;                // 이 방이 맡은 요청서. 사무실에서 새 요청서를 받아 들어오면 바뀐다
         SampleSpec spec;
@@ -101,13 +114,37 @@ namespace Jodal.PressLab.Room
             if (!focus) ReleaseAll();
         }
 
-        // ---------- 방 그림: 물건마다 층을 따로 둔다 (디자이너 그림이 오면 층 단위로 스프라이트로 바꾼다) ----------
+        // ---------- 방 그림: 물건마다 층을 따로 둔다. 디자이너 그림이 연결된 방(압착실)은 그림을 찍고, 아니면 코드 그림 ----------
+
+        bool HasArt => background != null;
 
         void BuildRoom()
         {
-            var room = PixelLayer.Create("Room", transform, 0, 0, W, H, 0, material);
-            PressBay2D.PaintRoom(room, FloorY, Lamps, Band[lab]);
-            room.Apply();
+            var bgS = DotSheet.Of(background);
+            doorS = DotSheet.Of(doorArt, 3);
+            if (bgS != null)
+            {
+                // 방 배경 420×200: 기본 화면 좌표 = 배경 좌표 − (50, 10)
+                var room = PixelLayer.Create("Room", transform, Office2D.BgX, Office2D.BgY, bgS.W, bgS.H, 0, material);
+                room.Blit(bgS, 0, Office2D.BgX, Office2D.BgY);
+                room.Apply();
+
+                doorLayer = PixelLayer.Create("Office Door", transform, Door.x, Door.y, Door.width, Door.height, 1, material);
+                PaintArtDoor();
+
+                var plate = PixelLayer.Create("Door Plate", transform, Plate.x, Plate.y, Plate.width, Plate.height, 1, material);
+                plate.Blit(DotSheet.Of(plateArt, 3), lab, Plate.x, Plate.y);
+                plate.Apply();
+
+                var boardArtLayer = PixelLayer.Create("Clipboard", transform, Board.x, Board.y, Board.width, Board.height, 1, material);
+                boardArtLayer.Blit(DotSheet.Of(boardArt), 0, Board.x, Board.y);
+                boardArtLayer.Apply();
+                return;
+            }
+
+            var codeRoom = PixelLayer.Create("Room", transform, 0, 0, W, H, 0, material);
+            PressBay2D.PaintRoom(codeRoom, FloorY, Lamps, Band[lab]);
+            codeRoom.Apply();
 
             var door = PixelLayer.Create("Office Door", transform, Door.x - 2, Door.y - 2, Door.width + 4, Door.height + 2, 1, material);
             PaintDoor(door);
@@ -116,6 +153,20 @@ namespace Jodal.PressLab.Room
             var board = PixelLayer.Create("Clipboard", transform, Board.x - 1, Board.y - 2, Board.width + 2, Board.height + 3, 1, material);
             PaintClipboard(board);
             board.Apply();
+        }
+
+        void PaintArtDoor()
+        {
+            doorLayer.Clear();
+            doorLayer.Blit(doorS, doorOpen ? (int)Office2D.DoorState.Open : (int)Office2D.DoorState.Closed, Door.x, Door.y);
+            doorLayer.Apply();
+        }
+
+        void SetDoorOpen(bool open)
+        {
+            if (doorLayer == null || doorOpen == open) return;
+            doorOpen = open;
+            PaintArtDoor();
         }
 
         // 사무실 문: 문틀, 문짝 두 칸, 작은 창, 손잡이, 바닥 그림자 (아티팩트 벽·금속 색)
@@ -157,6 +208,12 @@ namespace Jodal.PressLab.Room
             walker.Place(DoorX, false);
             atEquip = false;
             test.Mood = null;
+            SetDoorOpen(false);
+            if (HasArt)
+            {
+                hud.SetPlate(PlateSlot, PlateText, Plate.center.x, Plate.center.y, false);
+                hud.ShowPlate(PlateSlot, true);
+            }
         }
 
         void ResetRound()
@@ -185,6 +242,7 @@ namespace Jodal.PressLab.Room
             ui.HideStamp();
             hud.HidePrompt();
             hud.HideBubble();
+            hud.ShowPlate(PlateSlot, false);
             walker.Stop();
         }
 
@@ -491,6 +549,7 @@ namespace Jodal.PressLab.Room
             switch (s)
             {
                 case Spot.Door:
+                    SetDoorOpen(true);      // 지나갈 때만 열림 칸 (사무실 문과 같다)
                     game.GoToOffice();
                     break;
                 case Spot.Clipboard:

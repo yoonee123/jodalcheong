@@ -4,6 +4,7 @@ namespace Jodal.PressLab
 {
     // 하루 앞뒤 독립 화면(S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩)의 도트 그림:
     // 소품 없는 방 배경(어둡게 덮음), 직원 두 자세(S05 짐 상자를 들고 걸어 나감 · S06 기쁨, 멈춘 한 장), 상점 장비 아이콘 넷.
+    // 직원은 디자이너 대기 그림(실험실 복장)에 짐 상자 · 땀 · 음표 · 걷기를 코드로 얹는다 (T-030). 배경 · 아이콘은 그대로 코드 그림이다.
     // 하루 앞뒤 화면 시안(Prototypes/screens/S02-S06_day.html)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같다 (320×180 도트, 왼쪽 위 원점).
     // 물건마다(직원 자세·아이콘마다) 층을 따로 둔다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다.
     // 아이콘은 방에 그리지 않고 UI(상점 칸)가 그 층의 그림을 쓴다. 돈 모자람·준비 중은 그림을 바꾸지 않고 흐리게 한 사본을 쓴다 (시안 CSS filter).
@@ -28,11 +29,15 @@ namespace Jodal.PressLab
         static readonly Color32 Ink = PixelLayer.Ink, Acc = PixelLayer.Hex(0xf2c94c);
 
         [SerializeField] Material material;     // Sprite-Unlit-Default 기반 (Assets/Materials/PixelUnlit.mat)
+        // 직원 대기 그림 (실험실 복장 spr_worker_lab_idle — 씬 메뉴가 연결, T-030). 있으면 그 한 장 + 지금 코드 효과(짐 상자 · 땀 · 음표 · 걷기),
+        // 없으면 시안의 코드 도트 직원
+        [SerializeField] Texture2D worker;
 
         public event System.Action WalkedOut;   // S05 직원이 화면 밖으로 다 나갔다
 
         PixelLayer joy;
-        readonly PixelLayer[] box = new PixelLayer[3];     // 짐 상자 자세: 선 모습 · 걷기 두 박자 (벌림 · 모음)
+        DotSheet sheet;
+        readonly PixelLayer[] box = new PixelLayer[3];     // 짐 상자 자세: 선 모습 · 걷기 두 박자 (그림: 왼발 · 오른발 들기, 코드 도트: 벌림 · 모음)
         Transform boxWalker;
         readonly PixelLayer[] icons = new PixelLayer[4];
         Sprite[] poor, soon;
@@ -67,19 +72,22 @@ namespace Jodal.PressLab
             PaintRoom(bg);
             bg.Apply();
 
-            // 짐 상자 직원은 한 부모 아래 세 장을 두고 부모를 옮기고 뒤집어 걷는다
+            // 짐 상자 직원은 한 부모 아래 세 장을 두고 부모를 옮겨 걷는다 (코드 도트 직원은 왼쪽으로 뒤집는다 — 디자이너 그림은 앞을 봐서 뒤집지 않는다)
+            sheet = DotSheet.Of(worker);
             boxWalker = new GameObject("Worker Box").transform;
             boxWalker.SetParent(transform, false);
-            string[] frames = { "Stand", "Step Out", "Step In" };
+            string[] frames = sheet != null ? new[] { "Stand", "Step Left", "Step Right" } : new[] { "Stand", "Step Out", "Step In" };
             int[] strides = { 0, 1, -1 };
             for (var i = 0; i < box.Length; i++)
             {
                 box[i] = PixelLayer.Create($"Worker Box {frames[i]}", boxWalker, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
-                PaintWorkerBox(box[i], WorkerX, strides[i]);
+                if (sheet != null) PaintWorkerBoxSprite(box[i], sheet, WorkerX, i);
+                else PaintWorkerBox(box[i], WorkerX, strides[i]);
                 box[i].Apply();
             }
             joy = PixelLayer.Create("Worker Joy", transform, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
-            PaintWorkerJoy(joy, WorkerX);
+            if (sheet != null) PaintWorkerJoySprite(joy, sheet, WorkerX);
+            else PaintWorkerJoy(joy, WorkerX);
             joy.Apply();
 
             string[] names = { "Icon Tests", "Icon AI", "Icon Drop", "Icon Heat" };
@@ -123,7 +131,13 @@ namespace Jodal.PressLab
                 WalkedOut?.Invoke();
                 return;
             }
-            PlaceBox(x, Mathf.FloorToInt(walk * StepRate) % 2 == 0 ? 1 : 2, true);
+            if (sheet != null)
+            {
+                // 걷는 방 직원과 같은 박자: 왼발 들기 · 모음 · 오른발 들기 · 모음 (WorkerSprite.Step)
+                var beat = Mathf.FloorToInt(walk * StepRate) % 4;
+                PlaceBox(x, beat == 0 ? 1 : beat == 2 ? 2 : 0, false);
+            }
+            else PlaceBox(x, Mathf.FloorToInt(walk * StepRate) % 2 == 0 ? 1 : 2, true);
         }
 
         // 짐 상자 직원을 가운데 x 에 frame(0 선 모습 · 1 벌림 · 2 모음)으로 놓는다. faceLeft 면 좌우를 뒤집는다 (그림은 WorkerX 에 오른쪽을 보고 그려져 있다)
@@ -253,6 +267,41 @@ namespace Jodal.PressLab
             g.OR(x, y, 9, 9, C(0xffffff));
             g.R(x + 2, y + 9, 3, 1, C(0xffffff)); g.R(x + 1, y + 9, 1, 1, Ink); g.R(x + 5, y + 9, 1, 1, Ink); g.R(x + 2, y + 10, 3, 1, Ink);
             g.R(x + 5, y + 1, 1, 5, Ink); g.R(x + 6, y + 1, 2, 1, Ink); g.R(x + 3, y + 5, 3, 2, Ink);
+        }
+
+        // ---------- 직원: 디자이너 대기 그림 + 지금 코드 효과 (T-030, 11/05 사용자 결정 2 — 표정 · 동작 그림이 오기 전까지) ----------
+
+        static readonly Color32 SweatDrop = PixelLayer.Hex(0x8cc4e8);      // 팔레트 v2
+
+        // S05: 대기 그림 앞 허리에 짐 상자(지금 코드 그림)를 들고, 두 손은 상자 옆. 땀 한 방울. frame: 0 섬 · 1 왼발 들기 · 2 오른발 들기 (발을 들 때 몸이 1도트 올라간다)
+        static void PaintWorkerBoxSprite(PixelLayer g, DotSheet s, int wx, int frame)
+        {
+            int liftL = frame == 1 ? 1 : 0, liftR = frame == 2 ? 1 : 0, bob = frame != 0 ? -1 : 0;
+            int x = wx - WorkerSprite.FootX, y = FloorY - WorkerSprite.Size;
+            var ink = WorkerSprite.Outline(s);
+            WorkerSprite.Paint(g, s, x, y, liftL, liftR, bob);
+            g.R(x + WorkerSprite.SweatRx, y + WorkerSprite.SweatY + 2 + bob, 1, 2, SweatDrop);
+
+            // 상자 22×9 (아티팩트 목재 보관함 색) 와 삐져나온 짐: 화분 · 명패. 손이 있는 줄(허리 앞)
+            int kx = wx - 11, ky = y + 36 + bob, kw = 22, kh = 9;
+            var leaves = new[] { new Vector2Int(kx + 6, ky - 4), new Vector2Int(kx + 9, ky - 5), new Vector2Int(kx + 11, ky - 3) };
+            foreach (var l in leaves) g.Thick(kx + 9, ky + 1, l.x, l.y, 4, ink);
+            for (var i = 0; i < leaves.Length; i++) g.Thick(kx + 9, ky + 1, leaves[i].x, leaves[i].y, 2, i == 1 ? C(0x79c27a) : C(0x4f9a5a));
+            g.OR(kx + 12, ky - 3, 5, 3, C(0x1b1f28)); g.R(kx + 13, ky - 2, 3, 1, Acc);
+            g.R(kx - 1, ky - 1, kw + 2, kh + 2, ink); g.R(kx, ky, kw, kh, C(0xc28f55));
+            g.R(kx, ky, kw, 2, C(0xa9733f)); g.R(kx, ky + 2, kw, 1, C(0xcf9d62));
+            g.R(kx + 9, ky + 3, 4, kh - 3, C(0xcf9d62));
+            g.R(kx + 14, ky + 4, 6, 3, C(0xedf1f3)); g.R(kx + 15, ky + 5, 4, 1, C(0x9aa5b1));
+            WorkerSprite.Hand(g, s, new Vector2Int(kx, ky + 4));
+            WorkerSprite.Hand(g, s, new Vector2Int(kx + kw - 1, ky + 4));
+        }
+
+        // S06: 대기 그림 + 음표 말풍선 (멈춘 한 장)
+        static void PaintWorkerJoySprite(PixelLayer g, DotSheet s, int wx)
+        {
+            int x = wx - WorkerSprite.FootX, y = FloorY - WorkerSprite.Size;
+            WorkerSprite.Paint(g, s, x, y);
+            Worker2D.SpriteBubble(g, WorkerSprite.Outline(s), x + WorkerSprite.BubbleAt.x, y + WorkerSprite.BubbleAt.y, false);
         }
 
         // ---------- 장비 아이콘 (28×24, 아이콘마다 제 층) ----------

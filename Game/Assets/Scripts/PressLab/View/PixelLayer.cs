@@ -4,7 +4,7 @@ namespace Jodal.PressLab
 {
     // 코드로 그리는 임시 도트 한 장. 시제품(Prototypes/press-test-lab-2d.html)의 canvas 그리기를 그대로 옮기려고
     // 좌표는 시제품처럼 320×180 화면의 왼쪽 위가 원점이고 아래로 +y 다. 그리는 함수도 화면 전체 좌표를 받는다.
-    // 디자이너 스프라이트가 들어오면 층 단위로 스프라이트로 바꾼다.
+    // 디자이너 그림이 들어온 물건은 그 층에 그림을 그대로 찍는다 (Blit, DotSheet — T-030). 바늘·효과처럼 코드로 그리는 것은 같은 층에 겹쳐 그린다.
     public sealed class PixelLayer : MonoBehaviour
     {
         public const int ScreenW = 320, ScreenH = 180;
@@ -104,6 +104,35 @@ namespace Jodal.PressLab
                 if (e2 >= dy) { err += dy; ax += sx; }
                 if (e2 <= dx) { err += dx; ay += sy; }
             }
+        }
+
+        // 한 점 (반투명이면 겹쳐 칠한다)
+        public void Put(int x, int y, Color32 c)
+        {
+            if (c.a == 0) return;
+            int ix = x - x0, iy = y - y0;
+            if (ix < 0 || iy < 0 || ix >= w || iy >= h) return;
+            var i = (h - 1 - iy) * w + ix;
+            px[i] = c.a == 255 ? c : Over(px[i], c);
+            dirty = true;
+        }
+
+        // 디자이너 그림 한 칸을 왼쪽 위 (x, y) 에 찍는다 (T-030)
+        public void Blit(DotSheet s, int frame, int x, int y)
+        {
+            if (s == null) return;
+            for (var sy = 0; sy < s.H; sy++)
+                for (var sx = 0; sx < s.FrameW; sx++)
+                    Put(x + sx, y + sy, s.At(frame, sx, sy));
+        }
+
+        // 그림 한 칸의 일부 (src: 칸 안 좌표)
+        public void Blit(DotSheet s, int frame, RectInt src, int x, int y)
+        {
+            if (s == null) return;
+            for (var sy = 0; sy < src.height; sy++)
+                for (var sx = 0; sx < src.width; sx++)
+                    Put(x + sx, y + sy, s.At(frame, src.x + sx, src.y + sy));
         }
 
         public void Disc(int cx, int cy, int r, Color32 c)

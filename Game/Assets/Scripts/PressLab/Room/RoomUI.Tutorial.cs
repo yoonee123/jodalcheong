@@ -17,8 +17,10 @@ namespace Jodal.PressLab.Room
     {
         const float DlgLeft = 198, DlgW = 1524, DlgTestLeft = 700, DlgTestW = 1196, DlgBottom = 12, DlgMinH = 168, DlgSkipH = 64;
         const float NarumiW = Narumi2D.W * Px, NarumiH = Narumi2D.H * Px;
-        // 나르미가 서는 자리 (캔버스 왼쪽 x, 시안 선배와 같다): 사무실 420 · 실험실 210 · 낙하 시험 중 714 — 직원·펼침 창·제어반과 겹치지 않는 자리
-        public const float NarumiOffice = 420, NarumiLab = 210, NarumiTest = 714;
+        // 나르미가 서는 자리 (캔버스 왼쪽 x, 시안 선배와 같다): 사무실 210 · 실험실 210 · 낙하 시험 중 714 — 직원·펼침 창·제어반과 겹치지 않는 자리.
+        // 사무실은 11/05 디자이너 배치로 팩스가 가운데(도트 84~108 = 504~648)로 와서 420 이면 "팩스까지 걸어가 볼까요" 줄에 팩스를 가린다 —
+        // 맨 왼쪽 책상 위(전에도 책상 위였다)로 옮겼다 (T-030, 전 420)
+        public const float NarumiOffice = 210, NarumiLab = 210, NarumiTest = 714;
         // 이름 꼬리표 왼쪽 = 나르미 캔버스 오른쪽 끝에서 이만큼 (그림 오른쪽의 빈 칸만큼 당긴다). 대화창 위 끝에 12px 걸친다 (건너뛰기와 같다)
         const float TagGap = -18, Overlap = 12;
         static readonly float[] Shake = { 0, -8, 8, -6, 6, 0 };     // 막혔을 때 대화창이 흔들리는 자리 (0.3초 6계단, 시안 nudge)

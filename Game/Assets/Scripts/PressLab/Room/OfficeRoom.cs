@@ -3,7 +3,8 @@ using UnityEngine.InputSystem;
 
 namespace Jodal.PressLab.Room
 {
-    // R01 사무실 (T-032). 배치·그림·상태·문구는 사무실 시안(Prototypes/screens/R01_office.html, 10/29 사용자 확인)과 같다: 왼쪽부터 팩스 · 책상 · 문 문 문.
+    // R01 사무실 (T-032). 상태·문구는 사무실 시안(Prototypes/screens/R01_office.html, 10/29 사용자 확인)과 같고, 그림·배치는 디자이너 그림(11/05, T-030)이다:
+    // 왼쪽부터 책상 · 팩스(받침 캐비닛 위) · 문 문 문.
     // 새 요청서가 오면 팩스가 울린다(흔들림·울림 표시) → 플레이어가 직원을 걸려 팩스를 쓰면 받는다 → P01 이 열린다 → 닫으면 그 실험실로 간다.
     // 자동 이동과 물건 빛남은 없다 (10/30 사용자: "직접 가서 상호작용하게 해 어차피 울리는 건 보이니까", "노란 하이라이트는 다 빼").
     // 왼쪽 위 안내 문구도 없다 (11/03 사용자 — 0일차 연수가 가르친다). 갈 곳은 팩스 울림과 요청서의 사용할 실험실 칸이 알려 준다 (문은 늘 닫힌 그림 — 11/04).
@@ -18,10 +19,11 @@ namespace Jodal.PressLab.Room
 
         const int FloorY = Office2D.FloorY;
 
-        // 직원이 서는 자리 (발 가운데 x, 시안 표): 팩스 앞 58 · 책상 앞 132 · 가운데(시작) 156 · 문 앞은 문 x − 12
-        const float FaxX = 58, DeskX = 132, StartX = 156;
+        // 직원이 서는 자리 (발 가운데 x): 팩스 오른쪽 옆 122 · 책상과 캐비닛 사이 75 · 가운데(시작) 156 · 문 앞은 문 x − 12
+        // (11/05 디자이너 배치 — 책상이 맨 왼쪽, 팩스가 가운데로 옮겨 T-030 에서 함께 옮겼다. 팩스는 전처럼 물건 오른쪽 옆, 책상은 책상과 캐비닛 사이)
+        const float FaxX = 122, DeskX = 75, StartX = 156;
         static readonly float[] DoorX = { 182, 230, 278 };
-        const float MinX = 50, MaxX = 304;          // 캐비닛 오른쪽부터 내열실 문 너머까지
+        const float MinX = 30, MaxX = 304;          // 책상 앞부터 내열실 문 너머까지 (⚠ 초기값)
 
         // 걷기·팩스 (초기값)
         const float WalkSpeed = 72;                 // 압착실과 같다 (GameDesign 3.9 "걸음은 빠르게")
@@ -92,7 +94,7 @@ namespace Jodal.PressLab.Room
             walker.Place(FaxX, false);
             opening = -1;
             art.SetFax(Office2D.FaxState.Idle, 0);
-            art.SetDesk(false, Labs.Color[Labs.Drop]);
+            art.SetDesk(false);
             for (var i = 0; i < 3; i++) art.SetDoor(i, Office2D.DoorState.Closed);
             DrawWorker(0);
         }
@@ -286,11 +288,14 @@ namespace Jodal.PressLab.Room
         void UpdateArt()
         {
             var now = game.Now;
-            art.SetFax(now == RoomGame.Step.Ringing ? Office2D.FaxState.Ring : Office2D.FaxState.Idle, Mathf.FloorToInt(clock / RingFrame) % 2);
-            art.SetDesk(HasPaper, Labs.Color[game.Lab]);
+            // 팩스: 울림 → 받아서 묶음을 고르는 동안은 "요청서 나옴" 칸 (맡으면 책상에 쌓이고, 고르지 않고 닫으면 다시 울린다)
+            var fax = now == RoomGame.Step.Ringing ? Office2D.FaxState.Ring
+                : now == RoomGame.Step.Reading && game.Picking ? Office2D.FaxState.Paper : Office2D.FaxState.Idle;
+            art.SetFax(fax, Mathf.FloorToInt(clock / RingFrame) % 2);
+            art.SetDesk(HasPaper);
             for (var i = 0; i < 3; i++)
             {
-                // 문은 늘 닫힌 그림 · 문패 색 그대로이고, 맡은 요청서의 실험실 문만 지나갈 때 열린다. 자물쇠 그림은 쓰지 않는다
+                // 문은 늘 닫힌 칸 · 문패 색 그대로이고, 맡은 요청서의 실험실 문만 지나갈 때 열림 칸. 잠김 칸은 쓰지 않는다
                 // (11/04 사용자 — 판정 뒤 보이던 잠금 표시가 팩스가 울리면 사라지는 게 어색하다 → 브레인 결정). 못 들어가는 문은 누르면 직원 말풍선이 알려 준다 (Use)
                 art.SetDoor(i, opening == i ? Office2D.DoorState.Open : Office2D.DoorState.Closed);
                 var p = Office2D.Plate(i);
