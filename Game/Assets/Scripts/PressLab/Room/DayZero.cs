@@ -37,6 +37,7 @@ namespace Jodal.PressLab.Room
             public LabRoomUI.Part[][] Marks;    // 가리키는 칸 묶음 (묶음마다 상자 하나, 업체 선정서가 떠 있을 때)
             public RoomUI.ReqPart[][] ReqMarks; // 가리키는 P01 자리 묶음 (구매요청서 묶음이 떠 있을 때 — 11/05)
             public int ShowPage = -1;           // 이 줄로 넘어갈 때 펼칠 묶음의 장 (−1 이면 그대로)
+            public bool ResultMark;             // 요청서 결과(P04)가 떠 있을 때 아래 버튼을 가리킨다 (11/05 사용자)
         }
 
         const float TypeRate = 40;      // 글자 흘림 40 글자/초 (시안 초기값)
@@ -112,7 +113,8 @@ namespace Jodal.PressLab.Room
             // 판정서(P03)가 떠 있는 동안은 대화창을 숨기고 그 다음만 기다린다 (11/03 브레인 결정)
             new Line { Id = "judge", Text = "", Need = Need.CloseVerdict, Allow = Act.VerdictNext },
             new Line { Id = "back", Text = "합격이에요! 이제 사무실로 돌아가요.", Need = Need.EnterOffice, Allow = Act.Walk | Act.OfficeDoor, Hint = DoorHint, Pose = Narumi2D.Pose.Joy },
-            new Line { Id = "result", Text = "실제 업무라면 여기서 점수와 수수료가 쌓여요.", Need = Need.CloseResult, Allow = Act.ResultOk, Hint = OkHint },
+            new Line { Id = "result", Text = "1일차부터는 여기서 점수와 수수료가 쌓여요.", Need = Need.CloseResult, Allow = Act.ResultOk, Hint = OkHint,     // 11/05 사용자 확정값 (전 "실제 업무라면 …")
+                ResultMark = true },
             new Line { Id = "end", Text = "오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.", Need = Need.Finish, Pose = Narumi2D.Pose.Wave },
         };
 
@@ -300,13 +302,14 @@ namespace Jodal.PressLab.Room
                 }
                 Hud.SetMarks(groups);
             }
+            else if (Hud.ResultOpen && line.ResultMark) Hud.SetMarks(new[] { new List<RectTransform> { Hud.ResultButton } });
             else Hud.SetMarks(null);
         }
 
         // 나르미 자세 (시안 seniorPose): 펼침 창이 떠 있으면 팔(날개)을 내리고 칸을 짚는 줄만 가리킨다. 아니면 그 줄의 자세, 없으면 넘기는 줄은 보통 · 입력을 시키는 줄은 가리키기
         static Narumi2D.Pose PoseOf(Line line, bool sheet)
         {
-            if (sheet) return line.Pose == Narumi2D.Pose.Joy ? Narumi2D.Pose.Joy : line.Marks != null || line.ReqMarks != null ? Narumi2D.Pose.Point : Narumi2D.Pose.Idle;
+            if (sheet) return line.Pose == Narumi2D.Pose.Joy ? Narumi2D.Pose.Joy : line.Marks != null || line.ReqMarks != null || line.ResultMark ? Narumi2D.Pose.Point : Narumi2D.Pose.Idle;
             return line.Pose ?? (line.Need == Need.Next || line.Need == Need.Finish ? Narumi2D.Pose.Idle : Narumi2D.Pose.Point);
         }
     }

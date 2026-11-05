@@ -91,6 +91,10 @@ namespace Jodal.PressLab.Room
         ReasonRow[] verLines;
 
         Text resScore, resFee, resOk, resNote, resTotalNote;
+        RectTransform resOkButton;
+
+        // 0일차 결과 줄의 가리킴 자리: 요청서 결과(P04)의 아래 버튼 ("하루 정산으로" — 11/05 사용자)
+        public RectTransform ResultButton => resOkButton;
         Total resTotal;
 
         // 0일차: 쌓이지 않는 값은 흐리게, 칸 띠 오른쪽에 그 말 (시안 4판 .cells.is-practice, GameDesign 3.10)
@@ -573,7 +577,8 @@ namespace Jodal.PressLab.Room
             Secbar(d.Content, "종합 점수", out resTotalNote);
             resTotal = TotalPanel(Block(d.Content, bottom: 4), false);
 
-            resOk = FootButton(d.Foot, () => ResultConfirmed?.Invoke(), out _);
+            resOk = FootButton(d.Foot, () => ResultConfirmed?.Invoke(), out var ok);
+            resOkButton = (RectTransform)ok.transform;
             d.Root.SetActive(false);
         }
 
