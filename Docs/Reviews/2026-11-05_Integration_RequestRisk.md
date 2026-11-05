@@ -213,7 +213,7 @@ T-047 열은 같은 셈에 T-047 규칙(세 장 같은 배치 · 고정 불량 4
 
 - 머지 전: 띄운 exe 를 껐다(남은 프로세스 0), `git switch main` 으로 브랜치를 놓고 `git worktree list` — 그 브랜치를 잡은 워크트리 없음. PR `MERGEABLE` · `CLEAN`, `merge_deny` 경로 없음(`Game/Assets/Scripts` · `Game/Assets/Scenes` 만)
 - `gh pr merge 113 --merge --delete-branch` → `git pull --ff-only`(`38a8d09..18dd134`)
-- **에디터 확인 남음:** 머지 뒤 에디터 다시 컴파일 · 씬 다시 열기를 부탁했으나 에디터가 응답하지 않았다(MCP ping 없음 — 바뀐 씬 파일의 다시 읽기 확인 창으로 보인다, T-047 때와 같다). 사용자에게 에디터 창의 확인 창을 닫아 달라고 했다. 머지 전 브랜치에서 같은 코드가 컴파일 오류 0 · 콘솔 오류/경고 0 이었다
+- 머지 뒤 에디터: 처음에는 응답하지 않았다(MCP ping 없음 — 바뀐 씬 파일의 다시 읽기 확인 창, T-047 때와 같다). 사용자가 확인 창을 닫은 뒤 에디터가 다시 컴파일 — **컴파일 오류 0**, `LabRoomProto` 다시 열기(바뀐 데 없음), 새 코드(`SpotlightDim` · 높음 ×1.8) 들어옴, `runInBackground` false. 콘솔은 오류 0 — 경고는 빌드 때 URP `Hidden/Light2D` 셰이더 둘과 확인 창 동안 끊긴 MCP 연결 알림뿐
 - 로컬 브랜치: `feat/T-048-request-risk` 는 머지 때 지워졌다(원격도). 그 밖에 지울 로컬 브랜치 없음(`git branch --no-merged origin/main` 비어 있음). `git fetch --prune` 으로 지워진 원격 참조를 걷었다
 - 남은 원격 브랜치: `feat/T-004-builds` · `docs/harness-binding` — 사용자 몫, 건드리지 않음
 - 지우지 않은 것: 메인 트리, 브레인 워크트리 `brain-1030`, 칩 워크트리 `bold-pare-916ab2` · `design-office-fbbc71` · `design-tests-tune-5db14c`(앱 몫), `Game/Builds/`
