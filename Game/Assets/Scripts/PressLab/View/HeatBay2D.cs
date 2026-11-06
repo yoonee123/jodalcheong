@@ -243,14 +243,15 @@ namespace Jodal.PressLab
             }
         }
 
-        // 가스통 (withTorch: 토치가 가스통에 걸려 있다 — 시험 중이 아닐 때)
-        public void DrawGasTank(bool withTorch)
+        // 가스통 (withTorch: 토치가 가스통에 걸려 있다 — 시험 중이 아닐 때). alarm: 가스가 떨어져 띠 · 계기가 빨갛다 (깜빡임은 HeatTest.GasAlarm, 11/06)
+        public void DrawGasTank(bool withTorch, bool alarm = false)
         {
             var g = back;
+            var red = C(0xff5543);      // 제어반 실패 빨강(UiKit.Fail)과 같은 색
             g.OR(150, 100, 10, 34, Lab); g.R(150, 100, 10, 1, LabHi); g.R(151, 101, 2, 32, LabHi); g.R(158, 101, 2, 32, LabLo);
-            g.R(150, 112, 10, 3, C(0xedf1f3));
+            g.R(150, 112, 10, 3, alarm ? red : C(0xedf1f3));
             g.OR(152, 96, 6, 4, C(0x9aa5b1)); g.R(153, 96, 3, 1, C(0xcfd6dc));
-            g.Disc(158, 94, 2, Ink); g.Disc(158, 94, 1, C(0xeef1f2));
+            g.Disc(158, 94, 2, Ink); g.Disc(158, 94, 1, alarm ? red : C(0xeef1f2));
             if (!withTorch) return;
             g.R(160, 104, 3, 1, C(0x9aa5b1));
             DrawHose(155, 96, 162, 104, 3);

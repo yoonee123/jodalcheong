@@ -498,7 +498,10 @@ namespace Jodal.PressLab.Room
             var lab = (Color)Labs.Color[Labs.Heat];
             var on = t.CanAim && t.InZone;
             SetText(c.Value, t.HeatTime.ToString("F1"));
-            SetText(c.Sub, $"기준 {t.Need:F1}초 · 가스 {Mathf.CeilToInt(t.GasLeft)}초 · 시도 {Mathf.Min(t.Used + 1, LabTest.Tries)}/{LabTest.Tries}");
+            // 가스가 떨어져 쉬는 동안 가스 숫자가 빨갛게 깜빡인다 (11/06 사용자 3층 → 브레인 결정, 방의 가스통과 같은 때)
+            var gas = $"가스 {Mathf.CeilToInt(t.GasLeft)}초";
+            if (t.GasAlarm) gas = $"<color={UiKit.HexOf(UiKit.Fail)}>{gas}</color>";
+            SetText(c.Sub, $"기준 {t.Need:F1}초 · {gas} · 시도 {Mathf.Min(t.Used + 1, LabTest.Tries)}/{LabTest.Tries}");
             var tone = result == null ? (on ? lab : UiKit.Accent) : result.Value ? UiKit.Pass : UiKit.Fail;
             Fill(c, t.Time01, tone);
             c.Value.color = tone;

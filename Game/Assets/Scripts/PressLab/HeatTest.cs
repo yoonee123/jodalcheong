@@ -6,6 +6,8 @@ namespace Jodal.PressLab
     // 시험을 시작하면 토치가 계속 탄다(불꽃 버튼 없음 — 손가락 하나). 옷 위를 위아래로 오가는 표시 구역을 제어반 ▲▼ 로 따라간다.
     // 구역 안이면 가열 시간이 차고, 벗어나면 초당 0.4초씩 식는다. 가스 9초 안에 5초를 채우면 끝, 못 채우면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3).
     // 맞음은 구역 가운데 ±3° (11/06 사용자 "추천대로", T-053 ⚠ — 전 ±4.5° · 가스 12초. 구역 그림 12×10 · 움직임은 그대로)
+    // 가스가 떨어지면 (11/06 사용자 3층 "텍스트 UI 이외에 효과가 있어야" → 브레인 결정): 불꽃이 "피식" 꺼지며 연기, 1.6초 동안 토치가 안 타고 구역 · 가열 시간이 멈춘다,
+    // 가스통 · 제어반 가스 숫자가 빨갛게 깜빡이고 직원이 움찔한다. 그 뒤 가스 · 가열 시간을 채워 다시 (마지막 시도면 시험 실패)
     // 판정은 업체 방화복의 실제 성능(버티는 가열 시간 초)으로: 기준(5초) 이상이면 그을음만 남고 합격, 미만이면 가열 시간이 실제 성능에 닿는 순간 탄다 (브레인 ⚠ 초기안).
     // 겨눈 자리(조준 표시·불꽃 끝)는 ▲▼ 에 바로 따라오고, 직원 팔·토치는 16/초로 뒤따른다. 모든 값은 시안 맨 위 주석 HEAT 그대로 (초기값).
     public sealed class HeatTest : LabTest
@@ -16,6 +18,9 @@ namespace Jodal.PressLab
         const float Reach = 20, FlameLen = 31;
         const float AimMin = -70, AimMax = 40, StartAng = 10, RestAng = 24, AimSlow = 12, AimFast = 45, AimRamp = 0.5f, Follow = 16;
         const float HoleR = 6, HoleTime = 0.5f;
+        const float OutTime = 1.6f;             // 가스가 떨어진 뒤 쉬는 시간 — 불꽃 꺼짐 · 구역 · 가열 시간 멈춤 · 상태 글 (전부터 1.6초)
+        const int OutBlinks = 3;                // 그동안 가스통 · 제어반 가스 숫자가 빨갛게 깜빡이는 횟수 (⚠ 11/06 초기값)
+        const float SmokeTime = 0.8f;           // 꺼진 노즐에서 연기가 피어오르는 시간 (⚠ 11/06 초기값)
         static readonly RectInt RoomEquip = new RectInt(148, 58, 98, 76);
         const float Stand = 172;
 
@@ -26,7 +31,7 @@ namespace Jodal.PressLab
         SampleSpec spec;
         float actual, need = 5;
         Phase phase;
-        float pop, aimAng = StartAng, aimHoldT, ang = RestAng * Mathf.Deg2Rad, time, gasLeft = Gas, retryT;
+        float pop, aimAng = StartAng, aimHoldT, ang = RestAng * Mathf.Deg2Rad, time, gasLeft = Gas, outT;
         float zoneAng = ZoneStart, zoneVel, zoneTarget = ZoneStart, zoneHold = 0.8f;
         float holeR, burnT = -1, emberT, flameT;
         Vector2Int hole;
@@ -39,7 +44,10 @@ namespace Jodal.PressLab
         public float HeatTime => time;
         public float Need => need;
         public float GasLeft => gasLeft;
-        public bool CanAim => !ended && phase == Phase.Ready;
+        public bool CanAim => !ended && phase == Phase.Ready && outT <= 0;     // 가스가 떨어져 쉬는 동안은 ▲▼ 도 쉰다
+        public bool GasOut => outT > 0;                                         // 가스가 떨어져 쉬는 중
+        // 가스 경고 깜빡임 (쉬는 동안 OutBlinks 번 켜졌다 꺼진다): 가스통 · 제어반 가스 숫자가 빨갛다
+        public bool GasAlarm => outT > 0 && Mathf.Repeat(OutTime - outT, OutTime / OutBlinks) < OutTime / OutBlinks * 0.5f;
         public bool InZone => inZone;
         public int AimDir => aim;
         public float AimAngle => aimAng;    // 겨눈 각도 (도, 위가 −)
@@ -80,7 +88,7 @@ namespace Jodal.PressLab
 
         void ResetState()
         {
-            pop = 0; aimAng = StartAng; aimHoldT = 0; ang = RestAng * Mathf.Deg2Rad; time = 0; gasLeft = Gas; retryT = 0;
+            pop = 0; aimAng = StartAng; aimHoldT = 0; ang = RestAng * Mathf.Deg2Rad; time = 0; gasLeft = Gas; outT = 0;
             ResetZone();
             holeR = 0; burnT = -1; emberT = 0; flameT = 0;
             tip = null; inZone = lit = ended = false;
@@ -146,15 +154,15 @@ namespace Jodal.PressLab
                 if (pop >= 1) { phase = Phase.Ready; ResetZone(); Status = ReadyText; }
             }
             // ▲▼: 누르고 있는 동안 겨눈 각도가 움직인다. 처음엔 느리게(12°/초) 0.5초에 걸쳐 빨라진다(45°/초) — 짧게 눌러 맞추고, 길게 눌러 따라잡는다
-            if (aim != 0 && phase == Phase.Ready && !ended)
+            if (aim != 0 && CanAim)
             {
                 aimHoldT += realDt;
                 var sp = AimSlow + (AimFast - AimSlow) * Mathf.Min(1, aimHoldT / AimRamp);
                 aimAng = Mathf.Clamp(aimAng + aim * sp * realDt, AimMin, AimMax);
             }
             else aimHoldT = 0;
-            // 시험 중에는 토치가 계속 탄다 (불꽃 버튼 없음)
-            var firing = phase == Phase.Ready && !ended;
+            // 시험 중에는 토치가 계속 탄다 (불꽃 버튼 없음). 가스가 떨어져 쉬는 동안은 꺼진다
+            var firing = phase == Phase.Ready && !ended && outT <= 0;
             lit = firing;
             var t = TipAt(aimAng, out var a);
             var goal = phase == Phase.Done ? RestAng * Mathf.Deg2Rad : a;
@@ -177,16 +185,22 @@ namespace Jodal.PressLab
                 else if (time >= need) Pass();
                 else if (gasLeft <= 0)
                 {
-                    // 가스가 떨어졌다: 그 시도는 실패. 시도가 남으면 가스를 채워 다시
+                    // 가스가 떨어졌다: 그 시도는 실패. 불꽃이 꺼지고 쉬었다가(OutTime) 시도가 남으면 가스를 채워 다시
                     Used++;
                     cam.ShakeAtLeast(0.2f);
+                    FlameOut(ang);
                     if (Used >= Tries) GiveUp();
-                    else { ResetZone(); retryT = 1.6f; }
                 }
             }
-            retryT = Mathf.Max(0, retryT - realDt);
+            if (outT > 0)
+            {
+                // 쉬는 동안: 꺼진 노즐에서 연기가 조금 더 피어오르고, 끝나면 가스 · 가열 시간을 채운다 (구역은 처음 자리부터)
+                if (OutTime - outT < SmokeTime && Random.value < realDt * 16 * motion) Smoke(ang, 1);
+                outT = Mathf.Max(0, outT - realDt);
+                if (outT <= 0 && !ended) ResetZone();
+            }
             if (phase == Phase.Ready && !ended)
-                Status = retryT > 0 ? $"가스가 떨어졌어요. 가스를 채우고 다시 해요 (시도 {Used}/{Tries})"
+                Status = outT > 0 ? $"가스가 떨어졌어요. 가스를 채우고 다시 해요 (시도 {Used}/{Tries})"
                     : inZone ? "구역을 따라가는 중 · 가열 중이에요" : time > 0 ? "구역을 놓쳤어요 · 식고 있어요" : ReadyText;
             ang += (goal - ang) * Mathf.Min(1, realDt * Follow);
             if (burnT >= 0)
@@ -201,6 +215,31 @@ namespace Jodal.PressLab
             emberT = Mathf.Max(0, emberT - dt);
             flameT = Mathf.Max(0, flameT - dt);
         }
+
+        // 가스가 떨어진 순간 (11/06 브레인 결정 — 사용자 3층): 불꽃이 "피식" 꺼지며 노즐에서 연기와 불티 몇 개, 직원 움찔, 쉬는 시간 시작
+        void FlameOut(float rad)
+        {
+            lit = false;
+            tip = null;
+            inZone = false;
+            outT = OutTime;
+            flinchT = 0.7f;
+            Smoke(rad, 10);
+            var n = Nozzle(rad);
+            bay.Fx.Chips(n.x, n.y, 3, new[] { PixelLayer.Hex(0xffb54a), PixelLayer.Hex(0xf08a50) }, 20, 50);
+        }
+
+        // 꺼진 노즐의 연기: 밝은 회색 점이 천천히 위로 피어오르며 커지고 흐려진다 (LabFx2D 입자 — 코드 도트). 토치(회색)와 섞이지 않게 밝은 색 · 2~3 도트
+        void Smoke(float rad, int count)
+        {
+            var n = Nozzle(rad);
+            for (var i = 0; i < count; i++)
+                bay.Fx.AddPart(n.x + Random.Range(-2f, 2f), n.y + Random.Range(-2f, 1f), Random.Range(-9f, 9f), Random.Range(-26f, -12f),
+                    Random.Range(0.8f, 1.4f), Random.value < 0.5f ? PixelLayer.Hex(0xc9d1d9) : PixelLayer.Hex(0xedf1f3), Random.Range(2, 4), 3, -6, 1.2f, 0.85f);
+        }
+
+        // 겨눈 각도(라디안)일 때 노즐 끝 (방 도트): 어깨에서 손 7 + 토치 13 — DrawWorker 와 같은 셈 (팔이 뒤따르는 중이면 조금 다르다)
+        static Vector2 Nozzle(float rad) => Shoulder + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * Reach;
 
         void Pass()
         {
@@ -254,13 +293,13 @@ namespace Jodal.PressLab
                 bay.DrawZone(TipAt(zoneAng, out _), inZone);
                 bay.DrawAim(TipAt(aimAng, out _));
             }
-            bay.DrawGasTank(!holding);
+            bay.DrawGasTank(!holding, GasAlarm);
             var nozzle = DrawWorker(holding);
             if (nozzle.HasValue)
             {
                 var u = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
                 if (lit && tip.HasValue) bay.DrawFlame(nozzle.Value, tip.Value, motion);
-                else if (phase != Phase.Done) bay.DrawPilot(nozzle.Value, u, UnityEngine.Time.unscaledTime);
+                else if (phase != Phase.Done && outT <= 0) bay.DrawPilot(nozzle.Value, u, UnityEngine.Time.unscaledTime);     // 가스가 떨어져 쉬는 동안은 불씨도 없다
             }
             bay.EndFrame();
         }
