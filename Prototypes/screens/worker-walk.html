@@ -6,38 +6,42 @@
   그림: 디자이너 PNG 를 그대로 data URI 로 넣었다 (파일은 고치지 않는다, 새 PNG 를 만들지 않는다)
         · 직원 Game/Assets/Art/Sprites/spr_worker_lab_idle.png · spr_worker_office_idle.png (48×48, 발 기준점 x 24 · y 47)
         · 방 spr_bg_office.png · spr_bg_lab_press.png (420×200) + 넘김 문서 Docs/Art/Handoff_2026-11-05.md 자리의 책상·팩스·문·문패 / 프레스·램·밸브·문·문패·벽 클립보드
-  걷기 칸은 모두 대기 그림 한 장에서 코드로 만든다 (A~D = 줄·부위 옮기기, E = 대기 그림 색으로 옆모습을 다시 칠함).
-  게임은 이것을 WorkerSprite 로 옮긴다 — A~D 는 Paint 의 인자(liftL · liftR · bob 은 지금 그대로)에 head · spread · arm 를 더하면 된다.
+  걷기 칸은 모두 대기 그림 한 장에서 코드로 만든다 — 줄·부위·얼굴 표정 픽셀을 옮길 뿐, 새로 칠한 도트는 없다.
+  게임은 이것을 WorkerSprite 로 옮긴다 — Paint 의 인자(liftL · liftR · bob 은 지금 그대로)에 step · spread · arm · tx/hx 를 더하고, 반쯤 돌기 바탕(turnBase)을 한 번 만든다.
 
   ── 대기 그림의 자리 (두 복장이 같다) ────────────────────────────────────────────────
   머리 y 0~30 (안전모·얼굴, 턱 y 30) · 깃 y 31 · 몸 y 31~41 · 팔 x 16~18(화면 왼쪽) · 29~31(화면 오른쪽), y 34~41 (손 y 39~40, 손 아래 외곽 y 41)
   허리 y 41 · 다리 y 42~47 — 화면 왼쪽 다리 x 18~23 · 오른쪽 다리 x 24~29 (FootX 24 로 나눈다) · 발 기준점 x 24, 마지막 줄 y 47
   아래 "바꾸는 것" 의 왼·오른쪽은 모두 화면 기준이다 (앞을 보는 직원의 오른다리 = 화면 왼쪽 다리).
 
-  ── 안 (찍기 모드 ?shot=<안>[&outfit=office], 안 없이 열면 B) ─────────────────────────
+  ── 안 (찍기 모드 ?shot=<안>[&outfit=office], 안 없이 열면 G) — 2차 ──────────────────────
+  11/06 1차(PR #133)의 B 통통 · C 팔 흔들기 · D 기울기 · E 옆모습은 사용자 "다 별로" 로 뺐다. 아트 적용 전 게임 직원은 가는 쪽을 보고 걸었다 →
+  2차는 디자이너 얼굴을 지키면서 가는 쪽으로 반쯤(3/4) 돌리는 셋(F·G·H)과 앞모습 뒤뚱 걸음(I).
   안 · 칸 수 · 박자 · 시작/멈춤 칸 · 대기 그림에서 바꾸는 것 (칸별, Paint 인자)
-  a  A 지금 걷기     · 4칸 · 8칸/초 (한 바퀴 0.5초) · 없음
+  a  A 지금 걷기     · 4칸 · 8칸/초 (한 바퀴 0.5초) · 없음 — 비교용
        1 왼발 들기 {liftL 1, bob −1}: 허리 위(y 0~41)를 1 위로, 다리 첫 줄 y 42 를 1줄 늘림, 화면 왼쪽 다리(x 18~23)를 1 들기(맨 아래 줄이 빔)
-       2 모음 {}: 대기 그림 그대로 · 3 오른발 들기 {liftR 1, bob −1} · 4 모음 {}
-  b* B 통통 걷기     · 8칸 · 16칸/초 (디딤 칸만 1.5배 길게, 한 바퀴 0.56초) · 시작 1 · 멈춤 2 · 발먼지(선택, 기본 끔)
-       1 디딤 {bob +1, head +1}: 허리 위를 1 아래로(다리 위 1줄이 가려짐), 머리(y 0~30)는 몸보다 1 더 아래(턱이 깃을 덮어 눌림)
-       2 차오름 {bob −1, head +1, liftR 1} · 3 정점 {bob −2, liftR 2} · 4 내려옴 {bob −1, head −1, liftR 1}: 머리가 몸보다 1 위(빈 줄은 깃 y 31 되풀이)
-       5~8 = 1~4 에서 liftR ↔ liftL · 시작 {bob +1}: 웅크림 · 멈춤 {bob +1, head +1} 착지 → {head −1} 머리 출렁
-  c  C 팔 흔들기     · 4칸 · 8칸/초 · 멈춤 1
-       1 {spreadL 1, liftR 1, armL 손 바깥 1, armR 위 1}: 왼쪽 다리 아래(y 44~47)를 왼쪽으로 1, 오른쪽 다리 1 들기,
-         왼팔 손(y 38~41)을 바깥으로 1(뒤로 흔듦), 오른팔(x 29~31, y 34~41)을 1 위로(앞으로 흔듦 — 손이 올라감)
-       2 모음 {bob −1} · 3 = 1 의 좌우 바꿈 · 4 모음 {bob −1} · 멈춤 {bob +1}
-  d  D 가는 쪽으로 기울기 · 4칸 · 8칸/초 · 시작 1 · 멈춤 1 · 왼쪽으로 갈 때는 hx 부호를 바꾼다
-       1 {hx 1, tx 1, txTo 33, liftL 1, bob −1}: 머리(y 0~30)를 가는 쪽으로 2, 깃·어깨(y 31~33)를 1 — 팔·허리 아래는 그대로, 다리는 A 와 같게
-       2 {hx 1, tx 1, txTo 33} · 3 = 1 의 liftR · 4 = 2 · 시작 {hx 1}: 머리만 1 · 멈춤 {hx −1}: 머리가 반대로 1 젖혔다가 선다
-  e  E 옆으로 돌아 걷기 · 4칸 · 8칸/초 · 시작 1 · 멈춤 1 · 왼쪽은 좌우를 뒤집어 쓴다 (x' = 48 − x, 발 기준점 x 24 유지)
-       옆모습(오른쪽을 봄)을 대기 그림의 색으로 다시 칠한 칸 — 머리(안전모 챙 앞으로 · 눈 하나 · 귀) · 몸(조끼 띠 · 깃 · 넥타이 끝) · 팔 하나 · 다리 둘
-       1 앞다리 디딤 + 팔 뒤로 · 2 모음(몸 1 위) · 3 뒷다리 디딤 + 팔 앞으로 · 4 모음 · 시작·멈춤 = 옆으로 선 칸
+       2 모음 {} · 3 오른발 들기 {liftR 1, bob −1} · 4 모음 {}
+  반쯤 돌기 turnBase(복장, mode) — 대기 그림에서 한 번 만들어 두는 바탕 (오른쪽을 봄, 왼쪽으로 갈 때는 칸을 좌우 뒤집기 x' = 47 − x — 몸 가운데 23.5 축)
+       half: 얼굴 표정(y 21~29 의 외곽선 색 = 눈썹·눈·입)을 살색으로 지우고 1 옆에 다시 찍음 · 모자 가운데 줄(주황, y 13~17)/머리 윤기(y 16)를 1 · 앞머리 줄 y 20 을 1
+       head: 표정 — 가까운 쪽(x ≤ 24) 2 · 먼 쪽(x ≥ 25) 1 · 먼 귀(x 32~33, y 24~25) 외곽선으로 닫기 · 모자 줄 · 앞머리 2
+       full: head + 깃(y 31) 통째로 1 · 어깨(y 32~33) · 몸통(y 34~40, x 20~27) 무늬(넥타이·버클·단추)를 1 (맨 오른쪽 한 칸은 그대로) · 먼 팔 armR {dx −1}
+  f  F 고개 돌려 걷기 · 4칸 · 8칸/초 · 시작 1 · 멈춤 1 — 바탕 head
+       1 왼발 내딛기 {liftL 1, stepL 1, stepR −1}: 왼쪽 다리 1 들고 아래(y 44~47)를 가는 쪽으로 1, 오른쪽 다리 아래를 뒤로 1
+       2 모음 {bob −1} · 3 오른발 내딛기 {liftR 1, stepR 1, stepL −1} · 4 모음 · 시작 = 바탕 half (돌아보기) · 멈춤 = 바탕 half (돌아오기)
+  g* G 반쯤 돌아 걷기 · 4칸 · 8칸/초 · 시작 1 · 멈춤 2 · 발먼지(선택, 기본 끔) — 바탕 full
+       1 {liftL 1, stepL 1, stepR −1, armL 손 바깥 1, armR {dx −1, dy −1}}: F 의 1 + 가까운 팔 손(y 38~41) 바깥으로 1, 먼 팔 1 위로
+       2 {bob −1, armR dx −1} · 3 {liftR 1, stepR 1, stepL −1, armL {dx 1, dy −1, 손 y 38~}, armR {dx −2}}: 가까운 팔 1 위로 · 손 몸 쪽 1, 먼 팔 몸 뒤로 2
+       4 = 2 · 시작 = half · 멈춤 = full 로 섬 → half
+  h  H 반쯤 돌아 종종걸음 · 4칸 · 12칸/초 (한 바퀴 0.33초, 걸음 12도트) · 시작 1 · 멈춤 1 — 바탕 full, 먼 팔 armR dx −1 은 모든 칸
+       1 {liftL 1, stepL 1, bob −1} · 2 {} · 3 {liftR 1, stepR 1, bob −1} · 4 {}
+  i  I 뒤뚱 걸음 · 4칸 · 8칸/초 · 멈춤 1 — 앞모습
+       1 왼쪽에 실음 {tx −1, hx −1, liftR 2, spreadR 1}: 몸(y 31~41, 팔 포함) 왼쪽으로 1 · 머리 왼쪽으로 2 · 오른쪽 다리 2 들고 아래를 바깥으로 1
+       2 가운데 {bob −1} · 3 = 1 의 좌우 바꿈 · 4 = 2 · 멈춤 {bob +1}
   ※ 박자의 기준은 걷는 속도 72 도트/초(지금 게임 값). 시안 도구의 속도 ×0.5 · ×2 는 "박자도 같이" 가 켜져 있으면 박자도 같은 배로 바뀐다.
   찍기 모드는 1920×1080 1:1 — 시안 도구를 숨기고 한 안의 1배 칸 시트(대기 · 시작 · 걷기 · 멈춤)와 칸마다 바꾸는 것을 크게 보여 준다. 다 그리면 <html data-ready="1">.
 
   ── 시안 도구 (게임 UI 가 아니다) ─────────────────────────────────────────────────────
-  안 A~E · 복장(실험실/사무실) · 방(사무실/압착실) · 속도 ×0.5/×1/×2 · 박자도 같이 · 시작·멈춤 칸 · 발먼지(B) · 방 크게(6배) · 칸 시트 6배/12배 · 칸·발 기준점
+  안 A · F~I · 복장(실험실/사무실) · 방(사무실/압착실) · 속도 ×0.5/×1/×2 · 박자도 같이 · 시작·멈춤 칸 · 발먼지(G) · 방 크게 · 칸 시트 6배/12배 · 칸·발 기준점
   걷기/멈춤 버튼 = 자동 왕복(멈춤 1초). 키보드 ←→(A·D) 직접 걷기, 방을 누르면 그 자리로 걷는다, Space 걷기/멈춤, 1~5 안, O 복장, R 방, F 방 크게.
   글자는 역할 클래스(Screens 7.1)로만, 1840×n 판을 창 폭에 맞춰 줄인다. 방과 칸 시트는 화면 픽셀 정수배로 그린다(도트 크기가 고르게).
   글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
@@ -182,7 +186,7 @@
       <header class="bar">
         <div class="ttl">
           <h1 class="t-heading" id="ttl">직원 걷기 초안</h1>
-          <p class="t-caption" id="sub">디자이너 대기 그림(48×48) 한 장에서 만든 걷기 다섯 안 · 11/06 · 시안 도구 — 게임 UI 가 아니다</p>
+          <p class="t-caption" id="sub">디자이너 대기 그림(48×48) 한 장에서 만든 걷기 2차 — A 는 지금 게임(비교), F~I 가 새 안 · 11/06 · 시안 도구, 게임 UI 가 아니다</p>
         </div>
         <nav class="opts" id="opts" aria-label="안 고르기"></nav>
       </header>
@@ -235,6 +239,7 @@ const QS = new URLSearchParams(location.search);
 const SHOT = (QS.get('shot') || '').toLowerCase() || null;
 if (SHOT) document.documentElement.dataset.shot = SHOT;
 if (SHOT && +QS.get('z')) document.documentElement.dataset.z = QS.get('z');
+const SHEET_DIR = QS.get('dir') === 'left' ? -1 : 1;   // 칸 시트를 왼쪽으로 갈 때 칸으로 (?dir=left)
 
 /* ---------- 디자이너 그림 (Game/Assets/Art/Sprites — data URI, 파일은 고치지 않는다) ---------- */
 const IMG = {
@@ -268,22 +273,25 @@ function leanAt(row, lean) { if (row >= LEG_TOP || lean === 0) return 0; return 
    hx       머리만 옆으로 미는 도트 (+ = 화면 오른쪽)
    tx, txTo 몸 위쪽(y 31 ~ txTo, 팔 포함)을 옆으로 미는 도트 — 기울기를 부위째 옮길 때
    spreadL · spreadR  다리 아래(y legFrom~47)를 바깥으로 미는 도트 (벌림)
+   stepL · stepR      다리 아래(y legFrom~47)를 옆으로 미는 도트 (+ = 화면 오른쪽 = 반쯤 돈 칸에서 가는 쪽) — 내딛기
    armL · armR  {dx, dy, from}: 팔(x 16~18 / 29~31, y 34~41)을 dy 만큼 올리고(−), y from 아래를 dx 만큼 옆으로 */
 function paintFront(src, p) {
   p = p || {};
   const bob = p.bob | 0, head = p.head | 0, hx = p.hx | 0, tx = p.tx | 0, txTo = p.txTo == null ? LEG_TOP : p.txTo, lean = p.lean | 0;
   const liftL = p.liftL | 0, liftR = p.liftR | 0, spreadL = p.spreadL | 0, spreadR = p.spreadR | 0, legFrom = p.legFrom == null ? 44 : p.legFrom;
+  const stepL = p.stepL | 0, stepR = p.stepR | 0;
   const out = new Uint32Array(N * N);
   const at = (x, y) => (x >= 0 && y >= 0 && x < N && y < N) ? src[y * N + x] : 0;
   const put = (x, y, v) => { if ((v >>> 24) && x >= 0 && y >= 0 && x < N && y < N) out[y * N + x] = v; };
   const bodyDx = (fy) => leanAt(fy, lean) + (fy <= txTo ? tx : 0);
   // 1 다리: 몸이 올라가면 첫 다리 줄을 늘이고, 든 다리는 아래부터 줄인다 (Paint 그대로) + 벌림
+  //   화면 오른쪽 다리를 먼저, 왼쪽 다리를 나중에 그린다 — 반쯤 돈 칸(오른쪽을 봄)에서 가까운 다리가 왼쪽이라 겹치면 앞에 온다
+  for (const left of [false, true])
   for (let ry = LEG_TOP + 1 + Math.min(0, bob); ry < N; ry++)
-    for (let fx = 0; fx < N; fx++) {
-      const left = fx < FOOT_X;
+    for (let fx = left ? 0 : FOOT_X; fx < (left ? FOOT_X : N); fx++) {
       const sy = Math.max(ry, LEG_TOP + 1) + (left ? liftL : liftR);
       if (sy >= N) continue;
-      const dx = ry >= legFrom ? (left ? -spreadL : spreadR) : 0;
+      const dx = ry >= legFrom ? (left ? -spreadL + stepL : spreadR + stepR) : 0;
       put(fx + dx, ry, at(fx, sy));
     }
   // 2 팔 (몸 뒤에 먼저 그린다 — 올린 팔의 윗부분은 어깨에 가려진다)
@@ -309,166 +317,55 @@ function paintFront(src, p) {
   return out;
 }
 
-/* ---------- E 옆모습 — 대기 그림의 색으로 다시 칠한 칸 (오른쪽을 봄). 글자 하나 = 도트 하나, 글자는 색 역할 ---------- */
-const SIDE_ROLE = {
-  lab:    { K: '#1c1f27', y: '#fbe58a', Y: '#f2c12e', O: '#e57a2e', d: '#3a3f4a', S: '#f5cdaa', e: '#cf9563', W: '#f7f6f1', b: '#2f62b0', B: '#1f3f7a',
-            V: '#e57a2e', X: '#f7f6f1', Q: '#f7f6f1', T: '#3a3f4a', U: '#fbe58a', A: '#cfd1cf', a: '#aeb3b8', G: '#f7f6f1', P: '#1f3f7a', p: '#2f62b0', F: '#3a3f4a', f: '#5e6570' },
-  office: { K: '#1c1f27', d: '#3a3f4a', S: '#f5cdaa', e: '#cf9563', W: '#f7f6f1', b: '#2f62b0', B: '#1f3f7a',
-            V: '#5e6570', X: '#5e6570', Q: '#3a3f4a', T: '#5e6570', U: '#5e6570', A: '#5e6570', a: '#3a3f4a', G: '#868d96', P: '#3a3f4a', p: '#5e6570', F: '#5b3a2c', f: '#5b3a2c' },
-};
-const SIDE = {
-  head: {
-    lab: { y0: 12, rows: [
-      '...................KKKKKKKK.....................',
-      '.................KKyyyyyyYYKK...................',
-      '................KyyyyyyYYYYYOK..................',
-      '...............KyyYYYYYYYYYYYOK.................',
-      '...............KyYYYYYYYYYYYYOK.................',
-      '...............KYYYYYYYYYYYYYYOK................',
-      '...............KyyyyyyyyyyyyyyyyK...............',
-      '...............KOOOOOOOOOOOOOOOOOK..............',
-      '...............KKKKKKKKKKKKKKKKKKK..............',
-      '...............KKSSSSSSSSSSSSSSK................',
-      '...............KSSSSSSSSSSSSKKKSK...............',
-      '...............KSSSSSSSSSSSSSSSSK...............',
-      '...............KSSSSeeSSSSSSKKSSSK..............',
-      '...............KSSSSeeSSSSSSKKSSSK..............',
-      '...............KSSSSeSSSSSSSSSSSK...............',
-      '...............KSSSSSSSSSSSSSSKSK...............',
-      '................KSSSSSSSSSSSSSSK................',
-      '.................KeSSSSSSSSSSeK.................',
-      '..................KKKeSSSSeKKK..................',
-    ] },
-    office: { y0: 14, rows: [
-      '....................KKKKKKKK....................',
-      '..................KKKKKKKKKKKK..................',
-      '.................KKKKKddddKKKKK.................',
-      '................KKKKKKKKKKKKKKKK................',
-      '................KKKKKKKKKKKKKKKKK...............',
-      '...............KKKKKKKKKKKKKKKKKK...............',
-      '...............KKKKKKKKKSSSSSSSK................',
-      '...............KKKKKSSSSSSSSSSSSK...............',
-      '...............KKSSSSSSSSSSSKKKSK...............',
-      '...............KKSSSSSSSSSSSSSSSK...............',
-      '...............KKSSSeeSSSSSSKKSSSK..............',
-      '...............KKSSSeeSSSSSSKKSSSK..............',
-      '...............KSSSSeSSSSSSSSSSSK...............',
-      '...............KSSSSSSSSSSSSSSKSK...............',
-      '................KSSSSSSSSSSSSSSK................',
-      '.................KeSSSSSSSSSSeK.................',
-      '..................KKKeSSSSeKKK..................',
-    ] },
-  },
-  body: { y0: 31, rows: [
-    '....................KWWWWbK.....................',
-    '..................KVVVVWWbK.....................',
-    '.................KVVVVVWWbBK....................',
-    '.................KXXXXXXXXXK....................',
-    '.................KVVVVVVVVQK....................',
-    '.................KVVVVVVVVQK....................',
-    '.................KXXXXXXXXXK....................',
-    '.................KVVVVVVVVQK....................',
-    '.................KVVVVVVVVQK....................',
-    '.................KTTTTTTTUUK....................',
-    '..................KPPPPPPPPK....................',
-  ] },
-  arm: {
-    down: { y0: 32, rows: [
-      '.....................KK.........................',
-      '....................KGAK........................',
-      '....................KGAK........................',
-      '....................KGAK........................',
-      '....................KGaK........................',
-      '....................KGaK........................',
-      '....................KGaK........................',
-      '....................KSeK........................',
-      '....................KeeK........................',
-      '.....................KK.........................',
-    ] },
-    fwd: { y0: 32, rows: [
-      '.....................KK.........................',
-      '....................KGAK........................',
-      '....................KGAAK.......................',
-      '.....................KGAaK......................',
-      '......................KGaK......................',
-      '......................KGaaK.....................',
-      '.......................KSeK.....................',
-      '.......................KeeK.....................',
-      '........................KK......................',
-    ] },
-    back: { y0: 32, rows: [
-      '.....................KK.........................',
-      '....................KGAK........................',
-      '...................KGAAK........................',
-      '..................KGAaK.........................',
-      '..................KGaK..........................',
-      '.................KGaaK..........................',
-      '.................KSeK...........................',
-      '.................KeeK...........................',
-      '..................KK............................',
-    ] },
-  },
-  legs: {
-    nearFwd: { y0: 42, rows: [
-      '..................KPPPPPppppK...................',
-      '.................KPPPPKKppppK...................',
-      '................KPPPK...KpppK...................',
-      '...............KPPPK.....KpppK..................',
-      '..............KFFFFK.....KfFFFFK................',
-      '..............KKKKKK.....KKKKKKK................',
-    ] },
-    nearBack: { y0: 42, rows: [
-      '..................KppppPPPPPK...................',
-      '.................KppppKKPPPPK...................',
-      '................KpppK...KPPPK...................',
-      '...............KpppK.....KPPPK..................',
-      '..............KfFFFK.....KFFFFFK................',
-      '..............KKKKKK.....KKKKKKK................',
-    ] },
-    pass: { y0: 42, rows: [
-      '...................KPPppppK.....................',
-      '...................KPKppppK.....................',
-      '..................KPPKppppK.....................',
-      '.................KFFFKppppK.....................',
-      '.................KKKKKfFFFFK....................',
-      '.....................KKKKKKK....................',
-    ] },
-    stand: { y0: 42, rows: [
-      '...................KPPppppK.....................',
-      '...................KPKppppK.....................',
-      '...................KPKppppK.....................',
-      '...................KPKppppK.....................',
-      '..................KFFKfFFFFK....................',
-      '..................KKKKKKKKKK....................',
-    ] },
-  },
-};
-const SIDE_DX = 1;   // 옆모습 전체를 오른쪽으로 1 — 발 기준점 x 24 에 무게 중심을 맞춘다
-function hexToU32(h) { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; }
-const SIDE_U32 = {};
-for (const o of Object.keys(SIDE_ROLE)) { SIDE_U32[o] = {}; for (const [k, v] of Object.entries(SIDE_ROLE[o])) SIDE_U32[o][k] = hexToU32(v); }
-function paintSide(outfit, f) {
-  const out = new Uint32Array(N * N), map = SIDE_U32[outfit], bob = f.bob | 0;
-  const stamp = (part, dy) => part.rows.forEach((row, i) => {
-    for (let x = 0; x < row.length; x++) {
-      const c = row[x]; if (c === '.') continue;
-      const v = map[c]; const X = x + SIDE_DX, Y = part.y0 + i + dy;
-      if (v && X >= 0 && X < N && Y >= 0 && Y < N) out[Y * N + X] = v;
-    }
-  });
-  const legs = SIDE.legs[f.legs];
-  stamp(legs, 0);
-  if (bob < 0) for (let k = 1; k <= -bob; k++) stamp({ y0: 42 - k, rows: [legs.rows[0]] }, 0);   // 몸이 올라간 만큼 첫 다리 줄을 늘인다
-  stamp(SIDE.body, bob);
-  stamp(SIDE.head[outfit], bob);
-  stamp(SIDE.arm[f.arm], bob);
-  return out;
+/* ---------- 반쯤 돌기 (3/4) — 대기 그림의 픽셀을 옮겨 얼굴·몸을 가는 쪽(오른쪽)으로 돌린다. 왼쪽으로 갈 때는 좌우 뒤집기 ----------
+   mode 'half' : 얼굴 표정(눈·눈썹·입) · 모자 가운데 줄(머리 윤기) · 앞머리를 1 — 앞모습과 반쯤 돈 모습 사이 칸
+        'head' : 얼굴 표정 — 가까운 쪽(x ≤ 24: 왼눈썹·왼눈·입) 2, 먼 쪽(x ≥ 25: 오른눈썹·오른눈) 1 · 먼 귀(x 32~33, y 24~25)를 외곽선으로 닫음 ·
+                 모자 줄 · 앞머리 2
+        'full' : 'head' + 몸 — 깃(y 31)을 통째로 1, 어깨(y 32~33) · 몸통(y 34~40, x 20~27) 무늬(넥타이·버클·단추)를 1 (맨 오른쪽 한 칸은 그대로라 먼 쪽이 좁아진다) */
+const HEADMARK = { lab: { rows: [13, 17], x: [22, 27], at: [25, 15] }, office: { rows: [16, 16], x: [20, 27], at: [23, 16] } };   // 모자 가운데 줄(주황) · 머리 윤기(짙은 회색)
+const TURN = new Map();
+function shiftSpan(src, out, y, s, a, b) {   // y 줄의 [a, b] 안쪽을 s 만큼 오른쪽으로 — 맨 왼쪽 칸 색을 늘이고 맨 오른쪽 칸은 그대로. a·b 가 없으면 그 줄 양 끝 외곽선 안쪽
+  if (a == null) { let l = -1, r = -1; for (let x = 0; x < N; x++) if (src[y * N + x] >>> 24) { if (l < 0) l = x; r = x; } if (l < 0) return; a = l + 1; b = r - 1; }
+  for (let x = a; x < b; x++) out[y * N + x] = src[y * N + Math.max(a, x - s)];
+  out[y * N + b] = src[y * N + b];
 }
-function flipX(src) { const out = new Uint32Array(N * N); for (let y = 0; y < N; y++) for (let x = 1; x < N; x++) out[y * N + (N - x)] = src[y * N + x]; return out; }
+function turnBase(outfit, mode) {
+  const key = outfit + '|' + mode; if (TURN.has(key)) return TURN.get(key);
+  const src = IDLE[outfit], out = src.slice();
+  const at = (x, y) => src[y * N + x], set = (x, y, v) => { out[y * N + x] = v; };
+  const INK = at(ARM_LX, 36), SKIN = at(24, 23);
+  const near = mode === 'half' ? 1 : 2, far = 1;
+  // 1 얼굴 표정 (y 21~29, x 18~29 의 외곽선 색) — 살색으로 지우고 옮겨 찍는다
+  const feats = [];
+  for (let y = 21; y <= 29; y++) for (let x = 18; x <= 29; x++) if (at(x, y) === INK) { feats.push([x, y]); set(x, y, SKIN); }
+  for (const [x, y] of feats) set(x + (x <= 24 ? near : far), y, INK);
+  // 2 먼 귀 닫기
+  if (mode !== 'half') for (const y of [24, 25]) { set(32, y, INK); set(33, y, 0); }
+  // 3 모자 가운데 줄 · 머리 윤기 — 그 색 픽셀을 옮기고 빈 자리는 왼쪽 이웃 색
+  const hm = HEADMARK[outfit], mark = at(hm.at[0], hm.at[1]);
+  for (let y = hm.rows[0]; y <= hm.rows[1]; y++) {
+    const xs = []; for (let x = hm.x[0]; x <= hm.x[1]; x++) if (at(x, y) === mark) xs.push(x);
+    if (!xs.length) continue;
+    const fill = at(xs[0] - 1, y);
+    for (const x of xs) set(x, y, fill);
+    for (const x of xs) set(x + near, y, mark);
+  }
+  // 4 앞머리 · 모자 아랫줄 (y 20)
+  shiftSpan(src, out, 20, near);
+  if (mode === 'full') {
+    for (let x = N - 1; x >= 0; x--) set(x, 31, x >= 1 ? at(x - 1, 31) : 0);   // 5 깃
+    shiftSpan(src, out, 32, 1); shiftSpan(src, out, 33, 1);                     // 6 어깨
+    for (let y = 34; y <= 40; y++) shiftSpan(src, out, y, 1, 20, 27);           // 7 몸통 무늬
+  }
+  TURN.set(key, out); return out;
+}
+// 좌우 뒤집기: x' = 47 − x — 대기 그림 몸(x 18~29)의 가운데 23.5 를 축으로 해서, 뒤집어도 몸이 제자리다
+function flipX(src) { const out = new Uint32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) out[y * N + (N - 1 - x)] = src[y * N + x]; return out; }
 
 /* ---------- 안 ----------
-   칸: { p: 앞모습 인자 (또는 dir => 인자) | side: 옆모습, name, ms(없으면 1000/fps), land: 디딤(발먼지) } */
-const L = (o) => o;
+   칸: { turn: 반쯤 돌기 'half'|'head'|'full' (없으면 앞모습), p: 앞모습 인자 (또는 dir => 인자), name, ms(없으면 1000/fps) }
+   1차 B~E(통통 · 팔 흔들기 · 기울기 · 옆모습)는 11/06 사용자 "다 별로" 로 뺐다 — PR #133 의 이 파일에 남아 있다 */
+const TA = (p) => Object.assign({ armR: { dx: -1 } }, p);   // 반쯤 돈 몸: 먼 팔(화면 오른팔)이 몸 뒤로 1 숨는다
 const OPTS = {
   a: {
     key: 'A', name: '지금 걷기', fps: 8,
@@ -483,64 +380,60 @@ const OPTS = {
     ],
     start: [], stop: [],
   },
-  b: {
-    key: 'B', name: '통통 걷기', fps: 16, dust: true,
-    why: '걸음마다 몸 전체가 1~2도트 튀고 디딜 때 1도트 눌린다. 머리는 한 칸 늦게 따라와 출렁인다 — 짧은 몸·큰 머리에 맞춘 귀여운 걸음.',
-    good: '움직임이 커서 6배에서도 "걷는다"가 바로 읽힌다. 시작(웅크림)·멈춤(착지·출렁)이 손맛을 준다. 앞모습·그림체를 지킨다.',
-    bad: '칸이 8개라 코드 인자가 가장 많다. 오래 걸으면 통통 튐이 바쁘게 보일 수 있다(속도 ×0.5 에서 확인). 정점에서 디딘 다리가 2줄 길어진다.',
+  f: {
+    key: 'F', name: '고개 돌려 걷기', fps: 8, dir: true, flip: true,
+    why: '얼굴만 가는 쪽으로 반쯤 돌린다 — 눈·눈썹·입·모자 줄을 2도트(먼 눈은 1) 옮기고 먼 귀를 숨긴다. 몸은 앞모습 그대로, 발을 번갈아 들며 가는 쪽으로 1도트 내딛는다.',
+    good: '디자이너 얼굴 모양 그대로 어느 쪽으로 가는지 바로 보인다. 몸은 손대지 않아 그림이 가장 덜 바뀐다.',
+    bad: '몸은 앞을 보고 고개만 돌아 있어, 고개를 돌린 채 옆걸음하는 느낌이 날 수 있다.',
     loop: [
-      { p: { bob: 1, head: 1 }, name: '디딤', ms: 94, land: true },
-      { p: { bob: -1, head: 1, liftR: 1 }, name: '차오름' },
-      { p: { bob: -2, liftR: 2 }, name: '정점' },
-      { p: { bob: -1, head: -1, liftR: 1 }, name: '내려옴' },
-      { p: { bob: 1, head: 1 }, name: '디딤', ms: 94, land: true },
-      { p: { bob: -1, head: 1, liftL: 1 }, name: '차오름' },
-      { p: { bob: -2, liftL: 2 }, name: '정점' },
-      { p: { bob: -1, head: -1, liftL: 1 }, name: '내려옴' },
+      { turn: 'head', p: { liftL: 1, stepL: 1, stepR: -1 }, name: '왼발 내딛기' },
+      { turn: 'head', p: { bob: -1 }, name: '모음' },
+      { turn: 'head', p: { liftR: 1, stepR: 1, stepL: -1 }, name: '오른발 내딛기' },
+      { turn: 'head', p: { bob: -1 }, name: '모음' },
     ],
-    start: [{ p: { bob: 1 }, name: '웅크림', ms: 70 }],
-    stop: [{ p: { bob: 1, head: 1 }, name: '착지', ms: 90, land: true }, { p: { head: -1 }, name: '머리 출렁', ms: 80 }],
+    start: [{ turn: 'half', p: {}, name: '돌아보기', ms: 60 }],
+    stop: [{ turn: 'half', p: {}, name: '돌아오기', ms: 80 }],
   },
-  c: {
-    key: 'C', name: '팔 흔들기 4박자', fps: 8,
-    why: '다리를 번갈아 벌렸다 모으고, 팔도 반대로 흔든다. 앞모습이라 앞으로 흔든 팔은 1도트 올라가고(손이 짧아짐), 뒤로 흔든 손은 바깥으로 1도트 나간다.',
-    good: '팔·다리가 같이 움직여 사람 걸음처럼 읽힌다. 몸이 크게 튀지 않아 오래 봐도 차분하다.',
-    bad: '흔들림이 1도트라 6배에서 작게 보인다. 벌린 다리 사이가 1도트 비어 바닥이 비친다. 앞을 본 채 옆으로 가는 것은 A 와 같다.',
+  g: {
+    key: 'G', name: '반쯤 돌아 걷기', fps: 8, dir: true, flip: true, dust: true,
+    why: '얼굴과 몸을 함께 반쯤(3/4) 돌린다 — F 의 얼굴에 깃·넥타이·버클을 1도트 옮기고 먼 팔을 몸 뒤로 숨긴다. 발을 번갈아 내딛고, 가까운 팔을 앞뒤로 흔든다.',
+    good: '몸 전체가 가는 쪽을 보고 걸어 아트 적용 전 직원처럼 방향이 분명하다. 대기 그림의 픽셀을 옮긴 것이라 그림체가 같다.',
+    bad: '바뀌는 자리가 가장 많다(얼굴·몸·팔·다리). 몸이 돈 것은 넥타이·버클이 1도트 옮겨진 정도라 6배에서 약하게 보인다.',
     loop: [
-      { p: { spreadL: 1, liftR: 1, armL: { dx: -1, from: 38 }, armR: { dy: -1 } }, name: '왼발 디딤' },
-      { p: { bob: -1 }, name: '모음' },
-      { p: { spreadR: 1, liftL: 1, armR: { dx: 1, from: 38 }, armL: { dy: -1 } }, name: '오른발 디딤' },
-      { p: { bob: -1 }, name: '모음' },
+      { turn: 'full', p: { liftL: 1, stepL: 1, stepR: -1, armL: { dx: -1, from: 38 }, armR: { dx: -1, dy: -1 } }, name: '왼발 내딛기', land: true },
+      { turn: 'full', p: TA({ bob: -1 }), name: '모음' },
+      { turn: 'full', p: { liftR: 1, stepR: 1, stepL: -1, armL: { dx: 1, dy: -1, from: 38 }, armR: { dx: -2 } }, name: '오른발 내딛기', land: true },
+      { turn: 'full', p: TA({ bob: -1 }), name: '모음' },
+    ],
+    start: [{ turn: 'half', p: {}, name: '돌아보기', ms: 60 }],
+    stop: [{ turn: 'full', p: TA({}), name: '돌아서 섬', ms: 70 }, { turn: 'half', p: {}, name: '돌아오기', ms: 70 }],
+  },
+  h: {
+    key: 'H', name: '반쯤 돌아 종종걸음', fps: 12, dir: true, flip: true,
+    why: 'G 처럼 반쯤 돈 몸으로, 걸음을 작고 빠르게(초당 6걸음) 한다. 팔은 붙이고 발만 1도트씩 번갈아 내딛는다 — 큰 머리·짧은 다리에 맞춘 바쁜 걸음.',
+    good: '한 걸음이 12도트로 짧아 발이 덜 미끄러져 보인다. 바쁜 공무원 느낌. 칸 넷으로 단순하다.',
+    bad: '움직임이 작고 빨라 6배에서 자글자글해 보일 수 있다(속도 ×0.5 로 확인).',
+    loop: [
+      { turn: 'full', p: TA({ liftL: 1, stepL: 1, bob: -1 }), name: '왼발' },
+      { turn: 'full', p: TA({}), name: '모음' },
+      { turn: 'full', p: TA({ liftR: 1, stepR: 1, bob: -1 }), name: '오른발' },
+      { turn: 'full', p: TA({}), name: '모음' },
+    ],
+    start: [{ turn: 'half', p: {}, name: '돌아보기', ms: 60 }],
+    stop: [{ turn: 'half', p: {}, name: '돌아오기', ms: 80 }],
+  },
+  i: {
+    key: 'I', name: '뒤뚱 걸음', fps: 8,
+    why: '앞모습 그대로 몸을 좌우로 흔든다 — 디딘 발 쪽으로 몸을 1도트, 머리를 2도트 싣고 반대 발을 2도트 들어 바깥으로 1도트 벌린다. 짧은 다리·큰 머리의 아장아장 걸음.',
+    good: '앞모습을 지키면서 움직임이 좌우로 커서 걷는다는 것이 읽힌다. 디자이너 그림을 다시 칠하지 않는다.',
+    bad: '가는 방향은 보이지 않는다(앞을 본 채 옆으로 간다). 흔들림이 느긋해 급한 장면에는 안 맞을 수 있다.',
+    loop: [
+      { p: { tx: -1, hx: -1, liftR: 2, spreadR: 1 }, name: '왼쪽에 실음' },
+      { p: { bob: -1 }, name: '가운데' },
+      { p: { tx: 1, hx: 1, liftL: 2, spreadL: 1 }, name: '오른쪽에 실음' },
+      { p: { bob: -1 }, name: '가운데' },
     ],
     start: [], stop: [{ p: { bob: 1 }, name: '멈춤 눌림', ms: 80 }],
-  },
-  d: {
-    key: 'D', name: '가는 쪽으로 기울기', fps: 8, dir: true,
-    why: '가는 방향으로 머리를 2도트, 깃·어깨를 1도트 민다(팔·허리 아래는 그대로). 다리는 A 처럼 번갈아 든다. 멈추면 머리가 반대로 1도트 젖혔다가 선다.',
-    good: '앞모습을 지키면서 어느 쪽으로 가는지 보인다. 인자가 둘(hx · tx)만 늘어 옮기기 쉽다.',
-    bad: '다리 움직임은 A 그대로라 걸음 자체는 약하다. 머리가 몸 위에서 미끄러지듯 보일 수 있다.',
-    loop: [
-      { p: (d) => ({ hx: d, tx: d, txTo: 33, liftL: 1, bob: -1 }), name: '왼발 들기' },
-      { p: (d) => ({ hx: d, tx: d, txTo: 33 }), name: '모음' },
-      { p: (d) => ({ hx: d, tx: d, txTo: 33, liftR: 1, bob: -1 }), name: '오른발 들기' },
-      { p: (d) => ({ hx: d, tx: d, txTo: 33 }), name: '모음' },
-    ],
-    start: [{ p: (d) => ({ hx: d, tx: 0 }), name: '기울기 시작', ms: 60 }],
-    stop: [{ p: (d) => ({ hx: -d }), name: '젖혔다 섬', ms: 80 }],
-  },
-  e: {
-    key: 'E', name: '옆으로 돌아 걷기', fps: 8, dir: true, side: true,
-    why: '걸을 때만 몸을 옆모습으로 돌린다(대기 그림의 색으로 다시 칠한 4칸). 멈추면 앞모습. 왼쪽으로 갈 때는 좌우를 뒤집는다.',
-    good: '가는 방향과 다리 걸음이 가장 분명하다. 미끄러지는 느낌이 없다.',
-    bad: '옆모습은 디자이너 그림이 아니라 새로 칠한 것이라 그림체가 조금 다르다(눈·귀·챙 모양). 앞모습↔옆모습이 한 칸에 바뀌어 튄다. 동작 시트(T-036)에서 디자이너가 옆모습도 그려야 한다.',
-    loop: [
-      { side: { legs: 'nearFwd', arm: 'back' }, name: '앞다리 디딤' },
-      { side: { legs: 'pass', arm: 'down', bob: -1 }, name: '모음' },
-      { side: { legs: 'nearBack', arm: 'fwd' }, name: '뒷다리 디딤' },
-      { side: { legs: 'pass', arm: 'down', bob: -1 }, name: '모음' },
-    ],
-    start: [{ side: { legs: 'stand', arm: 'down' }, name: '옆으로 섬', ms: 60 }],
-    stop: [{ side: { legs: 'stand', arm: 'down' }, name: '옆으로 섬', ms: 90 }],
   },
 };
 const OPT_IDS = Object.keys(OPTS);
@@ -548,7 +441,8 @@ const loopMs = (o) => o.loop.reduce((s, f) => s + (f.ms || 1000 / o.fps), 0);
 const seqMs = (seq, o) => seq.reduce((s, f) => s + (f.ms || 1000 / o.fps), 0);
 
 /* 칸마다 "대기 그림에서 바꾸는 것" — 인자에서 만든다 (게임 코드로 옮길 때 그대로 쓴다) */
-function describe(p) {
+function describe(p, dirWords) {
+  const R = dirWords ? '가는 쪽으로' : '오른쪽으로', Lw = dirWords ? '가는 반대쪽으로' : '왼쪽으로';
   if (!p || !Object.keys(p).length) return '대기 그림 그대로';
   const s = [];
   if (p.bob < 0) s.push(`허리 위(y 0~41)를 ${-p.bob} 위로 · 다리 첫 줄(y 42)을 ${-p.bob}줄 늘림`);
@@ -556,16 +450,21 @@ function describe(p) {
   if (p.head > 0) s.push(`머리(y 0~30)를 몸보다 ${p.head} 더 아래로 — 턱이 깃(y 31)을 덮음`);
   if (p.head < 0) s.push(`머리(y 0~30)를 몸보다 ${-p.head} 위로 — 빈 줄은 깃(y 31) 되풀이`);
   const hsh = (p.hx | 0) + (p.tx | 0), to = p.txTo == null ? 41 : p.txTo;
-  if (hsh) s.push(`머리(y 0~30)를 ${hsh > 0 ? '가는 쪽으로' : '가는 반대쪽으로'} ${Math.abs(hsh)}`);
-  if (p.tx) s.push(`깃·어깨(y 31~${to}${to >= ARM_TOP ? ', 팔 포함' : ''})를 ${p.tx > 0 ? '가는 쪽으로' : '반대쪽으로'} ${Math.abs(p.tx)} — 허리 아래는 그대로`);
+  if (hsh) s.push(`머리(y 0~30)를 ${hsh > 0 ? R : Lw} ${Math.abs(hsh)}`);
+  if (p.tx) s.push(`${to >= LEG_TOP ? '몸(y 31~41, 팔 포함)' : `깃·어깨(y 31~${to}${to >= ARM_TOP ? ', 팔 포함' : ''})`}를 ${p.tx > 0 ? R : Lw} ${Math.abs(p.tx)} — 다리는 그대로`);
   if (p.liftL) s.push(`왼쪽 다리(x 18~23)를 ${p.liftL} 들기 — 아래 ${p.liftL}줄 빔`);
   if (p.liftR) s.push(`오른쪽 다리(x 24~29)를 ${p.liftR} 들기 — 아래 ${p.liftR}줄 빔`);
   if (p.spreadL) s.push(`왼쪽 다리 아래(y ${p.legFrom || 44}~47)를 왼쪽으로 ${p.spreadL}`);
   if (p.spreadR) s.push(`오른쪽 다리 아래(y ${p.legFrom || 44}~47)를 오른쪽으로 ${p.spreadR}`);
-  for (const [nm, a] of [['왼팔(x 16~18)', p.armL], ['오른팔(x 29~31)', p.armR]]) {
+  if (p.stepL) s.push(`왼쪽 다리 아래(y 44~47)를 ${p.stepL > 0 ? '가는 쪽' : '뒤'}으로 ${Math.abs(p.stepL)}`);
+  if (p.stepR) s.push(`오른쪽 다리 아래(y 44~47)를 ${p.stepR > 0 ? '가는 쪽' : '뒤'}으로 ${Math.abs(p.stepR)}`);
+  for (const [nm, a, out] of [['왼팔(x 16~18)', p.armL, -1], ['오른팔(x 29~31)', p.armR, 1]]) {
     if (!a) continue;
-    if (a.dy < 0) s.push(`${nm}을 ${-a.dy} 위로 — 앞으로 흔듦`);
-    if (a.dx) s.push(`${nm} 손(y ${a.from}~41)을 바깥으로 ${Math.abs(a.dx)} — 뒤로 흔듦`);
+    if (a.dy < 0) s.push(`${nm}을 ${-a.dy} 위로 — 손이 올라감`);
+    if (a.dx) {
+      const part = a.from != null ? `${nm} 손(y ${a.from}~41)` : nm;
+      s.push(a.dx * out > 0 ? `${part}을 바깥으로 ${Math.abs(a.dx)}` : `${part}을 몸 쪽으로 ${Math.abs(a.dx)} — 몸 뒤로 가려짐`);
+    }
   }
   if (p.lean) s.push(`기울기 ${p.lean} (게임 LeanAt)`);
   return s.join(' · ');
@@ -574,26 +473,23 @@ function argsText(p) {
   if (!p || !Object.keys(p).length) return '{}';
   return '{' + Object.entries(p).map(([k, v]) => typeof v === 'object' ? `${k}:{${Object.entries(v).map(([a, b]) => `${a}:${b}`).join(',')}}` : `${k}:${v}`).join(', ') + '}';
 }
-const SIDE_TXT = {
-  nearFwd: '앞다리(밝은 바지) 앞으로 · 뒷다리 뒤로, 두 발 바닥에',
-  nearBack: '뒷다리(밝은 바지) 뒤로 · 앞다리(어두운 바지) 앞으로',
-  pass: '두 다리 모음, 뒷발 1 들림',
-  stand: '두 다리 모아 섬',
+const TURN_TXT = {
+  half: '[반쯤 돌기 사이 칸] 얼굴 표정·모자 줄·앞머리를 가는 쪽으로 1',
+  head: '[고개 돌림] 얼굴 표정을 가는 쪽으로(가까운 쪽 2 · 먼 쪽 1) · 먼 귀 닫기 · 모자 줄·앞머리 2',
+  full: '[반쯤 돈 몸] 고개 돌림 + 깃 1 · 넥타이·버클·단추 1',
 };
-const ARM_TXT = { down: '팔 내림', fwd: '팔 앞으로(손 1 올라감)', back: '팔 뒤로' };
 function frameText(f) {
-  if (f.side) return `옆모습 칸(새로 칠함) — ${SIDE_TXT[f.side.legs]} · ${ARM_TXT[f.side.arm]}${f.side.bob ? ` · 몸 ${-f.side.bob} 위` : ''}`;
-  const p = typeof f.p === 'function' ? f.p(1) : f.p;
-  return describe(p);
+  const o = OPTS[S.opt], p = typeof f.p === 'function' ? f.p(1) : f.p;
+  const d = describe(p, o.dir);
+  return f.turn ? `${TURN_TXT[f.turn]}${p && Object.keys(p).length ? ' · ' + d : ''}` : d;
 }
 function frameArgs(f) {
-  if (f.side) return `side:${f.side.legs}/${f.side.arm}${f.side.bob ? ' bob:' + f.side.bob : ''}`;
-  return argsText(typeof f.p === 'function' ? f.p(1) : f.p);
+  return (f.turn ? `turn:${f.turn} ` : '') + argsText(typeof f.p === 'function' ? f.p(1) : f.p);
 }
 
 /* ---------- 상태 ---------- */
 const S = {
-  opt: OPTS[SHOT] ? SHOT : 'b', outfit: QS.get('outfit') === 'office' ? 'office' : 'lab', room: 'office',
+  opt: OPTS[SHOT] ? SHOT : 'g', outfit: QS.get('outfit') === 'office' ? 'office' : 'lab', room: 'office',
   speed: 1, beatFollow: true, startStop: true, dust: false, big: false, zoom: QS.get('zoom') === '12' ? 12 : 6, guides: true, auto: true,
 };
 if (!SHOT && OPTS[(QS.get('opt') || '').toLowerCase()]) S.opt = QS.get('opt').toLowerCase();
@@ -612,12 +508,14 @@ function readPixels(img) { const c = document.createElement('canvas'); c.width =
 /* 칸 그림 (48×48 canvas) 캐시 */
 const cache = new Map();
 function frameCanvas(outfit, f, dir) {
-  const k = `${outfit}|${S.opt}|${f.name}|${frameArgs(f)}|${f.side ? dir : (typeof f.p === 'function' ? dir : 0)}`;
+  const k = `${outfit}|${S.opt}|${f.name}|${frameArgs(f)}|${f.turn || typeof f.p === 'function' ? dir : 0}`;
   let c = cache.get(k); if (c) return c;
   let px;
   if (f === IDLE_FRAME) px = IDLE[outfit];
-  else if (f.side) { px = paintSide(outfit, f.side); if (dir < 0) px = flipX(px); }
-  else px = paintFront(IDLE[outfit], typeof f.p === 'function' ? f.p(dir) : f.p);
+  else {
+    px = paintFront(f.turn ? turnBase(outfit, f.turn) : IDLE[outfit], typeof f.p === 'function' ? f.p(dir) : f.p);
+    if (f.turn && dir < 0) px = flipX(px);   // 반쯤 돈 칸은 오른쪽을 보고 그렸다 — 왼쪽은 좌우 뒤집기 (x' = 47 − x)
+  }
   c = document.createElement('canvas'); c.width = N; c.height = N;
   const id = new ImageData(new Uint8ClampedArray(px.buffer.slice(0)), N, N);
   c.getContext('2d').putImageData(id, 0, 0);
@@ -688,7 +586,7 @@ function step(dt) {
   WK.t += dt * (S.beatFollow ? S.speed : 1);
   if (WK.mode === 'start' && WK.t * 1000 >= seqMs(o.start, o)) { WK.t -= seqMs(o.start, o) / 1000; WK.mode = 'walk'; }
   if (WK.mode === 'stop' && WK.t * 1000 >= seqMs(o.stop, o)) { WK.mode = 'idle'; WK.t = 0; }
-  // 발먼지 (B, 디딤 칸에 들어설 때)
+  // 발먼지 (G, 내딛는 칸에 들어설 때 — 뒷발이 땅을 차는 자리)
   const cf = curFrame();
   const fk = `${cf.seq}|${cf.i}|${cf.n || 0}`;
   if (fk !== WK.frameKey) {
@@ -731,9 +629,9 @@ function sheetFrames() {
 }
 function buildSheet() {
   const o = OPTS[S.opt], cells = $('#cells'); cells.textContent = ''; cellRefs = [];
-  $('#sheetTitle').textContent = `칸 시트 — ${o.key} ${o.name} · ${S.outfit === 'lab' ? '실험실' : '사무실'} 복장${o.dir ? ' · 오른쪽으로 갈 때 (왼쪽은 ' + (o.side ? '좌우 뒤집기' : 'hx·tx 부호 바꿈') + ')' : ''}`;
+  $('#sheetTitle').textContent = `칸 시트 — ${o.key} ${o.name} · ${S.outfit === 'lab' ? '실험실' : '사무실'} 복장${o.dir ? (SHEET_DIR > 0 ? ' · 오른쪽으로 갈 때 (왼쪽은 ' + (o.flip ? '좌우 뒤집기' : 'hx·tx 부호 바꿈') + ')' : ' · 왼쪽으로 갈 때 (오른쪽 칸을 좌우 뒤집음)') : ''}`;
   for (const it of sheetFrames()) {
-    const cell = el('div', 'cell'), pic = el('div', 'pic'), cv = frameCanvas(S.outfit, it.f, 1);
+    const cell = el('div', 'cell'), pic = el('div', 'pic'), cv = frameCanvas(S.outfit, it.f, SHEET_DIR);
     const c2 = document.createElement('canvas'); c2.width = N; c2.height = N; c2.getContext('2d').drawImage(cv, 0, 0);
     pic.append(c2, el('i', 'gx'), el('i', 'gy'));
     const tag = el('span', 'grp-tag t-tag' + (it.seq === 'idle' ? ' is-idle' : it.seq === 'stop' ? ' is-stop' : ''), it.tag);
@@ -887,7 +785,7 @@ Promise.all(Object.keys(IMG).map(load)).then(async () => {
     const o = OPTS[S.opt];
     $('#ttl').textContent = `${o.key} ${o.name} — 1배 칸 시트`;
     const lm = loopMs(o);
-    $('#sub').textContent = `${S.outfit === 'lab' ? '실험실' : '사무실'} 복장 · 걷기 ${o.loop.length}칸 · ${o.fps}칸/초 · 한 바퀴 ${(lm / 1000).toFixed(2)}초 · 걷는 속도 72도트/초 · 칸 48×48, 빨간 선 = 발 기준점 x 24 · 마지막 줄 y 47`;
+    $('#sub').textContent = `${S.outfit === 'lab' ? '실험실' : '사무실'} 복장${o.dir ? (SHEET_DIR > 0 ? ' · 오른쪽으로' : ' · 왼쪽으로') : ''} · 걷기 ${o.loop.length}칸 · ${o.fps}칸/초 · 한 바퀴 ${(lm / 1000).toFixed(2)}초 · 걷는 속도 72도트/초 · 칸 48×48, 빨간 선 = 발 기준점 x 24 · 마지막 줄 y 47`;
     drawStage(IDLE_FRAME);
     try { await document.fonts.ready; } catch (e) { /* 글꼴 없이도 그린다 */ }
     layout();
