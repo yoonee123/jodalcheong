@@ -17,7 +17,7 @@ namespace Jodal.PressLab
     {
         const float ZoneHalf = 3f, ZoneMin = -40, ZoneMax = -14, ZoneSpeed = 18, ZoneAccel = 40, ZoneStart = -27;
         const float HoldMin = 0.5f, HoldMax = 1.2f;
-        const float Gas = 9, Cool = 0.4f;
+        const float Gas = 7, Cool = 0.4f;     // 가스 (초) — 11/06 사용자 확정값 "시간 줄여버려" (전 9초, 그 전 12초)
         const float Reach = 20, FlameLen = 31;
         const float AimMin = -70, AimMax = 40, StartAng = 10, RestAng = 24, AimSlow = 12, AimFast = 45, AimRamp = 0.5f, Follow = 16;
         const float HoleR = 6, HoleTime = 0.5f;
