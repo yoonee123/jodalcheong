@@ -15,6 +15,7 @@ namespace Jodal.PressLab.Dev
     public sealed class TrialBench : MonoBehaviour
     {
         public int trials = 20;
+        public bool press = true, drop = true, heat = true;     // 돌릴 시험 (끈 시험은 건너뛴다)
         public int seed = 20261106;
         // 낙하: 눈으로 본 높이가 문턱(θ)을 넘으면 떼기로 하고, 손이 그만큼 늦게 뗀다. 당기는 빠르기(25 cm/초)만큼은 미리 떼고(평균 보정), 팔 떨림은 못 읽는다
         public float seeDelay = 0.10f;          // 눈으로 보기까지 (초)
@@ -42,6 +43,7 @@ namespace Jodal.PressLab.Dev
             rng = new System.Random(seed);
             for (var i = 0; i < 3; i++)
             {
+                if (!(i == Labs.Press ? press : i == Labs.Drop ? drop : heat)) continue;
                 var lr = room.LabRoomOf(i);
                 lr.gameObject.SetActive(true);
                 lr.enabled = false;     // 방의 손동작 전달(LabRoom.Update)을 멈추고 이 벤치가 시험에 바로 손을 넣는다

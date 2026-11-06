@@ -31,7 +31,7 @@ namespace Jodal.PressLab.Dev
         public int dropOvers = 1;       // 낙하 시험마다 처음 이만큼은 띠를 넘겨 뗀다 (넘김 금 · 시도 하나 — 3이면 시험 실패)
         public int dropShorts;          // 낙하 시험마다 (넘기기 전에) 처음 이만큼은 띠보다 낮게(60 cm 쯤) 뗀다 ("툭" · 시도 하나 — 11/06 T-053. 넘김과 합쳐 3이면 시험 실패)
         public float pressRate = PressTest.Target;     // 압착 핸들 빠르기 (바퀴/초). 0.85 넘게 주면 과부하
-        public bool heatFollow = true;  // 끄면 내열 구역을 따라가지 않아 가스가 떨어진다 (시도 실패)
+        public bool heatFollow = true;  // 끄면 내열 구역을 따라가지 않아 가스가 떨어진다 (시도 실패). 불을 붙일 때(구역 상자에 들이기 — 11/06)까지는 따라간다
         public float labActual;         // 0 이 아니면 낙하·내열 요청서에서 고른 업체의 실제 성능을 기준의 이 배로 바꾼다 (미달 모습 확인용: 0.75 → 깨짐·탐)
         public string shotDir;          // 정해 두면 장면마다 화면을 찍는다 (P01 묶음 · 시험 중 2.5초 · 판정 · 결과 동작 · 시험 실패 말풍선) — 예 "Temp/Shots"
         public bool go;
@@ -108,7 +108,7 @@ namespace Jodal.PressLab.Dev
                     if (release) { lab.SetPull(false); letGo = true; if (low) shorts++; else if (over) overs++; }
                     break;
                 case HeatTest h:
-                    var diff = (heatFollow ? h.ZoneAngle : 30) - h.AimAngle;
+                    var diff = (heatFollow || !h.Burning ? h.ZoneAngle : 30) - h.AimAngle;
                     lab.SetAimInput(Mathf.Abs(diff) < 1.5f ? 0 : diff > 0 ? 1 : -1);
                     break;
             }
