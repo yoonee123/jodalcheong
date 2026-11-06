@@ -179,7 +179,8 @@ namespace Jodal.PressLab
         static Round PracticeBlock()
         {
             var s = Rules.Block;
-            var broker = V("broker", "새벽콘크리트", 34_320_000, s.Budget, s.R * 1.25f, s.R * 0.9f, 2, "PC-6B12");
+            // 입찰가는 예정가격의 88 · 87 · 79% (보도블록 예정가격 34,000,000원 — 11/06 T-054, 전 39,000,000원의 같은 %)
+            var broker = V("broker", "새벽콘크리트", 29_920_000, s.Budget, s.R * 1.25f, s.R * 0.9f, 2, "PC-6B12");
             broker.Factory = false;
             return new Round
             {
@@ -188,8 +189,8 @@ namespace Jodal.PressLab
                 Spec = s,
                 Vendors = new List<Vendor>
                 {
-                    V("honest", "다온블록", 33_930_000, s.Budget, s.R * 1.12f, s.R * 1.1f, 14, "PC-2E40"),
-                    V("lowball", "한결건자재", 30_810_000, s.Budget, s.R * 1.3f, s.R * 0.8f, 3, "PC-9A77"),
+                    V("honest", "다온블록", 29_580_000, s.Budget, s.R * 1.12f, s.R * 1.1f, 14, "PC-2E40"),
+                    V("lowball", "한결건자재", 26_860_000, s.Budget, s.R * 1.3f, s.R * 0.8f, 3, "PC-9A77"),
                     broker,
                 },
                 DocNo = "No. QA-2026-0002",
@@ -421,7 +422,8 @@ namespace Jodal.PressLab
 
         public bool Buy(Gear g) => g == Gear.Tests ? BuyExtraTest() : g == Gear.Ai ? BuyAi() : BuyLabGear(g == Gear.Drop ? Labs.Drop : Labs.Heat);
 
-        // 팩스로 오는 다음 묶음 (GameDesign 3.12): 세 장의 위험은 낮음 · 보통 · 높음이 하나씩(1일차 첫 묶음은 낮음 · 낮음 · 보통 ⚠)이고 장마다 섞는다.
+        // 팩스로 오는 다음 묶음 (GameDesign 3.12): 세 장의 위험은 낮음 · 보통 · 높음이 하나씩(1일차 첫 묶음은 낮음 · 낮음 · 보통 ⚠)이다.
+        // 어느 장이 어느 위험인지는 장의 기본 수수료 순서대로 — 그래서 예상 수수료 순서 = 위험 순서 (11/06 사용자, T-054 — RoundFactory.RisksFor).
         // 장마다 위험대로 함정 업체를 넣고(RoundFactory.RolesFor — 그날 새 함정은 보통·높음 장에 꼭), 정답 업체가 불량일지도 위험의 확률로 정한다
         // (첫 요청서 — 1일차 첫 건은 불량이 아니다). 오늘 긴급이 섞이는 묶음이면 맡을 수 있는 장 하나가 긴급이 되고 그 장이 보통 위험이다
         public Bundle NextBundle()
@@ -431,15 +433,7 @@ namespace Jodal.PressLab
             if (Practice) return new Bundle { Pages = Campaign.PracticeBundle() };     // 0일차 묶음 — 맡기는 안전모만 (11/05)
             var k = RequestInDay - 1;
             var items = BundleItems(k);
-            var risks = RoundFactory.Shuffle(Day == 1 && k == 0 ? new List<Risk> { Risk.Low, Risk.Low, Risk.Mid } : new List<Risk> { Risk.Low, Risk.Mid, Risk.High }, rng);
-            var urgent = -1;
-            if (k == urgentBundle)
-            {
-                var open = Enumerable.Range(0, items.Count).Where(i => pressOnly || Owns(items[i].Lab)).ToList();
-                urgent = open[rng.Next(open.Count)];
-                var mid = risks.IndexOf(Risk.Mid);
-                (risks[urgent], risks[mid]) = (risks[mid], risks[urgent]);
-            }
+            var risks = RoundFactory.RisksFor(items, Day == 1 && k == 0, k == urgentBundle, i => pressOnly || Owns(items[i].Lab), rng, out var urgent);
             var baseRoles = Plan.Roles != null && k < Plan.Roles.Length ? Plan.Roles[k] : null;
             var pages = items.Select((s, i) =>
             {

@@ -191,7 +191,9 @@ namespace Jodal.PressLab
             Key = "block",
             Buy = "보도블록 · 20×10×6",       // 가로×세로×높이 cm. 단위를 빼 한 줄에 (10/30 사용자 확정값 — 전 "가로 20 · 세로 10 · 높이 6 cm")
             Qty = "1,500㎡",
-            Budget = 39_000_000,
+            // 예정가격 ⚠ 예시 값: 39,000,000 → 34,000,000원 (11/06 T-054 통합) — 낙하 · 내열 장비가 없어 이 장 하나만 맡을 수 있는 묶음에서
+            // 이 장이 긴급(×1.5)이 되면 예상 수수료가 높음 장(안전모 ×1.8 = 259,200원)을 넘어 순서가 깨졌다. 34,000,000 이면 긴급 255,000원 (RoundFactory.RisksFor)
+            Budget = 34_000_000,
             Agency = "폭신구청 공원녹지과",
             Name = "보도블록",
             Size = "가로 20 · 세로 10 · 높이 6 cm",
@@ -349,9 +351,17 @@ namespace Jodal.PressLab
             s.ShowMpa ? $"{kn:F1} kN ({kn / KnPerMpa:F1} MPa)" : $"{kn:F1} kN";
 
         // 그 요청서의 요율: 기본 0.5% × 위험 배수 (긴급은 위험 배수 대신 ×1.5) — GameDesign 3.12
-        public static double FeeRate(Round r) => BaseRate * (r.Urgent ? UrgentFee : RiskOf(r.Risk).Fee);
+        public static double RateOf(Risk risk, bool urgent) => BaseRate * (urgent ? UrgentFee : RiskOf(risk).Fee);
 
-        public static long ContractFee(long bid, Round r) => (long)Math.Round(bid * FeeRate(r) / 100, MidpointRounding.AwayFromZero) * 100;
+        public static double FeeRate(Round r) => RateOf(r.Risk, r.Urgent);
+
+        // 금액 × 요율, 100원 단위 반올림
+        public static long FeeAt(long amount, double rate) => (long)Math.Round(amount * rate / 100, MidpointRounding.AwayFromZero) * 100;
+
+        public static long ContractFee(long bid, Round r) => FeeAt(bid, FeeRate(r));
+
+        // 한 묶음 안 예상 수수료의 순서 (GameDesign 3.12 11/06, T-054): 낮음 0 < 보통 1 < 긴급 2 < 높음 3 — 이 순서대로 예상 수수료가 커야 한다
+        public static int FeeRank(Risk risk, bool urgent) => urgent ? 2 : risk == Risk.Low ? 0 : risk == Risk.Mid ? 1 : 3;
 
         // 구매요청서의 예상 수수료 "약 ○○원": 예정가격 × 그 요청서 요율 (GameDesign 3.11 — 고를 때 차이가 보이게, 3.12 위험·긴급 배수까지 넣은 값)
         public static long ExpectedFee(Round r) => ContractFee(r.Spec.Budget, r);
@@ -489,6 +499,50 @@ namespace Jodal.PressLab
             }
             while (roles.Count < 3) roles.Add("honest2");
             return roles.Take(3).ToArray();
+        }
+
+        // 한 묶음 세 장의 위험 (GameDesign 3.12 · 11/06 사용자 "무조건 수수료가 높은게 난이도가 높은게 맞아", T-054):
+        // 장의 기본 수수료(예정가격 × 0.5%) 순서대로 낮음 · 보통 · 높음 (1일차 첫 묶음은 낮음 · 낮음 · 보통) — 기본 수수료가 가장 낮은 장이 가장 낮은 위험.
+        // 위험 배수(×0.8 · ×1.0 · ×1.8)가 커지는 순서라 예상 수수료 순서가 위험 순서와 같아진다. 같은 예정가격끼리는 무작위.
+        // 긴급이 섞이는 묶음(withUrgent)이면 맡을 수 있는 장(open) 하나가 긴급이고 그 장이 보통 위험이다 (긴급 ×1.5 — 보통과 높음 사이):
+        // 보통 자리의 장을 맡을 수 있으면 그 장, 잠겼으면 맡을 수 있는 장 중 나머지 둘을 낮음 · 높음(예정가격 순서)으로 두어도 순서가 지켜지는 장을 무작위로.
+        // 그런 장이 없으면 맡을 수 있는 장 아무거나 — 순서가 깨지므로 예정가격(⚠)으로 막는다 (Editor/BundleCheck 가 센다). urgent: 긴급 장 자리, 없으면 −1
+        public static Risk[] RisksFor(IList<SampleSpec> items, bool firstBundle, bool withUrgent, Func<int, bool> open, Random rng, out int urgent)
+        {
+            var n = items.Count;
+            var keys = Enumerable.Range(0, n).Select(_ => rng.Next()).ToArray();
+            var order = Enumerable.Range(0, n).OrderBy(i => items[i].Budget).ThenBy(i => keys[i]).ToList();
+            var ranks = firstBundle ? new[] { Risk.Low, Risk.Low, Risk.Mid } : new[] { Risk.Low, Risk.Mid, Risk.High };
+            var risks = new Risk[n];
+            for (var j = 0; j < n; j++) risks[order[j]] = ranks[Math.Min(j, ranks.Length - 1)];
+            urgent = -1;
+            if (!withUrgent || n < 3) return risks;
+            var mid = Array.IndexOf(risks, Risk.Mid);
+            if (open(mid))
+            {
+                urgent = mid;
+                return risks;
+            }
+            var openPages = Enumerable.Range(0, n).Where(open).ToList();
+            if (openPages.Count == 0) return risks;
+            var fits = openPages.Where(u => UrgentFits(items, u)).ToList();
+            var pick = (fits.Count > 0 ? fits : openPages)[rng.Next(fits.Count > 0 ? fits.Count : openPages.Count)];
+            urgent = pick;
+            var rest = Enumerable.Range(0, n).Where(i => i != pick).OrderBy(i => items[i].Budget).ToList();
+            risks[pick] = Risk.Mid;
+            risks[rest[0]] = Risk.Low;
+            risks[rest[rest.Count - 1]] = Risk.High;
+            return risks;
+        }
+
+        // u 장을 긴급(보통)으로, 나머지 둘을 예정가격 순서대로 낮음 · 높음으로 두면 예상 수수료가 낮음 < 긴급 < 높음인가
+        static bool UrgentFits(IList<SampleSpec> items, int u)
+        {
+            var rest = Enumerable.Range(0, items.Count).Where(i => i != u).OrderBy(i => items[i].Budget).ToList();
+            var lo = Rules.FeeAt(items[rest[0]].Budget, Rules.RateOf(Risk.Low, false));
+            var mid = Rules.FeeAt(items[u].Budget, Rules.RateOf(Risk.Mid, true));
+            var hi = Rules.FeeAt(items[rest[rest.Count - 1]].Budget, Rules.RateOf(Risk.High, false));
+            return lo < mid && mid < hi;
         }
 
         public static Round Make(int n, SampleSpec spec, string[] roles, bool bestDefective, Random rng, Risk risk = Risk.Mid)

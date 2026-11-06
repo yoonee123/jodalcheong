@@ -12,7 +12,7 @@ namespace Jodal.PressLab.Room
     //  - 입력을 배우는 줄은 그 입력이 일어나야 넘어간다 — 방·창의 상태를 매 프레임 보고 안다 (팩스 범위에 섰다, P01 이 열렸다 …)
     //  - 그 줄이 쓰게 하는 것(Allow)만 된다. 방·창은 RoomGame.Lets 로 묻고, 막히면 대화창을 0.3초 흔든다 (Nudge)
     // 점수·수수료·경고·시험 횟수는 쌓이지 않는다 (Career.Practice · RoomGame.Judge). 판정서(P03)가 떠 있는 동안은 대화창을 숨긴다.
-    // 띠를 세 번 넘겨 안전모가 깨지면 "시험 실패" 대신 갈래 줄 → 새 안전모로 당기기 줄부터 (11/03 브레인 결정)
+    // 규격 띠를 세 번 놓쳐(낮게든 넘겨서든 — 11/06 T-053) 시험 실패가 되면 "시험 실패" 대신 갈래 줄 → 새 안전모로 당기기 줄부터 (11/03 브레인 결정)
     public sealed class DayZero
     {
         public enum Need { Next, NearFax, UseFax, Flip, Take, CloseRequest, EnterLab, UseClip, Pick, TestButton, UseEquip, Haul, Drop, CloseVerdict, EnterOffice, CloseResult, Finish }
@@ -122,7 +122,7 @@ namespace Jodal.PressLab.Room
             new Line { Id = "end", Text = "오늘 연수는 여기까지예요. 내일부터는 혼자 해 봐요.", Need = Need.Finish, Pose = Narumi2D.Pose.Wave },
         };
 
-        // 갈래: 띠를 세 번 넘겨 안전모가 깨졌을 때 (넘기면 새 안전모로 hold 줄부터)
+        // 갈래: 규격 띠를 세 번 놓쳐 시험 실패가 됐을 때 (넘기면 새 안전모로 hold 줄부터)
         static readonly Line Retry = new Line { Id = "retry", Text = "괜찮아요. 새 안전모로 다시 해 봐요." };
 
         readonly RoomGame game;
@@ -206,7 +206,7 @@ namespace Jodal.PressLab.Room
             return false;
         }
 
-        // 띠를 세 번 넘겨 깨졌다 (LabRoom 이 시험 실패 대신 부른다)
+        // 규격 띠를 세 번 놓쳤다 (LabRoom 이 시험 실패 대신 부른다)
         public void GaveUp()
         {
             retry = true;

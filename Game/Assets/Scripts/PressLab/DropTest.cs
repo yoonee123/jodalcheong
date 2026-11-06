@@ -6,8 +6,9 @@ namespace Jodal.PressLab
     // T02 낙하 시험 (T-016, 시안 Prototypes/screens/R03-R04_labs.html 아티팩트 6판 — 10/30 사용자 확정). 손가락 하나:
     // 제어반 버튼을 누르고 있으면 직원이 줄을 당겨 추가 일정하게 오르고(25 cm/초), 손을 떼는 순간 그 높이에서 떨어진다.
     // 30 cm 부터 팔이 떨려 추·게이지가 출렁인다(100 cm 에서 ±4 cm — 규격 띠 ±3 cm 보다 크다). 규격 띠(100 ±3 cm)를 지나는 순간 떼야 한다.
-    //  - 띠보다 낮게 떼면 "툭" 하고 세지 않고 다시 당긴다 (제한 없음)
-    //  - 띠를 넘겨 떼면 안전모에 금이 가고(넘김 1·2번째), 세 번째로 넘기면 깨져 시험 실패 (GameDesign 3.3)
+    // 띠 밖에서 떼면 — 낮게("툭")든 넘겨(금)든 — 시도 하나. 3번 안에 띠에 못 맞추면 시험 실패 (11/06 사용자 "3번 안에 지점에 못 맞추면 시험 횟수가 까이게", GameDesign 3.3 · T-053):
+    //  - 띠보다 낮게 떼면 "툭" 하고 다시 당긴다. 세 번째가 낮으면 "툭" 뒤 시험 실패
+    //  - 띠를 넘겨 떼면 안전모에 금이 간다(넘김 금 1·2갈래). 세 번째가 넘기면 깨져 시험 실패
     //  - 띠 안에서 떼면 판정: 업체 안전모의 실제 성능(버티는 높이 cm)이 기준 이상이면 합격, 기준의 80% 이상이면 금, 그 아래면 깨짐 (브레인 ⚠ 초기안)
     //    넘김 금은 판정에 넣지 않는다 — 넘김 금이 남은 채 합격이면 "규격 낙하는 버텼어요"
     // 입력에 대한 반응(추·게이지)은 바로 일어나고, 직원 손·몸 젖힘은 뒤따른다. 모든 값은 시안 맨 위 주석 DROP 그대로 (초기값).
@@ -183,30 +184,33 @@ namespace Jodal.PressLab
             Status = $"{HeightCm} cm에서 놓았어요";
         }
 
-        // 띠 밖에서 뗐을 때: 낮으면 세지 않고 "툭" 하고 다시, 넘기면 안전모에 금 — 세 번째에 깨져 시험 실패
+        // 띠 밖에서 뗐을 때: 시도 하나 (낮게든 넘겨서든). 낮으면 "툭" 하고 다시, 넘기면 안전모에 금.
+        // 세 번째도 띠 밖이면 시험 실패 — 넘겨서면 깨지고, 낮게면 "툭" 뒤 실패 (11/06, T-053)
         void Miss()
         {
             var cm = Mathf.RoundToInt(dropH * DropBay2D.Cm);
             var high = cm > SpecCm;
             bt = 0;
+            Used++;
+            var last = Used >= Tries;
             if (high)
             {
-                Used++;
                 bigHit = true;
                 flinchT = 0.7f;
-                if (Used >= Tries)
+                if (last)
                 {
                     helmet = Helmet.Broken;
                     dmg.Clear();
                     ShatterFx();
                     phase = Phase.Done;
                     ended = true;
-                    Status = $"{cm} cm · 세 번 넘겨서 안전모가 깨졌어요. 시험 실패예요";
+                    Status = $"{cm} cm · 세 번 놓쳐서 안전모가 깨졌어요. 시험 실패예요";
                     RaiseGaveUp("시험 실패 — 안전모가 깨졌어요. 횟수는 돌아오지 않아요");
                     return;
                 }
-                // 1·2번째로 넘김: 금이 한 갈래씩 (왼쪽 → 오른쪽)
-                dmg.Add(DropBay2D.Branch(Used == 1 ? -1 : 1, Used == 1 ? 0 : 1));
+                // 넘김 금: 넘길 때마다 한 갈래씩 (왼쪽 → 오른쪽)
+                var first = dmg.Count == 0;
+                dmg.Add(DropBay2D.Branch(first ? -1 : 1, first ? 0 : 1));
                 dmgT = 0;
                 squash = 0.08f;
                 bay.Fx.Puff(DropBay2D.Cx, 101, 14, PixelLayer.Hex(0xd0ccc4), 10);
@@ -215,13 +219,25 @@ namespace Jodal.PressLab
                 cam.AddShake(0.8f);
                 bay.Fx.Flash(reduceMotion ? 0.12f : 0.3f);
                 phase = Phase.Bounce; bAmp = 2; bDur = 0.16f; next = Phase.Rise;
-                Status = $"{cm} cm · 너무 높아서 안전모에 금이 갔어요 (넘김 {Used}/{Tries})";
+                Status = $"{cm} cm · 너무 높아서 안전모에 금이 갔어요 (시도 {Used}/{Tries})";
                 return;
             }
             cam.ShakeAtLeast(0.25f);
             bay.Fx.Puff(DropBay2D.Cx, 100, 6, PixelLayer.Hex(0xd0ccc4), 6);
-            phase = Phase.Bounce; bAmp = 2; bDur = 0.18f; next = Phase.Rise;
-            Status = $"{cm} cm · 높이가 모자라요. 다시 당기세요";
+            phase = Phase.Bounce; bAmp = 2; bDur = 0.18f;
+            if (last)
+            {
+                // "툭" 하고 멈춘 뒤 시험 실패 (튀어 오르는 것은 그대로 보인다)
+                next = Phase.Done;
+                ended = true;
+                bigHit = false;
+                flinchT = 0.5f;
+                Status = $"{cm} cm · 규격 높이를 세 번 놓쳤어요. 시험 실패예요";
+                RaiseGaveUp("시험 실패 — 규격 높이를 세 번 놓쳤어요. 횟수는 돌아오지 않아요");
+                return;
+            }
+            next = Phase.Rise;
+            Status = $"{cm} cm · 높이가 모자라요. 다시 당기세요 (시도 {Used}/{Tries})";
         }
 
         void ShatterFx()

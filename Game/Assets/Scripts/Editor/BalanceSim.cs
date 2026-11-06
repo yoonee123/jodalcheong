@@ -23,6 +23,7 @@ namespace Jodal.PressLab.EditorTools
             public bool Dismissed;
             public int Score, Warnings, Accidents, Day;
             public long Fee;
+            public long Income;     // 5일 수입 합 (그날 계약 수수료의 합 — 재공고 · 사고 회수 · 상점은 빼지 않는다)
         }
 
         public const int Runs = 400;
@@ -60,7 +61,7 @@ namespace Jodal.PressLab.EditorTools
                 }
                 var fin = list.Where(r => !r.Dismissed).ToList();
                 sb.AppendLine();
-                sb.AppendLine($"- 끝까지 간 판 {fin.Count} · 사고 평균 {list.Average(r => r.Accidents):F2} · 5일 뒤 수수료 평균 {(fin.Count > 0 ? fin.Average(r => r.Fee) : 0):N0}원");
+                sb.AppendLine($"- 끝까지 간 판 {fin.Count} · 사고 평균 {list.Average(r => r.Accidents):F2} · 5일 뒤 수수료 평균 {(fin.Count > 0 ? fin.Average(r => r.Fee) : 0):N0}원 · 5일 수입 합 평균 {(fin.Count > 0 ? fin.Average(r => r.Income) : 0):N0}원");
                 sb.AppendLine($"- 같은 판을 국장 160 으로 셌다면: 국장 {fin.Count(r => r.Score >= 160)} · 경고 0 에서 국장 {fin.Count(r => r.Warnings == 0 && r.Score >= 160)}/{fin.Count(r => r.Warnings == 0)}");
             }
             return sb.ToString();
@@ -89,8 +90,10 @@ namespace Jodal.PressLab.EditorTools
         {
             var c = new Career(new System.Random(seed));
             var labTaken = new int[3];
+            income = 0;
             for (var day = 1; day <= Campaign.LastDay; day++)
             {
+                if (day > 1) income += c.Today.Income;
                 c.StartDay(day);
                 c.ResolveAccidents();                       // 아침 사고 소식 (RoomGame.BeginDay)
                 if (c.Dismissed) return Done(c, true);      // 사고로 경고 3회 → 인사위원회 (BriefingNext)
@@ -115,7 +118,9 @@ namespace Jodal.PressLab.EditorTools
             return Done(c, false);
         }
 
-        static Run Done(Career c, bool dismissed) => new Run { Dismissed = dismissed, Score = c.Score, Warnings = c.Warnings, Accidents = c.Accidents, Day = c.Day, Fee = c.Fee };
+        static long income;     // 지난 날들의 수입 합 (Play 가 센다 — 오늘 것은 Done 이 더한다)
+
+        static Run Done(Career c, bool dismissed) => new Run { Dismissed = dismissed, Score = c.Score, Warnings = c.Warnings, Accidents = c.Accidents, Day = c.Day, Fee = c.Fee, Income = income + c.Today.Income };
 
         // 자동 플레이 상점과 같다: 살 수 있는 것 중 낙하 시험대 → 내열 토치 → AI 분석기, 그다음 시험 횟수 +1 을 돈이 모자랄 때까지
         static void Shop(Career c)
