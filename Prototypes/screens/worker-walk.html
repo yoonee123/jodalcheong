@@ -1,0 +1,903 @@
+<title>직원 걷기 초안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  직원 걷기 초안 (디자인 시안, 임시, 2026-11-06)
+  요청서: Docs/Design/Briefs/2026-11-06_WorkerWalk.md · 작업 보드 T-052 · 지금 걷기: Game/Assets/Scripts/PressLab/View/WorkerSprite.cs (읽기만)
+  그림: 디자이너 PNG 를 그대로 data URI 로 넣었다 (파일은 고치지 않는다, 새 PNG 를 만들지 않는다)
+        · 직원 Game/Assets/Art/Sprites/spr_worker_lab_idle.png · spr_worker_office_idle.png (48×48, 발 기준점 x 24 · y 47)
+        · 방 spr_bg_office.png · spr_bg_lab_press.png (420×200) + 넘김 문서 Docs/Art/Handoff_2026-11-05.md 자리의 책상·팩스·문·문패 / 프레스·램·밸브·문·문패·벽 클립보드
+  걷기 칸은 모두 대기 그림 한 장에서 코드로 만든다 (A~D = 줄·부위 옮기기, E = 대기 그림 색으로 옆모습을 다시 칠함).
+  게임은 이것을 WorkerSprite 로 옮긴다 — A~D 는 Paint 의 인자(liftL · liftR · bob 은 지금 그대로)에 head · spread · arm 를 더하면 된다.
+
+  ── 대기 그림의 자리 (두 복장이 같다) ────────────────────────────────────────────────
+  머리 y 0~30 (안전모·얼굴, 턱 y 30) · 깃 y 31 · 몸 y 31~41 · 팔 x 16~18(화면 왼쪽) · 29~31(화면 오른쪽), y 34~41 (손 y 39~40, 손 아래 외곽 y 41)
+  허리 y 41 · 다리 y 42~47 — 화면 왼쪽 다리 x 18~23 · 오른쪽 다리 x 24~29 (FootX 24 로 나눈다) · 발 기준점 x 24, 마지막 줄 y 47
+  아래 "바꾸는 것" 의 왼·오른쪽은 모두 화면 기준이다 (앞을 보는 직원의 오른다리 = 화면 왼쪽 다리).
+
+  ── 안 (찍기 모드 ?shot=<안>[&outfit=office], 안 없이 열면 B) ─────────────────────────
+  안 · 칸 수 · 박자 · 시작/멈춤 칸 · 대기 그림에서 바꾸는 것 (칸별, Paint 인자)
+  a  A 지금 걷기     · 4칸 · 8칸/초 (한 바퀴 0.5초) · 없음
+       1 왼발 들기 {liftL 1, bob −1}: 허리 위(y 0~41)를 1 위로, 다리 첫 줄 y 42 를 1줄 늘림, 화면 왼쪽 다리(x 18~23)를 1 들기(맨 아래 줄이 빔)
+       2 모음 {}: 대기 그림 그대로 · 3 오른발 들기 {liftR 1, bob −1} · 4 모음 {}
+  b* B 통통 걷기     · 8칸 · 16칸/초 (디딤 칸만 1.5배 길게, 한 바퀴 0.56초) · 시작 1 · 멈춤 2 · 발먼지(선택, 기본 끔)
+       1 디딤 {bob +1, head +1}: 허리 위를 1 아래로(다리 위 1줄이 가려짐), 머리(y 0~30)는 몸보다 1 더 아래(턱이 깃을 덮어 눌림)
+       2 차오름 {bob −1, head +1, liftR 1} · 3 정점 {bob −2, liftR 2} · 4 내려옴 {bob −1, head −1, liftR 1}: 머리가 몸보다 1 위(빈 줄은 깃 y 31 되풀이)
+       5~8 = 1~4 에서 liftR ↔ liftL · 시작 {bob +1}: 웅크림 · 멈춤 {bob +1, head +1} 착지 → {head −1} 머리 출렁
+  c  C 팔 흔들기     · 4칸 · 8칸/초 · 멈춤 1
+       1 {spreadL 1, liftR 1, armL 손 바깥 1, armR 위 1}: 왼쪽 다리 아래(y 44~47)를 왼쪽으로 1, 오른쪽 다리 1 들기,
+         왼팔 손(y 38~41)을 바깥으로 1(뒤로 흔듦), 오른팔(x 29~31, y 34~41)을 1 위로(앞으로 흔듦 — 손이 올라감)
+       2 모음 {bob −1} · 3 = 1 의 좌우 바꿈 · 4 모음 {bob −1} · 멈춤 {bob +1}
+  d  D 가는 쪽으로 기울기 · 4칸 · 8칸/초 · 시작 1 · 멈춤 1 · 왼쪽으로 갈 때는 hx 부호를 바꾼다
+       1 {hx 1, tx 1, txTo 33, liftL 1, bob −1}: 머리(y 0~30)를 가는 쪽으로 2, 깃·어깨(y 31~33)를 1 — 팔·허리 아래는 그대로, 다리는 A 와 같게
+       2 {hx 1, tx 1, txTo 33} · 3 = 1 의 liftR · 4 = 2 · 시작 {hx 1}: 머리만 1 · 멈춤 {hx −1}: 머리가 반대로 1 젖혔다가 선다
+  e  E 옆으로 돌아 걷기 · 4칸 · 8칸/초 · 시작 1 · 멈춤 1 · 왼쪽은 좌우를 뒤집어 쓴다 (x' = 48 − x, 발 기준점 x 24 유지)
+       옆모습(오른쪽을 봄)을 대기 그림의 색으로 다시 칠한 칸 — 머리(안전모 챙 앞으로 · 눈 하나 · 귀) · 몸(조끼 띠 · 깃 · 넥타이 끝) · 팔 하나 · 다리 둘
+       1 앞다리 디딤 + 팔 뒤로 · 2 모음(몸 1 위) · 3 뒷다리 디딤 + 팔 앞으로 · 4 모음 · 시작·멈춤 = 옆으로 선 칸
+  ※ 박자의 기준은 걷는 속도 72 도트/초(지금 게임 값). 시안 도구의 속도 ×0.5 · ×2 는 "박자도 같이" 가 켜져 있으면 박자도 같은 배로 바뀐다.
+  찍기 모드는 1920×1080 1:1 — 시안 도구를 숨기고 한 안의 1배 칸 시트(대기 · 시작 · 걷기 · 멈춤)와 칸마다 바꾸는 것을 크게 보여 준다. 다 그리면 <html data-ready="1">.
+
+  ── 시안 도구 (게임 UI 가 아니다) ─────────────────────────────────────────────────────
+  안 A~E · 복장(실험실/사무실) · 방(사무실/압착실) · 속도 ×0.5/×1/×2 · 박자도 같이 · 시작·멈춤 칸 · 발먼지(B) · 방 크게(6배) · 칸 시트 6배/12배 · 칸·발 기준점
+  걷기/멈춤 버튼 = 자동 왕복(멈춤 1초). 키보드 ←→(A·D) 직접 걷기, 방을 누르면 그 자리로 걷는다, Space 걷기/멈춤, 1~5 안, O 복장, R 방, F 방 크게.
+  글자는 역할 클래스(Screens 7.1)로만, 1840×n 판을 창 폭에 맞춰 줄인다. 방과 칸 시트는 화면 픽셀 정수배로 그린다(도트 크기가 고르게).
+  글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<style>
+  @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
+  /* Layout: a 1840-wide board scaled to the window — header with draft tabs, the room (320x180 dots, whole-pixel scaled) beside a control column, and the 1x frame sheet below */
+  :root {
+    --bg: #141821;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --pick: #3d7dff;
+    --check-a: #cfd1cf;   /* 칸 바탕 = 방 벽 그늘 · 벽 (팔레트 v2) — 어두운 바탕에서는 검은 머리가 묻힌다 */
+    --check-b: #e6e4dc;
+    --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  html, body { min-height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); -webkit-tap-highlight-color: transparent; }
+
+  /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) — 앞 시안과 같은 블록 ---------- */
+  .t-hero          { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 1; }
+  .t-title         { font-family: var(--font-display); font-weight: 400; font-size: 64px;  line-height: 1; }
+  .t-heading       { font-family: var(--font-display); font-weight: 400; font-size: 46px;  line-height: 1.05; }
+  .t-label         { font-family: var(--font-display); font-weight: 400; font-size: 32px;  line-height: 1.1; }
+  .t-body          { font-family: var(--font-body);    font-weight: 400; font-size: 26px;  line-height: 1.35; }
+  .t-body-strong   { font-family: var(--font-body);    font-weight: 700; font-size: 26px;  line-height: 1.35; }
+  .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3; }
+  .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3; }
+  .t-tag           { font-family: var(--font-body);    font-weight: 700; font-size: 17px;  line-height: 1.1; }
+  .t-dialog        { font-family: var(--font-body);    font-weight: 400; font-size: 39px;  line-height: 1.3; }
+  .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; }
+  .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1; }
+  .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2; }
+  h1, h2, h3, p, dl, dd, ol, li { margin: 0; }
+  h1, h2, h3, b, small, kbd, button, dt, dd, li { font: inherit; }
+  .board, .board * { word-break: keep-all; }
+
+  /* ---------- 판: 1840 폭, 창 폭에 맞춰 줄인다 ---------- */
+  .page { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px; }
+  .fit { position: relative; margin: 0 auto; overflow: hidden; }
+  .board {
+    position: absolute; left: 0; top: 0; width: 1840px; box-sizing: border-box; padding: 20px; transform-origin: 0 0;
+    display: grid; gap: 20px; background: var(--bg);
+  }
+  .bar { display: flex; align-items: center; gap: 20px 28px; flex-wrap: wrap; }
+  .ttl { display: grid; gap: 4px; min-width: 0; flex: 1 1 520px; }
+  .ttl p { color: var(--muted); }
+  .opts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .opt {
+    display: grid; grid-template-columns: auto auto; align-items: center; gap: 10px; min-height: 68px; padding: 0 18px;
+    background: var(--panel-2); color: var(--ink); border: 3px solid var(--line); cursor: pointer;
+  }
+  .opt .t-label { color: var(--accent); }
+  .opt[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .opt[aria-pressed="true"] .t-label { color: var(--accent-ink); }
+  .opt:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .main { display: grid; grid-template-columns: 1280px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .stage-slot { width: 1280px; height: 720px; position: relative; background: #000; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: pointer; }
+  .stage-slot canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .stage-tip { position: absolute; left: 12px; top: 10px; padding: 4px 10px; background: color-mix(in srgb, var(--bg) 78%, transparent); color: var(--ink); pointer-events: none; }
+  .board.is-big .main { grid-template-columns: minmax(0, 1fr); }
+  .board.is-big .stage-slot { width: 1800px; height: 1013px; }
+  .board.is-big .side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .side { display: grid; gap: 16px; min-width: 0; }
+  .card { display: grid; gap: 10px; padding: 18px 20px; background: var(--panel); border: 3px solid var(--line); }
+  .card h2 { color: var(--accent); }
+  .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: baseline; }
+  .facts dt { color: var(--muted); }
+  .proscons { display: grid; gap: 6px; }
+  .proscons p { padding-left: 14px; border-left: 4px solid var(--panel-2); }
+  .proscons .good { border-left-color: #3f7a43; }
+  .proscons .bad { border-left-color: #9c2f35; }
+  .ctrls { display: grid; gap: 10px; padding: 16px 20px; background: var(--panel); border: 3px solid var(--line); }
+  .crow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .crow > span:first-child { width: 132px; color: var(--muted); }
+  .seg {
+    min-height: 52px; padding: 0 14px; background: var(--panel-2); color: var(--ink); border: 3px solid var(--line); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .seg:hover { border-color: var(--muted); }
+  .seg[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .seg:disabled { opacity: .4; cursor: default; }
+  .seg .t-code { color: var(--muted); }
+  .seg[aria-pressed="true"] .t-code { color: var(--accent-ink); }
+  .go { min-height: 68px; padding: 0 22px; background: var(--accent); color: var(--accent-ink); border: 3px solid var(--line); cursor: pointer; }
+  .now { color: var(--muted); }
+  .now b { color: var(--ink); }
+  .keys { color: var(--muted); }
+  .keys kbd { color: var(--ink); }
+
+  .sheet { display: grid; gap: 14px; padding: 18px 20px 20px; background: var(--panel); border: 3px solid var(--line); }
+  .sheet-head { display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+  .sheet-head h2 { flex: 1 1 auto; min-width: 0; }
+  .cells { display: flex; flex-wrap: wrap; gap: 18px 16px; align-items: flex-start; }
+  .cell { display: grid; gap: 6px; align-content: start; }
+  .cell .pic { position: relative; background-color: var(--check-b); outline: 3px solid transparent; outline-offset: 3px; }
+  .cell.is-now .pic { outline-color: var(--accent); }
+  .cell .pic canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .cell .pic .gx, .cell .pic .gy { position: absolute; pointer-events: none; display: none; }
+  .show-guides .cell .pic .gx { display: block; background: #e0473c; }
+  .show-guides .cell .pic .gy { display: block; left: 0; right: 0; background: color-mix(in srgb, #e0473c 45%, transparent); }
+  .cell .cap { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .cell .cap .t-code { color: var(--muted); }
+  .cell .chg { color: var(--muted); }
+  .cell .chg code { color: var(--ink); }
+  .grp-tag { color: var(--accent-ink); background: var(--accent); padding: 2px 8px; align-self: start; justify-self: start; }
+  .grp-tag.is-idle { background: var(--panel-2); color: var(--ink); }
+  .grp-tag.is-stop { background: #cfd1cf; }
+
+  /* ---------- 찍기 모드 (?shot=) — 1920×1080 1:1 ---------- */
+  html[data-shot] .page { padding: 0; }
+  html[data-shot] .fit { margin: 0; }
+  html[data-shot] .board { width: 1920px; height: 1080px; padding: 40px 48px; gap: 24px; align-content: start; }
+  html[data-shot] .bar .opts, html[data-shot] .main, html[data-shot] .sheet-head .seg { display: none; }
+  html[data-shot] .sheet { background: none; border: 0; padding: 0; }
+  html[data-shot] .cell .chg { display: none; }
+  .shot-list { display: none; }
+  html[data-shot] .shot-list { display: block; columns: 2; column-gap: 40px; }
+  html[data-shot] .shot-list p { break-inside: avoid; margin-bottom: 6px; }
+  html[data-shot] .sheet-head { display: none; }
+  html[data-shot][data-z] .board { height: auto; }
+  @media (prefers-reduced-motion: reduce) { .stage-tip { transition: none; } }
+</style>
+
+<div class="page" id="page">
+  <div class="fit" id="fit">
+    <div class="board" id="board">
+      <header class="bar">
+        <div class="ttl">
+          <h1 class="t-heading" id="ttl">직원 걷기 초안</h1>
+          <p class="t-caption" id="sub">디자이너 대기 그림(48×48) 한 장에서 만든 걷기 다섯 안 · 11/06 · 시안 도구 — 게임 UI 가 아니다</p>
+        </div>
+        <nav class="opts" id="opts" aria-label="안 고르기"></nav>
+      </header>
+      <div class="main">
+        <div class="stage-slot" id="stageSlot" aria-label="방 — 누르면 그 자리로 걷는다">
+          <canvas id="stage" width="320" height="180"></canvas>
+          <span class="stage-tip t-tag" id="stageTip">기본 화면 320×180</span>
+        </div>
+        <section class="side" aria-label="안 설명과 조작">
+          <div class="card" id="card">
+            <h2 class="t-heading" id="oName"></h2>
+            <p class="t-body" id="oWhy"></p>
+            <dl class="facts">
+              <dt class="t-caption">칸</dt><dd class="t-body-strong" id="oFrames"></dd>
+              <dt class="t-caption">박자</dt><dd class="t-body-strong" id="oBeat"></dd>
+              <dt class="t-caption">시작·멈춤</dt><dd class="t-body" id="oStartStop"></dd>
+            </dl>
+            <div class="proscons"><p class="t-caption good" id="oGood"></p><p class="t-caption bad" id="oBad"></p></div>
+          </div>
+          <div class="ctrls" id="ctrls">
+            <div class="crow"><button class="go t-body-strong" id="goBtn" type="button">멈춤</button><span class="now t-caption" id="now"></span></div>
+            <div class="crow" id="rowOutfit"><span class="t-caption-strong">복장</span></div>
+            <div class="crow" id="rowRoom"><span class="t-caption-strong">방</span></div>
+            <div class="crow" id="rowSpeed"><span class="t-caption-strong">속도</span></div>
+            <div class="crow" id="rowOpts"><span class="t-caption-strong">켜고 끄기</span></div>
+            <p class="keys t-caption"><kbd class="t-code">←→</kbd> 직접 걷기 · 방을 누르면 그 자리로 · <kbd class="t-code">Space</kbd> 걷기/멈춤 · <kbd class="t-code">1~5</kbd> 안 · <kbd class="t-code">O</kbd> 복장 · <kbd class="t-code">R</kbd> 방 · <kbd class="t-code">F</kbd> 방 크게</p>
+          </div>
+        </section>
+      </div>
+      <section class="sheet" id="sheet" aria-label="1배 칸 시트">
+        <div class="sheet-head">
+          <h2 class="t-label" id="sheetTitle">칸 시트</h2>
+          <span id="rowZoom" class="crow"></span>
+        </div>
+        <div class="cells" id="cells"></div>
+        <div class="shot-list" id="shotList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+/* ---------- 찍기 모드 ---------- */
+const QS = new URLSearchParams(location.search);
+const SHOT = (QS.get('shot') || '').toLowerCase() || null;
+if (SHOT) document.documentElement.dataset.shot = SHOT;
+if (SHOT && +QS.get('z')) document.documentElement.dataset.z = QS.get('z');
+
+/* ---------- 디자이너 그림 (Game/Assets/Art/Sprites — data URI, 파일은 고치지 않는다) ---------- */
+const IMG = {
+  worker_lab: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABTElEQVR42u2YsQrCQAyGfRCho5vuLt19CAfF3bmPIK6+hIMILq6CqxQfouCqoA4OlVRSzuvd9aiF5CSBH2w49P/S85K205GQkJCQkJCQkGgtulEvd4m98Ve2qChL+vnt8BFLEJtxEwAIrtlAqOZVky4AVhAIoBsMCkA3FwxA3d73ESkE/DhU8heRA7QhcoD7ad1I7ADUqtrMmtaTAjStvgpBZj5dTa2V9s3Dd5BABA8Q/BbyAfA5pVh04yCr7/N/sIl03/t0ZRMMmg7iyez5uBYaTLaF8DoI4zikwefl8VICYD49pzy3D1ZZnTTBfBQnXzlYwwoCzYOpzW5fgtiEa9hA6AB1878AyBb6xzugNiqfZ2BsdGwAwBACDONRKXzzoOb09ezGCDj3XWI9ToApbF4uANbjhApguisCIAAO8+PZvHLi2PIsASheJ74BQslZltDAopUAAAAASUVORK5CYII=",   // spr_worker_lab_idle.png
+  worker_office: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABIElEQVR42u2YMQrCQBREcxAhpY1gnya9VxAsFHtrD2ClpR7CykPYitewtVBLZQM/JMtu/Gqx82UGpkgC8t5u4m6SZQzDMAzDMAzzN+nl/WdXzYJDi4QAi3JUF1ri05GHkzAt8Ct8cgkf5HbaqwonoAWPicAIdM1G6BqEwLej35RIBn/ezqIjrT3vfiOJhHkB87eQRkDzLwWxmJkcfc3zEGvS+16zKodkBNrEe8Hjfq06nB6qyjE8+GS+qCrA6+OlJSDXIW+f1WZXA4qEg8/LZQveVV5y4OAdWBNUBHx4KIkuAf/YnEConAHOQGQrIQuVD+tLNRc6GAEH9KkA1HYi9kErVOjthMzAOwH47YQ/2hSggBJ+XAxaFYHQeUiBFN9DXxr4SdNbpjI6AAAAAElFTkSuQmCC",   // spr_worker_office_idle.png
+  bg_office: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADICAYAAACnDZWgAAAFgElEQVR42u3dv2rbQADA4bxJ36DdTcBDh4AfoUOGQvbMeQAPpVnzGKGQJWML3UX2DhnS0tUd7KGDWxkOFFnyX+lOkr/ho8ZxjHOX+sdJJ+fs18uPJQCkdmYQABAkABAkAAQJAAQJAEECAEECQJAAQJAAECQAECQAehWkxXy2BIDUBAkAQQIAQQKgW0FyIi2u2BNszM2P+TE/dtlRKXvKojLm5sf8mB9Bwn8o82N+zA+C5NCDMTY/5sf8CBIACBIAggQAggSAIAGAIAEgSAAgSAAIEgAIEgCCBACCBIAgAYAgASBIACBIAAgSAAgSwHaj8WSNcREkgCQhyv/U+PT2bvWvMAkSQPQY5QGqI0qCBJAkRnX3iZIgAbQWpLoVUd39xk2QAKIdqtt0vygJEkCU1dGmIFklCRJAK0EKu+nKni/O13behd13giRIANFWSNt23Bk/QQKIut3bOSRBAujkKkmMBGmQDjlUEJM5wirJ6kiQTkT2lHXW/cOjOUKUxEiQBEmQIFWUfJadIJ10kPI3/y4RJITJp30LkiAJEoAgCZIgAYIkSIIEIEiCJEiAIAmSIAEIkiAJEiBICBKAIAmSIAGChCABCJIgCRIgSAgSgCAJkiABgmQQBAlAkARJkAAESZAABEmQBAlAkA4KUv6XKbtEkABBEiRBAhCkdEHKff7++yghJsc+T/EwojkCBEmQBAlAkPoZpKafR5AAQRIkQQIQJEESJECQBEmQAASpm0FazGeDClLx522boAKC1FCQ9olRn4L07uOXKAQJEKQGgrRvjHYJ0q7PGStI+eupI0iAIA30HNIhh/6skABBEqTBbmrIn3fTyqhJggQIkiBtDdIhmxRCaKq+9mZ8sxY7QQIESZB2ClIxMHW3L6+uV+oeUyRIgCAJUmtBqrtd/vtNggQIkiAlOWRnhQQIUo8vFO3ChaV1K6Tni/MVKyRAkASpV0EKt//+/LSSb2oIt3OCBAiSIEXdZZfH58+3t68IEiBIO4h1DU5bYmxqCBe2lm9XvZ7iqsgKCRAkQYq6y06QAEESpE4csvNJDYAgNaC8O6xvmv75qz5/Lhc2OQTF7xmNJ6+0+XoBQcJmjqMZZ0CQABAkABAkAAQJAAQJAEECAEECQJAAQJD+m379sGZ8837FxAMIUrIYFYMkSgCCFEUxPHVMPoAgRQlSVZyqvg6AIAkSAIJk8gEEKdn5JLvvAASpEysmu+8ABCnpNUe77LoTJQBBav2ao3Jstt3vFwNAkBq/3kiQAHoSpPuHx2VfhYAUbxdVPWbbY/s8HgB9dlJBKn9f+bEACNJRUdoUmXA+qXhuycQDCFLrq6WgvMGharODXwAAQWpV1Y67ut13fgkABKlz55YAECRB6ojFfBaVMQcGHSRbvI8LUvaURWG8gZMIki3eggQIUjLeGJsNUtUhNkECBEmQBAkQpKGelPemePghu8ur640ECRAkQYoSpNF4spEgAYIkSDY1AIIkSIIkSIAgCZIgAYIkSIIkSIAgCZIgAYIkSMMNUoxrxow3IEiCZIUECJIgCZIgAYIkSHsFyUcHAYIkSIIECJIgCZLPsgMESZB6EySfZQcIkiDZ1AAIkiAJkiABgiRIggQIkiAJkiABgiRIggQI0pCj5A1RkABBEiRBMv7AepCmt3dLAEhNkAAQJAAQJAAECQAECQBBAgBBAkCQAECQABAkABAkAAQJAAQJAEECAEECQJAAQJAAECQAECQABAkABAkAQQIAQQJAkABAkAAQJAAQJAAECQAECQBBAgBBAkCQAECQAECQABAkABAkAAQJAAQJAEECAEECQJAAQJAAECQAECQABAkABAkAQQIAQQJAkABAkAAQJAAQJAAECQAECQBBAoAW/QP57ZF815D/0gAAAABJRU5ErkJggg==",   // spr_bg_office.png
+  bg_press: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADICAYAAACnDZWgAAAJx0lEQVR42u3dva7URhiAYV/RoaJBSJRI5yJQpIiemgtIly5JxTXQ0NByBSh9CopAH4qk3Mgki5bF3h/v/Hwz8xRPESDnjO2xX3vt3Z0+/fnHDgBqm6wEAAQJAAQJAEECAEECQJAAQJAAECQAECQABAkABAmApoL0z99/7QCgNkECQJAAQJAAiBWkVDejXr95+0WrN9OM3/iN3/iNv+74Bcn4jd/4jd/4BcmEMH7jN37jN/4sQfrp59+aXqHGb/zGb/zH1u53pPx91n/i9yHtB9TqzTTjN37jN/4l739/vyjl77P+/3+oYW1lX2s/oFQ/rzTjN37jN/5rpPx91v9/BMn4jd/4jV+QBMkOafzGb/yCZP1/DdL8Q1LYD6hVxm/8xm/8S04FyfpPO35P2Rm/8Ru/8Z9w6gBq/Sd+ys5HngOcf/T7+OrIevF9SACCJEgAgiRIggQgSIIEIEiCJEgAgiRIAAiSIAEIkiABIEiCBCBIggSAIAkSgCAJkpUAIEiCBCBICBKAIAkSgCAhSACCJEgAgoQgAQiSIAEIEoIEIEiCBCBICBKAIAkSgCAhSACCJEgAgoQgtTKxo3j95q1tAmfM+8manPv3iPunIBV2eJZVmyDBefPV0Jqc+7cgIUjA5pfs7J+CJEgmPDQTpHm/s38KUsggHU/Okv8tSJAvSJ/f3X1DkATJFZIJD1WD9OjJvSAJUvwgnbpZeuj436/9997Hl3ffMOGhTpD2MRIkQQofpGfPX1zk2iB9ePr4q1cPHprw4CU7QaJ8kOZJfCpI7iGBhxoEic1B2kfp3Et6rpBAkASJNA81/Prj7pcfHq/+vSCBIAkSIYJ07t6RIIEgCRJp3oe0EKSl9xEdBmnp791DAkESJFwhgSAJkiAJkiCBIAkSoYJ06b8RJBAkQRKkrPeQDoPks+ygfpCW9tlzJ42ChCskQJAESZAECQRJkBAkQJAEyT0k95DAQw2CJEiukGwTECRBEiRBAkGyfwqSIAkSCJIgCZJ7SCBIgiRIrpBcIYEgCRK3BunS70MSJBAkQUKQQJAESZD6v4d0HJml6LiHBIIkSBS7QrrkKsgVEgiSIBEiSM+ev/jChAdBEiQ2T9hSBAkESZAE6eT7jEr9tyCBIAmSILlCgkGDZP8UJEEy4WGTeT9ZI0iC1O3krsE2gdPW3v+3dJVk/xQkgBAv2SFIAIIkSACChCABCJIgAQgSggQgSIIEIEiCJEgAgiRIAIIkSIIEIEiCBIAgCRKAIAkSAIIkSACCJEgACJIgAQiSIAEgSIIEIEgIEoAgCRKAICFIAIIkSACChCABCJIgAQgS60F6/ebtDoB1S0GyXtITJABBEiQAQUKQAARJkAAEiTBBevTk/js2CCBIghQiSOIEIEihrpAECYhivhpaY/0IEoCX7AQpjY8v73Yfnj7+zqsHDwUJECRBEiQAQRIkQQIESZAECUCQBEmQAEEibpAABEmQBAlAkARJkABBEiRBAhAkQRIkQJAQJABBEiRBAgQJQQIQJEESJECQECQAQRIkQQIECUECECRBOjaHZ42NAkSL0RJR6iRIAK04vDJylZQ5SJ/f3e0AWHYqSNZPWoIEIEiCBCBICBKAIMUK0rPnL3YAUNs0Vx4AahOkG82PKpb8ffNZRKs/v/S6asnhyxaPntx/5c/r/HnP83W/XBGXb7r1ILX0d61syNwH99QH5Vzr9dx6qLGeRg2SKMT48xaOJS2OaegrpJob5NzvHulqwZVRrPk+b48c+8atP/PWeVJqfzef862HaWlDOiNm9Fil3gdyRWDUM+mel/GafeLcvEq1f82/o8S+OpngzpyskzzLGmU/uGYb5AjxyHNlhPmfcs4ME6QRI+klDMxvSq/jW7bLZLLRQly2jqvW8hzO3xaDXWv/a2FdRRljj8fIqfcdoPbkSbVcKdeP2LvSc/BEkJypsLDeIofAtoVy+8EkRnVu2DrQbduGpV/T7jFgNfedEr+7tTeruzJP+MbYlidztEhEmphRD6w51tHSzzxc/rV14UCCKyBXSK4evOxkfQQKZEth9p5L95A8/njBn7d4tu09Fv0vkwN2O/tgiTfIhgySSSoIwjPudo22/29ZX/ad79dBhHXiCqnSBLj0zMYOlnbZLv1ZvazPGstR6nc6MfaSHZV20Ft3vtYeUliLN33HrvQ87WlunVqWrl+y85KNA5H10Pf8bGV/iPBJHPbJdOtwOvePHHzSTcBo37+U6isyxHz7ur3mqa9cb1Owj7cZWh8d5Awyy7gvHXtrXyhobgi4IJoPXrLjpoPDuQOED8B0wBp9+Xu4fxZprPufNzkoWM4WD3jXjNlLUmNELfd2bvkT3JfGG3EZph4m3dadLdcGcQCMe/Dcb5uU88h26iNgtZbn1MdUjXYs8ZIdAO0EKdKZUKnvBXK27KVWV8htvImZfq54JztNvDeCCqL7Iz3vW2v/psWnIUVzoCDZ2N7Vbf5ZrugnHbnGds1bQnpZr1OPG3jUM2YhceWFOdXy8k+RDmqlNpYDTb/rsNS30Jp37imR4QopwkZu9XLcDuIgYxu09Yj1KCcNre5XU6sbIeIKb2U99n6mXmr5bv1E8ohXD6X3Kyckjg9NPWUXecL2cq+r5UC1MPZUY2x5OwnPWNtr6//vjbGJNoIdbqz1dPyZf5GXa/TPXaOdbTxFO3jU+tj13j/PTWBjh8Fn81lW2yfIQw04A+t5pzz396lf0iv1+1wx5X/ZfrQ3zE+t7fAjTPwSy+glF2envbyk7aS6n3k6uSzv/6AfPT49fyLCpR8VNfpJVqr1McKTrsfrqqe5NDlr3r5jLK0vcXUl5wqeEidf3X+F+anv4tj65VSRDtB2JNsAL7ET93jgsW9vcqXzbbbl97U+r+wXHmpIMhlyfEdRq5MzwmPdOV9iiPZNv26Qg6fsEEpnvR4cMY/Mk/6esqv1xtpRJ7ydG0+UOrFItW0mK9KEcgAU2NLz2X6wPvd6/DqUS3/X5CA7Xohuffe37Y3QO5FxD6nSZHEAbj/MtiGl50uNr0ERpEwbqPYZR+rfX2rS9HbgHSkka3Pu8M+3vh/QOkaQBj+LujRqzqRivJlS/Np/+SraS2eXjMcJQaIgebKmrSuHFh8EsLPatyxfnWUN931IPbwZ04R3sLeubCdRi7cdlv7NZEK1/5JfbyGu9RDKtf9fpO+qGTGYPX/q9ZY5tV/+lu8tTj3e2Ke9s73Ic8MZcL51VvvLAlP+W8e329fJ5OCTb9lGn6AO5K6Wcs4H86u/48TUw8FzbWKO9qVfOZdn5Jvbp75oz0mKkysnHQ081GDHGzfgpNk+rW2PKOHt4eRp1PuR/wJigen9h4fhXwAAAABJRU5ErkJggg==",   // spr_bg_lab_press.png
+  desk: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAnCAYAAAD5Lu2WAAABdklEQVR42u2YPQrCQBCFcxPvIUJ6j2AhNrZiKR7ASjuxtrawsbGysrATb2Fro2XMiIKim2QnO/vnW3gQEgL59s2bHZIkWP+9btdLBxwVVzNtZyZUADGysVmxcDxAGum4llQgOcTUVvXGwiENsiKBgwky3Z8LpQvyhNmRwOFBZb3BHEjgMFxZqirzzZCQOcQrKwdYkkJPuopjMltkXLErqybIwJezUIKDNjZ/pq1KhpiqLK2K8DghZRx0fTwdtVW4F1Ig817rQ6EaUsbBSYgTQ359hKQpLjk4SSlsWaZ/ObgyxDaH8fNDF7Lqey4MccUhco7YAnH1l1aaw/g5wol+GYjtKcsVh5GE0A1O7/NJL7AYOBKOo5CckvVmm0H+6KtXdvvDjGSjt9MHvLccjn5CRMQRFIiyqiLigCEw5BtENZaGZogJDiQECYEhXhkiMipGxIGEoGXBEExZmLKQELQsGIIpC1MWEgJDMGVhykJCkBAYginLV447gNM47SyHXEoAAAAASUVORK5CYII=",   // spr_desk_office.png
+  fax: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAUCAYAAAByKzjvAAAA8ElEQVR42mNgGAWjYBSMglEwooGMvPp/UvCo+dQ1H2xBXGoBUZhcD4yaT6XYHcXUxSTFLqkYZsmo+Xhyy2gqHCQ5AJskNVPQqPl4coCVvReYo5+0AY5h4m2901DpA1FgmhgMcyiM3XPkxf/v3z6CaVzmP3C3Idt8kLtB5uNz/xx9U4rMp3b4EIwASjC2CIBhWphPa/fTwnyUCEDH2GKYEg+MJPNJqgMoTSG4HIfMHmnmo+cYUNGIjKkSAfgqGGoE0FA2H6QPOcDPXzwPxxgRMIpHO2IjuyNGTnlJaiU2aj6BVhAtMKVl9Egwf7QOGGAMAGsVuDCNYk1pAAAAAElFTkSuQmCC",   // spr_fax.png
+  door: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAsCAYAAADGiP4LAAABj0lEQVR42u2bKw4CMRCG9yAkSBwoDCFBknAIHB7NAVBgUZwBg+EA+A03wJBgMSAhJSnpPrqdttPSyY74V+w27fTLTB/Tbtbp9t4svTLxyC95EMlGKNf/A3Q4nlC13u4KHaBafwEQllvqOkCx/gogX/L/BoRtfy0g8dFF88USBEh+l+VHkxlYEECY9icBCFJ3qwGR9yDdWEAFkI/9YECb870gaoAg77wAvZ6Pr6gCEm2pCgKIsgcFB0Q9xBhQKoBkqDGgGkA8SHOIMSAGxIASBcR7MYfdcLkxart5iP3egGRy2xaQeBcTUJ33yPLegJrSnxQAmdK3KIDkbl4VJUC6IyM0QLoEtyugWGMQ5AAgyRCLCei26tcKDVCIQTomoOt0XNF+MIwDKPVpXgUky6uAgk7zFBaKJkCtP/YxhRgDMsxifHDYlqPn8prsr4BcLxy5AiqnIpoEAYRpP+r1l1QAYdqvBSQK2NzGSg0Qlv3sQa4exIA4xNxDLPY0jw2I/DqorOQB2Rho2xnq9Wf8u0GzPuvnbts+SyMwAAAAAElFTkSuQmCC",   // spr_door.png
+  doorplate: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAMCAYAAADBJPs9AAAAiElEQVR42mNgAAIZefX/tMAMUDCkzQcxfj/togmGWdRz5AVNMMz8Twf1aILBgURrC0BYa24/TTDM/KdVejTBowE0GkCjAUS/AAIJUCtgYGYhB5C8fRXVAgZmFnIAzdE3pVrAwMwaTUGjWWw0gOgTQLS0AIRBZQYtMMx8UJlBC4zSmh7tamA3HwAaG7iIG45SQwAAAABJRU5ErkJggg==",   // spr_doorplate.png
+  press: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAB+CAYAAAC6XDaRAAADNklEQVR42u2dPU4DMRBGcxAkSjqoaBASJRKHoKOn5gAUSLRUnIGGhpYTRNyAhgNAAQUFyEgbjLHX3t3x/4v0SWhJSPwy4/kydvBqlfi2tb3zlVKr1m9qkJ8vV0nUDVAiNHKkvj3uLtbLxa+qAikVIbGBPh8fOnW7t/9VFND10zpIOYEqaDYVCfTu/iFIOYG6nhegAAXoZKCX1zdB8gHVIUjK9rzF2ipJoCkjVF07ODr5oyhAUxvt1vUD9OP9FQnoD9BQb2lKFZ+5j61FIWPcFOGlQEscXK7XNQq0pchzjcU3RvP3Y/evNkJTRvEAydRsoD3Mj75ehFm0XVCridBcb6oJUvlqE2wyoDVGtv6ahyg0IepwzUhteg6Vjs4x35kM6NwoXRLdUplRJNCa3UEIUNW1AujE6u6aQweYRQPNMUUsSXtvlS9tQCU8X1QfOmcgcx4Tmi3S9/NBFfmklENq3spxv+jNEQTQcoCGrmKigFXeKYtuKGBRkoW1SIt0U+YK9W6UvC9UYp/oMM6pFispUH0N3bauHutabKB6DyALUP3nFNeyR6j+Cce2UDUXaKytN3O25jSR8lmLRWtAa7uZQEP6EgBNEaE2uPq1XoGOcRmt8rZ3RV0bHtQrUJOLLYL/AQ3dFEXKM4cCFKAABWhyoLYiBVAiFGNfm7EfBeoy9r0D9XEJTnmp9l0rKT/24Yc5lKIEUIAC1A10bGloMtDe23dEKMYeY9+lsdfnToy9UMrr9YQ5lKLUAFDf98IBSoQCFKAAxdhj7Fvo2JvpTspjm8osSrTvqPKiQNnBTISWC9S39AHQFBE6kDdNPMZewNibYY2xX1sLFB17qnxjVZ4Nt5Fsk2kbAErKlwmUbtNEoHyTLmHHvvduEx37Gjr2pPyCouTavwNQoQ23AMWHAhSgAAVoMcaejn0EY9/zZ3mMPXMoDWaAEqEABShAJx5DCVCMPR17jD0pzzIyVb5GoKzLR4jQkBOtAUrKA5RuE0CJ0KKAus63bOUo35D/iiMONOScttOz8x8tOest9d/wAY0WoQB1AEURDvlDy7UBysmxcsUMoAAFaH9AB0uBlmkD9ODoBAkIHxpB3wQyL0yxtdX/AAAAAElFTkSuQmCC",   // spr_press.png
+  ram: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADQAAAAOCAYAAABgmT8gAAAAZUlEQVR42mNgIBHIyKv/pydmoDUAWfL7aRddMN089OmgHl0wWR6idxKieRIFEecvnh8WGO4hGMYW5UNJHsVDQ90z8Dw3XDyD00ND1TNYPTSUPYPhoeHgGbiH2nqnDQs8/Ouh4YABw0jU7GwBvr8AAAAASUVORK5CYII=",   // spr_press_ram.png
+  valve: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB4AAAAcCAYAAAB2+A+pAAAAz0lEQVR42mNgGAWjYBTQA8jIq/9Hx3Sz+PzF8//Xbd7xv613Gu0txuZTuvgc5lNcmKYWg4IWF6aqxcQEL02CnVDw0izYQQaAUi8yxuY7ZHmqBDu6oTCLvn/7CMfolhNrMd6oQTYQ3UKQBegOINViWHmA02KYq9AtQ3YEshpiEyBRFmOzEB3DLAbpISYBIocm1SwmhKlm8QN3GxSL8RU2sOggymJ8cQyzlNQ4JmgxMb4mJ1XjLG4HRT6me8lFKJHQpKYCGRCXWkAyporF9KwWAWBRWEb5HqOsAAAAAElFTkSuQmCC",   // spr_valve.png
+  wheel: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAAPCAYAAABNwOWEAAACaklEQVR42u2aMU7EQAxFcxAkSrqlokFIlEgcgo6emgPQ0VJxBhoaWm5CwwW4wCKv9Fd/LXvGniRLEhJppEXMs/3jGWdmkq4zrpPTs620n8/NFr+74IX+urWyffyu7DLY5jHFnWUwS/t+3ISM4P/SH43tZFlpXzdXTX5Xdlksj6Ewy51hhP8WAzBSYtHv9fzCnBhRFr9b/LayT88vf+J31euzevyEWHYqAAajCIYRNsQGLFYHxJMiysrFsegqr1mJ1WIzMcNGq17YaGUzfueiF3lr1asLbYTdw1awOgDPsWbB86TIsKVZarHwpfmM36H0trBZv1PXG3k6R/2iuIb0AsSjoCaYq2aJ1XyJvbt/2DVLrNjQyx/PrydYbyamrhdVr+bX0xuNOaIXrUUv5+1Yeg8GNHd8e//YXl7f7pq3DBiSRZKZ5QrvDcqaX72pmIPeMf1mWWtTH2W5HUuv+0gRCAZqNwvBomXYPn5LLG6WVeGXrhcVr69fXjLMRW/nVQ7MhJaZxGy2cgzN6k1FRm/0yTAlvdFKmcmvXgNPWW/HR3Itazs+itEM27LWWB6rY4iyVuxWYqN6rbP4Oej1lg3SsvktraGnqHdfxbwkuTOBKmApwQgiw3qCS6w3OLMxW0eO+nSlppePqcbQy5W2pjd72rCE/HZ6RnjnhSXHHitBZFl9kyJsadZnY2ZGD4ISqzdREb8YnDwJSjF7G7Uayy8mlp5f17nVvDc6Q7L6Jh3Lb1/Wq+oe670JK/n1+s/pXh0jvwfv3D0o8r7+P7PeJqr2zYzetNZY7r/mKPmR0voV2PhfF/JgHtvn0nP0CxjvlMUbizOvAAAAAElFTkSuQmCC",   // spr_valve_wheel.png
+  clipboard: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAWCAYAAADJqhx8AAAAqElEQVR42mNgwAFk5NX/I2MGUgFIU1vvNDAmaAC6bcRiuObv3z6C8fmL5/8j89ExSA6kBobBhsA0xKUWgDGIv27zDjC2svcCYxgfWQ7uNRDx7MkdsGaYLfgwQQNgXsGGQWpeXVoBpvEagAvDDMDrAly2IxswMC4Y2DBAN2C4xwIxBuB0ATEYqwtgBQchDNKM1QWgQAKZen5qMlEYwwWwfE8qRimVyC3SAASpXrnCKuLdAAAAAElFTkSuQmCC",   // spr_clipboard.png
+};
+
+/* ---------- 대기 그림의 자리 (WorkerSprite.cs 와 같은 값) ---------- */
+const N = 48, FOOT_X = 24, HEAD_TOP = 12, HEAD_BOT = 30, NECK = 31, LEG_TOP = 41;
+const ARM_TOP = 34, ARM_BOT = 41, ARM_LX = 16, ARM_RX = 29;
+const isArm = (fx, fy) => fy >= ARM_TOP && fy <= ARM_BOT && ((fx >= ARM_LX && fx <= ARM_LX + 2) || (fx >= ARM_RX && fx <= ARM_RX + 2));
+
+// C# Mathf.RoundToInt 은 .5 를 짝수로 보낸다 — 게임과 같은 칸이 나오게 같은 반올림을 쓴다
+function roundEven(v) { const f = Math.floor(v), d = v - f; if (d > 0.5) return f + 1; if (d < 0.5) return f; return f % 2 === 0 ? f : f + 1; }
+function leanAt(row, lean) { if (row >= LEG_TOP || lean === 0) return 0; return roundEven(lean * Math.min(1, Math.max(0, (LEG_TOP - row) / (LEG_TOP - HEAD_TOP)))); }
+
+/* 앞모습 칸 = 대기 그림을 부위별로 옮겨 찍는다. WorkerSprite.Paint 를 그대로 옮기고 인자를 더했다:
+   liftL · liftR · bob · lean = 지금 게임 그대로
+   head     머리(y 0~30)만 몸보다 더 내리는(+) / 올리는(−) 도트. + 는 턱이 깃을 덮고, − 의 빈 줄은 깃(y 31)을 되풀이한다
+   hx       머리만 옆으로 미는 도트 (+ = 화면 오른쪽)
+   tx, txTo 몸 위쪽(y 31 ~ txTo, 팔 포함)을 옆으로 미는 도트 — 기울기를 부위째 옮길 때
+   spreadL · spreadR  다리 아래(y legFrom~47)를 바깥으로 미는 도트 (벌림)
+   armL · armR  {dx, dy, from}: 팔(x 16~18 / 29~31, y 34~41)을 dy 만큼 올리고(−), y from 아래를 dx 만큼 옆으로 */
+function paintFront(src, p) {
+  p = p || {};
+  const bob = p.bob | 0, head = p.head | 0, hx = p.hx | 0, tx = p.tx | 0, txTo = p.txTo == null ? LEG_TOP : p.txTo, lean = p.lean | 0;
+  const liftL = p.liftL | 0, liftR = p.liftR | 0, spreadL = p.spreadL | 0, spreadR = p.spreadR | 0, legFrom = p.legFrom == null ? 44 : p.legFrom;
+  const out = new Uint32Array(N * N);
+  const at = (x, y) => (x >= 0 && y >= 0 && x < N && y < N) ? src[y * N + x] : 0;
+  const put = (x, y, v) => { if ((v >>> 24) && x >= 0 && y >= 0 && x < N && y < N) out[y * N + x] = v; };
+  const bodyDx = (fy) => leanAt(fy, lean) + (fy <= txTo ? tx : 0);
+  // 1 다리: 몸이 올라가면 첫 다리 줄을 늘이고, 든 다리는 아래부터 줄인다 (Paint 그대로) + 벌림
+  for (let ry = LEG_TOP + 1 + Math.min(0, bob); ry < N; ry++)
+    for (let fx = 0; fx < N; fx++) {
+      const left = fx < FOOT_X;
+      const sy = Math.max(ry, LEG_TOP + 1) + (left ? liftL : liftR);
+      if (sy >= N) continue;
+      const dx = ry >= legFrom ? (left ? -spreadL : spreadR) : 0;
+      put(fx + dx, ry, at(fx, sy));
+    }
+  // 2 팔 (몸 뒤에 먼저 그린다 — 올린 팔의 윗부분은 어깨에 가려진다)
+  for (const [x0, a] of [[ARM_LX, p.armL], [ARM_RX, p.armR]]) {
+    const adx = a ? a.dx | 0 : 0, ady = a ? a.dy | 0 : 0, from = a && a.from != null ? a.from : ARM_TOP;
+    for (let fy = ARM_TOP; fy <= ARM_BOT; fy++)
+      for (let fx = x0; fx <= x0 + 2; fx++)
+        put(fx + bodyDx(fy) + (fy >= from ? adx : 0), fy + bob + ady, at(fx, fy));
+  }
+  // 3 몸 (깃 ~ 허리, 팔 칸 빼고)
+  for (let fy = NECK; fy <= LEG_TOP; fy++)
+    for (let fx = 0; fx < N; fx++) {
+      if (isArm(fx, fy)) continue;
+      put(fx + bodyDx(fy), fy + bob, at(fx, fy));
+    }
+  // 4 머리가 몸보다 올라가면 빈 줄을 깃으로 채운다
+  for (let k = 1; k <= -head; k++)
+    for (let fx = 0; fx < N; fx++) put(fx + bodyDx(NECK), NECK + bob - k, at(fx, NECK));
+  // 5 머리 (맨 앞 — 내려가면 턱이 깃을 덮는다)
+  for (let fy = 0; fy <= HEAD_BOT; fy++)
+    for (let fx = 0; fx < N; fx++)
+      put(fx + bodyDx(fy) + hx, fy + bob + head, at(fx, fy));
+  return out;
+}
+
+/* ---------- E 옆모습 — 대기 그림의 색으로 다시 칠한 칸 (오른쪽을 봄). 글자 하나 = 도트 하나, 글자는 색 역할 ---------- */
+const SIDE_ROLE = {
+  lab:    { K: '#1c1f27', y: '#fbe58a', Y: '#f2c12e', O: '#e57a2e', d: '#3a3f4a', S: '#f5cdaa', e: '#cf9563', W: '#f7f6f1', b: '#2f62b0', B: '#1f3f7a',
+            V: '#e57a2e', X: '#f7f6f1', Q: '#f7f6f1', T: '#3a3f4a', U: '#fbe58a', A: '#cfd1cf', a: '#aeb3b8', G: '#f7f6f1', P: '#1f3f7a', p: '#2f62b0', F: '#3a3f4a', f: '#5e6570' },
+  office: { K: '#1c1f27', d: '#3a3f4a', S: '#f5cdaa', e: '#cf9563', W: '#f7f6f1', b: '#2f62b0', B: '#1f3f7a',
+            V: '#5e6570', X: '#5e6570', Q: '#3a3f4a', T: '#5e6570', U: '#5e6570', A: '#5e6570', a: '#3a3f4a', G: '#868d96', P: '#3a3f4a', p: '#5e6570', F: '#5b3a2c', f: '#5b3a2c' },
+};
+const SIDE = {
+  head: {
+    lab: { y0: 12, rows: [
+      '...................KKKKKKKK.....................',
+      '.................KKyyyyyyYYKK...................',
+      '................KyyyyyyYYYYYOK..................',
+      '...............KyyYYYYYYYYYYYOK.................',
+      '...............KyYYYYYYYYYYYYOK.................',
+      '...............KYYYYYYYYYYYYYYOK................',
+      '...............KyyyyyyyyyyyyyyyyK...............',
+      '...............KOOOOOOOOOOOOOOOOOK..............',
+      '...............KKKKKKKKKKKKKKKKKKK..............',
+      '...............KKSSSSSSSSSSSSSSK................',
+      '...............KSSSSSSSSSSSSKKKSK...............',
+      '...............KSSSSSSSSSSSSSSSSK...............',
+      '...............KSSSSeeSSSSSSKKSSSK..............',
+      '...............KSSSSeeSSSSSSKKSSSK..............',
+      '...............KSSSSeSSSSSSSSSSSK...............',
+      '...............KSSSSSSSSSSSSSSKSK...............',
+      '................KSSSSSSSSSSSSSSK................',
+      '.................KeSSSSSSSSSSeK.................',
+      '..................KKKeSSSSeKKK..................',
+    ] },
+    office: { y0: 14, rows: [
+      '....................KKKKKKKK....................',
+      '..................KKKKKKKKKKKK..................',
+      '.................KKKKKddddKKKKK.................',
+      '................KKKKKKKKKKKKKKKK................',
+      '................KKKKKKKKKKKKKKKKK...............',
+      '...............KKKKKKKKKKKKKKKKKK...............',
+      '...............KKKKKKKKKSSSSSSSK................',
+      '...............KKKKKSSSSSSSSSSSSK...............',
+      '...............KKSSSSSSSSSSSKKKSK...............',
+      '...............KKSSSSSSSSSSSSSSSK...............',
+      '...............KKSSSeeSSSSSSKKSSSK..............',
+      '...............KKSSSeeSSSSSSKKSSSK..............',
+      '...............KSSSSeSSSSSSSSSSSK...............',
+      '...............KSSSSSSSSSSSSSSKSK...............',
+      '................KSSSSSSSSSSSSSSK................',
+      '.................KeSSSSSSSSSSeK.................',
+      '..................KKKeSSSSeKKK..................',
+    ] },
+  },
+  body: { y0: 31, rows: [
+    '....................KWWWWbK.....................',
+    '..................KVVVVWWbK.....................',
+    '.................KVVVVVWWbBK....................',
+    '.................KXXXXXXXXXK....................',
+    '.................KVVVVVVVVQK....................',
+    '.................KVVVVVVVVQK....................',
+    '.................KXXXXXXXXXK....................',
+    '.................KVVVVVVVVQK....................',
+    '.................KVVVVVVVVQK....................',
+    '.................KTTTTTTTUUK....................',
+    '..................KPPPPPPPPK....................',
+  ] },
+  arm: {
+    down: { y0: 32, rows: [
+      '.....................KK.........................',
+      '....................KGAK........................',
+      '....................KGAK........................',
+      '....................KGAK........................',
+      '....................KGaK........................',
+      '....................KGaK........................',
+      '....................KGaK........................',
+      '....................KSeK........................',
+      '....................KeeK........................',
+      '.....................KK.........................',
+    ] },
+    fwd: { y0: 32, rows: [
+      '.....................KK.........................',
+      '....................KGAK........................',
+      '....................KGAAK.......................',
+      '.....................KGAaK......................',
+      '......................KGaK......................',
+      '......................KGaaK.....................',
+      '.......................KSeK.....................',
+      '.......................KeeK.....................',
+      '........................KK......................',
+    ] },
+    back: { y0: 32, rows: [
+      '.....................KK.........................',
+      '....................KGAK........................',
+      '...................KGAAK........................',
+      '..................KGAaK.........................',
+      '..................KGaK..........................',
+      '.................KGaaK..........................',
+      '.................KSeK...........................',
+      '.................KeeK...........................',
+      '..................KK............................',
+    ] },
+  },
+  legs: {
+    nearFwd: { y0: 42, rows: [
+      '..................KPPPPPppppK...................',
+      '.................KPPPPKKppppK...................',
+      '................KPPPK...KpppK...................',
+      '...............KPPPK.....KpppK..................',
+      '..............KFFFFK.....KfFFFFK................',
+      '..............KKKKKK.....KKKKKKK................',
+    ] },
+    nearBack: { y0: 42, rows: [
+      '..................KppppPPPPPK...................',
+      '.................KppppKKPPPPK...................',
+      '................KpppK...KPPPK...................',
+      '...............KpppK.....KPPPK..................',
+      '..............KfFFFK.....KFFFFFK................',
+      '..............KKKKKK.....KKKKKKK................',
+    ] },
+    pass: { y0: 42, rows: [
+      '...................KPPppppK.....................',
+      '...................KPKppppK.....................',
+      '..................KPPKppppK.....................',
+      '.................KFFFKppppK.....................',
+      '.................KKKKKfFFFFK....................',
+      '.....................KKKKKKK....................',
+    ] },
+    stand: { y0: 42, rows: [
+      '...................KPPppppK.....................',
+      '...................KPKppppK.....................',
+      '...................KPKppppK.....................',
+      '...................KPKppppK.....................',
+      '..................KFFKfFFFFK....................',
+      '..................KKKKKKKKKK....................',
+    ] },
+  },
+};
+const SIDE_DX = 1;   // 옆모습 전체를 오른쪽으로 1 — 발 기준점 x 24 에 무게 중심을 맞춘다
+function hexToU32(h) { const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16); return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0; }
+const SIDE_U32 = {};
+for (const o of Object.keys(SIDE_ROLE)) { SIDE_U32[o] = {}; for (const [k, v] of Object.entries(SIDE_ROLE[o])) SIDE_U32[o][k] = hexToU32(v); }
+function paintSide(outfit, f) {
+  const out = new Uint32Array(N * N), map = SIDE_U32[outfit], bob = f.bob | 0;
+  const stamp = (part, dy) => part.rows.forEach((row, i) => {
+    for (let x = 0; x < row.length; x++) {
+      const c = row[x]; if (c === '.') continue;
+      const v = map[c]; const X = x + SIDE_DX, Y = part.y0 + i + dy;
+      if (v && X >= 0 && X < N && Y >= 0 && Y < N) out[Y * N + X] = v;
+    }
+  });
+  const legs = SIDE.legs[f.legs];
+  stamp(legs, 0);
+  if (bob < 0) for (let k = 1; k <= -bob; k++) stamp({ y0: 42 - k, rows: [legs.rows[0]] }, 0);   // 몸이 올라간 만큼 첫 다리 줄을 늘인다
+  stamp(SIDE.body, bob);
+  stamp(SIDE.head[outfit], bob);
+  stamp(SIDE.arm[f.arm], bob);
+  return out;
+}
+function flipX(src) { const out = new Uint32Array(N * N); for (let y = 0; y < N; y++) for (let x = 1; x < N; x++) out[y * N + (N - x)] = src[y * N + x]; return out; }
+
+/* ---------- 안 ----------
+   칸: { p: 앞모습 인자 (또는 dir => 인자) | side: 옆모습, name, ms(없으면 1000/fps), land: 디딤(발먼지) } */
+const L = (o) => o;
+const OPTS = {
+  a: {
+    key: 'A', name: '지금 걷기', fps: 8,
+    why: '비교용 — 지금 게임(아트 적용 1차)과 같다. 발을 드는 쪽 다리 줄을 1도트 올리고 허리 위를 1도트 올린다. 앞을 본 채 옆으로 미끄러진다.',
+    good: '대기 그림이 거의 그대로라 그림체가 안 깨진다. 코드가 가장 짧다.',
+    bad: '움직임이 1도트뿐이라 6배에서 떨림처럼 보이고, 몸이 옆으로 미끄러져 걷는 느낌이 약하다. 시작·멈춤이 툭 끊긴다.',
+    loop: [
+      { p: { liftL: 1, bob: -1 }, name: '왼발 들기' },
+      { p: {}, name: '모음' },
+      { p: { liftR: 1, bob: -1 }, name: '오른발 들기' },
+      { p: {}, name: '모음' },
+    ],
+    start: [], stop: [],
+  },
+  b: {
+    key: 'B', name: '통통 걷기', fps: 16, dust: true,
+    why: '걸음마다 몸 전체가 1~2도트 튀고 디딜 때 1도트 눌린다. 머리는 한 칸 늦게 따라와 출렁인다 — 짧은 몸·큰 머리에 맞춘 귀여운 걸음.',
+    good: '움직임이 커서 6배에서도 "걷는다"가 바로 읽힌다. 시작(웅크림)·멈춤(착지·출렁)이 손맛을 준다. 앞모습·그림체를 지킨다.',
+    bad: '칸이 8개라 코드 인자가 가장 많다. 오래 걸으면 통통 튐이 바쁘게 보일 수 있다(속도 ×0.5 에서 확인). 정점에서 디딘 다리가 2줄 길어진다.',
+    loop: [
+      { p: { bob: 1, head: 1 }, name: '디딤', ms: 94, land: true },
+      { p: { bob: -1, head: 1, liftR: 1 }, name: '차오름' },
+      { p: { bob: -2, liftR: 2 }, name: '정점' },
+      { p: { bob: -1, head: -1, liftR: 1 }, name: '내려옴' },
+      { p: { bob: 1, head: 1 }, name: '디딤', ms: 94, land: true },
+      { p: { bob: -1, head: 1, liftL: 1 }, name: '차오름' },
+      { p: { bob: -2, liftL: 2 }, name: '정점' },
+      { p: { bob: -1, head: -1, liftL: 1 }, name: '내려옴' },
+    ],
+    start: [{ p: { bob: 1 }, name: '웅크림', ms: 70 }],
+    stop: [{ p: { bob: 1, head: 1 }, name: '착지', ms: 90, land: true }, { p: { head: -1 }, name: '머리 출렁', ms: 80 }],
+  },
+  c: {
+    key: 'C', name: '팔 흔들기 4박자', fps: 8,
+    why: '다리를 번갈아 벌렸다 모으고, 팔도 반대로 흔든다. 앞모습이라 앞으로 흔든 팔은 1도트 올라가고(손이 짧아짐), 뒤로 흔든 손은 바깥으로 1도트 나간다.',
+    good: '팔·다리가 같이 움직여 사람 걸음처럼 읽힌다. 몸이 크게 튀지 않아 오래 봐도 차분하다.',
+    bad: '흔들림이 1도트라 6배에서 작게 보인다. 벌린 다리 사이가 1도트 비어 바닥이 비친다. 앞을 본 채 옆으로 가는 것은 A 와 같다.',
+    loop: [
+      { p: { spreadL: 1, liftR: 1, armL: { dx: -1, from: 38 }, armR: { dy: -1 } }, name: '왼발 디딤' },
+      { p: { bob: -1 }, name: '모음' },
+      { p: { spreadR: 1, liftL: 1, armR: { dx: 1, from: 38 }, armL: { dy: -1 } }, name: '오른발 디딤' },
+      { p: { bob: -1 }, name: '모음' },
+    ],
+    start: [], stop: [{ p: { bob: 1 }, name: '멈춤 눌림', ms: 80 }],
+  },
+  d: {
+    key: 'D', name: '가는 쪽으로 기울기', fps: 8, dir: true,
+    why: '가는 방향으로 머리를 2도트, 깃·어깨를 1도트 민다(팔·허리 아래는 그대로). 다리는 A 처럼 번갈아 든다. 멈추면 머리가 반대로 1도트 젖혔다가 선다.',
+    good: '앞모습을 지키면서 어느 쪽으로 가는지 보인다. 인자가 둘(hx · tx)만 늘어 옮기기 쉽다.',
+    bad: '다리 움직임은 A 그대로라 걸음 자체는 약하다. 머리가 몸 위에서 미끄러지듯 보일 수 있다.',
+    loop: [
+      { p: (d) => ({ hx: d, tx: d, txTo: 33, liftL: 1, bob: -1 }), name: '왼발 들기' },
+      { p: (d) => ({ hx: d, tx: d, txTo: 33 }), name: '모음' },
+      { p: (d) => ({ hx: d, tx: d, txTo: 33, liftR: 1, bob: -1 }), name: '오른발 들기' },
+      { p: (d) => ({ hx: d, tx: d, txTo: 33 }), name: '모음' },
+    ],
+    start: [{ p: (d) => ({ hx: d, tx: 0 }), name: '기울기 시작', ms: 60 }],
+    stop: [{ p: (d) => ({ hx: -d }), name: '젖혔다 섬', ms: 80 }],
+  },
+  e: {
+    key: 'E', name: '옆으로 돌아 걷기', fps: 8, dir: true, side: true,
+    why: '걸을 때만 몸을 옆모습으로 돌린다(대기 그림의 색으로 다시 칠한 4칸). 멈추면 앞모습. 왼쪽으로 갈 때는 좌우를 뒤집는다.',
+    good: '가는 방향과 다리 걸음이 가장 분명하다. 미끄러지는 느낌이 없다.',
+    bad: '옆모습은 디자이너 그림이 아니라 새로 칠한 것이라 그림체가 조금 다르다(눈·귀·챙 모양). 앞모습↔옆모습이 한 칸에 바뀌어 튄다. 동작 시트(T-036)에서 디자이너가 옆모습도 그려야 한다.',
+    loop: [
+      { side: { legs: 'nearFwd', arm: 'back' }, name: '앞다리 디딤' },
+      { side: { legs: 'pass', arm: 'down', bob: -1 }, name: '모음' },
+      { side: { legs: 'nearBack', arm: 'fwd' }, name: '뒷다리 디딤' },
+      { side: { legs: 'pass', arm: 'down', bob: -1 }, name: '모음' },
+    ],
+    start: [{ side: { legs: 'stand', arm: 'down' }, name: '옆으로 섬', ms: 60 }],
+    stop: [{ side: { legs: 'stand', arm: 'down' }, name: '옆으로 섬', ms: 90 }],
+  },
+};
+const OPT_IDS = Object.keys(OPTS);
+const loopMs = (o) => o.loop.reduce((s, f) => s + (f.ms || 1000 / o.fps), 0);
+const seqMs = (seq, o) => seq.reduce((s, f) => s + (f.ms || 1000 / o.fps), 0);
+
+/* 칸마다 "대기 그림에서 바꾸는 것" — 인자에서 만든다 (게임 코드로 옮길 때 그대로 쓴다) */
+function describe(p) {
+  if (!p || !Object.keys(p).length) return '대기 그림 그대로';
+  const s = [];
+  if (p.bob < 0) s.push(`허리 위(y 0~41)를 ${-p.bob} 위로 · 다리 첫 줄(y 42)을 ${-p.bob}줄 늘림`);
+  if (p.bob > 0) s.push(`허리 위(y 0~41)를 ${p.bob} 아래로 · 다리 위 ${p.bob}줄이 허리에 가려짐`);
+  if (p.head > 0) s.push(`머리(y 0~30)를 몸보다 ${p.head} 더 아래로 — 턱이 깃(y 31)을 덮음`);
+  if (p.head < 0) s.push(`머리(y 0~30)를 몸보다 ${-p.head} 위로 — 빈 줄은 깃(y 31) 되풀이`);
+  const hsh = (p.hx | 0) + (p.tx | 0), to = p.txTo == null ? 41 : p.txTo;
+  if (hsh) s.push(`머리(y 0~30)를 ${hsh > 0 ? '가는 쪽으로' : '가는 반대쪽으로'} ${Math.abs(hsh)}`);
+  if (p.tx) s.push(`깃·어깨(y 31~${to}${to >= ARM_TOP ? ', 팔 포함' : ''})를 ${p.tx > 0 ? '가는 쪽으로' : '반대쪽으로'} ${Math.abs(p.tx)} — 허리 아래는 그대로`);
+  if (p.liftL) s.push(`왼쪽 다리(x 18~23)를 ${p.liftL} 들기 — 아래 ${p.liftL}줄 빔`);
+  if (p.liftR) s.push(`오른쪽 다리(x 24~29)를 ${p.liftR} 들기 — 아래 ${p.liftR}줄 빔`);
+  if (p.spreadL) s.push(`왼쪽 다리 아래(y ${p.legFrom || 44}~47)를 왼쪽으로 ${p.spreadL}`);
+  if (p.spreadR) s.push(`오른쪽 다리 아래(y ${p.legFrom || 44}~47)를 오른쪽으로 ${p.spreadR}`);
+  for (const [nm, a] of [['왼팔(x 16~18)', p.armL], ['오른팔(x 29~31)', p.armR]]) {
+    if (!a) continue;
+    if (a.dy < 0) s.push(`${nm}을 ${-a.dy} 위로 — 앞으로 흔듦`);
+    if (a.dx) s.push(`${nm} 손(y ${a.from}~41)을 바깥으로 ${Math.abs(a.dx)} — 뒤로 흔듦`);
+  }
+  if (p.lean) s.push(`기울기 ${p.lean} (게임 LeanAt)`);
+  return s.join(' · ');
+}
+function argsText(p) {
+  if (!p || !Object.keys(p).length) return '{}';
+  return '{' + Object.entries(p).map(([k, v]) => typeof v === 'object' ? `${k}:{${Object.entries(v).map(([a, b]) => `${a}:${b}`).join(',')}}` : `${k}:${v}`).join(', ') + '}';
+}
+const SIDE_TXT = {
+  nearFwd: '앞다리(밝은 바지) 앞으로 · 뒷다리 뒤로, 두 발 바닥에',
+  nearBack: '뒷다리(밝은 바지) 뒤로 · 앞다리(어두운 바지) 앞으로',
+  pass: '두 다리 모음, 뒷발 1 들림',
+  stand: '두 다리 모아 섬',
+};
+const ARM_TXT = { down: '팔 내림', fwd: '팔 앞으로(손 1 올라감)', back: '팔 뒤로' };
+function frameText(f) {
+  if (f.side) return `옆모습 칸(새로 칠함) — ${SIDE_TXT[f.side.legs]} · ${ARM_TXT[f.side.arm]}${f.side.bob ? ` · 몸 ${-f.side.bob} 위` : ''}`;
+  const p = typeof f.p === 'function' ? f.p(1) : f.p;
+  return describe(p);
+}
+function frameArgs(f) {
+  if (f.side) return `side:${f.side.legs}/${f.side.arm}${f.side.bob ? ' bob:' + f.side.bob : ''}`;
+  return argsText(typeof f.p === 'function' ? f.p(1) : f.p);
+}
+
+/* ---------- 상태 ---------- */
+const S = {
+  opt: OPTS[SHOT] ? SHOT : 'b', outfit: QS.get('outfit') === 'office' ? 'office' : 'lab', room: 'office',
+  speed: 1, beatFollow: true, startStop: true, dust: false, big: false, zoom: QS.get('zoom') === '12' ? 12 : 6, guides: true, auto: true,
+};
+if (!SHOT && OPTS[(QS.get('opt') || '').toLowerCase()]) S.opt = QS.get('opt').toLowerCase();
+if (QS.get('room') === 'press') S.room = 'press';
+const WK = { x: 92, dir: 1, mode: 'idle', t: 0, target: null, keyDir: 0, wait: 0.6, frameKey: '', lastLand: '' };
+const SPEED = 72;          // 도트/초 — 지금 게임 값
+const RANGE = [22, 298];   // 기본 화면 x (발)
+const AUTO = [70, 250];
+
+/* ---------- 그림 불러오기 ---------- */
+const imgs = {};
+function load(name) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => { imgs[name] = i; res(); }; i.onerror = rej; i.src = IMG[name]; }); }
+const IDLE = {};
+function readPixels(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return new Uint32Array(g.getImageData(0, 0, img.width, img.height).data.buffer.slice(0)); }
+
+/* 칸 그림 (48×48 canvas) 캐시 */
+const cache = new Map();
+function frameCanvas(outfit, f, dir) {
+  const k = `${outfit}|${S.opt}|${f.name}|${frameArgs(f)}|${f.side ? dir : (typeof f.p === 'function' ? dir : 0)}`;
+  let c = cache.get(k); if (c) return c;
+  let px;
+  if (f === IDLE_FRAME) px = IDLE[outfit];
+  else if (f.side) { px = paintSide(outfit, f.side); if (dir < 0) px = flipX(px); }
+  else px = paintFront(IDLE[outfit], typeof f.p === 'function' ? f.p(dir) : f.p);
+  c = document.createElement('canvas'); c.width = N; c.height = N;
+  const id = new ImageData(new Uint8ClampedArray(px.buffer.slice(0)), N, N);
+  c.getContext('2d').putImageData(id, 0, 0);
+  cache.set(k, c); return c;
+}
+const IDLE_FRAME = { name: '대기', p: {} };
+
+/* ---------- 방 ---------- */
+const ROOMS = {
+  office: { bg: 'bg_office', items: [
+    ['desk', 68, 105, 50], ['fax', 134, 98, 24],
+    ['door', 244, 100, 24], ['door', 292, 100, 24], ['door', 340, 100, 24],
+    ['doorplate', 244, 84, 24, 0], ['doorplate', 292, 84, 24, 1], ['doorplate', 340, 84, 24, 2],
+  ] },
+  press: { bg: 'bg_press', items: [
+    ['press', 234, 18], ['ram', 250, 56], ['valve', 205, 116], ['wheel', 207, 111, 15],
+    ['door', 64, 100, 24], ['doorplate', 64, 84, 24, 0], ['clipboard', 136, 97],
+  ] },
+};
+const VIEW_X = 50, VIEW_Y = 10, WORKER_TOP = 96 - VIEW_Y;   // 놓는 자리 = (서는 x − 24, 96) 배경 좌표 → 기본 화면 y 86, 발 줄 133
+const stage = $('#stage'), sg = stage.getContext('2d');
+sg.imageSmoothingEnabled = false;
+const dust = [];
+function drawStage(frame) {
+  const room = ROOMS[S.room];
+  sg.clearRect(0, 0, 320, 180);
+  sg.drawImage(imgs[room.bg], VIEW_X, VIEW_Y, 320, 180, 0, 0, 320, 180);
+  for (const [n, x, y, fw, fi] of room.items) {
+    const im = imgs[n]; const w = fw || im.width;
+    sg.drawImage(im, (fi || 0) * w, 0, w, im.height, x - VIEW_X, y - VIEW_Y, w, im.height);
+  }
+  sg.drawImage(frameCanvas(S.outfit, frame, WK.dir), Math.round(WK.x) - FOOT_X, WORKER_TOP);
+  for (const d of dust) { sg.globalAlpha = Math.max(0, Math.min(1, d.life / 0.12)); sg.fillStyle = d.c; sg.fillRect(Math.round(d.x), Math.round(d.y), 1, 1); }
+  sg.globalAlpha = 1;
+}
+
+/* ---------- 움직임 ---------- */
+function curFrame() {
+  const o = OPTS[S.opt];
+  if (WK.mode === 'idle') return { f: IDLE_FRAME, seq: 'idle', i: 0 };
+  const pick = (seq, t) => { let acc = 0; for (let i = 0; i < seq.length; i++) { acc += seq[i].ms || 1000 / o.fps; if (t * 1000 < acc) return i; } return seq.length - 1; };
+  if (WK.mode === 'start') return { f: o.start[pick(o.start, WK.t)], seq: 'start', i: pick(o.start, WK.t) };
+  if (WK.mode === 'stop') return { f: o.stop[pick(o.stop, WK.t)], seq: 'stop', i: pick(o.stop, WK.t) };
+  const lm = loopMs(o) / 1000, t = WK.t % lm, i = pick(o.loop, t);
+  return { f: o.loop[i], seq: 'loop', i, n: Math.floor(WK.t / lm) };
+}
+function useStart() { return S.startStop && OPTS[S.opt].start.length > 0; }
+function useStop() { return S.startStop && OPTS[S.opt].stop.length > 0; }
+function step(dt) {
+  const o = OPTS[S.opt];
+  let move = 0;
+  if (WK.keyDir) { move = WK.keyDir; WK.target = null; }
+  else if (WK.target != null) { const dx = WK.target - WK.x; if (Math.abs(dx) < 0.01) { WK.x = WK.target; WK.target = null; } else move = Math.sign(dx); }
+  else if (S.auto && WK.mode === 'idle') { WK.wait -= dt; if (WK.wait <= 0) { WK.target = WK.x < 160 ? AUTO[1] : AUTO[0]; move = Math.sign(WK.target - WK.x); } }
+  if (move) {
+    const lo = RANGE[0], hi = RANGE[1];
+    if ((move < 0 && WK.x <= lo) || (move > 0 && WK.x >= hi)) move = 0;
+  }
+  if (move) {
+    WK.dir = move;
+    let dx = SPEED * S.speed * dt * move;
+    if (WK.target != null && Math.abs(dx) > Math.abs(WK.target - WK.x)) dx = WK.target - WK.x;
+    WK.x = Math.max(RANGE[0], Math.min(RANGE[1], WK.x + dx));
+    if (WK.mode === 'idle' || WK.mode === 'stop') { WK.mode = useStart() ? 'start' : 'walk'; WK.t = 0; }
+  } else if (WK.mode === 'walk' || WK.mode === 'start') {
+    WK.mode = useStop() ? 'stop' : 'idle'; WK.t = 0; WK.wait = 1.0;
+  }
+  WK.t += dt * (S.beatFollow ? S.speed : 1);
+  if (WK.mode === 'start' && WK.t * 1000 >= seqMs(o.start, o)) { WK.t -= seqMs(o.start, o) / 1000; WK.mode = 'walk'; }
+  if (WK.mode === 'stop' && WK.t * 1000 >= seqMs(o.stop, o)) { WK.mode = 'idle'; WK.t = 0; }
+  // 발먼지 (B, 디딤 칸에 들어설 때)
+  const cf = curFrame();
+  const fk = `${cf.seq}|${cf.i}|${cf.n || 0}`;
+  if (fk !== WK.frameKey) {
+    WK.frameKey = fk;
+    if (S.dust && o.dust && cf.f.land) {
+      const bx = Math.round(WK.x) - WK.dir * 6, c1 = '#cfd1cf', c2 = '#e6e4dc';
+      dust.push({ x: bx, y: 133, vx: -WK.dir * 14, vy: -10, life: 0.2, c: c1 }, { x: bx - WK.dir * 2, y: 133, vx: -WK.dir * 22, vy: -4, life: 0.16, c: c2 });
+      if (cf.seq === 'stop') dust.push({ x: Math.round(WK.x) + WK.dir * 6, y: 133, vx: WK.dir * 14, vy: -10, life: 0.2, c: c1 });
+    }
+  }
+  for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt; }
+  for (let i = dust.length - 1; i >= 0; i--) if (dust[i].life <= 0) dust.splice(i, 1);
+  return cf;
+}
+
+/* ---------- 판 크기: 창 폭에 맞춰 줄이고, 방·칸은 화면 픽셀 정수배로 ---------- */
+const board = $('#board'), fit = $('#fit');
+let scale = 1;
+function devDot(nominal) { const dpr = window.devicePixelRatio || 1; const k = Math.max(1, Math.floor(nominal * scale * dpr + 1e-6)); return k / (dpr * scale); }   // 판 px 로 본 도트 한 칸
+function layout() {
+  const W = SHOT ? 1920 : 1840;
+  if (SHOT) scale = 1;
+  else { const avail = Math.max(320, document.documentElement.clientWidth - 2 * Math.max(16, 0)); scale = Math.min(1, avail / W); }
+  board.style.transform = `scale(${scale})`;
+  const u = devDot(S.big ? 1800 / 320 : 4);
+  stage.style.width = `${320 * u}px`; stage.style.height = `${180 * u}px`;
+  $('#stageTip').textContent = `기본 화면 320×180 · 1도트 = ${Math.round(u * scale * (window.devicePixelRatio || 1))} 화면 픽셀`;
+  sizeCells();
+  requestAnimationFrame(() => { fit.style.width = `${W * scale}px`; fit.style.height = `${board.offsetHeight * scale}px`; });
+}
+
+/* ---------- 칸 시트 ---------- */
+let cellRefs = [];
+function sheetFrames() {
+  const o = OPTS[S.opt], list = [{ f: IDLE_FRAME, seq: 'idle', i: 0, tag: '대기' }];
+  o.start.forEach((f, i) => list.push({ f, seq: 'start', i, tag: '시작' }));
+  o.loop.forEach((f, i) => list.push({ f, seq: 'loop', i, tag: `걷기 ${i + 1}` }));
+  o.stop.forEach((f, i) => list.push({ f, seq: 'stop', i, tag: '멈춤' }));
+  return list;
+}
+function buildSheet() {
+  const o = OPTS[S.opt], cells = $('#cells'); cells.textContent = ''; cellRefs = [];
+  $('#sheetTitle').textContent = `칸 시트 — ${o.key} ${o.name} · ${S.outfit === 'lab' ? '실험실' : '사무실'} 복장${o.dir ? ' · 오른쪽으로 갈 때 (왼쪽은 ' + (o.side ? '좌우 뒤집기' : 'hx·tx 부호 바꿈') + ')' : ''}`;
+  for (const it of sheetFrames()) {
+    const cell = el('div', 'cell'), pic = el('div', 'pic'), cv = frameCanvas(S.outfit, it.f, 1);
+    const c2 = document.createElement('canvas'); c2.width = N; c2.height = N; c2.getContext('2d').drawImage(cv, 0, 0);
+    pic.append(c2, el('i', 'gx'), el('i', 'gy'));
+    const tag = el('span', 'grp-tag t-tag' + (it.seq === 'idle' ? ' is-idle' : it.seq === 'stop' ? ' is-stop' : ''), it.tag);
+    const cap = el('div', 'cap');
+    cap.append(el('span', 't-caption-strong', it.f.name), el('span', 't-code', it.seq === 'idle' ? '' : `${Math.round(it.f.ms || 1000 / o.fps)}ms`));
+    const chg = el('p', 'chg t-caption');
+    if (it.seq !== 'idle') { chg.append(frameText(it.f) + ' '); chg.append(el('code', 't-code', frameArgs(it.f))); }
+    else chg.textContent = '디자이너 그림 그대로';
+    cell.append(tag, pic, cap, chg); cells.append(cell);
+    cellRefs.push({ cell, pic, cv: c2, it });
+  }
+  // 찍기 모드: 칸마다 바꾸는 것을 아래에 목록으로
+  const sl = $('#shotList'); sl.textContent = '';
+  if (SHOT) sheetFrames().forEach((it, n) => {
+    if (it.seq === 'idle') return;
+    const p = el('p', 't-caption'); p.append(el('b', 't-caption-strong', `${it.tag} ${it.f.name} — `), frameText(it.f) + ' ', el('span', 't-code', frameArgs(it.f)));
+    sl.append(p);
+  });
+  sizeCells();
+}
+function sizeCells() {
+  let z = S.zoom;
+  if (SHOT && +QS.get('z')) z = +QS.get('z');   // 점검용: 배율을 정해 찍는다 (1080 을 넘으면 넘친다)
+  else if (SHOT) {   // 1920×1080 에 가장 크게: 한 줄이면 폭으로, 넘치면 두 줄
+    const n = cellRefs.length, gap = 16, availW = 1920 - 96;
+    let best = 1;
+    for (let rows = 1; rows <= 2; rows++) {
+      const per = Math.ceil(n / rows);
+      const zw = Math.floor((availW - (per - 1) * gap) / (per * N));
+      const zh = Math.floor((1080 - 80 - 120 - 280 - rows * 90) / (rows * N));
+      best = Math.max(best, Math.min(zw, zh, 12));
+    }
+    z = best;
+  }
+  const u = devDot(z);
+  for (const r of cellRefs) {
+    r.pic.style.width = r.pic.style.height = `${N * u}px`;
+    r.cv.style.width = r.cv.style.height = `${N * u}px`;
+    r.cell.style.width = `${Math.max(N * u, SHOT ? 0 : 220)}px`;
+    r.pic.style.backgroundImage = `repeating-conic-gradient(var(--check-a) 0 25%, var(--check-b) 0 50%)`;
+    r.pic.style.backgroundSize = `${8 * u}px ${8 * u}px`;
+    const gx = r.pic.querySelector('.gx'), gy = r.pic.querySelector('.gy');
+    gx.style.left = `${FOOT_X * u}px`; gx.style.width = `${u}px`; gx.style.top = `${N * u}px`; gx.style.height = `${Math.max(6, 2 * u)}px`;
+    gy.style.top = `${N * u}px`; gy.style.height = `${Math.max(2, u / 3)}px`;
+  }
+  $('#sheet').classList.toggle('show-guides', S.guides);
+}
+function markNow(cf) {
+  for (const r of cellRefs) r.cell.classList.toggle('is-now', r.it.seq === cf.seq && r.it.i === cf.i);
+}
+
+/* ---------- 조작 ---------- */
+function seg(text, pressed, on, key) {
+  const b = el('button', 'seg t-caption'); b.type = 'button';
+  if (key) b.append(el('span', 't-code', key));
+  b.append(text); b.setAttribute('aria-pressed', String(!!pressed)); b.addEventListener('click', on); return b;
+}
+function buildOpts() {
+  const nav = $('#opts'); nav.textContent = '';
+  OPT_IDS.forEach((id, n) => {
+    const o = OPTS[id], b = el('button', 'opt'); b.type = 'button';
+    b.append(el('span', 't-label', o.key), el('span', 't-body-strong', o.name));
+    b.setAttribute('aria-pressed', String(S.opt === id));
+    b.title = `${n + 1}`;
+    b.addEventListener('click', () => setOpt(id));
+    nav.append(b);
+  });
+}
+function buildCtrls() {
+  const put = (id, items) => { const row = $(id); [...row.children].slice(1).forEach((c) => c.remove()); items.forEach((b) => row.append(b)); };
+  put('#rowOutfit', [seg('실험실', S.outfit === 'lab', () => { S.outfit = 'lab'; refresh(); }), seg('사무실', S.outfit === 'office', () => { S.outfit = 'office'; refresh(); })]);
+  put('#rowRoom', [seg('사무실', S.room === 'office', () => { S.room = 'office'; refresh(); }), seg('압착실', S.room === 'press', () => { S.room = 'press'; refresh(); })]);
+  put('#rowSpeed', [
+    ...[0.5, 1, 2].map((v) => seg(`×${v}`, S.speed === v, () => { S.speed = v; refresh(); })),
+    seg('박자도 같이', S.beatFollow, () => { S.beatFollow = !S.beatFollow; refresh(); }),
+  ]);
+  const o = OPTS[S.opt];
+  const ssb = seg('시작·멈춤 칸', S.startStop, () => { S.startStop = !S.startStop; refresh(); });
+  if (!o.start.length && !o.stop.length) ssb.disabled = true;
+  const db = seg('발먼지', S.dust && o.dust, () => { S.dust = !S.dust; refresh(); });
+  if (!o.dust) db.disabled = true;
+  put('#rowOpts', [ssb, db, seg('방 크게', S.big, () => { S.big = !S.big; refresh(); }, 'F')]);
+  const zr = $('#rowZoom'); zr.textContent = '';
+  zr.append(seg('6배', S.zoom === 6, () => { S.zoom = 6; refresh(); }), seg('12배', S.zoom === 12, () => { S.zoom = 12; refresh(); }), seg('칸·발 기준점', S.guides, () => { S.guides = !S.guides; refresh(); }));
+  $('#goBtn').textContent = S.auto ? '멈춤' : '걷기 (왕복)';
+}
+function fillCard() {
+  const o = OPTS[S.opt];
+  $('#oName').textContent = `${o.key} ${o.name}`;
+  $('#oWhy').textContent = o.why;
+  const lm = loopMs(o);
+  $('#oFrames').textContent = `걷기 ${o.loop.length}칸${o.start.length ? ` · 시작 ${o.start.length}` : ''}${o.stop.length ? ` · 멈춤 ${o.stop.length}` : ''}`;
+  $('#oBeat').textContent = `${o.fps}칸/초 · 한 바퀴 ${(lm / 1000).toFixed(2)}초 · 걸음 ${(SPEED * lm / 2000).toFixed(0)}도트`;
+  const st = o.start.map((f) => f.name).join(' → '), sp = o.stop.map((f) => f.name).join(' → ');
+  $('#oStartStop').textContent = (st || sp) ? `${st ? '시작: ' + st : '시작 칸 없음'} · ${sp ? '멈춤: ' + sp : '멈춤 칸 없음'}` : '없음 — 지금 게임처럼 바로 걷고 바로 선다';
+  $('#oGood').textContent = '좋은 점 — ' + o.good;
+  $('#oBad').textContent = '한계 — ' + o.bad;
+}
+function setOpt(id) { if (!OPTS[id]) return; S.opt = id; if (WK.mode !== 'idle') { WK.mode = 'walk'; WK.t = 0; } refresh(); }
+function refresh() {
+  board.classList.toggle('is-big', S.big);
+  buildOpts(); buildCtrls(); fillCard(); buildSheet(); layout();
+}
+$('#goBtn').addEventListener('click', () => { S.auto = !S.auto; if (!S.auto) WK.target = null; else WK.wait = 0; buildCtrls(); });
+const slot = $('#stageSlot');
+slot.addEventListener('pointerdown', (e) => {
+  const r = stage.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * 320;
+  if (x < 0 || x > 320) return;
+  S.auto = false; WK.target = Math.max(RANGE[0], Math.min(RANGE[1], Math.round(x))); buildCtrls();
+});
+const held = new Set();
+function keyDir() { return (held.has('r') ? 1 : 0) - (held.has('l') ? 1 : 0); }
+addEventListener('keydown', (e) => {
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') { held.add('l'); S.auto = false; buildCtrls(); e.preventDefault(); }
+  else if (k === 'arrowright' || k === 'd') { held.add('r'); S.auto = false; buildCtrls(); e.preventDefault(); }
+  else if (k === ' ') { $('#goBtn').click(); e.preventDefault(); }
+  else if (/^[1-5]$/.test(k)) setOpt(OPT_IDS[+k - 1]);
+  else if (k === 'o') { S.outfit = S.outfit === 'lab' ? 'office' : 'lab'; refresh(); }
+  else if (k === 'r') { S.room = S.room === 'office' ? 'press' : 'office'; refresh(); }
+  else if (k === 'f') { S.big = !S.big; refresh(); }
+  WK.keyDir = keyDir();
+});
+addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') held.delete('l');
+  if (k === 'arrowright' || k === 'd') held.delete('r');
+  WK.keyDir = keyDir();
+});
+addEventListener('blur', () => { held.clear(); WK.keyDir = 0; });
+addEventListener('resize', layout);
+
+/* ---------- 시작 ---------- */
+let last = 0;
+function frameLoop(now) {
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+  const cf = step(dt);
+  drawStage(cf.f); markNow(cf);
+  const o = OPTS[S.opt];
+  $('#now').textContent = '';
+  const b = el('b', null, WK.mode === 'idle' ? '대기' : cf.seq === 'loop' ? `걷기 ${cf.i + 1}/${o.loop.length}` : cf.seq === 'start' ? '시작' : '멈춤');
+  $('#now').append('지금 ', b, ` · ${cf.f.name} · x ${Math.round(WK.x)}`);
+  requestAnimationFrame(frameLoop);
+}
+Promise.all(Object.keys(IMG).map(load)).then(async () => {
+  IDLE.lab = readPixels(imgs.worker_lab); IDLE.office = readPixels(imgs.worker_office);
+  refresh();
+  if (SHOT) {
+    const o = OPTS[S.opt];
+    $('#ttl').textContent = `${o.key} ${o.name} — 1배 칸 시트`;
+    const lm = loopMs(o);
+    $('#sub').textContent = `${S.outfit === 'lab' ? '실험실' : '사무실'} 복장 · 걷기 ${o.loop.length}칸 · ${o.fps}칸/초 · 한 바퀴 ${(lm / 1000).toFixed(2)}초 · 걷는 속도 72도트/초 · 칸 48×48, 빨간 선 = 발 기준점 x 24 · 마지막 줄 y 47`;
+    drawStage(IDLE_FRAME);
+    try { await document.fonts.ready; } catch (e) { /* 글꼴 없이도 그린다 */ }
+    layout();
+    document.documentElement.dataset.ready = '1';
+    return;
+  }
+  requestAnimationFrame(frameLoop);
+  try { await document.fonts.ready; } catch (e) { /* 글꼴 없이도 돈다 */ }
+  layout();
+  document.documentElement.dataset.ready = '1';
+}).catch((e) => { document.body.prepend(el('p', 't-body', '그림을 불러오지 못했다: ' + e)); });
+})();
+</script>
