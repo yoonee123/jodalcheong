@@ -12,8 +12,8 @@ namespace Jodal.PressLab.Room
     // 요청서 요약 한 줄(품명·규격 · 예정가격 · 합격기준) · 업체 한 곳의 서류(갈색 머리: 이름 · n/3 · 선정 버튼, 여섯 줄 — 값은 한 줄씩) · 함정 체크리스트,
     // 집게 양옆 빈자리에 남은 시험 · 경고 칩, 클립보드 오른쪽 판 밑에 색인 탭 셋("세 업체 한눈에 · 예정가격 대비" — 업체 이름 · % 만. 입찰한 컴퓨터는 종이에만, 사용자),
     // 오른쪽 열에 "시험을 시작하면 남은 시험 −1" 과 버튼 넷(AI 분석 · 시험하기 · 시험 없이 승인 · 닫기, 높이 84).
-    // 앞 장은 탭 누르기 · ←→(↑↓) · 클립보드를 옆으로 튕기기로 바꾸고, 업체를 고르면 그 장이 앞으로 온다. 장을 바꾸면 집게가 들리고 지금 종이가 위로 빠진 뒤
-    // 다음 종이가 내려와 집게에 물린다 (11/06 통합 중 사용자 결정 — 효과 초안 1안 "집게 열고 갈아 끼우기", 1.02초 · 30fps. 아래 "종이 갈아 끼우기")
+    // 앞 장은 탭 누르기 · ←→(↑↓) · 클립보드를 옆으로 튕기기로 바꾸고, 업체를 고르면 그 장이 앞으로 온다. 장을 바꾸면 집게가 들리고 지금 종이가 집게 밑을 지나 위로 빠진 뒤
+    // 다음 종이가 내려와 집게에 물린다 (11/06 통합 중 사용자 결정 — 효과 초안 6안 "집게째 위로", 1.02초 · 40fps. 아래 "종이 갈아 끼우기")
     // 업체 수 · 칸 · 함정 · 판정 · 시험 횟수 규칙과 버튼 동작은 그대로다 (Screens P02 표 · T-041 구현 줄).
     // 디자이너 완성본이 오면: 그림은 clipboardArt 한 칸(씬 메뉴가 연결)에서만 불러온다 — 같은 파일명으로 덮어쓰면 그대로 들어오고,
     // 크기 · 종이 자리 · 집게 자리가 바뀌면 아래 "그림에 매인 값" 만 고친다
@@ -26,7 +26,15 @@ namespace Jodal.PressLab.Room
         const int ArtScale = 6;                                             // 1080p 에서 도트 1 = 6px (방과 같은 배율)
         static readonly Vector2Int ArtDots = new Vector2Int(124, 178);      // 그림이 없을 때의 크기
         static readonly RectInt PaperDots = new RectInt(7, 12, 108, 154);   // 맨 위 종이 (도트 7~114 × 12~165) → 648×924
-        static readonly RectInt ClipDots = new RectInt(36, 12, 52, 13);     // 종이 위에 걸친 집게 (도트 36~87 × 12~24) — 종이를 그 위에 그리므로 집게를 떼어 다시 얹는다
+        static readonly RectInt ClipDots = new RectInt(36, 12, 52, 13);     // 종이에 걸친 집게 물림쇠 (도트 36~87 × 12~24) — 종이를 그 위에 그리므로 집게를 떼어 다시 얹는다
+        // 종이 위 끝보다 위의 집게 고리 · 가로대 (도트 줄 0~11): 줄마다 집게가 차지한 x 처음~끝. 갈아 끼울 때 종이가 이 밑으로 빠지고 들어온다.
+        // 판 테두리 · 종이 테두리와 같은 색 칸이 있어 그림에서 가르지 못하므로 적어 둔다 (물림쇠는 종이 색이 아닌 칸으로 가른다)
+        static readonly Vector2Int[] ClipTopSpans =
+        {
+            new Vector2Int(58, 65), new Vector2Int(57, 66),
+            new Vector2Int(56, 67), new Vector2Int(56, 67), new Vector2Int(56, 67), new Vector2Int(56, 67), new Vector2Int(56, 67), new Vector2Int(56, 67),
+            new Vector2Int(43, 80), new Vector2Int(43, 80), new Vector2Int(43, 80), new Vector2Int(43, 80),
+        };
         static readonly Color32 ArtPaper = new Color32(0xf7, 0xf6, 0xf1, 0xff);   // 그림의 맨 위 종이 색 (집게 줄 양 끝 밖의 종이 칸을 비울 때)
         const float PaperTop = 84, PaperSide = 18, PaperBottom = 18;        // 종이 글 여백 — 위는 집게(도트 8~24)가 덮는 자리 아래부터
         const float ZoneY = 5, ZoneLeftX = 10, ZoneLeftW = 152, ZoneRightX = 494, ZoneRightW = 144;    // 집게 양옆 빈자리의 칩 (종이 안 x 0~174 · 486~648)
@@ -39,10 +47,11 @@ namespace Jodal.PressLab.Room
         // 대화창 위 끝에 걸친 건너뛰기(왼쪽 끝 약 1547)에 닿지 않게 폭을 380 으로 줄인다. 클립보드 · 대화창은 그대로
         const float PracticeActsBottom = RoomUI.DialogTop + 8, PracticeActsW = 380;
 
-        // ---- 종이 갈아 끼우기 (11/06 사용자 결정: 효과 초안 1안 · 30fps — 초안 아티팩트 "업체 장 넘김 효과") ----
-        // ① 집게가 2도트 들린다 ② 지금 종이가 점점 빨라지며 위로 빠지고 흐려진다 ③ 다음 종이가 위에서 내려와 천천히 자리를 잡는다 ④ 집게가 닫히며 1도트 눌렸다 돌아온다.
-        // 단계마다 (시간 초, 키 값 px — 위가 −). 시간은 사용자가 "두 배로" 뒤 "딱 그 중간으로" 맞춘 값 (모두 1.02초). 초당 30장만 그린다 (사용자 확정값)
-        const float SwapFps = 30;
+        // ---- 종이 갈아 끼우기 (11/06 사용자 결정: 효과 초안 1안을 고친 6안 "집게째 위로" · 40fps — 초안 아티팩트 "업체 장 넘김 효과") ----
+        // ① 집게 물림쇠가 2도트 들린다 ② 지금 종이가 점점 빨라지며 위로 빠지고 흐려진다 ③ 다음 종이가 위에서 내려와 천천히 자리를 잡는다 ④ 물림쇠가 닫히며 1도트 눌렸다 돌아온다.
+        // 집게(고리 · 가로대 · 물림쇠)는 늘 종이 위 — 종이가 집게 밑을 지나간다 (1안은 물림쇠만 위라 빠지는 종이가 고리 · 가로대를 덮었다, 사용자 "연결부가 보이는게 별로").
+        // 단계마다 (시간 초, 키 값 px — 위가 −). 시간은 사용자가 "두 배로" 뒤 "딱 그 중간으로" 맞춘 값 (모두 1.02초). 초당 40장만 그린다 (사용자 확정값)
+        const float SwapFps = 40;
         const float ClipUpTime = 0.18f, PaperOutTime = 0.33f, PaperInTime = 0.33f, ClipDownTime = 0.18f;
         static readonly float[] ClipUpKeys = { 0, -6, -12 }, PaperOutKeys = { 0, -48, -150, -330 }, PaperInKeys = { -330, -300, -120, -24, 0 }, ClipDownKeys = { -12, 6, 0 };
 
@@ -153,7 +162,7 @@ namespace Jodal.PressLab.Room
             flick.Flicked += TurnSheet;
 
             page = BuildPage();
-            BuildClipJaw();
+            BuildClip();
 
             // 집게 양옆 빈자리: 남은 시험(9) · 경고(10) 작은 어두운 칩
             var px = PaperDots.x * ArtScale;
@@ -162,36 +171,52 @@ namespace Jodal.PressLab.Room
             clipWarn = Chip(px + ZoneRightX, py + ZoneY, ZoneRightW, "경고", out warnChip);
         }
 
-        // 종이 위 집게만 따로 떼어 종이 위에 다시 얹는다 (갈아 끼울 때 들렸다 닫힌다) — 줄마다 집게 양 끝 밖의 종이 색 칸은 비운다.
-        // 그림을 읽지 못하면 얹지 않는다 (종이가 집게 아래쪽을 덮어 보인다)
-        void BuildClipJaw()
+        // 집게를 그림에서 떼어 종이 위에 다시 얹는다 — 고리 · 가로대(가만히)와 그 위의 물림쇠(갈아 끼울 때 들렸다 닫힌다).
+        // 종이가 집게 전체의 밑으로 지나가므로 빠지고 들어오는 종이가 집게를 가르지 않는다. 그림을 읽지 못하면 얹지 않는다 (종이가 집게 아래쪽을 덮어 보인다)
+        void BuildClip()
         {
             if (clipboardArt == null) return;
             Color32[] src;
             try { src = clipboardArt.GetPixels32(); }
             catch (UnityException) { return; }      // Read/Write 가 꺼진 그림
-            int w = ClipDots.width, h = ClipDots.height, aw = clipboardArt.width, ah = clipboardArt.height;
+            var top = new RectInt(ClipDots.x, 0, ClipDots.width, ClipTopSpans.Length);
+            ClipPiece("Clip Top", src, top, y => ClipTopSpans[y]);
+            clipJaw = ClipPiece("Clip Jaw", src, ClipDots, y => PaperlessSpan(src, y));
+            clipJawHome = clipJaw.anchoredPosition;
+        }
+
+        // 그림의 dots 칸을 떼어 판 위 같은 자리에 얹는다. 줄마다 span(그림 줄) 의 x 처음~끝(도트) 밖은 비운다
+        RectTransform ClipPiece(string name, Color32[] src, RectInt dots, System.Func<int, Vector2Int> span)
+        {
+            int w = dots.width, h = dots.height, aw = clipboardArt.width, ah = clipboardArt.height;
             var px = new Color32[w * h];
             for (var y = 0; y < h; y++)
             {
-                var row = (ah - 1 - (ClipDots.y + y)) * aw + ClipDots.x;       // 텍스처는 아래 줄이 0
-                int a = -1, b = -1;
-                for (var x = 0; x < w; x++)
-                    if (!SameColor(src[row + x], ArtPaper)) { if (a < 0) a = x; b = x; }
+                var row = (ah - 1 - (dots.y + y)) * aw + dots.x;       // 텍스처는 아래 줄이 0
+                var s = span(dots.y + y);
                 for (var x = 0; x < w; x++)
                 {
                     var c = src[row + x];
-                    if (a < 0 || x < a || x > b) c.a = 0;
+                    if (dots.x + x < s.x || dots.x + x > s.y) c.a = 0;
                     px[(h - 1 - y) * w + x] = c;
                 }
             }
-            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Clipboard Clip" };
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Clipboard " + name };
             tex.SetPixels32(px);
             tex.Apply(false, true);
-            var img = UiKit.Box("Clip", board, Color.white);
+            var img = UiKit.Box(name, board, Color.white);
             img.sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
-            clipJaw = TopLeft(img.rectTransform, ClipDots.x * ArtScale, ClipDots.y * ArtScale, w * ArtScale, h * ArtScale);
-            clipJawHome = clipJaw.anchoredPosition;
+            return TopLeft(img.rectTransform, dots.x * ArtScale, dots.y * ArtScale, w * ArtScale, h * ArtScale);
+        }
+
+        // 종이에 걸친 줄 y 에서 집게 칸: 물림쇠 자리 안 종이 색이 아닌 칸의 처음~끝 (없으면 빈 줄)
+        Vector2Int PaperlessSpan(Color32[] src, int y)
+        {
+            var row = (clipboardArt.height - 1 - y) * clipboardArt.width;
+            int a = -1, b = -2;
+            for (var x = ClipDots.x; x < ClipDots.xMax; x++)
+                if (!SameColor(src[row + x], ArtPaper)) { if (a < 0) a = x; b = x; }
+            return new Vector2Int(a, b);
         }
 
         static bool SameColor(Color32 a, Color32 b) => a.a > 0 && a.r == b.r && a.g == b.g && a.b == b.b;
@@ -479,7 +504,7 @@ namespace Jodal.PressLab.Room
             while (true)
             {
                 var el = Time.unscaledTime - t0;
-                var frame = Mathf.FloorToInt(el * SwapFps);         // 초당 30장만 그린다 (사용자 확정값)
+                var frame = Mathf.FloorToInt(el * SwapFps);         // 초당 40장만 그린다 (사용자 확정값)
                 if (frame != shown || el >= total)
                 {
                     shown = frame;
