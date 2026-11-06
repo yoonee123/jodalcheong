@@ -204,7 +204,7 @@ namespace Jodal.PressLab
                     ShatterFx();
                     phase = Phase.Done;
                     ended = true;
-                    Status = $"{cm} cm · 규격 높이를 {Tries}번 놓치고 안전모가 깨졌어요. 시험 실패예요";
+                    Status = $"{cm} cm · 세 번 놓쳐서 안전모가 깨졌어요. 시험 실패예요";
                     RaiseGaveUp("시험 실패 — 안전모가 깨졌어요. 횟수는 돌아오지 않아요");
                     return;
                 }
@@ -232,7 +232,7 @@ namespace Jodal.PressLab
                 ended = true;
                 bigHit = false;
                 flinchT = 0.5f;
-                Status = $"{cm} cm · 규격 높이를 {Tries}번 놓쳤어요. 시험 실패예요";
+                Status = $"{cm} cm · 규격 높이를 세 번 놓쳤어요. 시험 실패예요";
                 RaiseGaveUp("시험 실패 — 규격 높이를 세 번 놓쳤어요. 횟수는 돌아오지 않아요");
                 return;
             }

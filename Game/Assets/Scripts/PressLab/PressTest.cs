@@ -345,7 +345,7 @@ namespace Jodal.PressLab
             bay.ThrowSample(reduceMotion);
             cam.AddShake(0.7f);
             flinchT = 0.7f;
-            Status = Used >= Tries ? "과부하로 시료가 튀었어요. 시도를 다 써서 시험 실패예요" : $"과부하로 시료가 튀었어요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
+            Status = Used >= Tries ? "과부하로 시료가 튀었어요. 시험 실패예요" : $"과부하로 시료가 튀었어요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
         }
 
         // 초록 띠 밖(느림 · 조금 빠름)이 1.5초 이어졌다: 그 시도는 실패. 하중이 빠지고 램이 올라간 뒤 시료를 다시 올린다 (과부하와 같은 흐름, 시료는 튀지 않는다)
@@ -358,7 +358,8 @@ namespace Jodal.PressLab
             overT = ReloadWait;
             cam.ShakeAtLeast(0.25f);
             flinchT = 0.5f;
-            Status = Used >= Tries ? "가압이 고르지 않아요. 시도를 다 써서 시험 실패예요" : $"가압이 고르지 않아요. 하중이 빠져 시료를 다시 올려요 (시도 {Used}/{Tries})";
+            // 상태 한 줄이 두 줄로 넘어가지 않게 과부하 문구와 같은 길이로 (제어반 높이가 출렁이지 않게)
+            Status = Used >= Tries ? "가압이 고르지 않아요. 시험 실패예요" : $"가압이 고르지 않아요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
         }
 
         void Pass()
