@@ -661,6 +661,9 @@ namespace Jodal.PressLab.Room
                     else if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) ApproveWithoutTest();
                     else if (kb.aKey.wasPressedThisFrame) UseAi();
                     else if (enter) TestFromClipboard();
+                    // 업체 장 넘기기 (T-051 B 안 — P01 묶음과 같은 ←↑ 앞 장 · →↓ 다음 장, 끝 장에서 멈춘다)
+                    else if (kb.leftArrowKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) ui.TurnSheet(-1);
+                    else if (kb.rightArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) ui.TurnSheet(1);
                     break;
 
                 case Phase.Test:

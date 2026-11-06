@@ -60,6 +60,7 @@ namespace Jodal.PressLab.Room
         public string Promotion => promoGroup.gameObject.activeSelf ? promoText.text : null;
         public bool SheetOpen => RequestOpen || VerdictOpen || ResultOpen;
         public bool TouchOnly => !showKeys;     // 키보드가 없는 기기 (머리 위 [E]·키 표시를 숨기고, 0일차 입력 표시는 손가락 그림)
+        public float Scale => scaler.scaleFactor;   // 화면 픽셀 → 1080p px 배율 (튕기기 거리)
 
         // 0일차 연수 중 (RoomGame 이 정한다): 펼침 창 P01·P02·P04 를 대화창 위로 올리고, 쌓이지 않는 값을 흐리게 한다 (Screens 2.6, GameDesign 3.10)
         public bool Practice { get; set; }
@@ -329,7 +330,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 판 하나를 누르는 버튼으로 (UiKit.Button 과 같은 색 반응, 화살표 이동 없음)
-        static Button Clickable(Image img, Action onClick)
+        internal static Button Clickable(Image img, Action onClick)
         {
             img.raycastTarget = true;
             var b = img.gameObject.AddComponent<Button>();
@@ -366,7 +367,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 틀 밖(화면 끝)까지 덮는다 (시안 .dim inset −6000)
-        static void Cover(RectTransform rt)
+        internal static void Cover(RectTransform rt)
         {
             UiKit.Stretch(rt);
             rt.offsetMin = new Vector2(-4000, -4000);

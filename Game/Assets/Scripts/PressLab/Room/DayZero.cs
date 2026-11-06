@@ -90,20 +90,23 @@ namespace Jodal.PressLab.Room
             // 업체 선정서 칸 읽기 (4판): 칸마다 뜻을 짚고 그 칸을 가리킨다
             new Line { Id = "sheet1", Text = "맨 위는 요청서 요약이에요. 예정가격은 미리 정해 둔 구매 금액, 합격기준은 시험에서 넘어야 할 선이에요.",
                 Marks = Mark(G(LabRoomUI.Part.Name, LabRoomUI.Part.Budget, LabRoomUI.Part.Criterion)) },
-            new Line { Id = "sheet2", Text = "오른쪽은 남은 시험 횟수와 경고예요. 연수 날에는 줄거나 쌓이지 않아요.", Marks = Mark(G(LabRoomUI.Part.Status)) },
-            new Line { Id = "sheet3", Text = "아래는 업체 세 곳의 서류예요. 입찰가는 업체가 써낸 가격이고, %는 예정가격에 견준 비율이에요.", Marks = Mark(G(LabRoomUI.Part.Bid)) },
+            // 세로 클립보드 B 안 (T-051): 남은 시험 · 경고는 집게 양옆 칩 둘, 업체는 한 장씩이라 % 를 견주는 줄 · 장을 넘겨야 하는 줄은 색인 탭도 짚는다
+            new Line { Id = "sheet2", Text = "오른쪽은 남은 시험 횟수와 경고예요. 연수 날에는 줄거나 쌓이지 않아요.", Marks = Mark(G(LabRoomUI.Part.Status), G(LabRoomUI.Part.Warn)) },
+            new Line { Id = "sheet3", Text = "아래는 업체 세 곳의 서류예요. 입찰가는 업체가 써낸 가격이고, %는 예정가격에 견준 비율이에요.",
+                Marks = Mark(G(LabRoomUI.Part.Bid), G(LabRoomUI.Part.Tabs)) },
             new Line { Id = "sheet4", Text = "제시 성능은 업체가 서류에 적은 성능, 생산 방식은 직접 만드는지 사다 파는지예요.",
                 Marks = Mark(G(LabRoomUI.Part.Perf, LabRoomUI.Part.Make)) },
             new Line { Id = "sheet5", Text = "중대재해는 일하다 난 큰 사고 기록, 납품 실적은 지금까지 납품한 건수, 입찰한 컴퓨터는 입찰서를 낸 컴퓨터예요.",
                 Marks = Mark(G(LabRoomUI.Part.Accident, LabRoomUI.Part.Record, LabRoomUI.Part.Computer)) },
             // 고르는 법 (4판): 함정 하나하나의 조건은 말하지 않고 함정 체크리스트(1일차부터)를 가리킨다
             new Line { Id = "how1", Text = "고를 때는 같은 줄끼리 세 업체를 견줘 봐요. 특히 입찰가·생산 방식·중대재해·입찰한 컴퓨터를 꼼꼼히 봐요.",
-                Marks = Mark(G(LabRoomUI.Part.Bid), G(LabRoomUI.Part.Make, LabRoomUI.Part.Accident), G(LabRoomUI.Part.Computer)) },
-            new Line { Id = "how2", Text = "표 아래 함정 체크리스트(1일차부터)에 걸리는 업체는 빼고, 남은 곳 중 입찰가가 가장 싼 곳을 골라요.", Marks = Mark(G(LabRoomUI.Part.Bid)) },
+                Marks = Mark(G(LabRoomUI.Part.Bid), G(LabRoomUI.Part.Make, LabRoomUI.Part.Accident), G(LabRoomUI.Part.Computer), G(LabRoomUI.Part.Tabs)) },
+            new Line { Id = "how2", Text = "표 아래 함정 체크리스트(1일차부터)에 걸리는 업체는 빼고, 남은 곳 중 입찰가가 가장 싼 곳을 골라요.",
+                Marks = Mark(G(LabRoomUI.Part.Bid), G(LabRoomUI.Part.Tabs)) },
             new Line { Id = "how3", Text = "제시 성능은 업체가 적은 값이에요. 합격기준을 넘어도 진짜인지는 시험으로 확인해요.",
                 Marks = Mark(G(LabRoomUI.Part.Criterion), G(LabRoomUI.Part.Perf)) },
             new Line { Id = "pick", Text = "오늘은 세 곳 모두 걸리는 데가 없어요. 그중 가장 싼 곳을 골라 보세요.", Need = Need.Pick, Allow = Act.Pick, Hint = PickHint,
-                Marks = Mark(G(LabRoomUI.Part.PickRow)) },
+                Marks = Mark(G(LabRoomUI.Part.PickRow), G(LabRoomUI.Part.Tabs)) },
             new Line { Id = "approve", Text = "시험 없이 바로 승인하는 버튼도 있어요. 오늘은 시험해 봐요.", Allow = Act.Pick, Marks = Mark(G(LabRoomUI.Part.Approve)) },
             // 12 · 12a (지시서 1-2 의 4): 시험하기는 창만 닫는다 — 감개까지는 직접 걸어간다
             new Line { Id = "testBtn", Text = "‘시험하기’를 누르면 창이 닫혀요.", Need = Need.TestButton, Allow = Act.TestButton | Act.Pick, Hint = TestHint,
