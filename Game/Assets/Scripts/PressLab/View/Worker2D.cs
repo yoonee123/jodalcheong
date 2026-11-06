@@ -25,7 +25,8 @@ namespace Jodal.PressLab
     // 플레이어 입력을 몸으로 연기하는 도트 직원 (FR-13).
     // 입력의 결과(하중·램·추·불꽃)는 시험이 즉시 만들고, 직원은 손잡이를 쫓아가고 몸을 천천히 기울이며 따라온다.
     // 디자이너 대기 그림(idle — 사무실 · 실험실 복장)이 연결돼 있으면 그 한 장을 찍고 지금 코드 효과(기울기 · 떨림 · 땀 · "!" · 음표)만 얹는다 (T-030, 11/05 사용자 결정 2).
-    // 걷기는 다리 줄을 번갈아 드는 코드 걷기, 앞을 보는 그림이라 좌우로 뒤집지 않는다 (WorkerSprite). 표정 · 동작 그림(T-036)이 오면 그 칸으로 바꾼다.
+    // 걷기는 G "반쯤 돌아 걷기"(T-052) — 걸을 때만 대기 그림을 가는 쪽으로 반쯤 돌려 다리를 내딛고, 발먼지를 띄운다 (WorkerSprite · WorkerWalk).
+    // 서 있을 때 · 시험 중(장비를 잡거나 힘줄 때) · 판정 뒤 동작은 앞모습 그대로다. 표정 · 동작 그림(T-036)이 오면 그 칸으로 바꾼다.
     // 그림이 없으면(옛 2D 시험실 씬) 시제품의 코드 도트 직원을 그린다.
     public sealed class Worker2D : MonoBehaviour
     {
@@ -40,6 +41,7 @@ namespace Jodal.PressLab
         PixelLayer layer;
         DotSheet sheet;
         float lean, clock;
+        readonly WorkerWalk walk = new WorkerWalk();
 
         public bool Arms { get => arms; set => arms = value; }
 
@@ -183,25 +185,32 @@ namespace Jodal.PressLab
             }
             var ln = Mathf.FloorToInt(lean + 0.5f);
 
-            int liftL = 0, liftR = 0, bob = 0;
-            if (Walking && eff == 0 && !hold) WorkerSprite.Step(t, out liftL, out liftR, out bob);
+            // 걷기 칸: 걸을 때만 반쯤 돈다. 장비를 잡거나 힘줄 때(시험 중)는 바로 앞모습 (WorkerWalk)
+            var can = eff == 0 && !hold;
+            walk.Tick(realDt, Walking && can, FaceLeft, can, FootX, floorY - 1);
             var hop = pose == WorkerPose.Joy ? -(Mathf.FloorToInt(t * 6) % 2) : 0;     // 기쁨: 통통 뛴다
             var jit = eff == 3 && o.Jitter && motion > 0.5f ? (UnityEngine.Random.value < 0.5f ? -1 : 0) : 0;
             int x = X - WorkerSprite.FootX + jit, y = floorY - WorkerSprite.Size + hop;
 
             var g = layer;
             g.Clear();
-            var useArms = arms && hold;
-            Vector2Int h1 = default, h2 = default;
-            if (hold)
+            if (walk.Cel(out var cel))
+                WorkerSprite.Paint(g, WorkerSprite.TurnBase(sheet, cel.Turn), x, y, cel, ln, false, walk.FaceLeft);
+            else
             {
-                h2 = new Vector2Int(o.Front.Value.x - shift, o.Front.Value.y);
-                h1 = o.Back.HasValue ? new Vector2Int(o.Back.Value.x - shift, o.Back.Value.y) : new Vector2Int(h2.x - 3, h2.y + 2);
+                var useArms = arms && hold;
+                Vector2Int h1 = default, h2 = default;
+                if (hold)
+                {
+                    h2 = new Vector2Int(o.Front.Value.x - shift, o.Front.Value.y);
+                    h1 = o.Back.HasValue ? new Vector2Int(o.Back.Value.x - shift, o.Back.Value.y) : new Vector2Int(h2.x - 3, h2.y + 2);
+                }
+                if (useArms) WorkerSprite.Arm(g, sheet, WorkerSprite.Shoulder(WorkerSprite.ShoulderL, x, y, 0, ln), h1);     // 뒷팔은 몸 뒤
+                WorkerSprite.Paint(g, sheet, x, y, 0, 0, 0, ln, useArms);
+                if (hold) o.Mid?.Invoke(g, h1, h2);     // 토치 · 감개 줄 손잡이 (몸 위, 앞팔 아래)
+                if (useArms) WorkerSprite.Arm(g, sheet, WorkerSprite.Shoulder(WorkerSprite.ShoulderR, x, y, 0, ln), h2);
             }
-            if (useArms) WorkerSprite.Arm(g, sheet, WorkerSprite.Shoulder(WorkerSprite.ShoulderL, x, y, bob, ln), h1);     // 뒷팔은 몸 뒤
-            WorkerSprite.Paint(g, sheet, x, y, liftL, liftR, bob, ln, useArms);
-            if (hold) o.Mid?.Invoke(g, h1, h2);     // 토치 · 감개 줄 손잡이 (몸 위, 앞팔 아래)
-            if (useArms) WorkerSprite.Arm(g, sheet, WorkerSprite.Shoulder(WorkerSprite.ShoulderR, x, y, bob, ln), h2);
+            walk.DrawDust(g, shift);     // 발먼지는 바닥(부모 좌표)에 남는다
 
             // 땀 (힘주기 2·3 · 우울 · 시험이 시킬 때): 머리 옆으로 흐른다
             if (eff >= 2 || pose == WorkerPose.Sad || o.Sweat)

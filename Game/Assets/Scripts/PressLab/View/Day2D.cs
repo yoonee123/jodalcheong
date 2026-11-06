@@ -16,14 +16,15 @@ namespace Jodal.PressLab
         public const int FloorY = 134;
         const int WorkerX = 52;                 // 직원 가운데 x: A4 상자(1080p 기준 x 580~1340) 왼쪽 빈 바닥
         public const int IconW = 28, IconH = 24;
-        static readonly RectInt WorkerBox = new RectInt(28, 77, 52, 63);     // 직원 층 (두 자세와 걷기 두 박자 모두 이 안에 든다)
+        static readonly RectInt WorkerBox = new RectInt(28, 77, 52, 63);     // 직원 층 (두 자세와 걷기 칸 모두 이 안에 든다)
 
         // S05 걸어 나가기 (GameDesign 3.6, 10/30 사용자 확정, 값은 초기값): 잠깐 선 뒤 왼쪽 화면 밖으로 걷는다.
-        // 걷기는 걷는 방 직원(Worker2D)과 같은 두 박자 — 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
+        // 걷기는 걷는 방 직원(Worker2D)과 같은 G "반쯤 돌아 걷기" + 발먼지 (T-052, WorkerSprite · WorkerWalk) — 왼쪽으로 반쯤 돌아 짐 상자를 든 채 걷는다.
+        // 코드 도트 직원(그림 없을 때)은 지금처럼 두 박자 — 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
         const float StandTime = 0.6f;           // 화면이 뜨고 걷기 시작할 때까지
         const float WalkSpeed = 48;             // 도트/초 (방은 72 — 짐을 들어 조금 느리게)
         const float OutX = -70;                 // 여기까지 가면 다 나갔다 (방 둘레 여유 50도트를 넘어, Screens 7장)
-        const float StepRate = 8;               // 걷기 박자 (초당, Worker2D 와 같다)
+        const float StepRate = 8;               // 코드 도트 직원의 걷기 박자 (초당)
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
         static readonly Color32 Ink = PixelLayer.Ink, Acc = PixelLayer.Hex(0xf2c94c);
@@ -37,8 +38,11 @@ namespace Jodal.PressLab
 
         PixelLayer joy;
         DotSheet sheet;
-        readonly PixelLayer[] box = new PixelLayer[3];     // 짐 상자 자세: 선 모습 · 걷기 두 박자 (그림: 왼발 · 오른발 들기, 코드 도트: 벌림 · 모음)
+        // 짐 상자 자세: 선 모습 · 걷기 칸들 (그림: 0 선 모습 + WorkerSprite.CelAt 칸마다 하나 — 왼쪽으로 반쯤 돈 칸, 코드 도트: 선 모습 · 벌림 · 모음)
+        PixelLayer[] box;
         Transform boxWalker;
+        PixelLayer dustLayer;                               // 발먼지 (바닥 줄 띠, 그림 직원만)
+        readonly WorkerWalk boxWalk = new WorkerWalk();
         readonly PixelLayer[] icons = new PixelLayer[4];
         Sprite[] poor, soon;
         Texture2D[] made;
@@ -76,15 +80,18 @@ namespace Jodal.PressLab
             sheet = DotSheet.Of(worker);
             boxWalker = new GameObject("Worker Box").transform;
             boxWalker.SetParent(transform, false);
-            string[] frames = sheet != null ? new[] { "Stand", "Step Left", "Step Right" } : new[] { "Stand", "Step Out", "Step In" };
             int[] strides = { 0, 1, -1 };
+            box = new PixelLayer[sheet != null ? 1 + WorkerSprite.CelCount : strides.Length];
             for (var i = 0; i < box.Length; i++)
             {
-                box[i] = PixelLayer.Create($"Worker Box {frames[i]}", boxWalker, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
-                if (sheet != null) PaintWorkerBoxSprite(box[i], sheet, WorkerX, i);
+                var name = i == 0 ? "Stand" : sheet != null ? $"Cel {i - 1}" : i == 1 ? "Step Out" : "Step In";
+                box[i] = PixelLayer.Create($"Worker Box {name}", boxWalker, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
+                if (sheet != null) PaintWorkerBoxSprite(box[i], sheet, WorkerX, i - 1);
                 else PaintWorkerBox(box[i], WorkerX, strides[i]);
                 box[i].Apply();
             }
+            if (sheet != null)
+                dustLayer = PixelLayer.Create("Worker Dust", transform, 0, FloorY - 8, W, 10, 2, material);
             joy = PixelLayer.Create("Worker Joy", transform, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
             if (sheet != null) PaintWorkerJoySprite(joy, sheet, WorkerX);
             else PaintWorkerJoy(joy, WorkerX);
@@ -113,6 +120,8 @@ namespace Jodal.PressLab
             pose = p;
             walkT = 0;
             walkedOut = false;
+            boxWalk.Reset();
+            DrawDust();
             PlaceBox(WorkerX, 0, false);
             joy.Renderer.enabled = p == Pose.Joy;
         }
@@ -120,7 +129,8 @@ namespace Jodal.PressLab
         void Update()
         {
             if (pose != Pose.Box || walkedOut) return;
-            walkT += Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+            var dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+            walkT += dt;
             var walk = walkT - StandTime;
             if (walk <= 0) return;
             var x = WorkerX - walk * WalkSpeed;
@@ -128,16 +138,27 @@ namespace Jodal.PressLab
             {
                 walkedOut = true;
                 foreach (var b in box) b.Renderer.enabled = false;
+                boxWalk.Reset();
+                DrawDust();
                 WalkedOut?.Invoke();
                 return;
             }
             if (sheet != null)
             {
-                // 걷는 방 직원과 같은 박자: 왼발 들기 · 모음 · 오른발 들기 · 모음 (WorkerSprite.Step)
-                var beat = Mathf.FloorToInt(walk * StepRate) % 4;
-                PlaceBox(x, beat == 0 ? 1 : beat == 2 ? 2 : 0, false);
+                // 걷는 방 직원과 같은 칸: 돌아보기 → 걷기 4칸 되풀이 (왼쪽으로 반쯤 돈 칸) + 발먼지
+                boxWalk.Tick(Mathf.Min(dt, walk), true, true, true, x, FloorY - 1);
+                PlaceBox(x, 1 + boxWalk.Index, false);
+                DrawDust();
             }
             else PlaceBox(x, Mathf.FloorToInt(walk * StepRate) % 2 == 0 ? 1 : 2, true);
+        }
+
+        void DrawDust()
+        {
+            if (dustLayer == null) return;
+            dustLayer.Clear();
+            boxWalk.DrawDust(dustLayer, 0);
+            dustLayer.Apply();
         }
 
         // 짐 상자 직원을 가운데 x 에 frame(0 선 모습 · 1 벌림 · 2 모음)으로 놓는다. faceLeft 면 좌우를 뒤집는다 (그림은 WorkerX 에 오른쪽을 보고 그려져 있다)
@@ -273,13 +294,19 @@ namespace Jodal.PressLab
 
         static readonly Color32 SweatDrop = PixelLayer.Hex(0x8cc4e8);      // 팔레트 v2
 
-        // S05: 대기 그림 앞 허리에 짐 상자(지금 코드 그림)를 들고, 두 손은 상자 옆. 땀 한 방울. frame: 0 섬 · 1 왼발 들기 · 2 오른발 들기 (발을 들 때 몸이 1도트 올라간다)
-        static void PaintWorkerBoxSprite(PixelLayer g, DotSheet s, int wx, int frame)
+        // S05: 대기 그림 앞 허리에 짐 상자(지금 코드 그림)를 들고, 두 손은 상자 옆. 땀 한 방울.
+        // cel: −1 섬(앞모습), 아니면 걷기 칸 WorkerSprite.CelAt(cel) — 왼쪽으로 가므로 반쯤 돈 칸을 뒤집는다. 상자 · 손 · 땀은 뒤집지 않고 몸과 같이 오르내린다
+        static void PaintWorkerBoxSprite(PixelLayer g, DotSheet s, int wx, int cel)
         {
-            int liftL = frame == 1 ? 1 : 0, liftR = frame == 2 ? 1 : 0, bob = frame != 0 ? -1 : 0;
-            int x = wx - WorkerSprite.FootX, y = FloorY - WorkerSprite.Size;
+            int x = wx - WorkerSprite.FootX, y = FloorY - WorkerSprite.Size, bob = 0;
             var ink = WorkerSprite.Outline(s);
-            WorkerSprite.Paint(g, s, x, y, liftL, liftR, bob);
+            if (cel < 0) WorkerSprite.Paint(g, s, x, y);
+            else
+            {
+                var c = WorkerSprite.CelAt(cel);
+                WorkerSprite.Paint(g, WorkerSprite.TurnBase(s, c.Turn), x, y, c, 0, false, true);
+                bob = c.Bob;
+            }
             g.R(x + WorkerSprite.SweatRx, y + WorkerSprite.SweatY + 2 + bob, 1, 2, SweatDrop);
 
             // 상자 22×9 (아티팩트 목재 보관함 색) 와 삐져나온 짐: 화분 · 명패. 손이 있는 줄(허리 앞)

@@ -11,10 +11,12 @@ namespace Jodal.PressLab
         static readonly Dictionary<Texture2D, DotSheet> Cache = new Dictionary<Texture2D, DotSheet>();
 
         public readonly int W, H, Frames, FrameW;
+        public readonly string Name;    // 그림 파일 이름 (직원 복장 구분 — WorkerSprite.TurnBase)
         readonly Color32[] px;      // 위 줄부터
 
         DotSheet(Texture2D tex, int frames)
         {
+            Name = tex.name;
             W = tex.width;
             H = tex.height;
             Frames = Mathf.Max(1, frames);
@@ -23,6 +25,18 @@ namespace Jodal.PressLab
             px = new Color32[src.Length];
             for (var y = 0; y < H; y++) System.Array.Copy(src, (H - 1 - y) * W, px, y * W, W);
         }
+
+        DotSheet(string name, int w, int h, Color32[] topDown)
+        {
+            Name = name;
+            W = FrameW = w;
+            H = h;
+            Frames = 1;
+            px = topDown;
+        }
+
+        // 코드로 만든 한 칸 (위 줄부터 w×h). 디자이너 그림의 픽셀을 옮겨 만든 그림(직원 반쯤 돌기 바탕 — WorkerSprite.TurnBase)을 같은 방법으로 찍으려고 쓴다
+        public static DotSheet FromPixels(string name, int w, int h, Color32[] topDown) => new DotSheet(name, w, h, topDown);
 
         // 그림이 없거나 Read/Write 가 꺼져 있으면 null (그 물건은 그리지 않고 콘솔에 한 번 알린다)
         public static DotSheet Of(Texture2D tex, int frames = 1)
