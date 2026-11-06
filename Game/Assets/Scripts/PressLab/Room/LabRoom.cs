@@ -12,7 +12,7 @@ namespace Jodal.PressLab.Room
     // 바닥 y 134, 사무실 문 14,90, 클립보드 86,87, 장비는 그 오른쪽. 직원을 걸려 클립보드에서 업체를 고르고, 장비로 시험하거나 시험 없이 승인하면 판정서가 뜬다.
     // 판정을 닫으면 문으로 사무실(R01)에 돌아간다. 요청서·일차·점수는 RoomGame 이 갖고, 업체·판정 규칙은 Rules 다.
     // 0일차 연수(DayZero)에서는 그 줄이 쓰게 하는 것만 된다 (RoomGame.Lets — 막히면 대화창이 흔들린다). 시험 없이 승인 · 클립보드 닫기 · 시험 그만두기는 막고,
-    // 띠를 세 번 넘겨 시험 실패가 되면 대화창의 갈래 줄로 새 안전모를 올려 다시 한다 (RetryPractice).
+    // 규격 띠를 세 번 놓쳐 시험 실패가 되면 대화창의 갈래 줄로 새 안전모를 올려 다시 한다 (RetryPractice).
     // 좌표는 Figma 960×540 을 3으로 나눈 도트(320×180, 왼쪽 위 원점, 아래로 +y, 1유닛 = 1도트).
     public sealed class LabRoom : MonoBehaviour
     {
@@ -346,7 +346,7 @@ namespace Jodal.PressLab.Room
 
         string ConsoleItem => $"{spec.Name} · {spec.Size} · 합격기준 {spec.Criterion}";
 
-        // 0일차 갈래 (띠를 세 번 넘겨 깨졌을 때, 대화창 "새 안전모로 다시 해 봐요" 를 넘기면): 새 안전모를 올려 처음부터 (횟수는 줄지 않는다)
+        // 0일차 갈래 (규격 띠를 세 번 놓쳤을 때, 대화창 "새 안전모로 다시 해 봐요" 를 넘기면): 새 안전모를 올려 처음부터 (횟수는 줄지 않는다)
         public void RetryPractice()
         {
             if (!Career.Practice || round == null || round.Chosen == null) return;

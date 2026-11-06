@@ -9,7 +9,9 @@ namespace Jodal.PressLab
     //  - 레버 (옛 한 화면 씬 PressLabGame): 누르고 있는 동안 하중이 오른다
     //  - 밸브 핸들 (걷는 압착실, PressBay2D.Valve — T-044, 시안 Prototypes/screens/T01_press_pump.html 6판 확정): 방의 밸브 핸들이나 제어반 핸들을
     //    원을 그리며 돌린다. 돌리는 빠르기(바퀴/초)가 가압 속도이고, 바늘이 초록 띠 안에 있는 동안만 하중이 오른다(띠 안 5초면 기준).
-    //    느리면(회색) 하중이 새고, 조금 빠르면(주황) 멈추고, 너무 빠르면(빨강) 과부하가 쌓여 0.8초면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3·4장)
+    //    느리면(회색) 하중이 새고, 조금 빠르면(주황) 멈추고, 너무 빠르면(빨강) 과부하가 쌓여 0.8초면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3·4장).
+    //    시료에 닿은 뒤 처음 초록 띠에 든 뒤로 띠 밖(회색 — 손을 뗀 것 포함 · 주황 · 빨강)이 이어서 1.5초면 그 시도도 실패 — 하중이 빠지고 시료를 다시 올린다
+    //    (11/06 사용자 "느리거나 빨랐을 때 실패만 추가", T-053. 초록 띠 ±25% · 과부하 0.8초는 그대로)
     public sealed class PressTest : LabTest
     {
         public enum State { Idle, Loading, Ready, Contact, Broken, Over }
@@ -22,6 +24,7 @@ namespace Jodal.PressLab
         public const float Leak = 0.10f;        // 느리면 초당 기준의 이만큼 샌다
         public const float Smooth = 0.25f;      // 가압 속도를 고르게 하는 시간 상수 (초)
         public const float OverTime = 0.8f, OverCool = 0.8f;    // 빨강이면 초당 1 차고 아니면 초당 0.8 빠진다. 0.8초면 그 시도 실패
+        public const float DriftTime = 1.5f;    // 처음 초록 띠에 든 뒤로 띠 밖이 이만큼 이어지면 그 시도 실패 (⚠ 11/06 초기값 — 통합 3층에서 사용자가 해 보고 정한다)
         public const float RamAtTarget = 32;    // 목표 속도로 돌릴 때 램이 내려오는 도트/초 (시료에 닿기 전)
         const float Follow = 14;                // 방 핸들이 제어반 핸들을 뒤따르는 빠르기 (/초)
         const float DeadZone = 0.2f;            // 손가락이 핸들 반지름의 이 비율 안이면 각도를 세지 않는다
@@ -43,8 +46,8 @@ namespace Jodal.PressLab
         float breaking;
         float ramTop = PressBay2D.RamRest, ramVel, afterSlam, leverP;
         bool slammed, firstContact, held, ended;
-        float rate, turnAcc, turnAvg, spanAvg = 1f / 60, uiAng, roomAng, pacer, over, approach, overT;
-        bool roomGrab;
+        float rate, turnAcc, turnAvg, spanAvg = 1f / 60, uiAng, roomAng, pacer, over, approach, overT, drift;
+        bool roomGrab, steady, drifted;      // steady: 이 시료로 초록 띠에 한 번 들었다 · drifted: 마지막 실패가 벗어남이다 (아니면 과부하)
         float? grabLast;
 
         public State Current { get; private set; }
@@ -61,6 +64,7 @@ namespace Jodal.PressLab
         public float Rate => rate;                          // 가압 속도 (바퀴/초)
         public Zone RateZone => rate < BandLo ? Zone.Slow : rate <= BandHi ? Zone.Good : rate <= BandOver ? Zone.Fast : Zone.Over;
         public float OverFill => Mathf.Clamp01(over / OverTime);
+        public float DriftFill => Mathf.Clamp01(drift / DriftTime);     // 벗어남 막대 (초록 띠 밖이 이어진 시간)
         public float WheelAngle => uiAng;                   // 제어반 핸들 각도 (라디안, 시계 방향 +) — 손가락을 바로 따른다
         public float PacerPhase => pacer;                   // 속도 안내 점 (0~1 바퀴)
         public bool CanTurn => Valve && spec != null && !ended && (Current == State.Ready || Current == State.Contact) && bay.SamplePopped;
@@ -87,7 +91,7 @@ namespace Jodal.PressLab
             spec = s;
             breaking = breakingLoad;
             Load = 0; Passed = false; Mood = null; ended = false;
-            Used = 0; rate = 0; turnAcc = 0; turnAvg = 0; over = 0;
+            Used = 0; rate = 0; turnAcc = 0; turnAvg = 0; over = 0; drift = 0; steady = false; drifted = false;
             CancelJudge();
             Current = State.Loading;
             Status = "시료를 올리는 중";
@@ -101,7 +105,7 @@ namespace Jodal.PressLab
             bay.ClearDebris();
             spec = null;
             Load = 0; Passed = false; ended = false;
-            rate = 0; turnAcc = 0; turnAvg = 0; over = 0; roomGrab = false;
+            rate = 0; turnAcc = 0; turnAvg = 0; over = 0; drift = 0; steady = false; roomGrab = false;
             CancelJudge();
             ResetTime();
             Current = State.Idle;
@@ -248,6 +252,13 @@ namespace Jodal.PressLab
                 if (RateZone == Zone.Over) over += realDt;
                 else over = Mathf.Max(0, over - OverCool * realDt);
                 if (over >= OverTime) { Overload(); return; }
+                // 벗어남: 시료에 닿은 뒤 처음 초록 띠에 들면 세기 시작한다. 띠 안이면 0 으로, 밖이면 쌓인다
+                if (Current == State.Contact)
+                {
+                    if (RateZone == Zone.Good) { steady = true; drift = 0; }
+                    else if (steady) drift += realDt;
+                    if (drift >= DriftTime) { Drift(); return; }
+                }
             }
 
             switch (Current)
@@ -302,13 +313,14 @@ namespace Jodal.PressLab
 
                 case State.Over:
                     ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 60 * dt);
+                    Load = Mathf.Max(0, Load - spec.R * 2 * dt);     // 벗어남이면 하중이 빠진다 (과부하는 이미 0)
                     overT -= realDt;
                     if (overT > 0) break;
                     if (Used >= Tries)
                     {
                         ended = true;
                         Current = State.Idle;
-                        RaiseGaveUp("시험 실패 — 과부하로 시료가 튀었어요. 횟수는 돌아오지 않아요");
+                        RaiseGaveUp(drifted ? "시험 실패 — 가압이 고르지 않았어요. 횟수는 돌아오지 않아요" : "시험 실패 — 과부하로 시료가 튀었어요. 횟수는 돌아오지 않아요");
                     }
                     else
                     {
@@ -327,12 +339,26 @@ namespace Jodal.PressLab
         {
             Current = State.Over;
             Used++;
-            Load = 0; over = 0; rate = 0; turnAcc = 0; turnAvg = 0;
+            drifted = false;
+            Load = 0; over = 0; drift = 0; steady = false; rate = 0; turnAcc = 0; turnAvg = 0;
             overT = ReloadWait;
             bay.ThrowSample(reduceMotion);
             cam.AddShake(0.7f);
             flinchT = 0.7f;
-            Status = Used >= Tries ? $"{Tries}번 모두 과부하예요. 시험 실패예요" : $"과부하로 시료가 튀었어요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
+            Status = Used >= Tries ? "과부하로 시료가 튀었어요. 시도를 다 써서 시험 실패예요" : $"과부하로 시료가 튀었어요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
+        }
+
+        // 초록 띠 밖(느림 · 조금 빠름)이 1.5초 이어졌다: 그 시도는 실패. 하중이 빠지고 램이 올라간 뒤 시료를 다시 올린다 (과부하와 같은 흐름, 시료는 튀지 않는다)
+        void Drift()
+        {
+            Current = State.Over;
+            Used++;
+            drifted = true;
+            over = 0; drift = 0; steady = false; rate = 0; turnAcc = 0; turnAvg = 0;
+            overT = ReloadWait;
+            cam.ShakeAtLeast(0.25f);
+            flinchT = 0.5f;
+            Status = Used >= Tries ? "가압이 고르지 않아요. 시도를 다 써서 시험 실패예요" : $"가압이 고르지 않아요. 하중이 빠져 시료를 다시 올려요 (시도 {Used}/{Tries})";
         }
 
         void Pass()
@@ -402,7 +428,7 @@ namespace Jodal.PressLab
             if (ramTop > PressBay2D.RamRest + 0.5f) return;
             bay.ClearDebris();
             bay.SpawnSample(spec.Key);
-            Load = 0; Passed = false; slammed = false; firstContact = true; approach = 0;
+            Load = 0; Passed = false; slammed = false; firstContact = true; approach = 0; drift = 0; steady = false;
             Current = State.Ready;
             SampleReady?.Invoke();
         }

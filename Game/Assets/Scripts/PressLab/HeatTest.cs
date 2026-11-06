@@ -4,14 +4,15 @@ namespace Jodal.PressLab
 {
     // T03 내열 시험 (T-017, 시안 Prototypes/screens/R03-R04_labs.html 아티팩트 6판 — 10/30 사용자 "내열실은 픽스"). 움직이는 구역 따라가기:
     // 시험을 시작하면 토치가 계속 탄다(불꽃 버튼 없음 — 손가락 하나). 옷 위를 위아래로 오가는 표시 구역을 제어반 ▲▼ 로 따라간다.
-    // 구역 안이면 가열 시간이 차고, 벗어나면 초당 0.4초씩 식는다. 가스 12초 안에 5초를 채우면 끝, 못 채우면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3).
+    // 구역 안이면 가열 시간이 차고, 벗어나면 초당 0.4초씩 식는다. 가스 9초 안에 5초를 채우면 끝, 못 채우면 그 시도는 실패 — 한 시험에 3번 (GameDesign 3.3).
+    // 맞음은 구역 가운데 ±3° (11/06 사용자 "추천대로", T-053 ⚠ — 전 ±4.5° · 가스 12초. 구역 그림 12×10 · 움직임은 그대로)
     // 판정은 업체 방화복의 실제 성능(버티는 가열 시간 초)으로: 기준(5초) 이상이면 그을음만 남고 합격, 미만이면 가열 시간이 실제 성능에 닿는 순간 탄다 (브레인 ⚠ 초기안).
     // 겨눈 자리(조준 표시·불꽃 끝)는 ▲▼ 에 바로 따라오고, 직원 팔·토치는 16/초로 뒤따른다. 모든 값은 시안 맨 위 주석 HEAT 그대로 (초기값).
     public sealed class HeatTest : LabTest
     {
-        const float ZoneHalf = 4.5f, ZoneMin = -40, ZoneMax = -14, ZoneSpeed = 18, ZoneAccel = 40, ZoneStart = -27;
+        const float ZoneHalf = 3f, ZoneMin = -40, ZoneMax = -14, ZoneSpeed = 18, ZoneAccel = 40, ZoneStart = -27;
         const float HoldMin = 0.5f, HoldMax = 1.2f;
-        const float Gas = 12, Cool = 0.4f;
+        const float Gas = 9, Cool = 0.4f;
         const float Reach = 20, FlameLen = 31;
         const float AimMin = -70, AimMax = 40, StartAng = 10, RestAng = 24, AimSlow = 12, AimFast = 45, AimRamp = 0.5f, Follow = 16;
         const float HoleR = 6, HoleTime = 0.5f;

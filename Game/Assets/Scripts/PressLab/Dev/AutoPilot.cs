@@ -28,7 +28,8 @@ namespace Jodal.PressLab.Dev
         public bool shop = true;        // 상점에서 낙하 시험대 · 내열 토치 · AI 분석기, 이어서 시험 횟수를 산다
         public bool useAi = true;       // AI 분석기가 있으면 업체를 고르기 전에 쓴다
         public bool waitOnScreens;      // 걷는 방: 독립 화면(S02~S06)마다 멈추고 go 가 켜지면 넘어간다 (화면을 찍어 보려고)
-        public int dropOvers = 1;       // 낙하 시험마다 처음 이만큼은 띠를 넘겨 뗀다 (넘김 금 · 3이면 시험 실패)
+        public int dropOvers = 1;       // 낙하 시험마다 처음 이만큼은 띠를 넘겨 뗀다 (넘김 금 · 시도 하나 — 3이면 시험 실패)
+        public int dropShorts;          // 낙하 시험마다 (넘기기 전에) 처음 이만큼은 띠보다 낮게(60 cm 쯤) 뗀다 ("툭" · 시도 하나 — 11/06 T-053. 넘김과 합쳐 3이면 시험 실패)
         public float pressRate = PressTest.Target;     // 압착 핸들 빠르기 (바퀴/초). 0.85 넘게 주면 과부하
         public bool heatFollow = true;  // 끄면 내열 구역을 따라가지 않아 가스가 떨어진다 (시도 실패)
         public float labActual;         // 0 이 아니면 낙하·내열 요청서에서 고른 업체의 실제 성능을 기준의 이 배로 바꾼다 (미달 모습 확인용: 0.75 → 깨짐·탐)
@@ -39,7 +40,7 @@ namespace Jodal.PressLab.Dev
 
         PressLabGame game;
         RoomGame room;
-        int overs, shots;
+        int overs, shorts, shots;
         float testT = -1;
         bool letGo;
         readonly System.Collections.Generic.HashSet<Round> gaveUp = new System.Collections.Generic.HashSet<Round>();   // 시험 실패한 요청서는 다시 시험하지 않는다
@@ -101,9 +102,10 @@ namespace Jodal.PressLab.Dev
                     if (!d.CanPull) { lab.SetPull(false); letGo = false; break; }
                     if (letGo) { if (!d.Pulling) letGo = false; break; }     // 손을 뗀 것을 시험이 받을 때까지 기다린다
                     if (!d.Pulling) { lab.SetPull(true); break; }
-                    var over = overs < dropOvers;
-                    var release = over ? d.HeightCm > DropTest.SpecCm + DropTest.TolCm + 4 : d.InBand;
-                    if (release) { lab.SetPull(false); letGo = true; if (over) overs++; }
+                    var low = shorts < dropShorts;
+                    var over = !low && overs < dropOvers;
+                    var release = low ? d.HeightCm >= 60 : over ? d.HeightCm > DropTest.SpecCm + DropTest.TolCm + 4 : d.InBand;
+                    if (release) { lab.SetPull(false); letGo = true; if (low) shorts++; else if (over) overs++; }
                     break;
                 case HeatTest h:
                     var diff = (heatFollow ? h.ZoneAngle : 30) - h.AimAngle;
@@ -209,6 +211,7 @@ namespace Jodal.PressLab.Dev
                         {
                             case LabRoom.Phase.Walk:
                                 overs = 0;
+                                shorts = 0;
                                 lab.UseNow(r.Chosen == null || !test ? LabRoom.Spot.Clipboard : LabRoom.Spot.Equip);
                                 break;
                             case LabRoom.Phase.Clipboard:
@@ -278,7 +281,7 @@ namespace Jodal.PressLab.Dev
         string lastLine;
 
         // 0일차 연수 한 걸음: 그 줄이 시키는 입력을 한다 (넘기는 줄은 대화창 누르기 — 글자를 다 보인 뒤 다음 줄). 걷지 않고 물건 앞으로 옮겨 쓴다 (UseNow).
-        // 낙하 시험 손동작은 위의 Drive 가 한다 (dropOvers 를 3 으로 두면 띠를 세 번 넘겨 깨지는 갈래를 지나간다)
+        // 낙하 시험 손동작은 위의 Drive 가 한다 (dropOvers 를 3 으로 두면 띠를 세 번 넘겨 깨지는 갈래, dropShorts 를 3 으로 두면 세 번 낮게 놓치는 갈래를 지나간다)
         void DriveTraining()
         {
             var t = room.Tutorial;

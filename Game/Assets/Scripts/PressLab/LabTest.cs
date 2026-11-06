@@ -10,7 +10,7 @@ namespace Jodal.PressLab
     // 판정은 손동작이 아니라 업체 물품의 실제 성능(actual)과 합격기준으로만 한다 — 손동작은 시험이 제대로 됐는지만 바꾼다.
     public abstract class LabTest : MonoBehaviour
     {
-        public const int Tries = 3;     // 한 시험에 시도 (압착 과부하·내열 가스 다 씀·낙하 넘김, GameDesign 3.3 ⚠ 초기값)
+        public const int Tries = 3;     // 한 시험에 시도 (압착 과부하·벗어남 · 내열 가스 다 씀 · 낙하 띠 밖, GameDesign 3.3 ⚠ 초기값)
 
         [SerializeField] protected Worker2D worker;
         [SerializeField] protected PixelCamera cam;
@@ -27,7 +27,7 @@ namespace Jodal.PressLab
         public WorkerPose Pose => worker.Pose;
         public bool Flinching => flinchT > 0;
         public string Status { get; protected set; } = "";  // 제어반 상태 한 줄
-        public int Used { get; protected set; }             // 이 시험에서 실패한 시도 수 (낙하는 띠를 넘긴 수)
+        public int Used { get; protected set; }             // 이 시험에서 실패한 시도 수 (낙하는 띠 밖에서 뗀 수 — 11/06 T-053)
 
         public event Action<bool, string> Judged;   // 판정이 났다: 합격인가, 시험 도장 아래 글
         public event Action<string> GaveUp;         // 시도를 다 써서 시험 실패: 직원 말풍선 글

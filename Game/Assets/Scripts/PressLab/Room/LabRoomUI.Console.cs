@@ -7,7 +7,8 @@ namespace Jodal.PressLab.Room
 {
     // 시험 제어반 셋 (왼쪽 아래 여백 40 · 폭 620 — 세 시험이 같은 자리·크기). 같은 틀: 머리(실험실 색 칩 · 시험 이름 · 남은 시험) · 품목·합격기준 ·
     // 큰 숫자 · 상태 한 줄 · 그만두기(Esc). 시험마다 다른 칸:
-    //  - T01 압착 (시안 T01_press_pump.html 6판): 하중 막대(끝 = 기준 1.5배, 기준선 2/3) · 오른쪽 가압 속도 계기(반원 바늘, 초록 띠, 과부하 막대) ·
+    //  - T01 압착 (시안 T01_press_pump.html 6판): 하중 막대(끝 = 기준 1.5배, 기준선 2/3) · 오른쪽 가압 속도 계기(반원 바늘, 초록 띠, 과부하 막대,
+    //    그 아래 벗어남 막대 — 초록 띠 밖이 이어진 시간, 느리면 회색 · 빠르면 주황 (11/06 T-053, 시안에 없다)) ·
     //    밸브 핸들 칸(누른 채 원을 그리며 돌린다, 둘레의 속도 안내 점)
     //  - T02 낙하 (시안 R03-R04_labs.html 6판): 오른쪽 세로 게이지(0~150 cm, 규격 띠 97~103 cm) · [누르고 있으면 당기기]
     //  - T03 내열 (같은 시안): 가열 시간 막대(끝 = 기준) · ▲위로 ▼아래로 (누르고 있기)
@@ -39,7 +40,8 @@ namespace Jodal.PressLab.Room
             // 압착
             public PixelLayer Dial, Wheel;
             public Text RateText, CrankTitle, CrankSub;
-            public RectTransform OverFill;
+            public RectTransform OverFill, DriftFill;
+            public Image DriftFillImg;
             public CrankPad Crank;
             public Image CrankImg;
             public CanvasGroup CrankGroup;
@@ -186,6 +188,14 @@ namespace Jodal.PressLab.Room
             c.OverFill.offsetMin = new Vector2(3, 3);
             c.OverFill.offsetMax = new Vector2(-3, -3);
             c.OverFill.anchorMax = new Vector2(0, 1);
+            // 벗어남 막대: 과부하 막대와 같은 꼴, 바로 아래 (11/06 T-053 — 시료에 닿은 뒤 초록 띠 밖이 1.5초 이어지면 그 시도 실패)
+            var drift = UiKit.Plate("Drift", rate, UiKit.Panel2, 3, 0);
+            UiKit.Size(drift, prefW: 180, prefH: 14, minW: 180, minH: 14);
+            c.DriftFillImg = UiKit.Box("Fill", drift, UiKit.Warn);
+            c.DriftFill = UiKit.Stretch(c.DriftFillImg.rectTransform);
+            c.DriftFill.offsetMin = new Vector2(3, 3);
+            c.DriftFill.offsetMax = new Vector2(-3, -3);
+            c.DriftFill.anchorMax = new Vector2(0, 1);
 
             c.Sub = UiKit.Text(root, "", TextRole.Caption, UiKit.PanelMuted);
             c.Status = StatusLine(root);
@@ -316,6 +326,8 @@ namespace Jodal.PressLab.Room
             PaintDial(c.Dial, rate, rate > PressTest.BandOver);
             SetText(c.RateText, $"가압 속도 <color={UiKit.HexOf(UiKit.PanelInk)}>{rate:F1}</color> 바퀴/초");
             c.OverFill.anchorMax = new Vector2(t.OverFill, 1);
+            c.DriftFill.anchorMax = new Vector2(t.DriftFill, 1);
+            c.DriftFillImg.color = t.RateZone == PressTest.Zone.Slow ? UiKit.PanelMuted : UiKit.Warn;
             var can = t.CanTurn;
             PaintWheel(c.Wheel, t.WheelAngle, t.PacerPhase, can);
             c.CrankGroup.alpha = can ? 1 : 0.5f;
@@ -404,7 +416,7 @@ namespace Jodal.PressLab.Room
             var on = t.InBand;
             SetText(c.Value, t.HeightCm.ToString());
             c.Value.color = result == null ? (on ? lab : UiKit.Accent) : result.Value ? UiKit.Pass : UiKit.Fail;
-            SetText(c.Sub, $"규격 {DropTest.SpecCm} ±{DropTest.TolCm} cm · 넘김 {t.Used}/{LabTest.Tries}");
+            SetText(c.Sub, $"규격 {DropTest.SpecCm} ±{DropTest.TolCm} cm · 시도 {Mathf.Min(t.Used + 1, LabTest.Tries)}/{LabTest.Tries}");     // 띠 밖에서 떼면 한 번 (11/06 T-053 — 전 "넘김 n/3")
             var f = t.Fill;
             c.VFill.anchorMax = new Vector2(1, f);
             c.VFillImg.color = result == null ? UiKit.Accent : result.Value ? UiKit.Pass : UiKit.Fail;
