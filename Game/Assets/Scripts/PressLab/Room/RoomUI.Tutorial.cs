@@ -16,6 +16,8 @@ namespace Jodal.PressLab.Room
     public sealed partial class RoomUI
     {
         const float DlgLeft = 198, DlgW = 1524, DlgTestLeft = 700, DlgTestW = 1196, DlgBottom = 12, DlgMinH = 168, DlgSkipH = 64;
+        // 두 줄 대화창의 위 끝 (화면 아래에서, 1080p px) — 0일차 업체 선정서의 오른쪽 열은 이 위에 둔다 (T-051)
+        internal const float DialogTop = DlgBottom + DlgMinH;
         const float NarumiW = Narumi2D.W * Px, NarumiH = Narumi2D.H * Px;
         // 나르미가 서는 자리 (캔버스 왼쪽 x, 시안 선배와 같다): 사무실 210 · 실험실 210 · 낙하 시험 중 714 — 직원·펼침 창·제어반과 겹치지 않는 자리.
         // 사무실은 11/05 디자이너 배치로 팩스가 가운데(도트 84~108 = 504~648)로 와서 420 이면 "팩스까지 걸어가 볼까요" 줄에 팩스를 가린다 —

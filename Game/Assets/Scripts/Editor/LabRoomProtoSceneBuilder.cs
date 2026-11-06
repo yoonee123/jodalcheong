@@ -15,12 +15,13 @@ namespace Jodal.PressLab.EditorTools
     // 메뉴 이름은 앞 묶음 문서가 가리키는 그대로 둔다 ("사무실·압착실").
     // 렌더러·도트 머티리얼은 2D 시험실 씬 메뉴가 만들어 둔 것을 그대로 쓰고, 빌드 목록에는 넣지 않는다 (빌드 설정은 바꾸지 않는다).
     // 디자이너 그림(Assets/Art/Sprites — 11/05 넘김, T-030)은 여기서 사무실 · 압착실 · 직원 · 하루 앞뒤 화면 직원에 연결한다. 씬이 참조를 들고 있어 웹 빌드에도 들어간다.
+    // 업체 선정서 클립보드(Assets/Art/UI/ui_clipboard — T-051)는 실험실 창(LabRoomUI)에 연결한다.
     // 그림이 없는 것(낙하실 · 내열실 방 등)은 코드 그림으로 돈다.
     public static class LabRoomProtoSceneBuilder
     {
         const string ScenePath = "Assets/Scenes/LabRoomProto.unity";
         const string MaterialPath = "Assets/Materials/PixelUnlit.mat";
-        const string Sprites = "Assets/Art/Sprites/";
+        const string Sprites = "Assets/Art/Sprites/", UiArt = "Assets/Art/UI/";
         // 장비를 잡는 손 (지시서 1-2 의 6): 켜면 대기 그림의 늘어진 팔을 지우고 짧은 팔을 코드로 그려 장비에 닿게, 끄면 팔 없이 장비 옆에 선다
         const bool WorkerArms = true;
         // 제목 글꼴 (글자 역할 Hero·Title·Heading·Label, Screens 7장). 아직 없으면 제목도 본문 굵게로 돈다.
@@ -52,6 +53,8 @@ namespace Jodal.PressLab.EditorTools
             Assign(hud, "bodyBoldFont", bodyBold);
             Assign(hud, "numberFont", number);
             var labUi = uiGo.AddComponent<LabRoomUI>();
+            // 업체 선정서 클립보드 그림 (디자이너 세로 클립보드 — T-051. 완성본이 같은 파일명으로 오면 씬을 다시 만들기만 하면 된다)
+            Assign(labUi, "clipboardArt", Art("ui_clipboard", UiArt));
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.transform.SetParent(uiGo.transform, false);
 
@@ -206,10 +209,10 @@ namespace Jodal.PressLab.EditorTools
         }
 
         // 디자이너 그림 (없으면 null — 그 물건은 코드 그림으로 돈다 / 그리지 않는다)
-        static Texture2D Art(string name)
+        static Texture2D Art(string name, string folder = Sprites)
         {
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Sprites + name + ".png");
-            if (tex == null) Debug.LogWarning($"디자이너 그림이 없습니다: {Sprites}{name}.png");
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(folder + name + ".png");
+            if (tex == null) Debug.LogWarning($"디자이너 그림이 없습니다: {folder}{name}.png");
             else if (!tex.isReadable) Debug.LogError($"디자이너 그림의 Read/Write 가 꺼져 있습니다: {name}. Tools > 조달 검수 > 아트: 임포트 설정 다시 맞추기");
             return tex;
         }
