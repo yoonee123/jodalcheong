@@ -31,8 +31,9 @@ namespace Jodal.PressLab.Room
         const float BoardX = 370, BoardY = 6;                               // 클립보드 왼쪽 위
         const float TabTuck = 16, TabTop = 168, TabWidth = 340, TabSpace = 14;   // 색인 탭: 클립보드 오른쪽 끝에서 16 판 밑에 끼운다
         const float ActsGap = 40, ActsW = 400, ActsBottom = 40;             // 오른쪽 열: 클립보드 오른쪽 끝 + 40, 아래 끝 1040
-        // 0일차: 대화창(아래 끝 1068, 높이 168)과 건너뛰기가 오른쪽 열 아래를 덮는다 — 오른쪽 열만 건너뛰기 위로 올린다 (클립보드는 그대로)
-        const float PracticeActsBottom = RoomUI.DialogClear + 8;
+        // 0일차: 대화창(아래 끝 1068, 높이 168 — 업체 선정서 줄은 모두 두 줄)이 오른쪽 열 아래를 덮는다 — 오른쪽 열만 대화창 바로 위로 올리고(위 끝 약 605, 색인 탭 아래),
+        // 대화창 위 끝에 걸친 건너뛰기(왼쪽 끝 약 1547)에 닿지 않게 폭을 380 으로 줄인다. 클립보드 · 대화창은 그대로
+        const float PracticeActsBottom = RoomUI.DialogTop + 8, PracticeActsW = 380;
 
         // 함정 체크리스트 (Issue 순서). 그날까지 나온 것만 보인다 (Campaign.IssueDay)
         static readonly string[] TrapChecks =
@@ -50,6 +51,7 @@ namespace Jodal.PressLab.Room
         static readonly Color SuspiciousInk = UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk);
         static readonly Color ChosenTab = UiKit.Mix(UiKit.Pass, 0.18f, UiKit.Rule);         // 고른 업체 탭이 앞 장이 아닐 때
         static readonly Color NthInk = UiKit.Mix(CbPaper, 0.7f, RoomUI.BoxEdge);
+        static readonly Color BarSmall = UiKit.Mix(CbPaper, 0.78f, RoomUI.BoxEdge);       // 갈색 머리의 작은 글자 (칸 띠 small 과 같은 섞기)
 
         // 0일차 연수가 가리키는 업체 선정서의 자리 (DayZero — 가리킴 표시). 서류 줄(Bid ~ Computer)과 선정 버튼(PickRow)은 앞 장의 것.
         // Status 는 집게 왼쪽 "남은 시험" 칩, Warn 은 오른쪽 "경고" 칩, Tabs 는 색인 탭 셋
@@ -138,19 +140,28 @@ namespace Jodal.PressLab.Room
             UiKit.Text(title, "업체 선정서", TextRole.Heading, UiKit.PaperInk).horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Spacer(title);
             var count = UiKit.Plate("Count", title, UiKit.Panel, 3, 0);
-            UiKit.HStack(count, 0, new RectOffset(14, 14, 6, 6), TextAnchor.MiddleCenter);
+            UiKit.HStack(count, 0, new RectOffset(14 + 3, 14 + 3, 6 + 3, 6 + 3), TextAnchor.MiddleCenter);     // 시안 안쪽 여백 + 테두리 3
             sumCount = UiKit.Text(count, "", TextRole.Label, UiKit.Accent, TextAnchor.MiddleCenter);
             sumCount.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             BuildSummary(Side(paper));
             BuildSheet(Side(paper));
 
-            // 함정 체크리스트 (종이 폭 전체 칸 띠 + 항목 한 줄씩). 0일차는 함정이 없어 뺀다
-            RoomUI.Secbar(paper, "함정 체크리스트", out checkDay);
-            checkBar = checkDay.transform.parent.gameObject;
-            checkBar.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset((int)PaperSide, (int)PaperSide, 10, 10);
-            checks = UiKit.Node("Checks", paper);
-            UiKit.VStack(checks, 6, new RectOffset((int)PaperSide, (int)PaperSide, 0, 0));
+            // 함정 체크리스트: 업체 서류와 같은 상자(4px 테두리 · 갈색 머리) — 요청서 요약 · 업체 서류와 좌우 끝을 맞춘다
+            // (11/06 사용자 "함정 체크리스트 UI도 업체 UI박스처럼 박스형태로 바꿔 상단 UI하고 가로 정렬 맞게" — 시안 B 는 종이 폭 전체 칸 띠 + 항목). 0일차는 함정이 없어 뺀다
+            var side = Side(paper);
+            checkBar = side.gameObject;
+            var trap = UiKit.Plate("Trap Checklist", side, CbPaper, 4, 0);
+            UiKit.VStack(trap, 0, new RectOffset(4, 4, 4, 4));
+            var bar = UiKit.Box("Head", trap, RoomUI.BoxEdge);
+            UiKit.HStack(bar, 12, new RectOffset(14, 14, 8, 12), TextAnchor.MiddleLeft);
+            RoomUI.EdgeLine(bar, UiKit.Edge, 4, false, 0);
+            UiKit.Text(bar, "함정 체크리스트", TextRole.Label, CbPaper, TextAnchor.MiddleLeft).horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Spacer(bar);
+            checkDay = UiKit.Text(bar, "", TextRole.Caption, BarSmall, TextAnchor.MiddleRight);
+            checkDay.horizontalOverflow = HorizontalWrapMode.Overflow;
+            checks = UiKit.Node("Checks", trap);
+            UiKit.VStack(checks, 6, new RectOffset(14, 14, 6, 8));
 
             // 집게 양옆 빈자리: 남은 시험(9) · 경고(10) 작은 어두운 칩
             var px = PaperDots.x * ArtScale;
@@ -269,7 +280,7 @@ namespace Jodal.PressLab.Room
         {
             var chip = UiKit.Plate(key, board, UiKit.Panel, 3, 4);
             rt = TopLeft(chip.rectTransform, x, y, w, 0);
-            UiKit.VStack(chip, 2, new RectOffset(12, 12, 5, 7));
+            UiKit.VStack(chip, 2, new RectOffset(12 + 3, 12 + 3, 5 + 3, 7 + 3));     // 시안 안쪽 여백 + 테두리 3
             UiKit.FitHeight(chip);
             UiKit.Text(chip, key, TextRole.Tag, UiKit.PanelMuted).horizontalOverflow = HorizontalWrapMode.Overflow;
             var v = UiKit.Text(chip, "", TextRole.Number, UiKit.Accent);
@@ -293,7 +304,7 @@ namespace Jodal.PressLab.Room
             for (var i = 0; i < tabs.Length; i++)
             {
                 var t = tabs[i] = new VendorTab { Plate = UiKit.Plate("Tab", tabCol, UiKit.Rule, 5, 8, raycast: true) };
-                UiKit.VStack(t.Plate, 4, new RectOffset(34, 18, 12, 12)).childForceExpandWidth = false;
+                UiKit.VStack(t.Plate, 4, new RectOffset(34 + 5, 18 + 5, 12 + 5, 12 + 5)).childForceExpandWidth = false;     // 시안 안쪽 여백 + 테두리 5
                 t.Name = UiKit.Text(t.Plate, "", TextRole.BodyStrong, UiKit.PaperInk);
                 t.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
                 var vals = UiKit.Node("Values", t.Plate);
@@ -344,6 +355,7 @@ namespace Jodal.PressLab.Room
             hud.ReleaseTouch();
             clipGo.SetActive(true);
             acts.anchoredPosition = new Vector2(acts.anchoredPosition.x, hud.Practice ? PracticeActsBottom : ActsBottom);
+            acts.sizeDelta = new Vector2(hud.Practice ? PracticeActsW : ActsW, acts.sizeDelta.y);
             Relayout();
             Restart(ref clipRoutine, UiKit.Tween(0.28f, t =>
             {
@@ -412,7 +424,6 @@ namespace Jodal.PressLab.Room
             clipWarn.text = practice ? "—" : RoomUI.Dots(warnings, UiKit.PanelInk);
             clipWarn.color = practice ? UiKit.Accent : UiKit.PanelInk;
             checkBar.SetActive(!practice);
-            checks.gameObject.SetActive(!practice);
             testRule.SetActive(!practice);
 
             checkDay.text = $"{day}일차까지";
