@@ -36,7 +36,7 @@ namespace Jodal.PressLab
         public const float BgmVolume = 0.22f;   // 배경음 크기 ⚠
         public const float BgmDuck = 0.5f;      // 시험 중 배경음 배율 ⚠ (지시서 1-2 의 5)
         public const float BgmDuckTime = 0.25f; // 배경음이 작아지고 커지는 시간 상수 (초)
-        public const float BgmSwap = 0.5f;      // 연수 곡 ↔ 업무 곡이 넘어가는 시간 (초) — 방을 바꾸는 어두워짐 동안 (11/10 사용자 3층, Bgm)
+        public const float BgmSwap = 0.5f;      // 곡이 넘어가는 시간 (초) — 타이틀 · 연수 · 업무 곡, 방을 바꾸는 어두워짐 동안 (11/10 사용자 3층, Bgm)
         public const float LoopFade = 0.035f;   // 계속 나는 소리가 커지고 줄어드는 시간 상수 (초) — 0.1초면 거의 0 (지시서 "0.1초에 걸쳐 줄인다")
 
         // 순간을 고르는 값 (게임 코드가 읽는다)
@@ -242,7 +242,7 @@ namespace Jodal.PressLab
                 b.Noise(dur: 0.03f, type: FilterType.Lowpass, f: b.Rand(350, 600), gain: 0.2f), vol: 0.5f, jitter: 0.05f, gap: 0.08f, variants: 4),
         };
 
-        // 배경음 두 곡 (지시서 1-2 의 5, 11/10 사용자 3층) — 표에는 크기 · 줄이기 · 넘어가는 시간만, 곡은 Bgm (Office "bgm" · Training "bgm.training")
+        // 배경음 세 곡 (지시서 1-2 의 5, 11/10 사용자 3층 1 · 2차) — 표에는 크기 · 줄이기 · 넘어가는 시간만, 곡은 Bgm (Title "bgm.title" · Training "bgm.training" · Office "bgm")
 
         // 압착 삐걱 크기: 시제품 0.07 + 0.25r 을 그려 둔 r = 0.7 의 크기에 대한 비로
         public static float CreakVolume(float r) => (0.07f + 0.25f * r) / (0.07f + 0.25f * 0.7f);

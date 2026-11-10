@@ -39,9 +39,9 @@ namespace Jodal.PressLab
         readonly List<Entry> loops = new List<Entry>();
         AudioSource[] world, ui;
         int worldNext, uiNext;
-        readonly AudioSource[] songs = new AudioSource[2];     // 배경음 두 곡: 0 업무 곡 · 1 연수 곡 (Bgm)
-        readonly float[] songFade = { 1, 0 };
-        int song;                       // 지금 곡
+        readonly AudioSource[] songs = new AudioSource[Bgm.Songs.Length];     // 배경음 세 곡 (Bgm.Track 순서: 업무 · 연수 · 타이틀)
+        readonly float[] songFade = new float[Bgm.Songs.Length];
+        int song = (int)Bgm.Track.Title;     // 지금 곡 — 게임은 타이틀에서 시작한다
         float duck = 1;
         int duckStamp = -1;
         bool ducked, paused, auditioning;
@@ -100,7 +100,8 @@ namespace Jodal.PressLab
                 foreach (var c in e.Clips) { bytes += Profiler.GetRuntimeMemorySizeLong(c); n++; }
                 map[d.Id] = e;
             }
-            var music = new[] { Clip(Bgm.Office.Name, Bgm.Make(Bgm.Office), Bgm.Rate), Clip(Bgm.Training.Name, Bgm.Make(Bgm.Training), Bgm.Rate) };
+            var music = new AudioClip[Bgm.Songs.Length];
+            for (var i = 0; i < music.Length; i++) music[i] = Clip(Bgm.Songs[i].Name, Bgm.Make(Bgm.Songs[i]), Bgm.Rate);
             foreach (var m in music) { bytes += Profiler.GetRuntimeMemorySizeLong(m); n++; }
 
             world = new AudioSource[WorldVoices];
@@ -114,13 +115,14 @@ namespace Jodal.PressLab
                 songs[i].priority = 0;
                 songs[i].volume = 0;
             }
-            songs[0].volume = SoundTable.BgmVolume;
-            songs[0].Play();     // 타이틀부터 업무 곡
+            songFade[song] = 1;
+            songs[song].volume = SoundTable.BgmVolume;
+            songs[song].Play();     // 타이틀 곡부터
 
             BuildMs = (float)sw.Elapsed.TotalMilliseconds;
             ClipBytes = bytes;
             ClipCount = n;
-            Debug.Log($"[소리] 합성 {n}개 클립 · {BuildMs:F0} ms · {bytes / 1048576f:F2} MB (효과음 {SoundTable.Rate} Hz · 배경음 {Bgm.Rate} Hz {Bgm.Office.Seconds:F0}초 · {Bgm.Training.Seconds:F0}초)");
+            Debug.Log($"[소리] 합성 {n}개 클립 · {BuildMs:F0} ms · {bytes / 1048576f:F2} MB (효과음 {SoundTable.Rate} Hz · 배경음 {Bgm.Rate} Hz 업무 {Bgm.Office.Seconds:F0}초 · 연수 {Bgm.Training.Seconds:F0}초 · 타이틀 {Bgm.Title.Seconds:F0}초)");
         }
 
         static int Seed(string id, int kind, int variant)
@@ -176,11 +178,11 @@ namespace Jodal.PressLab
             e.TargetPitch = pitch;
         }
 
-        // 배경음 곡 바꾸기 (RoomGame — 0일차 연수가 시작하고 끝날 때): 연수 곡 · 업무 곡. 새 곡은 처음부터, SoundTable.BgmSwap 초에 걸쳐 넘어간다
-        public static void SetBgm(bool training)
+        // 배경음 곡 바꾸기 (RoomGame — 방 · 화면을 바꿀 때): 타이틀 곡 · 연수 곡 · 업무 곡. 새 곡은 처음부터, SoundTable.BgmSwap 초에 걸쳐 넘어간다
+        public static void SetBgm(Bgm.Track track)
         {
             if (inst == null) return;
-            var next = training ? 1 : 0;
+            var next = (int)track;
             if (next == inst.song) return;
             inst.song = next;
             var s = inst.songs[next];
@@ -319,15 +321,18 @@ namespace Jodal.PressLab
                     }
                 }
             }
-            // 배경음 두 곡을 5초씩 (연수 곡 → 업무 곡), 끝나면 들어 보기 전 곡으로
-            var was = song;
+            // 배경음 세 곡을 5초씩 (타이틀 곡 → 연수 곡 → 업무 곡), 끝나면 들어 보기 전 곡으로
+            var was = (Bgm.Track)song;
             auditioning = false;
-            Debug.Log($"[소리 들어 보기 {i + 1}] {Bgm.Training.Name} — 연수 배경음 (0일차 연수 동안) 5초");
-            SetBgm(true);
-            yield return new WaitForSecondsRealtime(5);
-            Debug.Log($"[소리 들어 보기 {i + 2}] {Bgm.Office.Name} — 업무 배경음 (타이틀 · 1~5일차 · 하루 화면)");
-            SetBgm(false);
-            if (was == 1) { yield return new WaitForSecondsRealtime(5); SetBgm(true); }
+            string[] where = { "업무 배경음 (1~5일차 · 하루 화면)", "연수 배경음 (0일차 연수 동안)", "타이틀 배경음 (타이틀 화면)" };
+            foreach (var tr in new[] { Bgm.Track.Title, Bgm.Track.Training, Bgm.Track.Office })
+            {
+                i++;
+                Debug.Log($"[소리 들어 보기 {i}] {Bgm.Songs[(int)tr].Name} — {where[(int)tr]} 5초");
+                SetBgm(tr);
+                yield return new WaitForSecondsRealtime(5);
+            }
+            SetBgm(was);
         }
 
         // 2층 확인용 요약 (횟수 표)

@@ -129,7 +129,12 @@ namespace Jodal.PressLab.Room
             Where = Place.Day;
             hud.SetRoomMode(false);
             Show(DayScreen.Title);
+            Music();
         }
+
+        // 배경음 (11/10 사용자 3층 1 · 2차, 브레인 승인): 타이틀 화면은 타이틀 곡, 0일차 연수 동안은 연수 곡, 1일차부터는 업무 곡.
+        // 방 · 화면을 바꿀 때 어두워진 사이에 고른다 (곡이 바뀌면 Sfx 가 0.5초에 걸쳐 넘어간다)
+        void Music() => Sfx.SetBgm(Showing == DayScreen.Title ? Bgm.Track.Title : Training ? Bgm.Track.Training : Bgm.Track.Office);
 
         void NewCareer() => NewCareer(1);
 
@@ -177,7 +182,6 @@ namespace Jodal.PressLab.Room
         {
             Training = on;
             hud.Practice = on;
-            Sfx.SetBgm(on);     // 0일차 연수 동안은 연수 곡, 그 밖은 업무 곡 (11/10 사용자 3층 — 방을 바꾸는 어두워짐 동안 넘어간다)
             if (!on) hud.ShowDialog(false);
         }
 
@@ -551,6 +555,7 @@ namespace Jodal.PressLab.Room
                 if (to == Place.Office) office.Enter(from == Place.Lab);
                 else ActiveLab.Enter();
             }
+            Music();
 
             yield return hud.FadeTo(0, FadeIn);
             Busy = false;
