@@ -177,6 +177,7 @@ namespace Jodal.PressLab.Room
         {
             Training = on;
             hud.Practice = on;
+            Sfx.SetBgm(on);     // 0일차 연수 동안은 연수 곡, 그 밖은 업무 곡 (11/10 사용자 3층 — 방을 바꾸는 어두워짐 동안 넘어간다)
             if (!on) hud.ShowDialog(false);
         }
 

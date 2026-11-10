@@ -23,6 +23,7 @@ namespace Jodal.PressLab
             public AudioClip[] Clips;   // 갈래 × 변형
             public int Turn;
             public float Last = -99;
+            public int Frame = -1;      // 마지막으로 난 프레임 (YieldTo)
             // 계속 나는 소리
             public AudioSource Source;
             public float Vol, Pitch = 1, TargetVol, TargetPitch = 1;
@@ -38,7 +39,9 @@ namespace Jodal.PressLab
         readonly List<Entry> loops = new List<Entry>();
         AudioSource[] world, ui;
         int worldNext, uiNext;
-        AudioSource bgm;
+        readonly AudioSource[] songs = new AudioSource[2];     // 배경음 두 곡: 0 업무 곡 · 1 연수 곡 (Bgm)
+        readonly float[] songFade = { 1, 0 };
+        int song;                       // 지금 곡
         float duck = 1;
         int duckStamp = -1;
         bool ducked, paused, auditioning;
@@ -50,7 +53,7 @@ namespace Jodal.PressLab
         public static float BuildMs { get; private set; }           // 합성에 걸린 시간
         public static long ClipBytes { get; private set; }          // 클립 메모리 합계
         public static int ClipCount { get; private set; }
-        public static AudioSource Music => inst != null ? inst.bgm : null;
+        public static AudioSource Music => inst != null ? inst.songs[inst.song] : null;     // 지금 곡
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
@@ -97,24 +100,27 @@ namespace Jodal.PressLab
                 foreach (var c in e.Clips) { bytes += Profiler.GetRuntimeMemorySizeLong(c); n++; }
                 map[d.Id] = e;
             }
-            var music = Clip(SoundTable.BgmId, Bgm.Make(), Bgm.Rate);
-            bytes += Profiler.GetRuntimeMemorySizeLong(music);
-            n++;
+            var music = new[] { Clip(Bgm.Office.Name, Bgm.Make(Bgm.Office), Bgm.Rate), Clip(Bgm.Training.Name, Bgm.Make(Bgm.Training), Bgm.Rate) };
+            foreach (var m in music) { bytes += Profiler.GetRuntimeMemorySizeLong(m); n++; }
 
             world = new AudioSource[WorldVoices];
             for (var i = 0; i < world.Length; i++) world[i] = Voice("World", false);
             ui = new AudioSource[UiVoices];
             for (var i = 0; i < ui.Length; i++) ui[i] = Voice("Ui", false);
-            bgm = Voice("Bgm", true);
-            bgm.clip = music;
-            bgm.priority = 0;
-            bgm.volume = SoundTable.BgmVolume;
-            bgm.Play();
+            for (var i = 0; i < songs.Length; i++)
+            {
+                songs[i] = Voice("Bgm " + music[i].name, true);
+                songs[i].clip = music[i];
+                songs[i].priority = 0;
+                songs[i].volume = 0;
+            }
+            songs[0].volume = SoundTable.BgmVolume;
+            songs[0].Play();     // 타이틀부터 업무 곡
 
             BuildMs = (float)sw.Elapsed.TotalMilliseconds;
             ClipBytes = bytes;
             ClipCount = n;
-            Debug.Log($"[소리] 합성 {n}개 클립 · {BuildMs:F0} ms · {bytes / 1048576f:F2} MB (효과음 {SoundTable.Rate} Hz · 배경음 {Bgm.Rate} Hz {Bgm.Seconds:F0}초)");
+            Debug.Log($"[소리] 합성 {n}개 클립 · {BuildMs:F0} ms · {bytes / 1048576f:F2} MB (효과음 {SoundTable.Rate} Hz · 배경음 {Bgm.Rate} Hz {Bgm.Office.Seconds:F0}초 · {Bgm.Training.Seconds:F0}초)");
         }
 
         static int Seed(string id, int kind, int variant)
@@ -170,6 +176,18 @@ namespace Jodal.PressLab
             e.TargetPitch = pitch;
         }
 
+        // 배경음 곡 바꾸기 (RoomGame — 0일차 연수가 시작하고 끝날 때): 연수 곡 · 업무 곡. 새 곡은 처음부터, SoundTable.BgmSwap 초에 걸쳐 넘어간다
+        public static void SetBgm(bool training)
+        {
+            if (inst == null) return;
+            var next = training ? 1 : 0;
+            if (next == inst.song) return;
+            inst.song = next;
+            var s = inst.songs[next];
+            s.time = 0;
+            if (!s.isPlaying) s.Play();
+        }
+
         // 시험 중: 배경음을 작게 (매 프레임)
         public static void DuckBgm()
         {
@@ -197,7 +215,9 @@ namespace Jodal.PressLab
             if (!force && d.Bus == SoundBus.World && PauseState.On) return;     // 일시정지 중에는 방 · 시험 소리를 새로 내지 않는다
             var now = Time.unscaledTime;
             if (!force && now - e.Last < d.Gap) return;
+            if (!force && d.YieldTo != null && map.TryGetValue(d.YieldTo, out var over) && over.Frame == Time.frameCount) return;     // 버튼 딸깍이 난 프레임의 종이 소리
             e.Last = now;
+            e.Frame = Time.frameCount;
             kind = Mathf.Clamp(kind, 0, d.Kinds - 1);
             var clip = e.Clips[kind * d.Variants + e.Turn % d.Variants];
             e.Turn++;
@@ -253,7 +273,14 @@ namespace Jodal.PressLab
             if (!paused) ducked = duckStamp == Time.frameCount;
             var goal = auditioning ? 0 : ducked ? SoundTable.BgmDuck : 1;
             duck += (goal - duck) * (1 - Mathf.Exp(-dt / SoundTable.BgmDuckTime));
-            bgm.volume = SoundTable.BgmVolume * duck;
+            // 곡 바꾸기: 지금 곡은 올리고 다른 곡은 내린다 (다 내린 곡은 멈춘다)
+            var step = dt / SoundTable.BgmSwap;
+            for (var i = 0; i < songs.Length; i++)
+            {
+                songFade[i] = Mathf.MoveTowards(songFade[i], i == song ? 1 : 0, step);
+                songs[i].volume = SoundTable.BgmVolume * duck * songFade[i];
+                if (i != song && songFade[i] <= 0 && songs[i].isPlaying) songs[i].Stop();
+            }
         }
 
         // ---------- 들어 보기 (에디터 메뉴 Tools > 조달 검수 > 소리: 모두 들어 보기) ----------
@@ -292,8 +319,15 @@ namespace Jodal.PressLab
                     }
                 }
             }
+            // 배경음 두 곡을 5초씩 (연수 곡 → 업무 곡), 끝나면 들어 보기 전 곡으로
+            var was = song;
             auditioning = false;
-            Debug.Log($"[소리 들어 보기 {i + 1}] {SoundTable.BgmId} — 배경음 (다시 켬)");
+            Debug.Log($"[소리 들어 보기 {i + 1}] {Bgm.Training.Name} — 연수 배경음 (0일차 연수 동안) 5초");
+            SetBgm(true);
+            yield return new WaitForSecondsRealtime(5);
+            Debug.Log($"[소리 들어 보기 {i + 2}] {Bgm.Office.Name} — 업무 배경음 (타이틀 · 1~5일차 · 하루 화면)");
+            SetBgm(false);
+            if (was == 1) { yield return new WaitForSecondsRealtime(5); SetBgm(true); }
         }
 
         // 2층 확인용 요약 (횟수 표)

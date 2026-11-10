@@ -19,6 +19,7 @@ namespace Jodal.PressLab
         public float Length;            // 그릴 길이 (초)
         public Action<SynthBuffer, int> Recipe;     // (버퍼, 갈래). 변형은 버퍼의 씨앗만 다르다
         public Func<float[]> Make;      // 계속 나는 소리 (고리) — 다 그린 표본을 돌려준다
+        public string YieldTo;          // 같은 프레임에 이 소리가 났으면 내지 않는다 (버튼으로 창을 열 때 종이 소리가 딸깍에 섞이지 않게 — 11/10 사용자 3층)
         public bool Loop => Make != null;
     }
 
@@ -35,6 +36,7 @@ namespace Jodal.PressLab
         public const float BgmVolume = 0.22f;   // 배경음 크기 ⚠
         public const float BgmDuck = 0.5f;      // 시험 중 배경음 배율 ⚠ (지시서 1-2 의 5)
         public const float BgmDuckTime = 0.25f; // 배경음이 작아지고 커지는 시간 상수 (초)
+        public const float BgmSwap = 0.5f;      // 연수 곡 ↔ 업무 곡이 넘어가는 시간 (초) — 방을 바꾸는 어두워짐 동안 (11/10 사용자 3층, Bgm)
         public const float LoopFade = 0.035f;   // 계속 나는 소리가 커지고 줄어드는 시간 상수 (초) — 0.1초면 거의 0 (지시서 "0.1초에 걸쳐 줄인다")
 
         // 순간을 고르는 값 (게임 코드가 읽는다)
@@ -197,16 +199,28 @@ namespace Jodal.PressLab
             }, gap: 0.3f),
 
             // ---------- 방 · 버튼 ----------
-            One("fax.ring", "팩스에 새 요청서가 옴 (한 번)", SoundBus.World, 0.25f, (b, k) =>
+            // 11/10 사용자 3층 "벨소리 같은데 종이 출력되는 느낌으로" — 급지 딸깍 → 모터가 종이를 밀어내는 드르르(짧은 잡음 틱 + 낮은 모터 웅) → 종이가 빠지는 스윽
+            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 종이 출력음", SoundBus.World, 1.0f, (b, k) =>
             {
-                for (var i = 0; i < 3; i++) b.Tone(t0: i * 0.07f, dur: 0.06f, type: Wave.Square, f: i % 2 == 0 ? 1400 : 1750, gain: 0.07f);
-            }, gap: 0.3f),
+                b.Noise(dur: 0.02f, type: FilterType.Bandpass, f: 2500, q: 2, gain: 0.3f);                          // 급지 딸깍
+                b.Tone(dur: 0.03f, type: Wave.Triangle, f: 900, f2: 600, gain: 0.08f);
+                for (var i = 0; i < 22; i++)                                                                           // 드르르: 0.035초마다 종이를 미는 틱
+                    b.Noise(t0: 0.06f + i * 0.035f, dur: 0.022f, type: FilterType.Bandpass, f: b.Rand(1500, 2100), q: 3, gain: b.Rand(0.09f, 0.13f));
+                b.Tone(t0: 0.05f, dur: 0.8f, type: Wave.Sawtooth, f: 120, f2: 128, gain: 0.03f, attack: 0.05f, end: 0.012f);    // 모터 웅
+                b.Noise(t0: 0.06f, dur: 0.78f, type: FilterType.Bandpass, f: 1200, f2: 1500, q: 0.8f, gain: 0.05f, attack: 0.05f);  // 종이가 롤러에 쓸리는 사르르
+                b.Noise(t0: 0.84f, dur: 0.14f, type: FilterType.Highpass, f: 3000, f2: 1800, gain: 0.16f, attack: 0.02f);         // 종이가 빠지는 스윽
+            }, vol: 0.7f, gap: 0.3f),
 
-            One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 요청서를 넘김", SoundBus.Ui, 0.14f, (b, k) =>
-                b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), jitter: 0.04f, gap: 0.06f, variants: 2),
+            One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 요청서를 넘김 (버튼을 누른 같은 프레임이면 딸깍만)", SoundBus.Ui, 0.14f, (b, k) =>
+                b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
 
-            One("ui.click", "버튼 누름 (제어반 · 펼침 창 · 하루 화면 · 연수 대화 넘기기)", SoundBus.Ui, 0.12f, (b, k) =>
-                b.Tone(dur: 0.1f, f: 240, f2: 480, gain: 0.12f), vol: 0.55f, gap: 0.04f),
+            // 11/10 사용자 3층 "통쾌한 느낌의 딸깍만 — 칙 하는 소리가 껴서 누르는 맛이 안 산다" — 잡음 없이 짧은 음 셋: 높은 틱(딸) + 둥근 몸통 + 놓는 틱(깍)
+            One("ui.click", "버튼 누름 (제어반 · 펼침 창 · 하루 화면 · 연수 대화 넘기기) — 딸깍", SoundBus.Ui, 0.08f, (b, k) =>
+            {
+                b.Tone(dur: 0.016f, type: Wave.Square, f: 1900, f2: 1250, gain: 0.13f, attack: 0.001f);      // 딸
+                b.Tone(dur: 0.035f, type: Wave.Triangle, f: 560, f2: 300, gain: 0.2f, attack: 0.001f);       // 몸통 (톡)
+                b.Tone(t0: 0.042f, dur: 0.014f, type: Wave.Square, f: 1500, f2: 1050, gain: 0.07f, attack: 0.001f);     // 깍
+            }, vol: 0.4f, gap: 0.04f),
 
             One("ui.buy", "상점에서 삼", SoundBus.Ui, 0.34f, (b, k) =>
             {
@@ -225,8 +239,7 @@ namespace Jodal.PressLab
                 b.Noise(dur: 0.03f, type: FilterType.Lowpass, f: b.Rand(350, 600), gain: 0.2f), vol: 0.5f, jitter: 0.05f, gap: 0.08f, variants: 4),
         };
 
-        // 배경음 (지시서 1-2 의 5) — 표에는 크기만, 곡은 Bgm
-        public const string BgmId = "bgm";
+        // 배경음 두 곡 (지시서 1-2 의 5, 11/10 사용자 3층) — 표에는 크기 · 줄이기 · 넘어가는 시간만, 곡은 Bgm (Office "bgm" · Training "bgm.training")
 
         // 압착 삐걱 크기: 시제품 0.07 + 0.25r 을 그려 둔 r = 0.7 의 크기에 대한 비로
         public static float CreakVolume(float r) => (0.07f + 0.25f * r) / (0.07f + 0.25f * 0.7f);
@@ -284,8 +297,8 @@ namespace Jodal.PressLab
         // ---------- 표 줄 만들기 ----------
 
         static SoundDef One(string id, string moment, SoundBus bus, float length, Action<SynthBuffer, int> recipe,
-            float vol = 1, float jitter = 0, float gap = 0.03f, int kinds = 1, int variants = 1) =>
-            new SoundDef { Id = id, Moment = moment, Bus = bus, Length = length, Recipe = recipe, Volume = vol, Jitter = jitter, Gap = gap, Kinds = kinds, Variants = variants };
+            float vol = 1, float jitter = 0, float gap = 0.03f, int kinds = 1, int variants = 1, string yieldTo = null) =>
+            new SoundDef { Id = id, Moment = moment, Bus = bus, Length = length, Recipe = recipe, Volume = vol, Jitter = jitter, Gap = gap, Kinds = kinds, Variants = variants, YieldTo = yieldTo };
 
         static SoundDef Loop(string id, string moment, SoundBus bus, Func<float[]> make, float vol = 1) =>
             new SoundDef { Id = id, Moment = moment, Bus = bus, Make = make, Volume = vol };
