@@ -344,6 +344,7 @@ namespace Jodal.PressLab.Room
             var nav = b.navigation;
             nav.mode = Navigation.Mode.None;
             b.navigation = nav;
+            b.onClick.AddListener(() => Sfx.Play("ui.click"));
             b.onClick.AddListener(() => onClick());
             return b;
         }
@@ -429,6 +430,7 @@ namespace Jodal.PressLab.Room
         public void Promote(string rank)
         {
             promoText.text = $"{rank}으로 승진";
+            Sfx.Play("promo");
             promoGroup.gameObject.SetActive(true);
             Restart(ref promoRoutine, PromoRoutine());
         }

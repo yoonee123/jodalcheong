@@ -124,6 +124,7 @@ namespace Jodal.PressLab.Room
             var nav = b.navigation;
             nav.mode = Navigation.Mode.None;
             b.navigation = nav;
+            b.onClick.AddListener(() => Sfx.Play("ui.click"));
             b.onClick.AddListener(() => GearPicked?.Invoke(g));
 
             var tile = UiKit.Box("Tile", s.Plate, UiKit.Panel2);

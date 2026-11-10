@@ -174,6 +174,7 @@ namespace Jodal.PressLab.Room
         {
             var line = Current;
             if (line.Need != Need.Next && line.Need != Need.Finish) return false;
+            Sfx.Play("ui.click");      // 연수 대화 넘기기
             if (Typing) { typed = line.Text.Length; return true; }
             if (line.Need == Need.Finish) { game.FinishTraining(); return true; }
             if (retry)

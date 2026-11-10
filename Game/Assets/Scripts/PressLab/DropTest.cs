@@ -35,6 +35,7 @@ namespace Jodal.PressLab
         float actual;
         Phase phase, next;
         Helmet helmet;
+        float reelNext;                 // 다음 감개 끼릭 높이 (cm, 소리 — SoundTable.ReelStepCm 마다)
         float h = DropBay2D.Rest, hb = DropBay2D.Rest, tremA, tph, vel, pop, haulT, squash, crackT, dmgT = 1, pull, relT, bAmp, bDur, bt, dropH;
         bool valid, pre, bigHit, held, ended;
         List<Vector2Int> cracks;
@@ -127,7 +128,7 @@ namespace Jodal.PressLab
             }
             // 당기기: 누르고 있는 동안 추가 일정하게 오르고 팔 떨림이 그 위에 얹힌다 (추·게이지는 바로, 직원 손은 뒤따른다). 떼면 그 높이에서 떨어진다
             var pulling = held && !ended;
-            if (pulling && phase == Phase.Ready) { phase = Phase.Haul; haulT = 0; hb = h; tph = Random.Range(0, Mathf.PI * 2); }
+            if (pulling && phase == Phase.Ready) { phase = Phase.Haul; haulT = 0; hb = h; tph = Random.Range(0, Mathf.PI * 2); reelNext = hb * DropBay2D.Cm + SoundTable.ReelStepCm; }
             if (phase == Phase.Haul)
             {
                 if (!pulling) Release();
@@ -135,6 +136,12 @@ namespace Jodal.PressLab
                 {
                     haulT += realDt;
                     hb = Mathf.Min(DropBay2D.Max, hb + Haul * realDt);
+                    var cm = hb * DropBay2D.Cm;
+                    if (cm >= reelNext)
+                    {
+                        reelNext += SoundTable.ReelStepCm;
+                        Sfx.Play("drop.reel", pitch: 1 + SoundTable.ReelRise * cm / (DropBay2D.Max * DropBay2D.Cm));
+                    }
                     tremA = TremAmpOf(hb);
                     h = Mathf.Clamp(hb + tremA * TremWave(haulT, tph), 0, DropBay2D.Max);
                 }
@@ -181,6 +188,7 @@ namespace Jodal.PressLab
             pre = false;
             phase = Phase.Fall;
             relT = 0.25f;
+            Sfx.Play("drop.release");
             Status = $"{HeightCm} cm에서 놓았어요";
         }
 
@@ -195,6 +203,8 @@ namespace Jodal.PressLab
             var last = Used >= Tries;
             if (high)
             {
+                Sfx.Play("drop.impact");
+                if (!last) Sfx.Play("drop.crack");
                 bigHit = true;
                 flinchT = 0.7f;
                 if (last)
@@ -222,6 +232,7 @@ namespace Jodal.PressLab
                 Status = $"{cm} cm · 너무 높아서 안전모에 금이 갔어요 (시도 {Used}/{Tries})";
                 return;
             }
+            Sfx.Play("drop.short");
             cam.ShakeAtLeast(0.25f);
             bay.Fx.Puff(DropBay2D.Cx, 100, 6, PixelLayer.Hex(0xd0ccc4), 6);
             phase = Phase.Bounce; bAmp = 2; bDur = 0.18f;
@@ -242,6 +253,7 @@ namespace Jodal.PressLab
 
         void ShatterFx()
         {
+            Sfx.Play("drop.shatter");
             bay.Shatter();
             bay.Fx.Puff(DropBay2D.Cx, 104, 40, PixelLayer.Hex(0xd0ccc4), 13);
             bay.Fx.Chips(DropBay2D.Cx, 104, 26, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9), PixelLayer.Hex(0xffffff) }, 60, 160);
@@ -260,6 +272,8 @@ namespace Jodal.PressLab
             var cm = Mathf.RoundToInt(dropH * DropBay2D.Cm);
             var pass = actual >= spec.R;
             var crack = !pass && actual / spec.R >= CrackRatio;
+            Sfx.Play("drop.impact");
+            if (crack) Sfx.Play("drop.crack");
             Hitstop(0.085f);
             flinchT = 0.7f;
             bigHit = true;

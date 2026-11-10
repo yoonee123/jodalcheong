@@ -620,6 +620,7 @@ namespace Jodal.PressLab.Room
             Walk(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
             // 손동작 입력: 낙하 당기기는 제어반 버튼·Space, 내열 겨누기는 ▲▼·↑↓(W·S). 압착 핸들은 포인터로만 (Turned·방 누르기).
             // 0일차는 그 줄이 손동작을 시킬 때만
+            if (CanUse || phase == Phase.Result) Sfx.DuckBgm();     // 시험 중(결과 동작까지)에는 배경음을 작게
             var use = CanUse && game.Lets(DayZero.Act.Drop);
             test.SetHeld(use && (ui.PullDown || keyPull || autoPull));
             var aim = ui.AimDown != 0 ? ui.AimDown : keyAim != 0 ? keyAim : autoAim;

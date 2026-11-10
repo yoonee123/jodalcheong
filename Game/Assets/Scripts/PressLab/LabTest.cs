@@ -21,6 +21,7 @@ namespace Jodal.PressLab
         bool judgePass;
         string judgeCap;
         protected float flinchT, cheerT;
+        float flinchSeen;
 
         public WorkerPose? Mood { get; set; }       // 판정 뒤 직원 반응. null 이면 시험 상황대로 움직인다
         public bool ReduceMotion => reduceMotion;
@@ -63,7 +64,11 @@ namespace Jodal.PressLab
 
         // ---------- 판정·실패 알리기 ----------
 
-        protected void RaiseJudged(bool pass, string caption) => Judged?.Invoke(pass, caption);
+        protected void RaiseJudged(bool pass, string caption)
+        {
+            if (pass) Sfx.Play("judge.pass");     // 합격 (기준 도달) — 도장 소리는 도장이 찍힐 때 (LabRoomUI)
+            Judged?.Invoke(pass, caption);
+        }
 
         // 조각이 흩어지는 걸 잠깐 보여 준 뒤 판정할 때 (불합격 도장은 0.38초 뒤, 아티팩트)
         protected void JudgeLater(bool pass, string caption, float seconds)
@@ -73,7 +78,11 @@ namespace Jodal.PressLab
             judgeT = seconds;
         }
 
-        protected void RaiseGaveUp(string bubble) => GaveUp?.Invoke(bubble);
+        protected void RaiseGaveUp(string bubble)
+        {
+            Sfx.Play("judge.fail");               // 시험 실패 (시도를 다 씀)
+            GaveUp?.Invoke(bubble);
+        }
 
         protected void CancelJudge() => judgeT = -1;
 
@@ -103,6 +112,8 @@ namespace Jodal.PressLab
         // 매 프레임 처음에 부른다. realDt 는 실제 시간(손이 하는 일), 돌려주는 값은 연출 시간
         protected float TickTime(float realDt)
         {
+            // 직원 움찔 소리: 지난 프레임 뒤에 움찔이 새로 걸렸다 (파괴 · 낙하 충돌 · 가스 끊김 · 탐 — 시험마다 flinchT 를 걸면 여기서 한 번)
+            if (flinchT > flinchSeen + 0.001f) Sfx.Play("worker.startle");
             if (hitstop > 0) { hitstop -= realDt; Time.timeScale = 0; }
             else if (slowT < 0) Time.timeScale = 1;
             else
@@ -114,6 +125,7 @@ namespace Jodal.PressLab
                 Time.timeScale = s;
             }
             flinchT = Mathf.Max(0, flinchT - realDt);
+            flinchSeen = flinchT;
             cheerT = Mathf.Max(0, cheerT - realDt);
             if (judgeT >= 0)
             {
