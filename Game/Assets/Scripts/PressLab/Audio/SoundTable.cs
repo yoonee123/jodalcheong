@@ -199,18 +199,21 @@ namespace Jodal.PressLab
             }, gap: 0.3f),
 
             // ---------- 방 · 버튼 ----------
-            // 11/10 사용자 3층 "벨소리 같은데 종이 출력되는 느낌으로" — 급지 딸깍 → 모터가 종이를 밀어내는 드르르(짧은 잡음 틱 + 낮은 모터 웅) → 종이가 빠지는 스윽
-            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 종이 출력음", SoundBus.World, 1.0f, (b, k) =>
+            // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "바꾼 거 별로야. 종이 질감이 느껴지는 소리로" (브레인 승인 — 조리법 변경 두 번째).
+            // 기계음(모터 · 틱)을 빼고 종이만: 스르륵 미끄러져 나오는 바탕 + 바스락거리는 결(짧은 잡음 알갱이 70개 — 높이 · 세기 · 길이를 무작위로, 가운데가 촘촘하게) + 받침에 떨어지는 사락
+            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 종이가 나오는 소리", SoundBus.World, 0.95f, (b, k) =>
             {
-                b.Noise(dur: 0.02f, type: FilterType.Bandpass, f: 2500, q: 2, gain: 0.3f);                          // 급지 딸깍
-                b.Tone(dur: 0.03f, type: Wave.Triangle, f: 900, f2: 600, gain: 0.08f);
-                for (var i = 0; i < 22; i++)                                                                           // 드르르: 0.035초마다 종이를 미는 틱
-                    b.Noise(t0: 0.06f + i * 0.035f, dur: 0.022f, type: FilterType.Bandpass, f: b.Rand(1500, 2100), q: 3, gain: b.Rand(0.09f, 0.13f));
-                b.Tone(t0: 0.05f, dur: 0.8f, type: Wave.Sawtooth, f: 120, f2: 128, gain: 0.03f, attack: 0.05f, end: 0.012f);    // 모터 웅
-                b.Noise(t0: 0.06f, dur: 0.78f, type: FilterType.Bandpass, f: 1200, f2: 1500, q: 0.8f, gain: 0.05f, attack: 0.05f);  // 종이가 롤러에 쓸리는 사르르
-                b.Noise(t0: 0.84f, dur: 0.14f, type: FilterType.Highpass, f: 3000, f2: 1800, gain: 0.16f, attack: 0.02f);         // 종이가 빠지는 스윽
+                b.Noise(t0: 0.02f, dur: 0.7f, type: FilterType.Bandpass, f: 2200, f2: 3200, q: 0.6f, gain: 0.07f, attack: 0.12f);     // 스르륵 (미끄러지는 바탕)
+                b.Noise(t0: 0.02f, dur: 0.6f, type: FilterType.Lowpass, f: 700, gain: 0.035f, attack: 0.1f);                           // 종이 몸통
+                for (var i = 0; i < 70; i++)                                                                                             // 바스락 결
+                {
+                    var at = 0.03f + b.Rand(0, 0.68f);
+                    var bell = 0.4f + 0.6f * Mathf.Sin(Mathf.PI * (at - 0.03f) / 0.7f);
+                    b.Noise(t0: at, dur: b.Rand(0.006f, 0.025f), type: FilterType.Bandpass, f: b.Rand(1800, 7000), q: b.Rand(1.5f, 4), gain: b.Rand(0.03f, 0.12f) * bell, attack: 0.002f);
+                }
+                b.Noise(t0: 0.78f, dur: 0.05f, type: FilterType.Bandpass, f: 1400, q: 1.2f, gain: 0.14f);                              // 받침에 떨어짐
+                b.Noise(t0: 0.78f, dur: 0.1f, type: FilterType.Highpass, f: 3500, f2: 2500, gain: 0.07f);                             // 사락
             }, vol: 0.7f, gap: 0.3f),
-
             One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 요청서를 넘김 (버튼을 누른 같은 프레임이면 딸깍만)", SoundBus.Ui, 0.14f, (b, k) =>
                 b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
 
