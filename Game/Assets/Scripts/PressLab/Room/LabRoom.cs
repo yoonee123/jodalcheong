@@ -655,7 +655,7 @@ namespace Jodal.PressLab.Room
             switch (phase)
             {
                 case Phase.Clipboard:
-                    if (esc || use) CloseClipboard();
+                    if (esc || use) { if (use) Sfx.Play("ui.click"); CloseClipboard(); }     // E 는 버튼과 같은 딸깍 (11/10 사용자 3층 2차)
                     else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChooseVendor(0);
                     else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
                     else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
@@ -692,7 +692,7 @@ namespace Jodal.PressLab.Room
                     else if (use || space)
                     {
                         var s = Nearby();
-                        if (s != Spot.None) { walker.Stop(); Use(s); }
+                        if (s != Spot.None) { if (use) Sfx.Play("ui.click"); walker.Stop(); Use(s); }     // E 로 물건을 쓰면 버튼과 같은 딸깍
                         else game.Nudge();
                     }
                     break;

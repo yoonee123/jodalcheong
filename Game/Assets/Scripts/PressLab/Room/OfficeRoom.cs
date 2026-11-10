@@ -269,7 +269,7 @@ namespace Jodal.PressLab.Room
             if (hud.RequestOpen)
             {
                 // 묶음에서 고르는 중: ↑↓·←→ 장 바꾸기 · Enter 맡기 · Esc 닫기 (시안 2판 D). 맡은 요청서는 Esc·E·Enter 로 닫는다
-                if (!game.Picking) { if (esc || use || enter) game.CloseRequest(); }
+                if (!game.Picking) { if (esc || use || enter) { if (use) Sfx.Play("ui.click"); game.CloseRequest(); } }     // E 는 버튼과 같은 딸깍 (11/10 사용자 3층 2차)
                 else if (esc) game.CloseRequest();
                 else if (enter) game.TakePage();
                 else if (kb.upArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame) game.TurnPage(-1);
@@ -277,10 +277,10 @@ namespace Jodal.PressLab.Room
                 return;
             }
             if (esc) { game.OpenPause(); return; }      // 닫을 것이 없으면 일시정지 (P04 는 Esc 로 닫지 않는다 — Screens P05)
-            if (hud.ResultOpen) { if (enter || use) game.ConfirmResult(); return; }
+            if (hud.ResultOpen) { if (enter || use) { if (use) Sfx.Play("ui.click"); game.ConfirmResult(); } return; }
             if (!Free || !(use || space)) return;
             var s = Nearby();
-            if (s != Spot.None) { walker.Stop(); Use(s); }
+            if (s != Spot.None) { if (use) Sfx.Play("ui.click"); walker.Stop(); Use(s); }     // E 로 물건을 쓰면 버튼과 같은 딸깍
             else game.Nudge();
         }
 

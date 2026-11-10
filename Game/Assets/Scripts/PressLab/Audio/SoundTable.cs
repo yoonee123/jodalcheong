@@ -218,7 +218,7 @@ namespace Jodal.PressLab
                 b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
 
             // 11/10 사용자 3층 "통쾌한 느낌의 딸깍만 — 칙 하는 소리가 껴서 누르는 맛이 안 산다" — 잡음 없이 짧은 음 셋: 높은 틱(딸) + 둥근 몸통 + 놓는 틱(깍)
-            One("ui.click", "버튼 누름 (제어반 · 펼침 창 · 하루 화면 · 연수 대화 넘기기) — 딸깍", SoundBus.Ui, 0.08f, (b, k) =>
+            One("ui.click", "버튼 누름 (제어반 · 펼침 창 · 하루 화면 · 연수 대화 넘기기) · 키보드 E 로 물건 쓰기 · 창 닫기 · 결과 확인 — 딸깍", SoundBus.Ui, 0.08f, (b, k) =>
             {
                 b.Tone(dur: 0.016f, type: Wave.Square, f: 1900, f2: 1250, gain: 0.13f, attack: 0.001f);      // 딸
                 b.Tone(dur: 0.035f, type: Wave.Triangle, f: 560, f2: 300, gain: 0.2f, attack: 0.001f);       // 몸통 (톡)
