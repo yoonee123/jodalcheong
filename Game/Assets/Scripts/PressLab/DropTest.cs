@@ -19,7 +19,7 @@ namespace Jodal.PressLab
         const float TremFrom = 12, TremAmp = 1.6f, TremMax = 2.6f, TremF1 = 1.7f, TremF2 = 2.9f;   // 팔 떨림: 30 cm 부터, 100 cm 에서 ±4 cm, 최대 ±6.5 cm
         const float Gravity = 900, PreSlow = 6, PreScale = 0.3f, Follow = 14;
         const float CrackRatio = 0.8f;          // 실제/기준이 이만큼 이상이면 금, 아래면 깨짐 (⚠ 초기안)
-        static readonly RectInt RoomEquip = new RectInt(172, 8, 92, 126);
+        static readonly RectInt RoomEquip = new RectInt(172, 10, 77, 124);     // 감개 ~ 시험대 오른쪽 끝 (디자이너 그림 배경 222~298 — 아트 2차)
         const float Stand = 162;
 
         public static int SpecCm => Mathf.RoundToInt(DropBay2D.Spec * DropBay2D.Cm);     // 100
@@ -192,8 +192,8 @@ namespace Jodal.PressLab
             Status = $"{HeightCm} cm에서 놓았어요";
         }
 
-        // 띠 밖에서 뗐을 때: 시도 하나 (낮게든 넘겨서든). 낮으면 "툭" 하고 다시, 넘기면 안전모에 금.
-        // 세 번째도 띠 밖이면 시험 실패 — 넘겨서면 깨지고, 낮게면 "툭" 뒤 실패 (11/06, T-053)
+        // 띠 밖에서 뗐을 때: 시도 하나 (낮게든 넘겨서든). 낮으면 "툭" 하고 안전모에 짧은 금(11/12 — 아트 적용 2차 3부) 뒤 다시, 넘기면 안전모에 금.
+        // 세 번째도 띠 밖이면 시험 실패 — 넘겨서면 깨지고, 낮게면 "툭" · 금 뒤 실패 (11/06, T-053). 금은 어느 쪽이든 판정에 넣지 않는다
         void Miss()
         {
             var cm = Mathf.RoundToInt(dropH * DropBay2D.Cm);
@@ -223,8 +223,8 @@ namespace Jodal.PressLab
                 dmg.Add(DropBay2D.Branch(first ? -1 : 1, first ? 0 : 1));
                 dmgT = 0;
                 squash = 0.08f;
-                bay.Fx.Puff(DropBay2D.Cx, 101, 14, PixelLayer.Hex(0xd0ccc4), 10);
-                bay.Fx.Chips(DropBay2D.Cx, 101, 8, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 40, 100);
+                bay.Fx.Puff(bay.HitX, bay.HelmetTop + 1, 14, PixelLayer.Hex(0xd0ccc4), 10);
+                bay.Fx.Chips(bay.HitX, bay.HelmetTop + 1, 8, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 40, 100);
                 Hitstop(0.06f);
                 cam.AddShake(0.8f);
                 bay.Fx.Flash(reduceMotion ? 0.12f : 0.3f);
@@ -233,8 +233,14 @@ namespace Jodal.PressLab
                 return;
             }
             Sfx.Play("drop.short");
+            // 낮게 떼도 안전모에 금 (11/12 사용자 "합격점 밑에서 손 뗄 때도 모자에 크랙가게" — 아트 적용 2차 3부, 브레인 전달):
+            // 넘김 금과 같은 꼴로 한 갈래씩(같은 목록 — 왼쪽 → 오른쪽 번갈아), 넘김 금보다 짧게(⚠). "툭" 연출은 그대로이고 금 소리를 더한다. 판정에는 넣지 않는다
+            Sfx.Play("drop.crack");
+            var firstLow = dmg.Count == 0;
+            dmg.Add(DropBay2D.Branch(dmg.Count % 2 == 0 ? -1 : 1, firstLow ? 0 : 1, true));
+            dmgT = 0;
             cam.ShakeAtLeast(0.25f);
-            bay.Fx.Puff(DropBay2D.Cx, 100, 6, PixelLayer.Hex(0xd0ccc4), 6);
+            bay.Fx.Puff(bay.HitX, bay.HelmetTop, 6, PixelLayer.Hex(0xd0ccc4), 6);
             phase = Phase.Bounce; bAmp = 2; bDur = 0.18f;
             if (last)
             {
@@ -248,15 +254,15 @@ namespace Jodal.PressLab
                 return;
             }
             next = Phase.Rise;
-            Status = $"{cm} cm · 높이가 모자라요. 다시 당기세요 (시도 {Used}/{Tries})";
+            Status = $"{cm} cm · 낮아서 금이 갔어요. 다시 당겨요 (시도 {Used}/{Tries})";     // ⚠ 문구 초기안 (전 "높이가 모자라요. 다시 당기세요" — 같은 길이)
         }
 
         void ShatterFx()
         {
             Sfx.Play("drop.shatter");
             bay.Shatter();
-            bay.Fx.Puff(DropBay2D.Cx, 104, 40, PixelLayer.Hex(0xd0ccc4), 13);
-            bay.Fx.Chips(DropBay2D.Cx, 104, 26, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9), PixelLayer.Hex(0xffffff) }, 60, 160);
+            bay.Fx.Puff(bay.HitX, bay.HelmetTop + 4, 40, PixelLayer.Hex(0xd0ccc4), 13);
+            bay.Fx.Chips(bay.HitX, bay.HelmetTop + 4, 26, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9), PixelLayer.Hex(0xffffff) }, 60, 160);
             Hitstop(0.085f);
             cam.AddShake(1.4f);
             bay.Fx.Flash(reduceMotion ? 0.2f : 0.75f);
@@ -280,7 +286,7 @@ namespace Jodal.PressLab
             if (pass)
             {
                 squash = 0.12f;
-                bay.Fx.Puff(DropBay2D.Cx, 101, 14, PixelLayer.Hex(0xd0ccc4), 12);
+                bay.Fx.Puff(bay.HitX, bay.HelmetTop + 1, 14, PixelLayer.Hex(0xd0ccc4), 12);
                 cam.AddShake(0.5f);
                 bay.Fx.Flash(reduceMotion ? 0.1f : 0.25f);
                 Slow(0.4f, 0.2f, 0.3f);
@@ -292,8 +298,8 @@ namespace Jodal.PressLab
                 cracks = DropBay2D.Cracks();
                 crackT = 0;
                 squash = 0.08f;
-                bay.Fx.Puff(DropBay2D.Cx, 101, 18, PixelLayer.Hex(0xd0ccc4), 12);
-                bay.Fx.Chips(DropBay2D.Cx, 101, 10, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 50, 120);
+                bay.Fx.Puff(bay.HitX, bay.HelmetTop + 1, 18, PixelLayer.Hex(0xd0ccc4), 12);
+                bay.Fx.Chips(bay.HitX, bay.HelmetTop + 1, 10, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 50, 120);
                 cam.AddShake(0.8f);
                 bay.Fx.Flash(reduceMotion ? 0.15f : 0.4f);
                 Slow(0.3f, 0.3f, 0.4f);
@@ -327,8 +333,11 @@ namespace Jodal.PressLab
                 && (phase == Phase.Ready || phase == Phase.Haul || phase == Phase.Rise || phase == Phase.Loading);
             bay.DrawSpecMark(h, testing && phase != Phase.Loading);
             bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
-            bay.DrawWeight(h);
+            // 시험 밖에서 추는 쉬는 자리(디자이너 그림 60 cm ⚠ — 코드 그림은 Rest)에 있고, 시료를 올리는 동안 시험 시작 높이(Rest 15 cm)로 내려온다 (아트 2차)
+            var drawH = !testing ? bay.IdleH : phase == Phase.Loading ? Mathf.Lerp(bay.IdleH, h, pop) : h;
+            bay.DrawWeight(drawH);
             bay.DrawPulleys();
+            if (testing) bay.DrawReelSpin(drawH);
             if (!holdingDraw) bay.DrawHandleHanging();
             DrawWorker(realDt, holdingDraw);
             bay.EndFrame();

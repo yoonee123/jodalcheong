@@ -64,6 +64,9 @@ namespace Jodal.PressLab.Room
 
         public event Action DialogPressed, DialogFinished, DialogSkipped;
 
+        // 디자이너 나르미 보통 한 칸 (spr_narumi_idle — 씬 메뉴가 연결, 아트 적용 2차 2부). 없으면 Narumi2D 코드 도트
+        [SerializeField] Texture2D narumiArt;
+
         RectTransform dlgRoot, dlgBox, dlgSkip, dlgTag, dlgMore, dlgHint, narumiRt;
         Text dlgText, hintMain, hintSub;
         Image dlgFinger;
@@ -90,6 +93,7 @@ namespace Jodal.PressLab.Room
             dlgRoot = UiKit.Stretch(UiKit.Node("Dialog", Slot(Layer.Dialog)));
 
             // 나르미: 도트 한 장(30×46)을 방과 같은 6배로. 발이 대화창 위 끝에 닿는다
+            Narumi2D.Art = DotSheet.Of(narumiArt);
             narumi = PixelLayer.Create("Narumi", transform, 0, 0, Narumi2D.W, Narumi2D.H, 0, null);
             narumi.Renderer.enabled = false;
             var face = UiKit.Box("Narumi", dlgRoot, Color.white);

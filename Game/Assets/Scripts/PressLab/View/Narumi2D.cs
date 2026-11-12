@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Jodal.PressLab
 {
     // 0일차 연수의 안내 캐릭터 — 조달청 마스코트 나르미 (Screens 2.6, GameDesign 3.10 — 11/03 사용자 결정, 공모전 홈페이지가 준 파일이라 써도 된다).
-    // 코드로 그린 임시 도트다. 디자이너 그림(ArtRequests 4장)이 오면 이 파일 한 곳만 스프라이트로 바꾼다 — 다른 코드는 Paint 만 부른다.
+    // 디자이너 보통 한 칸(spr_narumi_idle — 11/11 넘김)이 연결되면 그 그림을 찍고(Art, 아트 적용 2차 2부), 없으면 아래 코드 도트. 다른 코드는 Paint 만 부른다.
     // 캔버스 30×46 도트(방과 같은 6px → 1080p 180×276), 발 아래 끝 y 43, 그림자 y 44~45: 시안 4판 선배 주무관과 같은 크기·자리.
     // 모습은 사용자가 보여 준 나르미 소개 그림(황새 모티브)대로: 큰 둥근 흰 머리와 오른쪽 위로 말린 깃 · 얼굴을 가로지르는 넓은 하늘색 고글과 그 안의 두 눈 ·
     // 작은 주황 부리 · 목의 빨간 스카프(오른쪽 매듭과 꼬리) · 작은 흰 몸 · 끝이 검은 날개 · 뒤의 검은 꼬리 · 짧은 주황 다리와 발.
@@ -25,6 +25,13 @@ namespace Jodal.PressLab
 
         const int Cx = 15, Foot = 43;
 
+        // 디자이너 나르미 보통 한 칸 (spr_narumi_idle 30×46, 몸 가운데 x 15 · 발 맨 아랫줄 y 43 — 11/11 넘김, 아트 적용 2차 2부). 대화창(RoomUI)이 넣는다.
+        // 있으면 이 한 칸이 코드 도트를 대신한다: 응용동작(말하기 · 깜빡임 · 인사 · 가리키기 · 기쁨) 칸이 오기 전까지 지금 코드 움직임 중 어울리는 것만 —
+        // 말하는 동안 몸이 1도트 들썩이고, 말이 없으면 천천히 숨 쉬고(1도트 내려앉음), 기쁨은 통통 뛴다. 다리 · 발(ArtLegs 줄부터)은 바닥에 붙어 있고 그림자는 코드.
+        // 자세(인사 · 가리키기)는 그림이 없어 보통 한 칸 그대로다 — 가리키기는 대화창의 가리킴 표시(UiKit.PointMark)가 한다
+        public static DotSheet Art;
+        const int ArtLegs = 38;     // 이 줄부터 다리 · 발 (그림 38~43 줄)
+
         // t: 시간(초, 깜빡임·흔들기·들썩임), talking: 대사가 흐르는 중. still 이면 움직임 없이 한 장 (찍기)
         public static void Paint(PixelLayer g, Pose pose, float t, bool talking, bool still = false)
         {
@@ -34,6 +41,14 @@ namespace Jodal.PressLab
             var y = breath - bob;       // 몸이 올라가면 −
 
             g.R(Cx - 9, Foot + 1, 18, 2, C(0x000000, 0.35f));      // 그림자
+
+            if (Art != null)
+            {
+                if (pose == Pose.Joy && !still) y = -(Mathf.FloorToInt(t * 5) % 2);     // 기쁨: 통통
+                PaintArt(g, y);
+                g.Apply();
+                return;
+            }
 
             // 짧은 주황 다리와 발 (몸이 들썩여도 바닥에 붙어 있다)
             foreach (var fx in new[] { Cx - 3, Cx + 3 })
@@ -130,6 +145,20 @@ namespace Jodal.PressLab
             g.R(Cx + 8, 23 + y, 4, 1, Scarf);
             g.R(Cx + 8, 24 + y, 2, 1, ScarfDark);
             g.Apply();
+        }
+
+        // 디자이너 한 칸: 몸(ArtLegs 줄 위)만 y 만큼 옮겨 찍고 다리 · 발은 제자리에. 몸이 올라가면 몸 맨 아랫줄을 한 줄 더 찍어 다리와 이어지게 한다
+        static void PaintArt(PixelLayer g, int y)
+        {
+            var s = Art;
+            for (var sy = 0; sy < ArtLegs; sy++)
+                for (var sx = 0; sx < s.W; sx++)
+                    g.Put(sx, sy + y, s.At(0, sx, sy));
+            if (y < 0)
+                for (var sx = 0; sx < s.W; sx++) g.Put(sx, ArtLegs - 1, s.At(0, sx, ArtLegs - 1));
+            for (var sy = ArtLegs; sy < s.H; sy++)
+                for (var sx = 0; sx < s.W; sx++)
+                    g.Put(sx, sy, s.At(0, sx, sy));
         }
 
         // 날개 한쪽: 어깨에서 끝까지 흰 깃(검은 테), 바깥 절반은 검은 깃 끝 (사용자가 보여 준 그림 — 끝이 검다)

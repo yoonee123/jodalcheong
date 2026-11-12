@@ -466,7 +466,7 @@ namespace Jodal.PressLab
             ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 140 * dt);
             if (ramTop > PressBay2D.RamRest + 0.5f) return;
             bay.ClearDebris();
-            bay.SpawnSample(spec.Key);
+            bay.SpawnSample(spec.Key, Variant);     // 보도블록 색은 요청서마다 (LabRoom 이 정한다 — 다시 시험해도 같다)
             Load = 0; Passed = false; slammed = false; firstContact = true; approach = 0; drift = 0; steady = false;
             Current = State.Ready;
             SampleReady?.Invoke();

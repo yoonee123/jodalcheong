@@ -15,8 +15,9 @@ namespace Jodal.PressLab.EditorTools
     // 메뉴 이름은 앞 묶음 문서가 가리키는 그대로 둔다 ("사무실·압착실").
     // 렌더러·도트 머티리얼은 2D 시험실 씬 메뉴가 만들어 둔 것을 그대로 쓰고, 빌드 목록에는 넣지 않는다 (빌드 설정은 바꾸지 않는다).
     // 디자이너 그림(Assets/Art/Sprites — 11/05 넘김, T-030)은 여기서 사무실 · 압착실 · 직원 · 하루 앞뒤 화면 직원에 연결한다. 씬이 참조를 들고 있어 웹 빌드에도 들어간다.
+    // 낙하실 · 내열실 그림(아트 2차 — 공간 시안 11/07 에서 꺼낸 것과 디자이너 11/11 넘김의 가스 긴급 차단함)도 여기서 연결한다.
     // 업체 선정서 클립보드(Assets/Art/UI/ui_clipboard — T-051)는 실험실 창(LabRoomUI)에 연결한다.
-    // 그림이 없는 것(낙하실 · 내열실 방 등)은 코드 그림으로 돈다.
+    // 그림이 없는 것은 코드 그림으로 돈다.
     public static class LabRoomProtoSceneBuilder
     {
         const string ScenePath = "Assets/Scenes/LabRoomProto.unity";
@@ -55,6 +56,8 @@ namespace Jodal.PressLab.EditorTools
             var labUi = uiGo.AddComponent<LabRoomUI>();
             // 업체 선정서 클립보드 그림 (디자이너 세로 클립보드 — T-051. 완성본이 같은 파일명으로 오면 씬을 다시 만들기만 하면 된다)
             Assign(labUi, "clipboardArt", Art("ui_clipboard", UiArt));
+            // 0일차 연수 나르미 (디자이너 보통 한 칸 — 아트 적용 2차 2부)
+            Assign(hud, "narumiArt", Art("spr_narumi_idle"));
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.transform.SetParent(uiGo.transform, false);
 
@@ -98,26 +101,44 @@ namespace Jodal.PressLab.EditorTools
             Assign(bay, "valveArt", Art("spr_valve"));
             Assign(bay, "wheelArt", Art("spr_valve_wheel"));
             Assign(bay, "gaugeArt", Art("spr_gauge"));
+            // 압착 시료 (아트 적용 2차 2부 — 11/11 넘김 · 11/12 사용자 결정): 레미콘 공시체 · 원목 시편 · 보도블록 여섯 색(요청서마다 하나). 나무 상자 그림은 쓰지 않는다
+            Assign(bay, "concreteArt", Art("spr_specimen_concrete"));
+            Assign(bay, "woodArt", Art("spr_specimen_wood"));
+            var blocks = new SerializedObject(bay);
+            var blockProp = blocks.FindProperty("blockArts");
+            var colors = new[] { "red", "ochre", "gray", "maroon", "brown", "orange" };
+            blockProp.arraySize = colors.Length;
+            for (var i = 0; i < colors.Length; i++) blockProp.GetArrayElementAtIndex(i).objectReferenceValue = Art("spr_specimen_block_" + colors[i]);
+            blocks.ApplyModifiedPropertiesWithoutUndo();
             var pressWorker = new GameObject("Worker").AddComponent<Worker2D>();
             pressWorker.transform.SetParent(bay.transform, false);
             var pressTest = new GameObject("Press Test").AddComponent<PressTest>();
             Assign(pressTest, "bay", bay);
             var press = LabRoomOf(pressGo, Labs.Press, pressTest, pressWorker, mat, game, hud, labUi, cam);
             // 압착실 방 그림: 바닥 안전선 있는 배경 (11/05 사용자 결정 4 — _noline 은 쓰지 않는다) · 사무실 문 · 문패 · 벽 클립보드
-            Assign(press, "background", Art("spr_bg_lab_press"));
-            Assign(press, "doorArt", Art("spr_door"));
-            Assign(press, "plateArt", Art("spr_doorplate"));
-            Assign(press, "boardArt", Art("spr_clipboard"));
+            RoomArt(press, "spr_bg_lab_press");
 
-            // R03 낙하실 · R04 내열실: 장비·직원을 방 도트 그대로 그린다 (바닥 134)
+            // R03 낙하실 · R04 내열실: 장비·직원을 방 도트 그대로 그린다 (바닥 134). 디자이너 그림 (아트 2차 — 공간 시안 11/07 · 11/11 넘김):
+            // 방 배경 · 사무실 문 · 문패 · 벽 클립보드는 압착실과 같은 자리, 움직이는 것(추 · 안전모 · 방화복 · 열화상 칸)과 가스 긴급 차단함은 장비 그림에
             var drop = BuildLab<DropBay2D, DropTest>("Drop Room", Labs.Drop, mat, game, hud, labUi, cam);
+            RoomArt(drop, "spr_bg_lab_drop");
+            var dropBay = drop.GetComponentInChildren<DropBay2D>();
+            Assign(dropBay, "weightArt", Art("spr_drop_weight"));
+            Assign(dropBay, "helmetArt", Art("spr_drop_helmet"));
             var heat = BuildLab<HeatBay2D, HeatTest>("Heat Room", Labs.Heat, mat, game, hud, labUi, cam);
+            RoomArt(heat, "spr_bg_lab_heat");
+            var heatBay = heat.GetComponentInChildren<HeatBay2D>();
+            Assign(heatBay, "suitArt", Art("spr_heat_suit"));
+            Assign(heatBay, "monitorArt", Art("spr_heat_monitor"));
+            Assign(heatBay, "shutoffArt", Art("spr_heat_gas_shutoff"));
 
             // 하루 앞뒤 독립 화면(S02~S06)의 그림: 소품 없는 방 배경 · 직원 두 자세 · 상점 장비 아이콘 (T-040)
             var dayArt = new GameObject("Day Screens").AddComponent<Day2D>();
             Assign(dayArt, "material", mat);
             // S05 짐 상자 · S06 기쁨: 실험실 복장 (지금처럼 안전모. 하루 앞뒤 화면 배경이 어두워 사무실 복장의 검은 머리가 묻힌다)
             Assign(dayArt, "worker", Art("spr_worker_lab_idle"));
+            // S05 인사위원회 · S06 엔딩의 달이 (디자이너 보통 한 칸 — 아트 적용 2차 2부, 자리 ⚠)
+            Assign(dayArt, "dari", Art("spr_dari_idle"));
 
             Assign(game, "office", office);
             var gso = new SerializedObject(game);
@@ -167,6 +188,15 @@ namespace Jodal.PressLab.EditorTools
             Assign(room, "hud", hud);
             Assign(room, "ui", ui);
             return room;
+        }
+
+        // 실험실 방 그림: 방 배경 420×200 · 사무실 문 · 문패(실험실 색 칸) · 벽 클립보드. 배경이 없으면 그 방은 코드 그림으로 돈다 (LabRoom.HasArt)
+        static void RoomArt(LabRoom room, string background)
+        {
+            Assign(room, "background", Art(background));
+            Assign(room, "doorArt", Art("spr_door"));
+            Assign(room, "plateArt", Art("spr_doorplate"));
+            Assign(room, "boardArt", Art("spr_clipboard"));
         }
 
         static string Name(Font f) => f != null ? f.name : "없음: OS 글꼴";

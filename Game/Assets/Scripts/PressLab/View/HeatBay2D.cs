@@ -2,28 +2,51 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // R04 내열실 그림 (T-017): 소품(배기 덕트·후드·내열판·소화기·경고 표지·기록표·캐비닛) · 내열 시험대 · 방화복 시료와 그을음 ·
-    // 움직이는 표시 구역 · 조준 표시 · 가스통·호스·토치·불꽃. 장비 덮개 천은 걷었다 — 장비 없이 이 방에 들어오는 길이 없다 (11/05 사용자 결정, GameDesign 3.7)
-    // 시안 Prototypes/screens/R03-R04_labs.html (아티팩트 6판)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같은 방 도트 (320×180, 바닥 134).
+    // R04 내열실 그림 (T-017 · T-030 아트 2차): 내열 시험대 · 방화복 시료와 그을음 · 움직이는 표시 구역 · 조준 표시 · 가스통 · 호스 · 분사구(토치) · 불꽃 · 열화상 화면.
+    // 장비 덮개 천은 걷었다 — 장비 없이 이 방에 들어오는 길이 없다 (11/05 사용자 결정, GameDesign 3.7)
+    // 디자이너 그림(공간 시안 11/07 · 11/11 넘김 — 아트 2차, 씬 메뉴가 연결)이 있으면: 방 배경(spr_bg_lab_heat — 시험 상자 · 후드 · 주황 가스통 · 열화상 화면 틀)은
+    // 실험실 틀(Room/LabRoom)이 찍고, 여기서는 가스 긴급 차단함(spr_heat_gas_shutoff — 누를 수 없는 소품) · 방화복(spr_heat_suit) · 열화상 화면 칸(spr_heat_monitor)을 찍는다.
+    // 분사구(토치)는 디자이너가 그리지 않아 개발이 코드로 그렸다 (사용자 11/10 4번): 내열실 주황 손잡이 · 금속 관 · 어두운 분사구 머리, 외곽선 1도트(디자이너 외곽선 색).
+    // 구역 · 조준 · 불꽃 · 그을음 · 가스가 떨어질 때 연출 · 가스통 띠(경보 빨강)는 지금 코드 그대로 그림 위에 그린다.
+    // 그림이 없으면 시안 Prototypes/screens/R03-R04_labs.html (아티팩트 6판)의 그리기 함수를 옮긴 코드 그림으로 돈다 (좌표는 시안 맨 위의 표, 320×180, 바닥 134).
     // 움직이는 것은 시안처럼 매 프레임 다시 그린다. 벽·바닥·사무실 문·클립보드는 실험실 공통 틀(Room/LabRoom)이 그린다.
     public sealed class HeatBay2D : MonoBehaviour
     {
         public const int FloorY = 134;
-        static readonly RectInt Soot = new RectInt(200, 79, 44, 40);     // 그을음 격자 (방화복 상자)
+        static readonly RectInt CodeSoot = new RectInt(200, 79, 44, 40);     // 그을음 격자 (코드 방화복 상자)
 
         static readonly Color32 Ink = PixelLayer.Ink;
         static readonly Color32 Lab = PixelLayer.Hex(0xd8662f), LabHi = PixelLayer.Hex(0xf08a50), LabLo = PixelLayer.Hex(0xa84a1f);
         static readonly Color32 Jk = PixelLayer.Hex(0xc9a86a), JkHi = PixelLayer.Hex(0xdcc08a), JkLo = PixelLayer.Hex(0xa88a52);
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
 
-        [SerializeField] Material material;
+        // ---------- 디자이너 그림 자리 (화면 좌표 = 배경 좌표 − (50, 10)) ----------
+        static readonly Vector2Int ArtSuit = new Vector2Int(202, 69);        // 방화복 40×48 (배경 252, 79)
+        static readonly Vector2Int ArtMonitor = new Vector2Int(270, 48);     // 열화상 화면 한 칸 36×32 (배경 320, 58)
+        static readonly Vector2Int ArtShutoff = new Vector2Int(117, 82);     // 가스 긴급 차단함 40×20 (배경 167, 92 — 디자이너 11/11 넘김)
+        static readonly RectInt ArtBand = new RectInt(151, 110, 10, 3);      // 디자이너 가스통의 흰 띠 (배경 201~210, 120~122) — 가스가 떨어지면 빨갛게
+        static readonly Vector2 ArtHose = new Vector2(153, 97);              // 가스통 꼭지 왼쪽 (배경 203, 107) — 호스가 여기서 나온다
+        static readonly Vector2 ArtHolster = new Vector2(148, 111);          // 가스통 왼쪽 걸이 (배경 197~199, 118~126) — 쉴 때 분사구 손잡이를 꽂는다
+        static readonly Color32 Out = PixelLayer.Hex(0x1c1f27);
+        static readonly Color32 TorchGrip = PixelLayer.Hex(0xe57a2e), TorchPipe = PixelLayer.Hex(0xcfd1cf), TorchHead = PixelLayer.Hex(0x3a3f4a), TorchTip = PixelLayer.Hex(0x868d96);
+        static readonly Color32 HoseC = PixelLayer.Hex(0x3a3f4a);
 
-        PixelLayer props, stand, back, front;
+        [SerializeField] Material material;
+        [SerializeField] Texture2D suitArt;      // spr_heat_suit 40×48 (아트 2차 — 씬 메뉴가 연결. 방 배경은 LabRoom 이 찍는다)
+        [SerializeField] Texture2D monitorArt;   // spr_heat_monitor 36×32 × 6칸: 꺼짐 · 불 닿는 높이 1(위) ~ 5(아래)
+        [SerializeField] Texture2D shutoffArt;   // spr_heat_gas_shutoff 40×20 (디자이너 11/11 넘김)
+
+        PixelLayer props, stand, back, front, monitor;
+        DotSheet suitS, monitorS, shutoffS;
+        RectInt soot;
+        int monitorFrame = -1;
         bool built;
 
         public Material Material => material;
         public LabFx2D Fx { get; private set; }
-        public float[] SootGrid { get; } = new float[Soot.width * Soot.height];
+        public bool HasArt => suitS != null;
+        public float[] SootGrid { get; private set; }
+        public Vector2 HoseStart => HasArt ? ArtHose : new Vector2(155, 96);     // 호스가 가스통에서 나오는 자리
 
         void Awake() => Build();
 
@@ -31,23 +54,46 @@ namespace Jodal.PressLab
         {
             if (built) return;
             built = true;
-            props = PixelLayer.Create("Props", transform, 115, 5, 205, 140, 1, material);
-            PaintProps(props);
-            props.Apply();
-            stand = PixelLayer.Create("Heat Stand", transform, 196, 68, 52, 68, 2, material);
-            PaintStand(stand);
-            stand.Apply();
-            back =PixelLayer.Create("Jacket", transform, 140, 60, 120, 85, 10, material);
+            suitS = DotSheet.Of(suitArt);
+            monitorS = DotSheet.Of(monitorArt, 6);
+            shutoffS = DotSheet.Of(shutoffArt);
+            soot = HasArt ? new RectInt(ArtSuit.x, ArtSuit.y, suitS.W, suitS.H) : CodeSoot;
+            SootGrid = new float[soot.width * soot.height];
+            if (HasArt)
+            {
+                if (shutoffS != null)
+                {
+                    props = PixelLayer.Create("Gas Shutoff", transform, ArtShutoff.x, ArtShutoff.y, shutoffS.W, shutoffS.H, 1, material);
+                    props.Blit(shutoffS, 0, ArtShutoff.x, ArtShutoff.y);
+                    props.Apply();
+                }
+                if (monitorS != null) monitor = PixelLayer.Create("Thermal Monitor", transform, ArtMonitor.x, ArtMonitor.y, monitorS.FrameW, monitorS.H, 2, material);
+            }
+            else
+            {
+                props = PixelLayer.Create("Props", transform, 115, 5, 205, 140, 1, material);
+                PaintProps(props);
+                props.Apply();
+                stand = PixelLayer.Create("Heat Stand", transform, 196, 68, 52, 68, 2, material);
+                PaintStand(stand);
+                stand.Apply();
+            }
+            back = PixelLayer.Create("Jacket", transform, 140, 60, 120, 85, 10, material);
             front = PixelLayer.Create("Flame", transform, 140, 30, 130, 120, 16, material);
             Fx = new LabFx2D(transform, material, FloorY, new RectInt(0, -100, 0, 0))
             {
-                DripGround = x => x >= 200 && x <= 243 ? 127 : FloorY + 1,   // 녹은 방울은 받침 위에 검게 남는다
+                // 녹은 방울은 시험 상자 바닥(그림: 배경 246~297 · 136 턱 위 / 코드: 받침 위)에 검게 남는다
+                DripGround = HasArt ? (System.Func<float, float>)(x => x >= 196 && x <= 247 ? 125 : FloorY + 1) : x => x >= 200 && x <= 243 ? 127 : FloorY + 1,
             };
+            DrawMonitor(0);
         }
 
-        public void ClearSoot() => System.Array.Clear(SootGrid, 0, SootGrid.Length);
+        public void ClearSoot()
+        {
+            if (SootGrid != null) System.Array.Clear(SootGrid, 0, SootGrid.Length);
+        }
 
-        // ---------- 고정 그림 (시안 drawLabBg 'heat' · drawHeatStand) ----------
+        // ---------- 고정 그림 (코드 그림일 때만 — 시안 drawLabBg 'heat' · drawHeatStand) ----------
 
         static void PaintProps(PixelLayer g)
         {
@@ -84,7 +130,8 @@ namespace Jodal.PressLab
             g.OR(221, 72, 2, 4, C(0x9aa5b1));
         }
 
-        // ---------- 방화복 모양: 줄(y)마다 [왼쪽 x, 오른쪽 x]. 어깨는 비스듬히 깎고, 소매는 몸통 양옆에 따로 ----------
+        // ---------- 방화복 모양 ----------
+        // 그림일 때는 디자이너 방화복의 그려진 픽셀, 코드 그림일 때는 줄(y)마다 [왼쪽 x, 오른쪽 x] (어깨는 비스듬히 깎고, 소매는 몸통 양옆에 따로)
 
         static bool Row(int part, int y, out int l, out int r)
         {
@@ -97,9 +144,10 @@ namespace Jodal.PressLab
             }
         }
 
-        public static bool OnJacket(float fx, float fy)
+        public bool OnJacket(float fx, float fy)
         {
             int x = Mathf.FloorToInt(fx + 0.5f), y = Mathf.FloorToInt(fy + 0.5f);
+            if (HasArt) return suitS.At(0, x - ArtSuit.x, y - ArtSuit.y).a > 0;
             for (var p = 0; p < 3; p++) if (Row(p, y, out var l, out var r) && x >= l && x <= r) return true;
             return false;
         }
@@ -127,12 +175,23 @@ namespace Jodal.PressLab
             front.Apply();
         }
 
+        // 열화상 화면 칸 (그림일 때): 0 꺼짐 · 1(위) ~ 5(아래) 불꽃이 방화복에 닿는 높이. 바뀔 때만 다시 찍는다
+        public void DrawMonitor(int frame)
+        {
+            if (monitor == null || frame == monitorFrame) return;
+            monitorFrame = frame;
+            monitor.Clear();
+            monitor.Blit(monitorS, Mathf.Clamp(frame, 0, monitorS.Frames - 1), ArtMonitor.x, ArtMonitor.y);
+            monitor.Apply();
+        }
+
         // 방화복 (pop: 시료가 걸리는 정도 — 위에서 내려와 걸린다)
         public void DrawJacket(float pop)
         {
             if (pop <= 0) return;
             var g = back;
             var oy = -Mathf.FloorToInt((1 - EaseOutBack(Mathf.Min(1, pop))) * 10 + 0.5f);
+            if (HasArt) { g.Blit(suitS, 0, ArtSuit.x, ArtSuit.y + oy); return; }
             ShapeRows(0, oy, Jk); ShapeRows(1, oy, Jk);
             g.R(201, 85 + oy, 1, 23, JkHi); g.R(242, 85 + oy, 1, 23, JkLo);
             foreach (var sx in new[] { 201, 237 }) { g.R(sx, 102 + oy, 6, 2, C(0xe9edf0)); g.R(sx, 108 + oy, 6, 4, JkLo); }
@@ -148,10 +207,10 @@ namespace Jodal.PressLab
         public void DrawSoot(Vector2Int hole, float holeR, bool ember, float flame, float motion)
         {
             var g = back;
-            for (var j = 0; j < Soot.height; j++)
-            for (var i = 0; i < Soot.width; i++)
+            for (var j = 0; j < soot.height; j++)
+            for (var i = 0; i < soot.width; i++)
             {
-                int x = Soot.x + i, y = Soot.y + j;
+                int x = soot.x + i, y = soot.y + j;
                 if (!OnJacket(x, y)) continue;
                 if (holeR > 0)
                 {
@@ -159,7 +218,7 @@ namespace Jodal.PressLab
                     if (d < holeR - 0.5f) { g.R(x, y, 1, 1, C(0x252a33)); continue; }
                     if (d < holeR + 1) { g.R(x, y, 1, 1, ember ? (Random.value < 0.5f * motion ? C(0xffb54a) : C(0xf08a50)) : C(0x3a2e28)); continue; }
                 }
-                var s = SootGrid[j * Soot.width + i];
+                var s = SootGrid[j * soot.width + i];
                 if (s > 0.7f) g.R(x, y, 1, 1, C(0x3e3326));
                 else if (s > 0.4f) g.R(x, y, 1, 1, C(0x6e5a3a));
                 else if (s > 0.15f) g.R(x, y, 1, 1, C(0xa08550));
@@ -182,11 +241,11 @@ namespace Jodal.PressLab
             for (var j = -r; j <= r; j++)
             for (var i = -r; i <= r; i++)
             {
-                int gx = Mathf.FloorToInt(x + 0.5f) + i - Soot.x, gy = Mathf.FloorToInt(y + 0.5f) + j - Soot.y;
-                if (gx < 0 || gy < 0 || gx >= Soot.width || gy >= Soot.height) continue;
+                int gx = Mathf.FloorToInt(x + 0.5f) + i - soot.x, gy = Mathf.FloorToInt(y + 0.5f) + j - soot.y;
+                if (gx < 0 || gy < 0 || gx >= soot.width || gy >= soot.height) continue;
                 var d = Mathf.Sqrt(i * i + j * j);
                 if (d > r) continue;
-                var k = gy * Soot.width + gx;
+                var k = gy * soot.width + gx;
                 SootGrid[k] = Mathf.Min(1, SootGrid[k] + 0.9f * dt * (1 - d / (r + 1)) * (1 + Random.value * 0.5f));
             }
         }
@@ -224,7 +283,7 @@ namespace Jodal.PressLab
             g.R(x - 1, y, 3, 1, C(0xf2c94c)); g.R(x, y - 1, 1, 3, C(0xf2c94c));
         }
 
-        // 가스 호스: 두 점 사이를 처지게 이은 선 (직원 몸 뒤로 지나간다)
+        // 가스 호스: 두 점 사이를 처지게 이은 선 (직원 몸 뒤로 지나간다). 그림일 때는 디자이너 외곽선 · 어두운 회색
         public void DrawHose(float x0, float y0, float x1, float y1, float sag)
         {
             var g = back;
@@ -237,17 +296,26 @@ namespace Jodal.PressLab
                     var t = i / 8f;
                     float a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
                     float x = a * x0 + b * mx + c * x1, y = a * y0 + b * my + c * y1;
-                    if (pass == 0) g.Thick(px, py, x, y, 3, Ink); else g.Thick(px, py, x, y, 1, C(0x353d45));
+                    if (pass == 0) g.Thick(px, py, x, y, 3, HasArt ? Out : Ink); else g.Thick(px, py, x, y, 1, HasArt ? HoseC : C(0x353d45));
                     px = x; py = y;
                 }
             }
         }
 
-        // 가스통 (withTorch: 토치가 가스통에 걸려 있다 — 시험 중이 아닐 때). alarm: 가스가 떨어져 띠 · 계기가 빨갛다 (깜빡임은 HeatTest.GasAlarm, 11/06)
+        // 가스통 (withTorch: 분사구가 가스통에 걸려 있다 — 시험 중이 아닐 때). alarm: 가스가 떨어져 띠 · 계기가 빨갛다 (깜빡임은 HeatTest.GasAlarm, 11/06).
+        // 그림일 때 가스통은 방 배경에 있고, 띠(경보 빨강)와 걸이에 꽂힌 분사구 · 호스만 그린다
         public void DrawGasTank(bool withTorch, bool alarm = false)
         {
             var g = back;
             var red = C(0xff5543);      // 제어반 실패 빨강(UiKit.Fail)과 같은 색
+            if (HasArt)
+            {
+                if (alarm) g.R(ArtBand.x, ArtBand.y, ArtBand.width, ArtBand.height, red);
+                if (!withTorch) return;
+                DrawHose(ArtHose.x, ArtHose.y, ArtHolster.x, ArtHolster.y + 3, 2);     // 호스는 손잡이 뒤끝(걸이 안)으로 — 직원이 들 때와 같다
+                DrawTorch(g, ArtHolster, -Mathf.PI / 2);
+                return;
+            }
             g.OR(150, 100, 10, 34, Lab); g.R(150, 100, 10, 1, LabHi); g.R(151, 101, 2, 32, LabHi); g.R(158, 101, 2, 32, LabLo);
             g.R(150, 112, 10, 3, alarm ? red : C(0xedf1f3));
             g.OR(152, 96, 6, 4, C(0x9aa5b1)); g.R(153, 96, 3, 1, C(0xcfd6dc));
@@ -260,14 +328,16 @@ namespace Jodal.PressLab
             g.R(161, 122, 2, 2, C(0x353d45));
         }
 
-        // 토치: 앞손(hand)에서 겨눈 방향으로 손잡이 3 + 관 13 도트. 직원 층(그림 좌표)에 몸과 앞팔 사이로 그린다
+        // 분사구(토치 — 아트 2차에서 개발이 다시 그림): 앞손(hand)에서 겨눈 방향으로 손잡이(내열실 주황) 손 뒤 3 ~ 앞 3, 금속 관 ~ 10,
+        // 분사구 머리(어두운 회색, 끝은 밝은 회색) 10 ~ 13 도트. 외곽선 1도트. 직원 층(그림 좌표)에 몸과 앞팔 사이로 그린다
         public static void DrawTorch(PixelLayer g, Vector2 hand, float ang)
         {
             float ux = Mathf.Cos(ang), uy = Mathf.Sin(ang);
-            float bx = hand.x - ux * 3, by = hand.y - uy * 3, mx = hand.x + ux * 3, my = hand.y + uy * 3, nx = hand.x + ux * 13, ny = hand.y + uy * 13;
-            g.Thick(bx, by, mx, my, 4, Ink); g.Thick(mx, my, nx, ny, 3, Ink);
-            g.Thick(bx, by, mx, my, 2, C(0x5a6578)); g.Thick(mx, my, nx, ny, 1, C(0xcfd6dc));
-            g.R(Mathf.FloorToInt(nx + 0.5f) - 1, Mathf.FloorToInt(ny + 0.5f) - 1, 2, 2, C(0x353d45));
+            float bx = hand.x - ux * 3, by = hand.y - uy * 3, mx = hand.x + ux * 3, my = hand.y + uy * 3;
+            float px = hand.x + ux * 10, py = hand.y + uy * 10, nx = hand.x + ux * 13, ny = hand.y + uy * 13;
+            g.Thick(bx, by, mx, my, 4, Out); g.Thick(mx, my, px, py, 3, Out); g.Thick(px, py, nx, ny, 4, Out);
+            g.Thick(bx, by, mx, my, 2, TorchGrip); g.Thick(mx, my, px, py, 1, TorchPipe); g.Thick(px, py, nx, ny, 2, TorchHead);
+            g.R(Mathf.FloorToInt(nx + 0.5f), Mathf.FloorToInt(ny + 0.5f), 1, 1, TorchTip);
         }
 
         // 불꽃: 노즐에서 끝까지 굵어지는 불꽃, 안쪽은 노랑·흰색, 노즐 가까이는 파란 불 (직원 위)
