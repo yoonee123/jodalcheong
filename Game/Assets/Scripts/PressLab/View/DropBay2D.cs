@@ -388,18 +388,19 @@ namespace Jodal.PressLab
 
         static bool Same(Color32 a, Color32 b) => a.r == b.r && a.g == b.g && a.b == b.b;
 
-        // 금 한 갈래: 정수리에서 dir 쪽으로 내려가며 중간에 잔금 하나 (시안 makeBranch)
-        public static List<Vector2Int> Branch(int dir, int x0 = 0)
+        // 금 한 갈래: 정수리에서 dir 쪽으로 내려가며 중간에 잔금 하나 (시안 makeBranch).
+        // small: 낮게 뗐을 때의 짧은 금 (아트 적용 2차 3부 ⚠ — 정수리에서 5줄, 잔금 없음)
+        public static List<Vector2Int> Branch(int dir, int x0 = 0, bool small = false)
         {
             var pts = new List<Vector2Int>();
             var x = x0;
             int[] steps = { 0, 1, 1, 2 };
-            for (var y = -10; y <= -1; y++)
+            for (var y = -10; y <= (small ? -6 : -1); y++)
             {
                 var lim = Mathf.FloorToInt(Mathf.Sqrt(121 - y * y)) - 2;
                 x = Mathf.Clamp(x + dir * steps[Random.Range(0, steps.Length)], -lim, lim);
                 pts.Add(new Vector2Int(x, y));
-                if (y == -6) { pts.Add(new Vector2Int(x - dir, y + 1)); pts.Add(new Vector2Int(x - dir * 2, y + 2)); }
+                if (y == -6 && !small) { pts.Add(new Vector2Int(x - dir, y + 1)); pts.Add(new Vector2Int(x - dir * 2, y + 2)); }
             }
             pts.Sort((a, b) => a.y.CompareTo(b.y));
             return pts;
