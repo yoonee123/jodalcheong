@@ -7,7 +7,8 @@ namespace Jodal.PressLab
     // 모두 시제품(Prototypes/press-test-lab-2d.html)의 코드 도트를 옮긴 임시 그림이다. 좌표는 PixelLayer 와 같다 (320×180, 왼쪽 위 원점).
     // 시제품보다 시험장을 오른쪽(+50)·아래(+10)로 옮겼다: 왼쪽에 서류·제어반 UI 가 놓이기 때문이다.
     // 걷는 압착실(Room/PressRoom)은 벽·바닥을 따로 그리고(backdrop 끔) 이 오브젝트를 통째로 옮겨 프레스를 Figma 자리에 놓는다.
-    // 걷는 압착실의 프레스 · 램 · 램 막대 · 밸브 받침 · 밸브 핸들(12칸) · 압력계 얼굴은 디자이너 그림이다 (11/05 넘김, T-030). 바늘 · 속도 안내 점 · 시료 · 파편 · 입자는 코드.
+    // 걷는 압착실의 프레스 · 램 · 램 막대 · 밸브 받침 · 밸브 핸들(12칸) · 압력계 얼굴은 디자이너 그림이다 (11/05 넘김, T-030). 바늘 · 속도 안내 점 · 파편 · 입자는 코드.
+    // 시료(레미콘 공시체 · 원목 시편 · 보도블록 여섯 색)도 디자이너 그림이다 (11/11 넘김 — 아트 적용 2차 2부). 누름 · 금 · 파괴 조각은 코드가 그 그림 위에서 만든다.
     // 이 시험장 좌표 = 넘김 문서의 압착실 배경 좌표 − (26, 0) (배경 좌표 − (50, 10) 이 방 도트, 이 오브젝트는 방 도트에서 (−24, −10) 옮겨 놓인다).
     // 그림이 연결되지 않은 옛 2D 시험실 씬(레버)은 시제품의 코드 도트로 그린다.
     public sealed class PressBay2D : MonoBehaviour
@@ -52,6 +53,8 @@ namespace Jodal.PressLab
         sealed class Sample
         {
             public Look L;
+            public DotSheet Sheet;      // 디자이너 시료 그림 (없으면 코드 그림)
+            public int W, H;            // 시료 크기 (그림이 있으면 그림 크기, 없으면 Look)
             public float Pop, Sy = 1, Sxz = 1;
             public int Jx;
             public readonly List<Vector2Int> Speck = new List<Vector2Int>();
@@ -83,7 +86,14 @@ namespace Jodal.PressLab
         [SerializeField] Texture2D valveArt;    // spr_valve 30×28: 받침 · 기둥 · 프레스로 가는 배관 · 압력계
         [SerializeField] Texture2D wheelArt;    // spr_valve_wheel 15×15 × 12칸: 30°씩 시계 방향
         [SerializeField] Texture2D gaugeArt;    // spr_gauge 11×11: 압력계 얼굴 (바늘은 코드)
-        DotSheet pressS, ramS, rodS, valveS, wheelS, gaugeS;
+        // 디자이너 시료 그림 (아트 적용 2차 2부 — 11/11 넘김 · 11/12 사용자 결정). 시료 자리(가운데 PressX · 밑 PlatenTop)에 찍고, 누름은 그림을 늘려 그린다.
+        // 금은 지금처럼 코드 갈래를 그림 안에만, 깨질 때 조각은 그 자리 그림 색. 나무 상자 그림(spr_specimen_crate)은 쓰지 않는다 — 품목이 원목으로 바뀌었다
+        [SerializeField] Texture2D concreteArt; // spr_specimen_concrete 20×34 (레미콘 공시체)
+        [SerializeField] Texture2D woodArt;     // spr_specimen_wood 22×34 (교구 제작용 원목 — 세운 통나무 토막, 내부 키 crate)
+        [SerializeField] Texture2D[] blockArts; // spr_specimen_block_<red|ochre|gray|maroon|brown|orange> 44×13 — 요청서마다 하나 (LabTest.Variant)
+        DotSheet pressS, ramS, rodS, valveS, wheelS, gaugeS, concreteS, woodS;
+        DotSheet[] blockS = new DotSheet[0];
+        static readonly Color32 ArtOut = PixelLayer.Hex(0x1c1f27);     // 디자이너 외곽선 색 (금 · 조각 색을 고를 때 뺀다)
         static readonly Color32 Needle = PixelLayer.Hex(0xe0473c), PacerDot = PixelLayer.Hex(0x86c05a);     // 팔레트 v2
 
         PixelLayer bg, frameLayer, ramLayer, dialLayer, leverLayer, sampleLayer, pacerLayer, valveDial;
@@ -99,7 +109,7 @@ namespace Jodal.PressLab
 
         public Material Material => material;
         public bool HasSample => sample != null;
-        public float SampleHeight => sample == null ? 0 : sample.L.H * sample.Sy;
+        public float SampleHeight => sample == null ? 0 : sample.H * sample.Sy;
         public bool SamplePopped => sample != null && sample.Pop >= 1;
         public Vector2Int Knob { get; private set; } = new Vector2Int(DefaultLeverX - 6, 115);
         public int FragmentCount => frags.Count;
@@ -134,6 +144,14 @@ namespace Jodal.PressLab
             valveS = DotSheet.Of(valveArt);
             wheelS = DotSheet.Of(wheelArt, 12);
             gaugeS = DotSheet.Of(gaugeArt);
+            concreteS = DotSheet.Of(concreteArt);
+            woodS = DotSheet.Of(woodArt);
+            if (blockArts != null)
+            {
+                var list = new List<DotSheet>();
+                foreach (var t in blockArts) { var s = DotSheet.Of(t); if (s != null) list.Add(s); }
+                blockS = list.ToArray();
+            }
 
             // 프레스 틀은 벽과 다른 층에 그린다. 디자이너 그림이 있으면 프레스와 밸브 받침을 찍는다 (바닥 안전선은 방 배경에 있다)
             if (pressS != null)
@@ -355,23 +373,43 @@ namespace Jodal.PressLab
 
         // ---------- 시료 ----------
 
-        public void SpawnSample(string key)
+        // variant: 요청서마다 정한 시료 모습 번호 (보도블록 여섯 색 중 하나 — 같은 요청서는 다시 시험해도 같다, LabTest.Variant)
+        public void SpawnSample(string key, int variant = 0)
         {
             var l = LookOf(key);
-            sample = new Sample { L = l };
-            for (var i = 0; i < Mathf.RoundToInt(l.W * l.H / 45f); i++)
-                sample.Speck.Add(new Vector2Int(Random.Range(2, l.W - 2), Random.Range(2, l.H - 2)));
+            var sheet = key == "concrete" ? concreteS : key == "crate" ? woodS
+                : key == "block" && blockS.Length > 0 ? blockS[((variant % blockS.Length) + blockS.Length) % blockS.Length] : null;
+            sample = new Sample { L = l, Sheet = sheet, W = sheet != null ? sheet.W : l.W, H = sheet != null ? sheet.H : l.H };
+            int w = sample.W, h = sample.H;
+            for (var i = 0; i < Mathf.RoundToInt(w * h / 45f); i++)
+                sample.Speck.Add(new Vector2Int(Random.Range(2, w - 2), Random.Range(2, h - 2)));
             var branches = key == "block" ? 3 : 2;
             for (var b = 0; b < branches; b++)
             {
-                var x = key == "block" ? Random.Range(6, l.W - 6) : Random.Range(Mathf.FloorToInt(l.W * 0.3f), Mathf.CeilToInt(l.W * 0.7f) + 1);
-                for (var y = 0; y < l.H; y++)
+                var x = key == "block" ? Random.Range(6, w - 6) : Random.Range(Mathf.FloorToInt(w * 0.3f), Mathf.CeilToInt(w * 0.7f) + 1);
+                for (var y = 0; y < h; y++)
                 {
                     sample.Cracks.Add(new Vector2Int(x, y));
-                    x = Mathf.Clamp(x + Pick(new[] { -1, 0, 0, 1 }), 1, l.W - 2);
+                    x = Mathf.Clamp(x + Pick(new[] { -1, 0, 0, 1 }), 1, w - 2);
                 }
             }
             sample.Cracks.Sort((p, q) => p.y.CompareTo(q.y));
+        }
+
+        // 시료 그림의 한 칸 색 (외곽선이 아닌 첫 색, 없으면 외곽선, 다 비었으면 false). 화면 rect 안의 자리를 그림 자리로 옮겨 읽는다
+        static bool ArtColor(Sample s, RectInt rect, int x0, int y0, int w, int h, out Color32 col)
+        {
+            col = default;
+            var any = false;
+            for (var y = y0; y < y0 + h; y++)
+                for (var x = x0; x < x0 + w; x++)
+                {
+                    var c = s.Sheet.At(0, Mathf.FloorToInt((x - rect.x + 0.5f) * s.W / Mathf.Max(1, rect.width)), Mathf.FloorToInt((y - rect.y + 0.5f) * s.H / Mathf.Max(1, rect.height)));
+                    if (c.a == 0) continue;
+                    if (c.r != ArtOut.r || c.g != ArtOut.g || c.b != ArtOut.b) { col = c; return true; }
+                    if (!any) { col = c; any = true; }
+                }
+            return any;
         }
 
         public void RemoveSample()
@@ -399,13 +437,29 @@ namespace Jodal.PressLab
                 var l = sample.L;
                 var g = sampleLayer;
                 var p = EaseOutBack(Mathf.Min(1, sample.Pop));
-                var w = Mathf.Max(2, Mathf.FloorToInt(l.W * sample.Sxz * p + 0.5f));
-                var h = Mathf.Max(2, Mathf.FloorToInt(l.H * sample.Sy * p + 0.5f));
+                var w = Mathf.Max(2, Mathf.FloorToInt(sample.W * sample.Sxz * p + 0.5f));
+                var h = Mathf.Max(2, Mathf.FloorToInt(sample.H * sample.Sy * p + 0.5f));
                 var x = Mathf.FloorToInt(PressX - w / 2f + sample.Jx + 0.5f);
                 var y = PlatenTop - h;
                 sample.Rect = new RectInt(x, y, w, h);
-                float sx = (float)w / l.W, sy = (float)h / l.H;
-                if (l.Key == "concrete")
+                float sx = (float)w / sample.W, sy = (float)h / sample.H;
+                if (sample.Sheet != null)
+                {
+                    // 디자이너 시료 그림을 지금 크기(튀어나옴 · 눌림 · 부풂)로 늘려 찍고, 금은 그림 안(외곽선 제외)에만
+                    var s = sample.Sheet;
+                    for (var yy = 0; yy < h; yy++)
+                        for (var xx = 0; xx < w; xx++)
+                            g.Put(x + xx, y + yy, s.At(0, Mathf.FloorToInt((xx + 0.5f) * s.W / w), Mathf.FloorToInt((yy + 0.5f) * s.H / h)));
+                    var cn = Mathf.FloorToInt(Mathf.Clamp01(crack) * sample.Cracks.Count);
+                    for (var i = 0; i < cn; i++)
+                    {
+                        var c = sample.Cracks[i];
+                        var px = s.At(0, c.x, c.y);
+                        if (px.a == 0 || (px.r == ArtOut.r && px.g == ArtOut.g && px.b == ArtOut.b)) continue;
+                        g.R(x + c.x * sx, y + c.y * sy, 1, 1, C(0x3a2e28));
+                    }
+                }
+                else if (l.Key == "concrete")
                 {
                     g.OR(x, y, w, h, C(0xc4c6c3)); g.R(x + 1, y, w - 2, 2, C(0xdcdedb)); g.R(x + 1, y + 2, 2, h - 2, C(0xd7d9d6)); g.R(x + w - 3, y + 2, 2, h - 2, C(0xa9aca7));
                 }
@@ -423,10 +477,13 @@ namespace Jodal.PressLab
                     g.R(x, y + lid + 1, 3, h - lid - 1, C(0xa9733f)); g.R(x + w - 3, y + lid + 1, 3, h - lid - 1, C(0xa9733f));
                     g.R(x + 6, y + lid + 3, Mathf.Max(1, w - 14), 1, C(0xb07c45));
                 }
-                if (l.Key != "crate")
-                    foreach (var s in sample.Speck) g.R(x + s.x * sx, y + s.y * sy, 1, 1, l.Key == "block" ? C(0xb9704f) : C(0x9fa39d));
-                var n = Mathf.FloorToInt(Mathf.Clamp01(crack) * sample.Cracks.Count);
-                for (var i = 0; i < n; i++) g.R(x + sample.Cracks[i].x * sx, y + sample.Cracks[i].y * sy, 1, 1, C(0x3a2e28));
+                if (sample.Sheet == null)
+                {
+                    if (l.Key != "crate")
+                        foreach (var s in sample.Speck) g.R(x + s.x * sx, y + s.y * sy, 1, 1, l.Key == "block" ? C(0xb9704f) : C(0x9fa39d));
+                    var n = Mathf.FloorToInt(Mathf.Clamp01(crack) * sample.Cracks.Count);
+                    for (var i = 0; i < n; i++) g.R(x + sample.Cracks[i].x * sx, y + sample.Cracks[i].y * sy, 1, 1, C(0x3a2e28));
+                }
             }
             sampleLayer.Apply();
         }
@@ -437,7 +494,7 @@ namespace Jodal.PressLab
         {
             if (sample == null) return;
             var l = sample.L;
-            var rect = sample.Rect.width > 0 ? sample.Rect : new RectInt(PressX - l.W / 2, PlatenTop - l.H, l.W, l.H);
+            var rect = sample.Rect.width > 0 ? sample.Rect : new RectInt(PressX - sample.W / 2, PlatenTop - sample.H, sample.W, sample.H);
             var big = l.Wood;
             for (var yy = rect.y; yy < rect.y + rect.height;)
             {
@@ -445,12 +502,16 @@ namespace Jodal.PressLab
                 for (var xx = rect.x; xx < rect.x + rect.width;)
                 {
                     var pw = big ? Random.Range(4, 10) : Random.Range(2, 5);
+                    int fw = Mathf.Min(pw, rect.x + rect.width - xx), fh = Mathf.Min(ph, rect.y + rect.height - yy);
+                    // 그림이면 조각 자리의 그림 색 (빈 자리 — 원기둥 윗면 모서리 · 통나무 둘레 — 에는 조각이 없다), 코드 그림이면 시료 색 중 하나
+                    var col = l.Pal[Random.Range(0, l.Pal.Length)];
+                    if (sample.Sheet != null && !ArtColor(sample, rect, xx, yy, fw, fh, out col)) { xx += pw; continue; }
                     var f = Take();
                     f.X = xx; f.Y = yy;
-                    f.Wd = Mathf.Min(pw, rect.x + rect.width - xx);
-                    f.Ht = Mathf.Min(ph, rect.y + rect.height - yy);
+                    f.Wd = fw;
+                    f.Ht = fh;
                     f.Rest = false; f.OnPlaten = true;
-                    f.Body.color = l.Pal[Random.Range(0, l.Pal.Length)];
+                    f.Body.color = col;
                     var cx = f.X + f.Wd / 2f - PressX;
                     var hRel = Mathf.Clamp01((PlatenTop - f.Y) / Mathf.Max(1, rect.height));
                     var dir = Mathf.Abs(cx) < 1 ? (Random.value < 0.5f ? -1 : 1) : Mathf.Sign(cx);
@@ -474,11 +535,13 @@ namespace Jodal.PressLab
         {
             if (sample == null) return;
             var l = sample.L;
-            var rect = sample.Rect.width > 0 ? sample.Rect : new RectInt(PressX - l.W / 2, PlatenTop - l.H, l.W, l.H);
+            var rect = sample.Rect.width > 0 ? sample.Rect : new RectInt(PressX - sample.W / 2, PlatenTop - sample.H, sample.W, sample.H);
+            var col = l.Pal[0];
+            if (sample.Sheet != null) ArtColor(sample, rect, rect.x + rect.width / 2, rect.y + rect.height / 2, 1, 1, out col);     // 그림 가운데 색
             var f = Take();
             f.X = rect.x; f.Y = rect.y; f.Wd = rect.width; f.Ht = rect.height;
             f.Rest = false; f.OnPlaten = false;
-            f.Body.color = l.Pal[0];
+            f.Body.color = col;
             f.Vx = (Random.value < 0.5f ? -1 : 1) * Random.Range(55f, 80f);
             f.Vy = -Random.Range(70f, 100f);
             f.Ground = FloorY + 2;

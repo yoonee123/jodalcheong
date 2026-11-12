@@ -65,6 +65,7 @@ namespace Jodal.PressLab.Room
         bool doorOpen;              // 사무실로 나가며 문을 열었다 (사무실 문처럼 지나갈 때만 열림 칸)
 
         Round round;                // 이 방이 맡은 요청서. 사무실에서 새 요청서를 받아 들어오면 바뀐다
+        int variant;                // 이 요청서의 시료 모습 번호 (보도블록 색 — 새 요청서를 맡을 때 한 번 고른다, LabTest.Variant)
         SampleSpec spec;
         Phase phase;
         bool locked;                // 첫 시험을 시작해 업체를 바꿀 수 없다 (GameDesign 3.2)
@@ -220,6 +221,7 @@ namespace Jodal.PressLab.Room
         {
             round = game.Round;
             spec = round?.Spec;
+            variant = Random.Range(0, 720);     // 그림만 고르는 난수라 판의 난수(Career)와 따로 둔다. 720 은 색 수(6)로 나뉘는 아무 수
             locked = false;
             goTest = false;
             marks.Clear();
@@ -336,6 +338,7 @@ namespace Jodal.PressLab.Room
             StopResult();
             walker.Place(test.StandX, false);
             atEquip = true;
+            test.Variant = variant;
             test.BeginTest(spec, round.Chosen.Breaking);
             phase = Phase.Test;
             goTest = false;

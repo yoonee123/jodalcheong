@@ -5,6 +5,7 @@ namespace Jodal.PressLab
     // 하루 앞뒤 독립 화면(S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩)의 도트 그림:
     // 소품 없는 방 배경(어둡게 덮음), 직원 두 자세(S05 짐 상자를 들고 걸어 나감 · S06 기쁨, 멈춘 한 장), 상점 장비 아이콘 넷.
     // 직원은 디자이너 대기 그림(실험실 복장)에 짐 상자 · 땀 · 음표 · 걷기를 코드로 얹는다 (T-030). 배경 · 아이콘은 그대로 코드 그림이다.
+    // S05 · S06 에는 직원 옆에 달이(디자이너 보통 한 칸, 아트 적용 2차 2부)가 선다.
     // 하루 앞뒤 화면 시안(Prototypes/screens/S02-S06_day.html)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같다 (320×180 도트, 왼쪽 위 원점).
     // 물건마다(직원 자세·아이콘마다) 층을 따로 둔다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다.
     // 아이콘은 방에 그리지 않고 UI(상점 칸)가 그 층의 그림을 쓴다. 돈 모자람·준비 중은 그림을 바꾸지 않고 흐리게 한 사본을 쓴다 (시안 CSS filter).
@@ -33,10 +34,14 @@ namespace Jodal.PressLab
         // 직원 대기 그림 (실험실 복장 spr_worker_lab_idle — 씬 메뉴가 연결, T-030). 있으면 그 한 장 + 지금 코드 효과(짐 상자 · 땀 · 음표 · 걷기),
         // 없으면 시안의 코드 도트 직원
         [SerializeField] Texture2D worker;
+        // 달이 보통 한 칸 (spr_dari_idle 26×46, 몸 가운데 x 13 · 발 맨 아랫줄 y 43 — 디자이너 11/11 넘김, 아트 적용 2차 2부 · 11/12 사용자 결정).
+        // S05 인사위원회 · S06 엔딩에서 직원 오른쪽 바닥(가운데 DariX ⚠ — 통합이 정함, 3층에서 사용자가 본다)에 선다. 움직임 없음 · 그림자는 코드(나르미와 같은 꼴)
+        [SerializeField] Texture2D dari;
+        const int DariX = 80;       // 꼬리가 문서 상자(1080p x 580 = 도트 96.7) 왼쪽 끝에 닿지 않게 (84 에서 상자에 가렸다 — 2층)
 
         public event System.Action WalkedOut;   // S05 직원이 화면 밖으로 다 나갔다
 
-        PixelLayer joy;
+        PixelLayer joy, dariLayer;
         DotSheet sheet;
         // 짐 상자 자세: 선 모습 · 걷기 칸들 (그림: 0 선 모습 + WorkerSprite.CelAt 칸마다 하나 — 왼쪽으로 반쯤 돈 칸, 코드 도트: 선 모습 · 벌림 · 모음)
         PixelLayer[] box;
@@ -97,6 +102,17 @@ namespace Jodal.PressLab
             else PaintWorkerJoy(joy, WorkerX);
             joy.Apply();
 
+            var dariS = DotSheet.Of(dari);
+            if (dariS != null)
+            {
+                // 발 맨 아랫줄(43)이 직원 발과 같은 줄(바닥 − 1)에, 그림자는 바닥 두 줄 (Narumi2D 와 같다)
+                int dx = DariX - dariS.W / 2, dy = FloorY - 1 - 43;
+                dariLayer = PixelLayer.Create("Dari", transform, dx, dy, dariS.W, dariS.H, 1, material);
+                dariLayer.R(DariX - 9, FloorY, 18, 2, C(0x000000, 0.35f));
+                dariLayer.Blit(dariS, 0, dx, dy);
+                dariLayer.Apply();
+            }
+
             string[] names = { "Icon Tests", "Icon AI", "Icon Drop", "Icon Heat" };
             System.Action<PixelLayer>[] paint = { PaintIconTest, PaintIconAi, PaintIconDrop, PaintIconHeat };
             poor = new Sprite[icons.Length];
@@ -124,6 +140,7 @@ namespace Jodal.PressLab
             DrawDust();
             PlaceBox(WorkerX, 0, false);
             joy.Renderer.enabled = p == Pose.Joy;
+            if (dariLayer != null) dariLayer.Renderer.enabled = p != Pose.None;     // S05 · S06 에만
         }
 
         void Update()

@@ -56,6 +56,8 @@ namespace Jodal.PressLab.EditorTools
             var labUi = uiGo.AddComponent<LabRoomUI>();
             // 업체 선정서 클립보드 그림 (디자이너 세로 클립보드 — T-051. 완성본이 같은 파일명으로 오면 씬을 다시 만들기만 하면 된다)
             Assign(labUi, "clipboardArt", Art("ui_clipboard", UiArt));
+            // 0일차 연수 나르미 (디자이너 보통 한 칸 — 아트 적용 2차 2부)
+            Assign(hud, "narumiArt", Art("spr_narumi_idle"));
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.transform.SetParent(uiGo.transform, false);
 
@@ -99,6 +101,15 @@ namespace Jodal.PressLab.EditorTools
             Assign(bay, "valveArt", Art("spr_valve"));
             Assign(bay, "wheelArt", Art("spr_valve_wheel"));
             Assign(bay, "gaugeArt", Art("spr_gauge"));
+            // 압착 시료 (아트 적용 2차 2부 — 11/11 넘김 · 11/12 사용자 결정): 레미콘 공시체 · 원목 시편 · 보도블록 여섯 색(요청서마다 하나). 나무 상자 그림은 쓰지 않는다
+            Assign(bay, "concreteArt", Art("spr_specimen_concrete"));
+            Assign(bay, "woodArt", Art("spr_specimen_wood"));
+            var blocks = new SerializedObject(bay);
+            var blockProp = blocks.FindProperty("blockArts");
+            var colors = new[] { "red", "ochre", "gray", "maroon", "brown", "orange" };
+            blockProp.arraySize = colors.Length;
+            for (var i = 0; i < colors.Length; i++) blockProp.GetArrayElementAtIndex(i).objectReferenceValue = Art("spr_specimen_block_" + colors[i]);
+            blocks.ApplyModifiedPropertiesWithoutUndo();
             var pressWorker = new GameObject("Worker").AddComponent<Worker2D>();
             pressWorker.transform.SetParent(bay.transform, false);
             var pressTest = new GameObject("Press Test").AddComponent<PressTest>();
@@ -126,6 +137,8 @@ namespace Jodal.PressLab.EditorTools
             Assign(dayArt, "material", mat);
             // S05 짐 상자 · S06 기쁨: 실험실 복장 (지금처럼 안전모. 하루 앞뒤 화면 배경이 어두워 사무실 복장의 검은 머리가 묻힌다)
             Assign(dayArt, "worker", Art("spr_worker_lab_idle"));
+            // S05 인사위원회 · S06 엔딩의 달이 (디자이너 보통 한 칸 — 아트 적용 2차 2부, 자리 ⚠)
+            Assign(dayArt, "dari", Art("spr_dari_idle"));
 
             Assign(game, "office", office);
             var gso = new SerializedObject(game);

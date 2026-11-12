@@ -47,6 +47,9 @@ namespace Jodal.PressLab
         public abstract bool CanQuit { get; }       // 결과 전에만 그만둘 수 있다
         public virtual bool StillGoing => false;    // 판정 뒤에도 장비 앞에서 계속 해 볼 수 있다 (압착: 합격 뒤 부숴 보기)
         public bool AtEquip { get; set; } = true;   // 직원이 장비 앞에 있다. 판정 뒤 걸어가면 false — 장비에서 손을 뗀다
+        // 요청서마다 정한 시료 모습 번호 (압착 보도블록 여섯 색 — 아트 적용 2차 2부, 11/12 사용자 결정 "요청서마다 무작위, 같은 요청서는 다시 시험해도 같은 색").
+        // 걷는 방(LabRoom)이 요청서를 맡을 때 한 번 정하고 시험을 시작하기 전에 넣는다. 그림만 바꾸고 판정과는 상관없다
+        public int Variant { get; set; }
 
         // actual: 업체 물품의 실제 성능 (그 품목 단위 — 압착 kN · 낙하 cm · 내열 초)
         public abstract void BeginTest(SampleSpec spec, float actual);

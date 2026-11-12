@@ -357,7 +357,7 @@ namespace Jodal.PressLab.UI
             choiceCount = UiKit.Label(head, "", 26, UiKit.Accent, TextAnchor.LowerRight, mono: true);
             UiKit.Label(choiceDock, "합격기준에 맞는 시험을 고르세요. 시험하면 하루 시험 횟수가 1 줄어요.", 22, UiKit.PanelMuted);
 
-            pressTool = ToolRow("압착 시험 · 유압 프레스", "압축강도·파괴하중·적재하중", true, out pressStatus);
+            pressTool = ToolRow("압착 시험 · 유압 프레스", "압축강도·파괴하중·압축하중", true, out pressStatus);
             pressTool.onClick.AddListener(() => PressTestPressed?.Invoke());
             ToolRow("낙하·충격 시험 · 낙하 시험대", "안전모 등", false, out _);
             ToolRow("내열·화재 시험 · 내열 토치", "방화복 등", false, out _);
