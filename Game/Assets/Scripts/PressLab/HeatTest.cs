@@ -25,7 +25,7 @@ namespace Jodal.PressLab
         const int OutBlinks = 3;                // 그동안 가스통 · 제어반 가스 숫자가 빨갛게 깜빡이는 횟수 (⚠ 11/06 초기값)
         const float SmokeTime = 0.8f;           // 꺼진 노즐에서 연기가 피어오르는 시간 (⚠ 11/06 초기값)
         const float LightHalf = 5f;             // 조준이 구역 가운데 이만큼 안이면 불이 붙는다 — 구역 상자 높이만큼, 맞음(±3°)보다 넓게 (⚠ 11/06 초기값)
-        static readonly RectInt RoomEquip = new RectInt(148, 58, 98, 76);
+        static readonly RectInt RoomEquip = new RectInt(146, 52, 103, 82);     // 가스통 걸이 ~ 시험 상자 오른쪽 끝 · 후드 (디자이너 그림 배경 196~298 — 아트 2차)
         const float Stand = 172;
 
         enum Phase { Idle, Loading, Ready, Done }
@@ -185,7 +185,7 @@ namespace Jodal.PressLab
                 MoveZone(dt);
                 tip = t;
                 inZone = Mathf.Abs(aimAng - zoneAng) <= ZoneHalf;
-                if (HeatBay2D.OnJacket(t.x, t.y))
+                if (bay.OnJacket(t.x, t.y))
                 {
                     bay.AddSoot(t.x, t.y, dt * (inZone ? 1 : 0.5f));
                     if (Random.value < dt * 40 * motion) bay.Fx.Chips(t.x, t.y, 1, new[] { PixelLayer.Hex(0xffd36b), PixelLayer.Hex(0xfff1b8) }, 20, 60);
@@ -322,6 +322,7 @@ namespace Jodal.PressLab
                 bay.DrawAim(TipAt(aimAng, out _));
             }
             bay.DrawGasTank(!holding, GasAlarm);
+            bay.DrawMonitor(MonitorLevel());
             var nozzle = DrawWorker(holding);
             if (nozzle.HasValue)
             {
@@ -330,6 +331,15 @@ namespace Jodal.PressLab
                 else if (phase != Phase.Done && outT <= 0) bay.DrawPilot(nozzle.Value, u, UnityEngine.Time.unscaledTime);     // 가스가 떨어져 쉬는 동안은 불씨도 없다
             }
             bay.EndFrame();
+        }
+
+        // 열화상 화면 칸 (사용자 11/10 5번 "열화상 화면 그대로"): 불이 붙어 타는 동안 불꽃 끝이 방화복에 닿으면 그 높이를 칸으로 — 구역이 오가는 높이
+        // (ZoneMin ~ ZoneMax 의 불꽃 끝)를 5칸(1 위 ~ 5 아래)으로 나누고 그 밖은 끝 칸. 불이 없거나(점화 전 · 가스 끊김 · 시험 밖) 옷에 닿지 않으면 꺼짐(0). 나누는 경계 ⚠ 초기값
+        int MonitorLevel()
+        {
+            if (!lit || !tip.HasValue || !bay.OnJacket(tip.Value.x, tip.Value.y)) return 0;
+            float top = TipAt(ZoneMin, out _).y, bottom = TipAt(ZoneMax, out _).y;
+            return 1 + Mathf.Clamp(Mathf.FloorToInt((tip.Value.y - top) / (bottom - top) * 5), 0, 4);
         }
 
         // 직원 (시안 heatWorker): 토치를 들고 겨눈 자리로 팔을 든다. 구역 안이면 힘주기 2, 가열 시간 80% 부터 3, 60% 부터 땀. 타면 움찔("!").
@@ -348,7 +358,7 @@ namespace Jodal.PressLab
             float ux = Mathf.Cos(ang), uy = Mathf.Sin(ang);
             var hx = Mathf.RoundToInt(sh.x + ux * 7);
             var hy = Mathf.RoundToInt(sh.y + uy * 7);
-            bay.DrawHose(155, 96, hx - ux * 3, hy - uy * 3, 20);
+            bay.DrawHose(bay.HoseStart.x, bay.HoseStart.y, hx - ux * 3, hy - uy * 3, 20);
             var front = new Vector2Int(hx, hy);
             var back = new Vector2Int(Mathf.RoundToInt(hx - ux * 3 - 1), Mathf.RoundToInt(hy - uy * 3 + 2));
             var a = ang;

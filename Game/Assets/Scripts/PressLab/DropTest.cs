@@ -19,7 +19,7 @@ namespace Jodal.PressLab
         const float TremFrom = 12, TremAmp = 1.6f, TremMax = 2.6f, TremF1 = 1.7f, TremF2 = 2.9f;   // 팔 떨림: 30 cm 부터, 100 cm 에서 ±4 cm, 최대 ±6.5 cm
         const float Gravity = 900, PreSlow = 6, PreScale = 0.3f, Follow = 14;
         const float CrackRatio = 0.8f;          // 실제/기준이 이만큼 이상이면 금, 아래면 깨짐 (⚠ 초기안)
-        static readonly RectInt RoomEquip = new RectInt(172, 8, 92, 126);
+        static readonly RectInt RoomEquip = new RectInt(172, 10, 77, 124);     // 감개 ~ 시험대 오른쪽 끝 (디자이너 그림 배경 222~298 — 아트 2차)
         const float Stand = 162;
 
         public static int SpecCm => Mathf.RoundToInt(DropBay2D.Spec * DropBay2D.Cm);     // 100
@@ -223,8 +223,8 @@ namespace Jodal.PressLab
                 dmg.Add(DropBay2D.Branch(first ? -1 : 1, first ? 0 : 1));
                 dmgT = 0;
                 squash = 0.08f;
-                bay.Fx.Puff(DropBay2D.Cx, 101, 14, PixelLayer.Hex(0xd0ccc4), 10);
-                bay.Fx.Chips(DropBay2D.Cx, 101, 8, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 40, 100);
+                bay.Fx.Puff(bay.HitX, bay.HelmetTop + 1, 14, PixelLayer.Hex(0xd0ccc4), 10);
+                bay.Fx.Chips(bay.HitX, bay.HelmetTop + 1, 8, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 40, 100);
                 Hitstop(0.06f);
                 cam.AddShake(0.8f);
                 bay.Fx.Flash(reduceMotion ? 0.12f : 0.3f);
@@ -234,7 +234,7 @@ namespace Jodal.PressLab
             }
             Sfx.Play("drop.short");
             cam.ShakeAtLeast(0.25f);
-            bay.Fx.Puff(DropBay2D.Cx, 100, 6, PixelLayer.Hex(0xd0ccc4), 6);
+            bay.Fx.Puff(bay.HitX, bay.HelmetTop, 6, PixelLayer.Hex(0xd0ccc4), 6);
             phase = Phase.Bounce; bAmp = 2; bDur = 0.18f;
             if (last)
             {
@@ -255,8 +255,8 @@ namespace Jodal.PressLab
         {
             Sfx.Play("drop.shatter");
             bay.Shatter();
-            bay.Fx.Puff(DropBay2D.Cx, 104, 40, PixelLayer.Hex(0xd0ccc4), 13);
-            bay.Fx.Chips(DropBay2D.Cx, 104, 26, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9), PixelLayer.Hex(0xffffff) }, 60, 160);
+            bay.Fx.Puff(bay.HitX, bay.HelmetTop + 4, 40, PixelLayer.Hex(0xd0ccc4), 13);
+            bay.Fx.Chips(bay.HitX, bay.HelmetTop + 4, 26, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9), PixelLayer.Hex(0xffffff) }, 60, 160);
             Hitstop(0.085f);
             cam.AddShake(1.4f);
             bay.Fx.Flash(reduceMotion ? 0.2f : 0.75f);
@@ -280,7 +280,7 @@ namespace Jodal.PressLab
             if (pass)
             {
                 squash = 0.12f;
-                bay.Fx.Puff(DropBay2D.Cx, 101, 14, PixelLayer.Hex(0xd0ccc4), 12);
+                bay.Fx.Puff(bay.HitX, bay.HelmetTop + 1, 14, PixelLayer.Hex(0xd0ccc4), 12);
                 cam.AddShake(0.5f);
                 bay.Fx.Flash(reduceMotion ? 0.1f : 0.25f);
                 Slow(0.4f, 0.2f, 0.3f);
@@ -292,8 +292,8 @@ namespace Jodal.PressLab
                 cracks = DropBay2D.Cracks();
                 crackT = 0;
                 squash = 0.08f;
-                bay.Fx.Puff(DropBay2D.Cx, 101, 18, PixelLayer.Hex(0xd0ccc4), 12);
-                bay.Fx.Chips(DropBay2D.Cx, 101, 10, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 50, 120);
+                bay.Fx.Puff(bay.HitX, bay.HelmetTop + 1, 18, PixelLayer.Hex(0xd0ccc4), 12);
+                bay.Fx.Chips(bay.HitX, bay.HelmetTop + 1, 10, new[] { PixelLayer.Hex(0xe9edf0), PixelLayer.Hex(0xc9d1d9) }, 50, 120);
                 cam.AddShake(0.8f);
                 bay.Fx.Flash(reduceMotion ? 0.15f : 0.4f);
                 Slow(0.3f, 0.3f, 0.4f);
@@ -327,8 +327,11 @@ namespace Jodal.PressLab
                 && (phase == Phase.Ready || phase == Phase.Haul || phase == Phase.Rise || phase == Phase.Loading);
             bay.DrawSpecMark(h, testing && phase != Phase.Loading);
             bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
-            bay.DrawWeight(h);
+            // 시험 밖에서 추는 쉬는 자리(디자이너 그림 60 cm ⚠ — 코드 그림은 Rest)에 있고, 시료를 올리는 동안 시험 시작 높이(Rest 15 cm)로 내려온다 (아트 2차)
+            var drawH = !testing ? bay.IdleH : phase == Phase.Loading ? Mathf.Lerp(bay.IdleH, h, pop) : h;
+            bay.DrawWeight(drawH);
             bay.DrawPulleys();
+            if (testing) bay.DrawReelSpin(drawH);
             if (!holdingDraw) bay.DrawHandleHanging();
             DrawWorker(realDt, holdingDraw);
             bay.EndFrame();

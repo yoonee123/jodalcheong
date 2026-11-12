@@ -50,8 +50,8 @@ namespace Jodal.PressLab.Room
         [SerializeField] Worker2D worker;
         [SerializeField] RoomUI hud;
         [SerializeField] LabRoomUI ui;
-        // 디자이너 그림 (11/05 넘김, T-030 — 씬 메뉴가 압착실에만 연결한다. 낙하실 · 내열실은 아직 코드 그림)
-        [SerializeField] Texture2D background;  // spr_bg_lab_press 420×200 (바닥 안전선 있는 판 — 11/05 사용자 결정 4)
+        // 디자이너 그림 (T-030 — 씬 메뉴가 연결한다. 압착실 11/05 넘김, 낙하실 · 내열실 아트 2차)
+        [SerializeField] Texture2D background;  // 방 배경 420×200: spr_bg_lab_press (바닥 안전선 있는 판 — 11/05 사용자 결정 4) · spr_bg_lab_drop · spr_bg_lab_heat
         [SerializeField] Texture2D doorArt;     // spr_door 24×44 × 3칸: 닫힘 · 열림 · 잠김
         [SerializeField] Texture2D plateArt;    // spr_doorplate 24×12 × 3칸 (이 방의 실험실 색 칸)
         [SerializeField] Texture2D boardArt;    // spr_clipboard 16×22
@@ -114,7 +114,7 @@ namespace Jodal.PressLab.Room
             if (!focus) ReleaseAll();
         }
 
-        // ---------- 방 그림: 물건마다 층을 따로 둔다. 디자이너 그림이 연결된 방(압착실)은 그림을 찍고, 아니면 코드 그림 ----------
+        // ---------- 방 그림: 물건마다 층을 따로 둔다. 디자이너 그림이 연결된 방(세 실험실 — 아트 1차 · 2차)은 그림을 찍고, 아니면 코드 그림 ----------
 
         bool HasArt => background != null;
 
