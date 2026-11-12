@@ -201,16 +201,20 @@ namespace Jodal.PressLab
             }, gap: 0.3f),
 
             // ---------- 방 · 버튼 ----------
-            // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "종이 질감" → 3차 "전자음 드드득 약간 전화 올 때 진동소리처럼" (브레인 승인 — 미리 듣기 후보 B 를 사용자가 골랐다).
-            // 작은 전자음 삐빅 뒤 진동 두 번 "드드드득 — 드드드득" (120 Hz 버즈를 초당 22번 덜덜, 0.35초씩)
-            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 전화 진동 같은 전자음", SoundBus.World, 1.05f, (b, k) =>
+            // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "종이 질감" → 3차 "전화 진동 같은 전자음" → 11/12 4차 "여전히 맘에 안 든다,
+            // 종이 출력하는 소리로" — 초안 다섯 중 B(잉크젯)를 골라 "맨 마지막 종이 빠지는 소리만 제거하고 적용" (사용자가 이 PR 에 넣으라고 직접 정했다).
+            // 프린터 머리가 세 번 오가는 "치익"(대역 잡음이 1100 ↔ 1900 Hz 로 오르내림 + 머리 모터 낮게) 사이마다 종이를 한 칸 올리는 딸깍
+            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 잉크젯 출력음 치익 · 딸깍 세 번", SoundBus.World, 1.02f, (b, k) =>
             {
-                b.Tone(dur: 0.05f, type: Wave.Sine, f: 1200, f2: 1600, gain: 0.06f);                       // 삐
-                b.Tone(t0: 0.07f, dur: 0.05f, type: Wave.Sine, f: 1600, f2: 2000, gain: 0.05f);            // 빅
-                b.Buzz(t0: 0.12f, dur: 0.35f, hz: 120, gain: 0.15f, rattle: 22);                            // 드드드득
-                b.Buzz(t0: 0.62f, dur: 0.35f, hz: 120, gain: 0.15f, rattle: 22);                            // 드드드득
+                for (var i = 0; i < 3; i++)
+                {
+                    var t0 = 0.02f + i * 0.34f;
+                    b.Noise(t0: t0, dur: 0.24f, type: FilterType.Bandpass, f: i % 2 == 0 ? 1100 : 1900, f2: i % 2 == 0 ? 1900 : 1100, q: 1.4f, gain: 0.11f, attack: 0.05f);   // 치익 (머리 지나감)
+                    b.Tone(t0: t0, dur: 0.24f, type: Wave.Triangle, f: 180, f2: 200, gain: 0.04f, attack: 0.05f);                                                               // 머리 모터
+                    b.Noise(t0: t0 + 0.27f, dur: 0.015f, type: FilterType.Bandpass, f: 2600, q: 3, gain: 0.14f);                                                             // 종이 한 칸 딸깍
+                    b.Tone(t0: t0 + 0.27f, dur: 0.03f, type: Wave.Triangle, f: 420, f2: 260, gain: 0.08f, attack: 0.002f);
+                }
             }, vol: 0.7f, gap: 0.3f),
-
             // 11/10 사용자 3층 3차 "기존에 칙 하는 소리는 다 빼고 상호작용은 다 딸깍으로" (브레인 승인): 크기 0 — 펼침 창 · 서류가 저절로 뜰 때는 소리 없음, 사람이 하는 것은 ui.click
             One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 클립보드 열림 (크기 0 — 칙 소리를 뺐다)", SoundBus.Ui, 0.14f, (b, k) =>
                 b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), vol: 0, jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),

@@ -60,26 +60,6 @@ namespace Jodal.PressLab
             Render(t0, dur, gain, attack, f, 0, (fr, dt) => bq.Run(osc.Next(fr, dt)), null, true, Floor);
         }
 
-        // 진동 버즈 (팩스 — 11/10 사용자 3층 3차 "전자음 드드득, 전화 올 때 진동소리처럼"): 낮은 사각파 + 두 배 사각파(×0.3) + 저역 잡음(×0.5)을
-        // 고르게 울리고, rattle Hz 로 덜덜 끊는다 (켜짐 1 · 꺼짐 0.2 를 0.45 + 0.55 배로 — 책상 위 진동 같은 결)
-        public void Buzz(float t0, float dur, float hz, float gain, float rattle)
-        {
-            var pb = new SynthBuffer(dur + 0.02f, Rate, rng.Next());
-            pb.FilteredTone(0, dur, Wave.Square, hz, gain, FilterType.Lowpass, 1400, 0.7f, 0.006f);
-            pb.FilteredTone(0, dur, Wave.Square, hz * 2.01f, gain * 0.3f, FilterType.Lowpass, 1400, 0.7f, 0.006f);
-            pb.Noise(dur: dur, type: FilterType.Lowpass, f: 400, gain: gain * 0.5f, attack: 0.006f, hold: true);
-            var start = Mathf.RoundToInt(t0 * Rate);
-            var len = Data.Length;
-            for (var i = 0; i < pb.Data.Length; i++)
-            {
-                var at = start + i;
-                if (Loop) at = ((at % len) + len) % len;
-                else if (at < 0 || at >= len) continue;
-                var t = i / (float)Rate;
-                Data[at] += pb.Data[i] * (0.45f + 0.55f * (Mathf.Sin(2 * Mathf.PI * rattle * t) > 0 ? 1 : 0.2f));
-            }
-        }
-
         const float Floor = 0.0001f;
 
         // 한 소리를 그린다. src(주파수, 1/표본율) → 원래 표본. filter 가 있으면 주파수는 필터 주파수로 쓰고, 없으면 음 높이로 쓴다.
