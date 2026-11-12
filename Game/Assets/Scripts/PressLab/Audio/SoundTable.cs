@@ -49,6 +49,7 @@ namespace Jodal.PressLab
         public const float HumRise = 0.7f;      // 웅웅 높이: 하중 비율 0 → 1 에서 1 → 1.7배 (시제품 46 → 80 Hz)
         public const float HumLow = 0.6f, HumHigh = 0.85f;     // 웅웅 크기: 하중 비율 0 → 1 (시제품 0.1 → 0.28 을 압축기로 누른 꼴, 파괴와 겹칠 때 여유를 두고)
         public const float TorchOut = 0.75f;    // 토치 분사: 구역 밖이면 이 배 (구역 안 1)
+        public const float TorchPeak = 0.13f;   // 토치 분사 고리의 게임 출력 최고값 (구역 안, Bus 를 곱한 뒤) — 11/10 사용자 3층 3차 "불소리가 너무 커" (전 약 0.23) ⚠
 
         public static readonly SoundDef[] All =
         {
@@ -142,14 +143,15 @@ namespace Jodal.PressLab
             }, gap: 0.2f),
 
             // ---------- 내열 ----------
-            One("heat.ignite", "조준이 흰 구역 상자에 맞아 불이 붙음", SoundBus.World, 0.36f, (b, k) =>
+            // 11/10 사용자 3층 3차 "진짜 화염방사기 같은 소리 — 지금은 쨍한 느낌" (브레인 승인 · 미리 듣기 C): 고역 "화륵" → 라이터 딸깍 + 낮게 부풀어 오르는 "훅"
+            One("heat.ignite", "조준이 흰 구역 상자에 맞아 불이 붙음 — 딸깍 + 훅", SoundBus.World, 0.5f, (b, k) =>
             {
-                b.Noise(dur: 0.02f, type: FilterType.Highpass, f: 4000, gain: 0.25f);
-                b.Tone(dur: 0.025f, type: Wave.Triangle, f: 2200, gain: 0.06f);
-                b.Noise(t0: 0.03f, dur: 0.3f, type: FilterType.Highpass, f: 1500, f2: 900, gain: 0.35f, attack: 0.1f);
-            }, gap: 0.3f),
+                b.Noise(dur: 0.015f, type: FilterType.Bandpass, f: 3000, q: 2, gain: 0.12f);                                     // 라이터 딸깍
+                b.Noise(t0: 0.02f, dur: 0.45f, type: FilterType.Lowpass, f: 250, f2: 900, q: 0.7f, gain: 0.45f, attack: 0.09f);   // 훅 (불길이 부풀어 오름)
+                b.Tone(t0: 0.02f, dur: 0.25f, type: Wave.Triangle, f: 75, f2: 50, gain: 0.25f, attack: 0.04f);                   // 낮은 울림
+            }, vol: 0.8f, gap: 0.3f),
 
-            Loop("heat.torch", "불이 붙은 뒤 탈 동안 (계속, 구역 안이면 조금 크게)", SoundBus.World, Torch),
+            Loop("heat.torch", "불이 붙은 뒤 탈 동안 (계속, 구역 안이면 조금 크게) — 낮게 일렁이는 불길", SoundBus.World, Torch),
 
             One("heat.out", "가스가 떨어져 불꽃이 꺼짐", SoundBus.World, 0.42f, (b, k) =>
             {
@@ -271,13 +273,28 @@ namespace Jodal.PressLab
         }
 
         // 토치 분사: 대역 잡음 1.5 kHz + 낮은 웅웅 — 2.2초를 그려 끝 0.2초를 처음에 겹쳐 2초 고리로
+        // 11/10 사용자 3층 3차 "불소리가 너무 커. 진짜 화염방사기 같은 소리 — 지금은 쨍한 느낌" (브레인 승인 · 미리 듣기 C "부드러운 불길"):
+        // 쨍한 1.5 kHz 대역을 빼고 낮은 저역 잡음(350 Hz) + 낮은 울림(120 Hz)을 2.2초 그려 끝 0.2초를 처음에 겹쳐 2초 고리로,
+        // 2초 주기로 일렁이고(2 · 4.5 Hz — 0.5 Hz 의 정수배라 이음새에서 이어진다), 탁탁(짧은 대역 잡음 15번, 고리 버퍼)을 얹는다.
+        // 게임 출력 최고값이 TorchPeak(0.13, 구역 안)이 되게 맞춘다
         static float[] Torch()
         {
-            var b = new SynthBuffer(2.2f, Rate, 15);
-            b.Noise(dur: 2.2f, type: FilterType.Bandpass, f: 1500, q: 0.9f, gain: 0.3f, attack: 0, hold: true);
-            b.Noise(dur: 2.2f, type: FilterType.Lowpass, f: 400, gain: 0.15f, attack: 0, hold: true);
+            var b = new SynthBuffer(2.2f, Rate, 51);
+            b.Noise(dur: 2.2f, type: FilterType.Lowpass, f: 350, q: 0.7f, gain: 0.4f, attack: 0, hold: true);
+            b.Noise(dur: 2.2f, type: FilterType.Bandpass, f: 120, q: 1.2f, gain: 0.2f, attack: 0, hold: true);
             var o = b.CrossfadeLoop(0.2f);
-            Normalize(o, 0.2f);
+            for (var i = 0; i < o.Length; i++)
+            {
+                var t = i / (float)Rate;
+                o[i] *= Mathf.Max(0.15f, 1 + 0.3f * Mathf.Sin(2 * Mathf.PI * 2f * t) + 0.15f * Mathf.Sin(2 * Mathf.PI * 4.5f * t + 3.4f));
+            }
+            var c = new SynthBuffer(2f, Rate, 52, loop: true);
+            for (var i = 0; i < 15; i++)
+                c.Noise(t0: c.Rand(0, 2), dur: c.Rand(0.004f, 0.018f), type: FilterType.Bandpass, f: c.Rand(900, 2600), q: 1.5f, gain: c.Rand(0.04f, 0.12f), attack: 0.001f);
+            for (var i = 0; i < o.Length; i++) o[i] += c.Data[i];
+            var p = 0f;
+            foreach (var v in o) p = Mathf.Max(p, Mathf.Abs(v));
+            for (var i = 0; i < o.Length; i++) o[i] *= TorchPeak / Bus / p;
             return o;
         }
 
