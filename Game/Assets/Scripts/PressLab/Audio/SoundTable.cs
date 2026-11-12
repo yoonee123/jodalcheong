@@ -210,11 +210,13 @@ namespace Jodal.PressLab
                 b.Buzz(t0: 0.12f, dur: 0.35f, hz: 120, gain: 0.15f, rattle: 22);                            // 드드드득
                 b.Buzz(t0: 0.62f, dur: 0.35f, hz: 120, gain: 0.15f, rattle: 22);                            // 드드드득
             }, vol: 0.7f, gap: 0.3f),
-            One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 요청서를 넘김 (버튼을 누른 같은 프레임이면 딸깍만)", SoundBus.Ui, 0.14f, (b, k) =>
-                b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
+
+            // 11/10 사용자 3층 3차 "기존에 칙 하는 소리는 다 빼고 상호작용은 다 딸깍으로" (브레인 승인): 크기 0 — 펼침 창 · 서류가 저절로 뜰 때는 소리 없음, 사람이 하는 것은 ui.click
+            One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 클립보드 열림 (크기 0 — 칙 소리를 뺐다)", SoundBus.Ui, 0.14f, (b, k) =>
+                b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), vol: 0, jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
 
             // 11/10 사용자 3층 "통쾌한 느낌의 딸깍만 — 칙 하는 소리가 껴서 누르는 맛이 안 산다" — 잡음 없이 짧은 음 셋: 높은 틱(딸) + 둥근 몸통 + 놓는 틱(깍)
-            One("ui.click", "버튼 누름 (제어반 · 펼침 창 · 하루 화면 · 연수 대화 넘기기) · 키보드 E 로 물건 쓰기 · 창 닫기 · 결과 확인 — 딸깍", SoundBus.Ui, 0.08f, (b, k) =>
+            One("ui.click", "버튼 누름 (제어반 · 펼침 창 · 하루 화면 · 연수 대화 넘기기) · 방 물건 쓰기 (마우스 · 터치 · E) · E 로 창 닫기 · 결과 확인 · 요청서 · 업체 장 넘기기 — 딸깍", SoundBus.Ui, 0.08f, (b, k) =>
             {
                 b.Tone(dur: 0.016f, type: Wave.Square, f: 1900, f2: 1250, gain: 0.13f, attack: 0.001f);      // 딸
                 b.Tone(dur: 0.035f, type: Wave.Triangle, f: 560, f2: 300, gain: 0.2f, attack: 0.001f);       // 몸통 (톡)

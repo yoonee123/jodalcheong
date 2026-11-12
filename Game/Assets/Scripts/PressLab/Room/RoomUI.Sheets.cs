@@ -463,7 +463,7 @@ namespace Jodal.PressLab.Room
             OpenRequestDoc(fresh);
             if (!fresh)
             {
-                Sfx.Play("ui.paper");     // 요청서를 넘김
+                Sfx.Play("ui.click");     // 요청서를 넘김 — 딸깍 (11/10 사용자 3층 3차, 전 종이 소리)
                 Restart(ref reqFlash, UiKit.Tween(0.16f, t => reqPaper.alpha = Mathf.Lerp(0.15f, 1, UiKit.Steps(t, 2))));
             }
         }

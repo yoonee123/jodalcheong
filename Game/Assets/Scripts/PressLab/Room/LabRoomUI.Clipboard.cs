@@ -484,7 +484,7 @@ namespace Jodal.PressLab.Room
             i = Mathf.Clamp(i, 0, shownRound.Vendors.Count - 1);
             if (i == front) return;
             front = i;
-            Sfx.Play("ui.paper");     // 업체 장 넘김
+            Sfx.Play("ui.click");     // 업체 장 넘김 — 딸깍 (11/10 사용자 3층 3차, 전 종이 소리)
             FillTabs();
             Swap(i);
         }

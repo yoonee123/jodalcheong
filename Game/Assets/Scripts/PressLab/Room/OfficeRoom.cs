@@ -167,6 +167,7 @@ namespace Jodal.PressLab.Room
         void Use(Spot s)
         {
             if (s != Spot.None && !game.Lets(ActOf(s))) { game.Nudge(); return; }
+            if (s != Spot.None) Sfx.Play("ui.click");     // 물건을 씀 — 마우스 · 터치 · E 모두 버튼과 같은 딸깍 (11/10 사용자 3층 3차 "상호작용은 다 딸깍")
             switch (s)
             {
                 case Spot.Fax:
@@ -280,7 +281,7 @@ namespace Jodal.PressLab.Room
             if (hud.ResultOpen) { if (enter || use) { if (use) Sfx.Play("ui.click"); game.ConfirmResult(); } return; }
             if (!Free || !(use || space)) return;
             var s = Nearby();
-            if (s != Spot.None) { if (use) Sfx.Play("ui.click"); walker.Stop(); Use(s); }     // E 로 물건을 쓰면 버튼과 같은 딸깍
+            if (s != Spot.None) { walker.Stop(); Use(s); }     // 딸깍은 Use 가 낸다
             else game.Nudge();
         }
 
