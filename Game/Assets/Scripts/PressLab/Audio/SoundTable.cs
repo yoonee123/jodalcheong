@@ -199,20 +199,14 @@ namespace Jodal.PressLab
             }, gap: 0.3f),
 
             // ---------- 방 · 버튼 ----------
-            // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "바꾼 거 별로야. 종이 질감이 느껴지는 소리로" (브레인 승인 — 조리법 변경 두 번째).
-            // 기계음(모터 · 틱)을 빼고 종이만: 스르륵 미끄러져 나오는 바탕 + 바스락거리는 결(짧은 잡음 알갱이 70개 — 높이 · 세기 · 길이를 무작위로, 가운데가 촘촘하게) + 받침에 떨어지는 사락
-            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 종이가 나오는 소리", SoundBus.World, 0.95f, (b, k) =>
+            // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "종이 질감" → 3차 "전자음 드드득 약간 전화 올 때 진동소리처럼" (브레인 승인 — 미리 듣기 후보 B 를 사용자가 골랐다).
+            // 작은 전자음 삐빅 뒤 진동 두 번 "드드드득 — 드드드득" (120 Hz 버즈를 초당 22번 덜덜, 0.35초씩)
+            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 전화 진동 같은 전자음", SoundBus.World, 1.05f, (b, k) =>
             {
-                b.Noise(t0: 0.02f, dur: 0.7f, type: FilterType.Bandpass, f: 2200, f2: 3200, q: 0.6f, gain: 0.07f, attack: 0.12f);     // 스르륵 (미끄러지는 바탕)
-                b.Noise(t0: 0.02f, dur: 0.6f, type: FilterType.Lowpass, f: 700, gain: 0.035f, attack: 0.1f);                           // 종이 몸통
-                for (var i = 0; i < 70; i++)                                                                                             // 바스락 결
-                {
-                    var at = 0.03f + b.Rand(0, 0.68f);
-                    var bell = 0.4f + 0.6f * Mathf.Sin(Mathf.PI * (at - 0.03f) / 0.7f);
-                    b.Noise(t0: at, dur: b.Rand(0.006f, 0.025f), type: FilterType.Bandpass, f: b.Rand(1800, 7000), q: b.Rand(1.5f, 4), gain: b.Rand(0.03f, 0.12f) * bell, attack: 0.002f);
-                }
-                b.Noise(t0: 0.78f, dur: 0.05f, type: FilterType.Bandpass, f: 1400, q: 1.2f, gain: 0.14f);                              // 받침에 떨어짐
-                b.Noise(t0: 0.78f, dur: 0.1f, type: FilterType.Highpass, f: 3500, f2: 2500, gain: 0.07f);                             // 사락
+                b.Tone(dur: 0.05f, type: Wave.Sine, f: 1200, f2: 1600, gain: 0.06f);                       // 삐
+                b.Tone(t0: 0.07f, dur: 0.05f, type: Wave.Sine, f: 1600, f2: 2000, gain: 0.05f);            // 빅
+                b.Buzz(t0: 0.12f, dur: 0.35f, hz: 120, gain: 0.15f, rattle: 22);                            // 드드드득
+                b.Buzz(t0: 0.62f, dur: 0.35f, hz: 120, gain: 0.15f, rattle: 22);                            // 드드드득
             }, vol: 0.7f, gap: 0.3f),
             One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 요청서를 넘김 (버튼을 누른 같은 프레임이면 딸깍만)", SoundBus.Ui, 0.14f, (b, k) =>
                 b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
