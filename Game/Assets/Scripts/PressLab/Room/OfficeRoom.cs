@@ -12,7 +12,7 @@ namespace Jodal.PressLab.Room
     // 이동은 압착실과 같다: 바닥을 누르면 그 자리로 걷는다. 물건은 범위 안이면 그 자리에서 바로 쓰고, 범위 밖이면 범위에 들 때까지만 걸어가 쓴다 (지시서 6-2).
     // 키보드 A·D(←→)·E(Space) 는 보조.
     // 0일차 연수(DayZero)에서는 그 줄이 쓰게 하는 것만 된다 (RoomGame.Lets — 막히면 대화창이 흔들린다). 팩스는 시간표 대신 걷기 줄에서 울린다.
-    // 타이틀(S01) 뒤에는 이 방을 그대로 깐다 (ShowTitle — 문은 모두 닫힘, 팩스 조용함, 책상 비움, 직원은 팩스 앞)
+    // 타이틀(S01) 뒤에는 이 방을 그대로 깐다 (ShowTitle — 문은 모두 닫힘, 팩스 조용함, 책상 비움, 직원은 책상 앞)
     public sealed class OfficeRoom : MonoBehaviour
     {
         public enum Spot { None = -1, Fax, Desk, Door0, Door1, Door2 }
@@ -88,14 +88,24 @@ namespace Jodal.PressLab.Room
 
         public void WaitForFax() => timer = NextWait;
 
-        // 타이틀 뒤 사무실 (시안 S01): 문 셋 모두 닫힘, 팩스 조용함, 책상 비움, 직원은 팩스 앞에서 오른쪽을 본다
+        // 타이틀 뒤 사무실 (시안 S01): 문 셋 모두 닫힘(문패 글자 그대로), 팩스 조용함, 책상 비움, 직원은 책상 앞에서 오른쪽을 본다
+        // (11/12 T-055 — 팩스 앞은 가운데 메뉴 뒤라 직원이 가렸다. 시작을 누르면 Enter 가 하루 시작 자리로 옮긴다.
+        //  문패 글자는 방 글자 층에 있어 타이틀에서 비어 보였다 — 그 층은 RoomUI.ShowTitle 이 켠다)
         public void ShowTitle()
         {
-            walker.Place(FaxX, false);
+            walker.Place(DeskX, false);
             opening = -1;
+            hud.HidePrompt();
+            hud.HideBubble();
             art.SetFax(Office2D.FaxState.Idle, 0);
             art.SetDesk(false);
-            for (var i = 0; i < 3; i++) art.SetDoor(i, Office2D.DoorState.Closed);
+            for (var i = 0; i < 3; i++)
+            {
+                art.SetDoor(i, Office2D.DoorState.Closed);
+                var p = Office2D.Plate(i);
+                hud.SetPlate(i, Labs.Names[i], p.center.x, p.center.y, false);
+            }
+            hud.ShowPlates(true);
             DrawWorker(0);
         }
 

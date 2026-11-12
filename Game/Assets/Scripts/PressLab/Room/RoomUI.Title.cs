@@ -149,6 +149,9 @@ namespace Jodal.PressLab.Room
         public void ShowTitle(bool on)
         {
             if (titleRoot.gameObject.activeSelf != on) titleRoot.gameObject.SetActive(on);
+            // 타이틀 뒤 사무실의 문패 글자 (11/12 T-055): 방 글자 층을 켠다 — 타이틀 층 아래라 메뉴 뒤에 깔린다.
+            // 타이틀을 떠나는 화면 이동(Travel)은 SetRoomMode 로 이 층을 다시 정한다
+            if (on) Slot(Layer.Room).gameObject.SetActive(true);
         }
 
         // 소리 켜짐/꺼짐 (타이틀 · 일시정지 같은 상태)
