@@ -227,11 +227,19 @@ namespace Jodal.PressLab
                 b.Tone(t0: 0.07f, dur: 0.25f, type: Wave.Square, f: 2093, gain: 0.08f, duty: 0.25f);
             }, gap: 0.2f),
 
-            One("room.door", "문을 지나 방을 옮김", SoundBus.World, 0.2f, (b, k) =>
+            // 11/10 사용자 3층 3차 "문 열고 닫는 소리 추가" (브레인 승인 · 미리 듣기 A "철문"): 문을 지나 방을 옮길 때 한 번 나던 room.door(덜컥)를 열기 · 닫기 둘로
+            One("room.door.open", "문을 지나 방을 옮김 — 나갈 때 문이 열림 (걸쇠 딸깍 + 경첩 끼익)", SoundBus.World, 0.45f, (b, k) =>
             {
-                b.Noise(dur: 0.08f, type: FilterType.Lowpass, f: 700, gain: 0.4f);
-                b.Tone(dur: 0.08f, type: Wave.Triangle, f: 110, f2: 70, gain: 0.3f);
-                b.Noise(t0: 0.12f, dur: 0.06f, type: FilterType.Lowpass, f: 900, gain: 0.3f);
+                b.Noise(dur: 0.02f, type: FilterType.Bandpass, f: 2800, q: 3, gain: 0.3f);                                        // 걸쇠
+                b.Tone(dur: 0.012f, type: Wave.Square, f: 1800, f2: 1200, gain: 0.06f, attack: 0.001f);
+                b.Noise(t0: 0.05f, dur: 0.35f, type: FilterType.Bandpass, f: 900, f2: 1250, q: 12, gain: 0.12f, attack: 0.05f);   // 경첩 끼익
+            }, gap: 0.3f),
+
+            One("room.door.close", "문을 지나 방을 옮김 — 들어와 밝아질 때 문이 닫힘 (묵직한 쾅 + 걸쇠)", SoundBus.World, 0.3f, (b, k) =>
+            {
+                b.Tone(dur: 0.22f, type: Wave.Triangle, f: 85, f2: 45, gain: 0.6f, attack: 0.002f);                               // 쾅
+                b.Noise(dur: 0.12f, type: FilterType.Lowpass, f: 600, gain: 0.4f);
+                b.Noise(t0: 0.06f, dur: 0.02f, type: FilterType.Bandpass, f: 2500, q: 3, gain: 0.2f);                            // 걸쇠
             }, gap: 0.3f),
 
             One("room.step", "걸을 때 발이 닿을 때마다", SoundBus.World, 0.04f, (b, k) =>

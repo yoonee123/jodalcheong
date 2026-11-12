@@ -529,9 +529,10 @@ namespace Jodal.PressLab.Room
             if (Busy) yield break;
             Busy = true;
             var from = Where;
-            if (from != Place.Day && to != Place.Day)
+            var door = from != Place.Day && to != Place.Day;     // 문으로 오간다
+            if (door)
             {
-                Sfx.Play("room.door");     // 문을 지나 방을 옮김
+                Sfx.Play("room.door.open");     // 문이 열림 (나갈 때)
                 yield return UiKit.Wait(DoorPause);
             }
             yield return hud.FadeTo(1, FadeOut);
@@ -558,6 +559,7 @@ namespace Jodal.PressLab.Room
             Music();
 
             yield return hud.FadeTo(0, FadeIn);
+            if (door) Sfx.Play("room.door.close");     // 문이 닫힘 (들어와 밝아질 때)
             Busy = false;
             if (to == Place.Office) office.Entered();
         }
