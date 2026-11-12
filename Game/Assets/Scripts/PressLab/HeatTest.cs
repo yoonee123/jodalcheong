@@ -150,6 +150,7 @@ namespace Jodal.PressLab
             var realDt = Mathf.Min(UnityEngine.Time.unscaledDeltaTime, 1f / 20f);
             var dt = TickTime(realDt);
             if (spec != null) UpdateHeat(dt, realDt);
+            if (Burning) Sfx.Loop("heat.torch", inZone ? 1 : SoundTable.TorchOut);     // 불이 붙어 타는 동안 분사음 (구역 안이면 조금 크게)
             bay.Fx.Update(dt, realDt);
             Render();
         }
@@ -234,6 +235,7 @@ namespace Jodal.PressLab
         void Light()
         {
             burning = true;
+            Sfx.Play("heat.ignite");
             var n = Nozzle(ang);
             bay.Fx.Chips(n.x, n.y, 4, new[] { PixelLayer.Hex(0xffd36b), PixelLayer.Hex(0xffb54a), PixelLayer.Hex(0xfff1b8) }, 20, 60);
         }
@@ -248,6 +250,7 @@ namespace Jodal.PressLab
             inZone = false;
             outT = OutTime;
             flinchT = 0.7f;
+            Sfx.Play("heat.out");
             Smoke(rad, 10);
             var n = Nozzle(rad);
             bay.Fx.Chips(n.x, n.y, 3, new[] { PixelLayer.Hex(0xffb54a), PixelLayer.Hex(0xf08a50) }, 20, 50);
@@ -284,6 +287,7 @@ namespace Jodal.PressLab
             ended = true;
             hole = new Vector2Int(Mathf.FloorToInt(Mathf.Clamp(at.x, 211, 230) + 0.5f), Mathf.FloorToInt(Mathf.Clamp(at.y, 87, 104) + 0.5f));
             burnT = 0; emberT = 1.5f; flameT = 1.2f;
+            Sfx.Play("heat.burn");
             cam.AddShake(0.6f);
             bay.Fx.Flash(reduceMotion ? 0.12f : 0.3f);
             flinchT = 0.7f;

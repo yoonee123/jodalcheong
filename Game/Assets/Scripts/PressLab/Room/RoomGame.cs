@@ -129,7 +129,12 @@ namespace Jodal.PressLab.Room
             Where = Place.Day;
             hud.SetRoomMode(false);
             Show(DayScreen.Title);
+            Music();
         }
+
+        // 배경음 (11/10 사용자 3층 1 · 2차, 브레인 승인): 타이틀 화면은 타이틀 곡, 0일차 연수 동안은 연수 곡, 1일차부터는 업무 곡.
+        // 방 · 화면을 바꿀 때 어두워진 사이에 고른다 (곡이 바뀌면 Sfx 가 0.5초에 걸쳐 넘어간다)
+        void Music() => Sfx.SetBgm(Showing == DayScreen.Title ? Bgm.Track.Title : Training ? Bgm.Track.Training : Bgm.Track.Office);
 
         void NewCareer() => NewCareer(1);
 
@@ -256,7 +261,7 @@ namespace Jodal.PressLab.Room
 #endif
         }
 
-        // 소리 켜기/끄기: 모든 소리를 끈다 (아직 소리 파일은 없다 — T-023·T-029)
+        // 소리 켜기/끄기: 배경음까지 모든 소리를 끈다 (소리는 코드로 합성한다 — Sfx · SoundTable, T-023·T-029)
         public void ToggleSound()
         {
             SoundOn = !SoundOn;
@@ -351,6 +356,7 @@ namespace Jodal.PressLab.Room
             if (Busy || Showing != DayScreen.Shop) return false;
             var g = hud.ShopSelected;
             if (!Career.Buy(g)) return false;
+            Sfx.Play("ui.buy");
             hud.Toast(g == Gear.Tests ? $"하루 시험 횟수가 {Career.TestsPerDay}회가 됐어요"
                 : g == Gear.Ai ? "AI 분석기를 들였어요" : g == Gear.Drop ? "낙하 시험대를 들였어요" : "내열 토치를 들였어요");
             hud.ShowShop(Career, g, false);
@@ -364,6 +370,7 @@ namespace Jodal.PressLab.Room
         {
             Bundle = Career.NextBundle();
             Now = Step.Ringing;
+            Sfx.Play("fax.ring");      // 새 요청서가 옴 (한 번 — 울리는 동안 되풀이하지 않는다)
         }
 
         // 직원이 팩스에서 묶음을 받았다: P01 이 열린다 (0일차는 한 장을 맡은 채로 온다)
@@ -522,7 +529,12 @@ namespace Jodal.PressLab.Room
             if (Busy) yield break;
             Busy = true;
             var from = Where;
-            if (from != Place.Day && to != Place.Day) yield return UiKit.Wait(DoorPause);
+            var door = from != Place.Day && to != Place.Day;     // 문으로 오간다
+            if (door)
+            {
+                Sfx.Play("room.door.open");     // 문이 열림 (나갈 때)
+                yield return UiKit.Wait(DoorPause);
+            }
             yield return hud.FadeTo(1, FadeOut);
 
             if (from == Place.Office) office.Leave();
@@ -544,8 +556,10 @@ namespace Jodal.PressLab.Room
                 if (to == Place.Office) office.Enter(from == Place.Lab);
                 else ActiveLab.Enter();
             }
+            Music();
 
             yield return hud.FadeTo(0, FadeIn);
+            if (door) Sfx.Play("room.door.close");     // 문이 닫힘 (들어와 밝아질 때)
             Busy = false;
             if (to == Place.Office) office.Entered();
         }

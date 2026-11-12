@@ -531,6 +531,7 @@ namespace Jodal.PressLab.UI
             var img = Plate("Button", parent, bg, Border, 0, raycast: true);
             HardShadow(img, 0, 6);
             var b = img.gameObject.AddComponent<Button>();
+            b.onClick.AddListener(() => Sfx.Play("ui.click"));     // 버튼 누름 소리 (손가락 · 마우스 — 키보드 보조 키는 소리 없음)
             var colors = b.colors;
             colors.highlightedColor = new Color(1.08f, 1.08f, 1.08f, 1);
             colors.pressedColor = new Color(0.82f, 0.82f, 0.82f, 1);

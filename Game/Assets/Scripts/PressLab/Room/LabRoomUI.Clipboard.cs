@@ -443,6 +443,7 @@ namespace Jodal.PressLab.Room
         {
             hud.ReleaseTouch();
             EndSwap();
+            Sfx.Play("ui.paper");
             clipGo.SetActive(true);
             acts.anchoredPosition = new Vector2(acts.anchoredPosition.x, hud.Practice ? PracticeActsBottom : ActsBottom);
             acts.sizeDelta = new Vector2(hud.Practice ? PracticeActsW : ActsW, acts.sizeDelta.y);
@@ -483,6 +484,7 @@ namespace Jodal.PressLab.Room
             i = Mathf.Clamp(i, 0, shownRound.Vendors.Count - 1);
             if (i == front) return;
             front = i;
+            Sfx.Play("ui.click");     // 업체 장 넘김 — 딸깍 (11/10 사용자 3층 3차, 전 종이 소리)
             FillTabs();
             Swap(i);
         }

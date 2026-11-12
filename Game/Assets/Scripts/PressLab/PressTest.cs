@@ -49,6 +49,9 @@ namespace Jodal.PressLab
         float rate, turnAcc, turnAvg, spanAvg = 1f / 60, uiAng, roomAng, pacer, over, approach, overT, drift;
         bool roomGrab, steady, drifted;      // steady: 이 시료로 초록 띠에 한 번 들었다 · drifted: 마지막 실패가 벗어남이다 (아니면 과부하)
         float? grabLast;
+        float valveClick;                    // 밸브 딸깍까지 남은 바퀴 (소리 — SoundTable.ValveStep 마다)
+        float redT;                          // 가압 속도가 빨강 칸에 이어서 있은 시간 (경고음)
+        int lastEff;                         // 지난 프레임의 힘주기 단계 (오르면 직원 힘주는 소리)
 
         public State Current { get; private set; }
         public float Load { get; private set; }
@@ -124,6 +127,12 @@ namespace Jodal.PressLab
             if (!CanTurn || radians <= 0) return;
             uiAng += radians;
             turnAcc += radians / (Mathf.PI * 2);
+            // 래칫 딸깍: 1/8 바퀴마다 (한 프레임에 여러 칸을 넘어도 한 번 — 표의 최소 간격)
+            valveClick -= radians / (Mathf.PI * 2);
+            if (valveClick > 0) return;
+            valveClick = Mathf.Repeat(valveClick, SoundTable.ValveStep);
+            if (valveClick <= 0) valveClick += SoundTable.ValveStep;
+            Sfx.Play("press.valve");
         }
 
         // 방의 밸브 핸들을 직접 잡고 돌리기 (시험 중 방 어디를 눌러도 밸브 가운데를 기준으로 잰 각도가 변한 만큼 돈다)
@@ -172,6 +181,7 @@ namespace Jodal.PressLab
 
             var r = spec != null ? Load / breaking : 0;
             var pushing = Valve ? rate > Target * 0.3f : Holding;
+            Sound(r, pushing, realDt);
             var jitter = Current == State.Contact && pushing && r > 0.8f && !reduceMotion ? (UnityEngine.Random.value < 0.5f ? -1 : 1) : 0;
             bay.AnimateSample(realDt, spec != null ? Mathf.Clamp01(Load / (1.5f * spec.R)) : 0, jitter);
             bay.UpdateFragments(dt);
@@ -188,6 +198,22 @@ namespace Jodal.PressLab
             bay.Render(ramTop, Gauge, leverP, crack);
             if (Valve) DrawValveWorker(realDt);
             else worker.Draw(PoseNow(), bay.Knob, Holding, cheerT > 0, reduceMotion ? 0.25f : 1, realDt);
+
+            // 직원 힘주는 소리: 힘주기 단계가 2 · 3 으로 오를 때 (표의 최소 간격 0.8초)
+            var eff = worker.Pose == WorkerPose.Push3 ? 3 : worker.Pose == WorkerPose.Push2 ? 2 : worker.Pose == WorkerPose.Push1 ? 1 : 0;
+            if (eff > lastEff && eff >= 2) Sfx.Play("press.grunt");
+            lastEff = eff;
+        }
+
+        // 가압 소리 (시제품 updateAudio): 시료에 닿아 가압하는 동안 유압 웅웅(하중 비율에 따라 높고 크게), 하중 35% 부터 삐걱이 점점 잦게.
+        // 하중이 빠지거나(느림) 끝나면 웅웅을 부르지 않는다 — Sfx 가 0.1초에 걸쳐 줄인다
+        void Sound(float r, bool pushing, float realDt)
+        {
+            if (spec == null || Current != State.Contact) return;
+            var pumping = Valve ? RateZone != Zone.Slow : Holding;
+            if (pumping) Sfx.Loop("press.hum", Mathf.Lerp(SoundTable.HumLow, SoundTable.HumHigh, r), 1 + SoundTable.HumRise * Mathf.Clamp01(r));
+            if (pushing && r > SoundTable.CreakFrom && UnityEngine.Random.value < realDt * SoundTable.CreakRate * r * r * r)
+                Sfx.Play("press.creak", PressBay2D.LookOf(spec.Key).Wood ? 1 : 0, SoundTable.CreakVolume(r));
         }
 
         WorkerPose PoseNow()
@@ -247,6 +273,14 @@ namespace Jodal.PressLab
             if (CanTurn) pacer = (pacer + spanDt * Target) % 1;     // 안내 점도 실제 시간으로 (느린 프레임에서 목표보다 느리게 돌지 않게)
 
             var pumping = Current == State.Ready || Current == State.Contact;
+            // 빨강 칸에 들면 경고음 한 번 — 바늘이 한두 프레임 튀는 것에는 울리지 않게 빨강이 SoundTable.OverloadHold 초 이어질 때 (나가면 다시)
+            if (pumping && !Passed && !ended && RateZone == Zone.Over)
+            {
+                var before = redT;
+                redT += realDt;
+                if (before < SoundTable.OverloadHold && redT >= SoundTable.OverloadHold) Sfx.Play("press.overload");
+            }
+            else redT = 0;
             if (pumping && !Passed && !ended)
             {
                 if (RateZone == Zone.Over) over += realDt;
@@ -284,6 +318,7 @@ namespace Jodal.PressLab
                         Current = State.Contact;
                         approach = 0;
                         cam.ShakeAtLeast(0.3f);
+                        Sfx.Play("press.contact");
                         if (firstContact) { firstContact = false; FirstContact?.Invoke(); }
                     }
                     else if (bay.SamplePopped && !ended) Status = Ready;
@@ -343,6 +378,7 @@ namespace Jodal.PressLab
             Load = 0; over = 0; drift = 0; steady = false; rate = 0; turnAcc = 0; turnAvg = 0;
             overT = ReloadWait;
             bay.ThrowSample(reduceMotion);
+            Sfx.Play("press.vent");
             cam.AddShake(0.7f);
             flinchT = 0.7f;
             Status = Used >= Tries ? "과부하로 시료가 튀었어요. 시험 실패예요" : $"과부하로 시료가 튀었어요. 시료를 다시 올려요 (시도 {Used}/{Tries})";
@@ -356,6 +392,7 @@ namespace Jodal.PressLab
             drifted = true;
             over = 0; drift = 0; steady = false; rate = 0; turnAcc = 0; turnAvg = 0;
             overT = ReloadWait;
+            Sfx.Play("press.vent");
             cam.ShakeAtLeast(0.25f);
             flinchT = 0.5f;
             // 상태 한 줄이 두 줄로 넘어가지 않게 과부하 문구와 같은 길이로 (제어반 높이가 출렁이지 않게)
@@ -392,6 +429,7 @@ namespace Jodal.PressLab
                             ramTop = contactTop;
                             Current = State.Contact;
                             cam.ShakeAtLeast(0.3f);
+                            Sfx.Play("press.contact");
                             if (firstContact) { firstContact = false; FirstContact?.Invoke(); }
                         }
                     }
@@ -447,6 +485,7 @@ namespace Jodal.PressLab
                 if (ramTop >= floorTop)
                 {
                     ramTop = floorTop; ramVel = 0; slammed = true;
+                    Sfx.Play("press.slam");
                     cam.AddShake(0.55f);
                     bay.KickPlatenPieces();
                 }
@@ -459,6 +498,7 @@ namespace Jodal.PressLab
             slammed = false; afterSlam = 0.14f; ramVel = 0;
             Load = breaking;
             bay.Shatter(reduceMotion);
+            Sfx.Play("press.break", PressBay2D.LookOf(spec.Key).Wood ? 1 : 0);
             Hitstop(0.085f);
             Slow(0.2f, 0.45f, 0.7f);
             cam.AddShake(1.1f);

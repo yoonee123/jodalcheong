@@ -461,7 +461,11 @@ namespace Jodal.PressLab.Room
             }
             request.X = TabShift;
             OpenRequestDoc(fresh);
-            if (!fresh) Restart(ref reqFlash, UiKit.Tween(0.16f, t => reqPaper.alpha = Mathf.Lerp(0.15f, 1, UiKit.Steps(t, 2))));
+            if (!fresh)
+            {
+                Sfx.Play("ui.click");     // 요청서를 넘김 — 딸깍 (11/10 사용자 3층 3차, 전 종이 소리)
+                Restart(ref reqFlash, UiKit.Tween(0.16f, t => reqPaper.alpha = Mathf.Lerp(0.15f, 1, UiKit.Steps(t, 2))));
+            }
         }
 
         // 0일차 대사의 가리킴 표시가 짚는 P01 자리 (GameDesign 3.10 — 11/05 브레인 결정). TakeOrTab: 맡을 장(첫 장)이 펼쳐져 있으면 맡기 버튼, 아니면 그 장의 탭
@@ -593,7 +597,8 @@ namespace Jodal.PressLab.Room
             SetTotal(resTotal, c);
             resOk.text = (last ? "하루 정산으로" : "확인") + Key("Enter");
             OpenDoc(result, true, true);
-            StampIn(resHead);
+            // 도장이 찍히면 좋은 소식(계약 체결 · 납품 반려) · 나쁜 소식(감사 지적 · 경고)
+            StampIn(resHead, r.Verdict.Tone == Tone.Fail || r.Verdict.Warning ? "result.bad" : "result.good");
         }
 
         public void HideResult() => result.Root.SetActive(false);
@@ -701,14 +706,15 @@ namespace Jodal.PressLab.Room
             s.Fill.color = UiKit.Mix(c, 0.09f, UiKit.Paper);
         }
 
-        void StampIn(VerdictHead h)
+        // then: 도장이 찍힌 뒤 낼 소리 (요청서 결과의 좋은 · 나쁜 소식)
+        void StampIn(VerdictHead h, string then = null)
         {
             if (h.Routine != null) StopCoroutine(h.Routine);
-            h.Routine = StartCoroutine(StampIn(h.Stamp.Rt));
+            h.Routine = StartCoroutine(StampIn(h.Stamp.Rt, then));
         }
 
         // 크게 기울어져 나타나 줄어들며 찍힌다 (압착실 시험 도장과 같은 움직임, ArtDirection 3.4). 창이 다 내려온 뒤 찍는다
-        static IEnumerator StampIn(RectTransform rt)
+        static IEnumerator StampIn(RectTransform rt, string then)
         {
             rt.localScale = Vector3.zero;
             yield return UiKit.Wait(0.2f);
@@ -718,6 +724,8 @@ namespace Jodal.PressLab.Room
                 rt.localScale = Vector3.one * Mathf.Lerp(2.3f, 1, s);
                 rt.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(16, 8, s));
             });
+            Sfx.Play("judge.stamp");
+            if (then != null) Sfx.Play(then);
         }
 
         // muted: 0일차처럼 쌓이지 않는 값이면 흐리게

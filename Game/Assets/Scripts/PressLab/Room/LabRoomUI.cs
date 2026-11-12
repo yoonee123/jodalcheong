@@ -90,6 +90,7 @@ namespace Jodal.PressLab.Room
                 stamp.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(16, 8, s));
                 stampGroup.alpha = s;
             });
+            Sfx.Play("judge.stamp");      // 도장이 찍힘
             yield return UiKit.Wait(1.7f - 0.24f);
             yield return HideStampRoutine();
         }

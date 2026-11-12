@@ -546,6 +546,7 @@ namespace Jodal.PressLab.Room
         void Use(Spot s)
         {
             if (s != Spot.None && !game.Lets(ActOf(s))) { game.Nudge(); return; }
+            if (s != Spot.None) Sfx.Play("ui.click");     // 물건을 씀 — 마우스 · 터치 · E 모두 버튼과 같은 딸깍 (11/10 사용자 3층 3차 "상호작용은 다 딸깍")
             switch (s)
             {
                 case Spot.Door:
@@ -620,6 +621,7 @@ namespace Jodal.PressLab.Room
             Walk(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
             // 손동작 입력: 낙하 당기기는 제어반 버튼·Space, 내열 겨누기는 ▲▼·↑↓(W·S). 압착 핸들은 포인터로만 (Turned·방 누르기).
             // 0일차는 그 줄이 손동작을 시킬 때만
+            if (CanUse || phase == Phase.Result) Sfx.DuckBgm();     // 시험 중(결과 동작까지)에는 배경음을 작게
             var use = CanUse && game.Lets(DayZero.Act.Drop);
             test.SetHeld(use && (ui.PullDown || keyPull || autoPull));
             var aim = ui.AimDown != 0 ? ui.AimDown : keyAim != 0 ? keyAim : autoAim;
@@ -654,7 +656,7 @@ namespace Jodal.PressLab.Room
             switch (phase)
             {
                 case Phase.Clipboard:
-                    if (esc || use) CloseClipboard();
+                    if (esc || use) { if (use) Sfx.Play("ui.click"); CloseClipboard(); }     // E 는 버튼과 같은 딸깍 (11/10 사용자 3층 2차)
                     else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChooseVendor(0);
                     else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
                     else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
@@ -691,7 +693,7 @@ namespace Jodal.PressLab.Room
                     else if (use || space)
                     {
                         var s = Nearby();
-                        if (s != Spot.None) { walker.Stop(); Use(s); }
+                        if (s != Spot.None) { walker.Stop(); Use(s); }     // 딸깍은 Use 가 낸다
                         else game.Nudge();
                     }
                     break;

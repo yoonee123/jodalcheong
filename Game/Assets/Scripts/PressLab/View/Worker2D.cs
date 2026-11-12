@@ -41,6 +41,7 @@ namespace Jodal.PressLab
         PixelLayer layer;
         DotSheet sheet;
         float lean, clock;
+        int lastStride;
         readonly WorkerWalk walk = new WorkerWalk();
 
         public bool Arms { get => arms; set => arms = value; }
@@ -100,6 +101,8 @@ namespace Jodal.PressLab
             var floor = floorY;
             // 걷기: 두 박자로 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
             var stride = Walking && eff == 0 && !o.Front.HasValue ? (Mathf.FloorToInt(t * 8) % 2 == 0 ? 1 : -1) : 0;
+            if (stride != 0 && stride != lastStride) Sfx.Play("room.step");     // 코드 그림 직원: 다리를 바꿀 때마다 발이 닿는다
+            lastStride = stride;
             if (o.Lean.HasValue) lean = o.Lean.Value;
             else
             {

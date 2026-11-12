@@ -222,6 +222,7 @@ namespace Jodal.PressLab.Room
                 briefCount.text = "급한 요청";
                 SetNews(urgent.UrgentTitle, string.Format(urgent.UrgentSub, urgent.Agency), urgent.UrgentBody, UiKit.Pass);     // 큰 제목은 좋은 소식과 같은 파랑
             }
+            if (n > 0) Sfx.Play("news");     // 사고 소식 (한 장에 한 건 — 장마다)
             briefGo.text = (n > 0 && !last ? $"다음 소식 ({page + 1}/{n})" : fired ? "인사위원회로" : "업무 시작") + Key("Enter");
             OpenDay(brief, fresh, true);
         }
@@ -350,6 +351,8 @@ namespace Jodal.PressLab.Room
             MoneyRow(ledgerMoney, "합계", (sum >= 0 ? "+" : Minus) + Rules.Won(Math.Abs(sum)), sum >= 0 ? UiKit.Pass : UiKit.Fail, 1);
             MoneyRow(ledgerMoney, "보유 수수료", Rules.Won(c.Fee), UiKit.PaperInk, 2);
 
+            // 좋은 소식 · 나쁜 소식 (사고가 있었거나 오늘 경고를 받았거나 오늘 점수가 줄었다)
+            Sfx.Play(morning.Count > 0 || late.Count > 0 || c.Warnings > t.WarnStart || c.Score < t.ScoreStart ? "result.bad" : "result.good");
             ledgerNext.text = (c.Dismissed ? "인사위원회로" : c.LastDay ? "엔딩 보기" : "상점으로") + Key("Enter");
             OpenDay(ledger, true, true);
         }
@@ -642,6 +645,7 @@ namespace Jodal.PressLab.Room
             d.Box.anchoredPosition = new Vector2(d.X, d.Y);
             d.Group.alpha = 1;
             if (!animate) return;
+            Sfx.Play("ui.paper");      // 펼침 창이 열림 · 서류가 내려옴
             d.Routine = StartCoroutine(UiKit.Tween(0.28f, t =>
             {
                 var k = UiKit.Steps(t, 4);

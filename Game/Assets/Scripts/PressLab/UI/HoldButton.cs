@@ -18,6 +18,7 @@ namespace Jodal.PressLab.UI
         {
             if (IsDown) return;
             pointerId = e.pointerId;
+            Sfx.Play("ui.click");      // 제어반 버튼 누름
             Changed?.Invoke(true);
         }
 

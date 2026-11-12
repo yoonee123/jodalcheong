@@ -297,6 +297,7 @@ namespace Jodal.PressLab
                 key = k;
                 if (index >= 0 && WorkerSprite.CelAt(index).Land)
                 {
+                    Sfx.Play("room.step");     // 발이 닿는 칸 (발먼지와 같은 때)
                     var dir = FaceLeft ? -1 : 1;
                     var fx = Mathf.FloorToInt(foot + 0.5f);
                     foreach (var p in WorkerSprite.DustPuffs)
