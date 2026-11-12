@@ -319,6 +319,7 @@ namespace Jodal.PressLab
                         approach = 0;
                         cam.ShakeAtLeast(0.3f);
                         Sfx.Play("press.contact");
+                        Haptics.Contact();
                         if (firstContact) { firstContact = false; FirstContact?.Invoke(); }
                     }
                     else if (bay.SamplePopped && !ended) Status = Ready;
@@ -430,6 +431,7 @@ namespace Jodal.PressLab
                             Current = State.Contact;
                             cam.ShakeAtLeast(0.3f);
                             Sfx.Play("press.contact");
+                            Haptics.Contact();
                             if (firstContact) { firstContact = false; FirstContact?.Invoke(); }
                         }
                     }
@@ -486,6 +488,7 @@ namespace Jodal.PressLab
                 {
                     ramTop = floorTop; ramVel = 0; slammed = true;
                     Sfx.Play("press.slam");
+                    Haptics.Slam();
                     cam.AddShake(0.55f);
                     bay.KickPlatenPieces();
                 }
@@ -499,6 +502,7 @@ namespace Jodal.PressLab
             Load = breaking;
             bay.Shatter(reduceMotion);
             Sfx.Play("press.break", PressBay2D.LookOf(spec.Key).Wood ? 1 : 0);
+            Haptics.Break();
             Hitstop(0.085f);
             Slow(0.2f, 0.45f, 0.7f);
             cam.AddShake(1.1f);

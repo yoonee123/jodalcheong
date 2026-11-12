@@ -91,6 +91,7 @@ namespace Jodal.PressLab.Room
                 stampGroup.alpha = s;
             });
             Sfx.Play("judge.stamp");      // 도장이 찍힘
+            Haptics.Stamp();
             yield return UiKit.Wait(1.7f - 0.24f);
             yield return HideStampRoutine();
         }
