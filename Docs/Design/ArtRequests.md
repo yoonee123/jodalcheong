@@ -69,7 +69,15 @@
 | 문 | `spr_door.png` | 닫힘, 열림 | 약 24×44 | 사무실 3개, 실험실 1개. 문 위 실험실 이름은 폰트로 쓴다 |
 | 클립보드 | `spr_clipboard.png` | 하나 | 약 16×22 | 실험실 벽 |
 | 압착 프레스 | `spr_press.png`, 램은 `spr_press_ram.png` 로 따로 | 프레임 / 램 (조작부는 레버가 아니라 밸브 — 11/05 넘김 `spr_valve` · `spr_valve_wheel`) | 시제품 폭 84, 높이 약 126 | 압착실. 램은 위아래로 움직인다. **11/05 받음 · 게임에 들어감(T-030 1차)** |
-| 시료 3종 | `spr_specimen_concrete.png`, `spr_specimen_block.png`, `spr_specimen_crate.png` | 멀쩡한 모습 하나씩 | 20×34, 44×13, 36×29 (시제품 크기) | 프레스 위. 금과 파괴 조각은 지금처럼 코드가 쪼갠다 (PRD 6.3 ⚠ 파괴 조각) |
+| 시료 3종 | `spr_specimen_concrete.png`, `spr_specimen_block.png`, `spr_specimen_crate.png` | 멀쩡한 모습 하나씩 | 20×34, 44×13, 36×29 (시제품 크기) | 프레스 위. 금과 파괴 조각은 지금처럼 코드가 쪼갠다 (PRD 6.3 ⚠ 파괴 조각). **11/11 받음**(`Docs/Art/Handoff_2026-11-11.md` — 보도블록은 여섯 색 `spr_specimen_block_<색>.png`, 새 품목 목재 시편 `spr_specimen_wood.png`) |
+
+**11/11 넘김 반영 — 11/12 사용자 결정 (아트 적용 2차 통합의 2부로 넣는다, T-030):**
+- **목재 시편:** "나무 상자 품목을 목재로" — 압착 품목 목재 교구 보관함을 교구 제작용 원목으로 바꾸고 시료를 `spr_specimen_wood.png` 로(문구 · 값은 GameDesign 5.2 의 11/12 줄). 나무 상자 그림 `spr_specimen_crate.png` 는 쓰지 않는다
+- **보도블록 여섯 색:** 요청서마다 무작위 — 같은 요청서는 다시 시험해도 같은 색
+- **레미콘 공시체:** `spr_specimen_concrete.png` 를 그대로 쓴다
+- **나르미:** `spr_narumi_idle.png` 보통 한 칸이 0일차 연수의 코드 도트를 대신한다. 응용동작 칸이 오기 전까지 말하기 · 깜빡임 · 손짓은 개발이 정한다(보통 한 칸 + 지금 코드의 움직임 중 어울리는 것)
+- **달이:** `spr_dari_idle.png` 를 엔딩(S06) · 인사위원회(S05) 화면에 보통 한 칸으로 둔다(자리 ⚠ — 통합이 정하고 3층에서 사용자가 본다)
+- **가스 긴급 차단함:** `spr_heat_gas_shutoff.png` 를 아티팩트의 `heatLeftB` 대신 쓴다(아트 적용 2차 1부, 11/12 브레인 덧붙임)
 
 ### 2.4 UI 시안 1차 (T-039) — Figma
 
