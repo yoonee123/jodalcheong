@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // 시험 제어반 셋 (왼쪽 아래 여백 40 · 폭 620 — 세 시험이 같은 자리·크기). 같은 틀: 머리(실험실 색 칩 · 시험 이름 · 남은 시험) · 품목·합격기준 ·
+    // 시험 제어반 셋 (왼쪽 아래 여백 40 · 폭 620 — 세 시험이 같은 자리·크기). 같은 틀: 머리(실험실 색 제목 상자 · 남은 시험) · 품목·합격기준 ·
     // 큰 숫자 · 상태 한 줄 · 그만두기(Esc). 시험마다 다른 칸:
     //  - T01 압착 (시안 T01_press_pump.html 6판): 하중 막대(끝 = 기준 1.5배, 기준선 2/3) · 오른쪽 가압 속도 계기(반원 바늘, 초록 띠, 과부하 막대,
     //    그 아래 벗어남 막대 — 초록 띠 밖이 이어진 시간, 느리면 회색 · 빠르면 주황 (11/06 T-053, 시안에 없다)) ·
@@ -24,6 +24,8 @@ namespace Jodal.PressLab.Room
         const int DialW = 70, DialH = 40, DialPx = 3, DialCx = 35, DialCy = 37;
         // 제어반 밸브 핸들 (시안 svg 100×100 → 56도트, 도트 3px = 168px)
         const int WheelDots = 56, WheelPx = 3;
+        // 판 바탕의 알파 (⚠ 디자이너 시안 sRGB 85% 를 선형 색 공간으로 옮긴 값 — 즉석 조정 대상, T-057)
+        const float ConsoleAlpha = 0.95f;
         static readonly string[] ArrowUp = { "....#....", "...###...", "..#####..", ".#######.", "#########", "...###...", "...###...", "...###...", "...###..." };
 
         sealed class Console
@@ -77,19 +79,24 @@ namespace Jodal.PressLab.Room
         Console Frame(int lab, string title, out RectTransform root)
         {
             var c = new Console { Lab = lab };
-            var img = UiKit.Plate($"Console {Labs.Names[lab]}", hud.Slot(RoomUI.Layer.Panel), UiKit.Panel, UiKit.Border, 10, raycast: true);
+            // 판: 바탕만 반투명(뒤의 방이 조금 비친다) · 테두리 6 · 그림자 5 — 디자이너 11/14 확정 "바탕 반투명"·그림자 절반 (T-057).
+            // 시안은 sRGB 85% 섞기 — 이 프로젝트는 선형 색 공간이라 같은 모습이 알파 약 0.95 (⚠ 3층에서 눈으로 — 즉석 조정 대상)
+            var img = UiKit.GlassPlate($"Console {Labs.Names[lab]}", hud.Slot(RoomUI.Layer.Panel), new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, ConsoleAlpha),
+                UiKit.Border, 5, raycast: true);
             c.Root = root = img.rectTransform;
             UiKit.Anchor(root, Vector2.zero, Vector2.zero, new Vector2(Margin, Margin), new Vector2(ConsoleW, 0));
             UiKit.VStack(img, 12, new RectOffset(28, 28, 20, 26));
             UiKit.FitHeight(img);
             c.Group = img.gameObject.AddComponent<CanvasGroup>();
 
-            // 머리: 실험실 색 칩(14×30 · 테두리 4) · 시험 이름(작은 머리 역할 — 낙하·내열 시안 .c-head h2.t-label) | 남은 시험
+            // 머리: 실험실 색 제목 상자(164×50 · 테두리 4 · 그림자 없음, 안에 어두운 시험 이름 — 디자이너 11/14 "제목을 노란 글자 상자에", T-057) | 남은 시험
             var head = UiKit.Node("Head", root);
             UiKit.HStack(head, 14, null, TextAnchor.MiddleLeft);
-            var chip = UiKit.Plate("Lab", head, (Color)Labs.Color[lab], 4, 0);
-            UiKit.Size(chip, prefW: 22, prefH: 38, minW: 22, minH: 38);
-            UiKit.Text(head, title, TextRole.Label, UiKit.PanelInk);
+            var chip = UiKit.Plate("Lab Title", head, (Color)Labs.Color[lab], 4, 0);
+            UiKit.Size(chip, prefW: 164, prefH: 50, minW: 164, minH: 50);
+            var name = UiKit.Text(chip, title, TextRole.Label, UiKit.AccentInk, TextAnchor.MiddleCenter);
+            UiKit.Stretch(name.rectTransform);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Spacer(head);
             c.Count = UiKit.Text(head, "", TextRole.Body, UiKit.Accent, TextAnchor.MiddleRight);    // "남은 시험 n/m회" — 한글 문구라 본문 역할
             c.Item = UiKit.Text(root, "", TextRole.Caption, UiKit.PanelMuted);
@@ -204,7 +211,7 @@ namespace Jodal.PressLab.Room
             var controls = UiKit.Node("Controls", root);
             UiKit.HStack(controls, 14, new RectOffset(0, 0, 4, 6), TextAnchor.LowerLeft);
             c.CrankImg = UiKit.Plate("Crank", controls, UiKit.Panel2, 5, 0, raycast: true);
-            UiKit.HardShadow(c.CrankImg, 0, 6);
+            UiKit.HardShadow(c.CrankImg, 0, UiKit.ButtonShadow);
             UiKit.Size(c.CrankImg, prefH: 216, minH: 216, flexW: 1, prefW: 0);
             UiKit.HStack(c.CrankImg, 14, new RectOffset(10, 14, 0, 0), TextAnchor.MiddleLeft);
             c.CrankGroup = c.CrankImg.gameObject.AddComponent<CanvasGroup>();
@@ -301,7 +308,10 @@ namespace Jodal.PressLab.Room
             g.Disc(Mathf.RoundToInt(cx), Mathf.RoundToInt(cy), 3, UiKit.Hex(0x9aa5b1));
             var gp = P(-45 + turn, 32);
             g.R(gp.x - 3, gp.y - 3, 7, 7, UiKit.Edge);
-            g.R(gp.x - 2, gp.y - 2, 5, 5, UiKit.Hex(0x353d45));
+            // 손잡이 노랑 + 왼쪽 위 빛 한 줄 (디자이너 11/14 "핸들 손잡이 노랑", T-057 — 낙하 줄 손잡이와 같은 두 노랑)
+            g.R(gp.x - 2, gp.y - 2, 5, 5, UiKit.Hex(0xf2c12e));
+            g.R(gp.x - 2, gp.y - 2, 5, 1, UiKit.Hex(0xfbe58a));     // 도트 층은 아래로 +y — 윗줄
+            g.R(gp.x - 2, gp.y - 2, 1, 5, UiKit.Hex(0xfbe58a));     // 왼줄
             if (pacerOn)
             {
                 var pp = P(-90 + pacer * 360, 41);
@@ -351,7 +361,7 @@ namespace Jodal.PressLab.Room
             var controls = UiKit.Node("Controls", left);
             UiKit.HStack(controls, 14, new RectOffset(0, 0, 4, 6), TextAnchor.LowerLeft);
             c.ActImg = UiKit.Plate("Pull", controls, UiKit.Accent, 5, 0, raycast: true);
-            UiKit.HardShadow(c.ActImg, 0, 8);
+            UiKit.HardShadow(c.ActImg, 0, 4);       // 디자이너 11/14 그림자 절반 (8 → 4, T-057)
             UiKit.Size(c.ActImg, prefH: 132, minH: 132, flexW: 1, prefW: 0);
             c.Act = c.ActImg.gameObject.AddComponent<HoldButton>();
             c.Act.Changed += down => PullChanged?.Invoke(down);
@@ -457,7 +467,7 @@ namespace Jodal.PressLab.Room
         HoldButton AimButton(Component parent, string label, string key, bool down, out Image img, out Image icon, out Text text)
         {
             img = UiKit.Plate(label, parent, UiKit.Panel2, 5, 0, raycast: true);
-            UiKit.HardShadow(img, 0, 6);
+            UiKit.HardShadow(img, 0, UiKit.ButtonShadow);
             UiKit.Size(img, prefH: 132, minH: 132, flexW: 1, prefW: 0);
             UiKit.HStack(img, 14, null, TextAnchor.MiddleCenter);
             var arrow = DotImage("Arrow", img, 9, 9, 4, out icon);

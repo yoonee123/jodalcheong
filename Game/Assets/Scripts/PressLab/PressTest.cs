@@ -193,7 +193,8 @@ namespace Jodal.PressLab
             if (Valve)
             {
                 bay.ValveAngle = roomAng;
-                bay.PacerPhase = CanTurn && AtEquip ? pacer : -1;
+                // 방 밸브 둘레의 초록 속도 안내 점은 그리지 않는다 — 디자이너 11/14 "방 밸브 초록 점 없음" (T-057). 안내 점은 제어반 핸들에만
+                bay.PacerPhase = -1;
             }
             bay.Render(ramTop, Gauge, leverP, crack);
             if (Valve) DrawValveWorker(realDt);

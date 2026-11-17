@@ -102,7 +102,7 @@ namespace Jodal.PressLab.Room
             UiKit.Anchor(narumiRt, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(NarumiW, NarumiH));
 
             // 대화창: 누르면 넘기는 줄은 다음 줄 (버튼을 누른 것은 버튼이 받는다)
-            var box = UiKit.Plate("Box", dlgRoot, UiKit.Paper, 6, 10, raycast: true);
+            var box = UiKit.Plate("Box", dlgRoot, UiKit.Paper, 6, 5, raycast: true);     // 그림자 10 → 5 (그림자 절반, T-057)
             dlgBox = box.rectTransform;
             UiKit.Anchor(dlgBox, Vector2.zero, Vector2.zero, new Vector2(DlgLeft, DlgBottom), new Vector2(DlgW, DlgMinH));
             var inner = UiKit.Ring("Inner", box, UiKit.Rule, 4);
@@ -124,7 +124,7 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(keys, 8, null, TextAnchor.MiddleLeft);
             for (var i = 0; i < 2; i++)
             {
-                keyCaps.Add(KeyCap(keys, TextRole.Label, 64, 14, 4, out var t));
+                keyCaps.Add(KeyCap(keys, TextRole.Label, 64, 14, 2, out var t));
                 keyTexts.Add(t);
             }
             fingerTap = UiKit.DotSprite(TapDots, UiKit.PaperInk, UiKit.Paper, "Finger Tap");
@@ -163,7 +163,7 @@ namespace Jodal.PressLab.Room
 
             // 건너뛰기 (대화창 위 오른쪽, 늘 보임. 확인 없이 1일차 아침 브리핑으로)
             var skip = UiKit.Plate("Skip", dlgRoot, UiKit.Panel, 4, 0, raycast: true);
-            UiKit.HardShadow(skip, 0, 5);
+            UiKit.HardShadow(skip, 0, 3);
             dlgSkip = skip.rectTransform;
             UiKit.Anchor(dlgSkip, Vector2.zero, new Vector2(1, 0), Vector2.zero, new Vector2(0, DlgSkipH));
             UiKit.HStack(skip, 10, new RectOffset(22, 22, 0, 0), TextAnchor.MiddleCenter);     // 시안 18 + 테두리 4

@@ -246,7 +246,7 @@ namespace Jodal.PressLab.Room
 
         void BuildBubble()
         {
-            var img = UiKit.Plate("Bubble", Slot(Layer.Room), UiKit.Paper, 4, 6);
+            var img = UiKit.Plate("Bubble", Slot(Layer.Room), UiKit.Paper, 4, 3);
             bubble = img.rectTransform;
             UiKit.Anchor(bubble, new Vector2(0, 1), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(26, 26, 16, 16));
@@ -299,13 +299,13 @@ namespace Jodal.PressLab.Room
             UiKit.HStack(hud, 16, null, TextAnchor.UpperRight);
             UiKit.FitBoth(hud);
 
-            var chip = UiKit.Plate("Day", hud, UiKit.Panel, 4, 6);
+            var chip = UiKit.Plate("Day", hud, UiKit.Panel, 4, 3);     // 그림자 6 → 3 (디자이너 11/14 "버튼 입체감", T-057)
             UiKit.HStack(chip, 0, new RectOffset(30, 30, 0, 0), TextAnchor.MiddleCenter);
             UiKit.Size(chip, prefH: PauseSize, minH: PauseSize);
             day = UiKit.Text(chip, "1일차", TextRole.Heading, UiKit.PanelInk, TextAnchor.MiddleCenter);
 
             // 일시정지: 누르면 P05 (RoomGame). 열려 있는 동안은 눌린 모양(그림자 없이 6px 들어감 — 시안 .pause.is-on)이고 다시 누르면 닫힌다
-            var pause = UiKit.Plate("Pause", hud, UiKit.Panel, 4, 6, raycast: true);
+            var pause = UiKit.Plate("Pause", hud, UiKit.Panel, 4, 3, raycast: true);
             UiKit.Size(pause, prefW: PauseSize, prefH: PauseSize, minW: PauseSize, minH: PauseSize);
             pauseShadow = pause.GetComponent<Shadow>();
             pauseBars = UiKit.Stretch(UiKit.Node("Bars", pause));
@@ -326,7 +326,7 @@ namespace Jodal.PressLab.Room
         public void SetPausePressed(bool on)
         {
             pauseShadow.enabled = !on;
-            pauseBars.anchoredPosition = on ? new Vector2(6, -6) : Vector2.zero;
+            pauseBars.anchoredPosition = on ? new Vector2(3, -3) : Vector2.zero;
         }
 
         // 판 하나를 누르는 버튼으로 (UiKit.Button 과 같은 색 반응, 화살표 이동 없음)
@@ -379,7 +379,7 @@ namespace Jodal.PressLab.Room
 
         void BuildToast()
         {
-            var img = UiKit.Plate("Toast", Slot(Layer.Toast), UiKit.Accent, UiKit.Border, 8);
+            var img = UiKit.Plate("Toast", Slot(Layer.Toast), UiKit.Accent, UiKit.Border, 4);
             var rt = img.rectTransform;
             UiKit.Anchor(rt, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -120), Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(40, 40, 17, 17));
@@ -416,7 +416,7 @@ namespace Jodal.PressLab.Room
 
         void BuildPromotion()
         {
-            var img = UiKit.Plate("Promotion", Slot(Layer.Toast), UiKit.Accent, 4, 6);
+            var img = UiKit.Plate("Promotion", Slot(Layer.Toast), UiKit.Accent, 4, 3);
             UiKit.Anchor(img.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, PromoY), Vector2.zero);
             UiKit.HStack(img, 0, new RectOffset(40, 40, 15, 15), TextAnchor.MiddleCenter);
             UiKit.FitBoth(img);

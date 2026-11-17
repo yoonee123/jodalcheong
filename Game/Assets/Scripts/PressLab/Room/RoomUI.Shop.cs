@@ -62,7 +62,7 @@ namespace Jodal.PressLab.Room
             shopKicker = UiKit.Text(who, "", TextRole.CaptionStrong, UiKit.PaperMuted);
             shopRank = UiKit.Text(who, "", TextRole.Heading, UiKit.PaperInk);
             UiKit.Spacer(row);
-            var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 5);
+            var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 3);     // 그림자 5 → 3 (디자이너 11/14 S04, T-057)
             UiKit.VStack(wallet, 4, new RectOffset(22, 22, 15, 15), TextAnchor.UpperRight).childForceExpandWidth = false;
             UiKit.Text(wallet, "보유 수수료", TextRole.CaptionStrong, UiKit.PanelMuted, TextAnchor.UpperRight);
             shopFee = UiKit.Text(wallet, "", TextRole.NumberLarge, UiKit.Accent, TextAnchor.UpperRight);
@@ -116,7 +116,7 @@ namespace Jodal.PressLab.Room
         GearSlot BuildSlot(Component parent, Gear g)
         {
             var s = new GearSlot { Plate = UiKit.Plate("Slot", parent, UiKit.Paper, 4, 0, raycast: true) };
-            UiKit.HardShadow(s.Plate, 0, 5);
+            UiKit.HardShadow(s.Plate, 0, 3);
             UiKit.Size(s.Plate, prefW: 0, flexW: 1);
             UiKit.VStack(s.Plate, 6, new RectOffset(4, 4, 4, 12));
             var b = s.Plate.gameObject.AddComponent<Button>();
