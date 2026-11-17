@@ -725,6 +725,7 @@ namespace Jodal.PressLab.Room
                 rt.localRotation = Quaternion.Euler(0, 0, Mathf.Lerp(16, 8, s));
             });
             Sfx.Play("judge.stamp");
+            Haptics.Stamp();
             if (then != null) Sfx.Play(then);
         }
 
