@@ -107,7 +107,8 @@ namespace Jodal.PressLab.Room
                 Marks = Mark(G(LabRoomUI.Part.Criterion), G(LabRoomUI.Part.Perf)) },
             new Line { Id = "pick", Text = "오늘은 세 곳 모두 걸리는 데가 없어요. 그중 가장 싼 곳을 골라 보세요.", Need = Need.Pick, Allow = Act.Pick, Hint = PickHint,
                 Marks = Mark(G(LabRoomUI.Part.PickRow), G(LabRoomUI.Part.Tabs)) },
-            new Line { Id = "approve", Text = "시험 없이 바로 승인하는 버튼도 있어요. 오늘은 시험해 봐요.", Allow = Act.Pick, Marks = Mark(G(LabRoomUI.Part.Approve)) },
+            // 이 줄은 가리키지 않는다 (11/17 사용자 3층 "시험 없이 승인 하이라이팅 빼기" — T-070. 전에는 시험 없이 승인 버튼을 가리켰다)
+            new Line { Id = "approve", Text = "시험 없이 바로 승인하는 버튼도 있어요. 오늘은 시험해 봐요.", Allow = Act.Pick },
             // 12 · 12a (지시서 1-2 의 4): 시험하기는 창만 닫는다 — 감개까지는 직접 걸어간다
             new Line { Id = "testBtn", Text = "‘시험하기’를 누르면 창이 닫혀요.", Need = Need.TestButton, Allow = Act.TestButton | Act.Pick, Hint = TestHint,
                 Marks = Mark(G(LabRoomUI.Part.Test)) },
