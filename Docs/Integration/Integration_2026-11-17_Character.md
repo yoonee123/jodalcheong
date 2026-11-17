@@ -93,3 +93,11 @@
 - 할 일: `SoundTable.cs` 의 `fax.ring` 줄(확정 UI 통합이 넣은 B2 1.7초판)을 보고서 5장 E4b 조리법(길이 2.04f, vol 0.22f)으로 바꾼다. 새 파일 · 새 API · `Docs/Credits.md` 변경 없음(합성 소리)
 - 확인: 길이가 2.04초라 팩스가 2초 안에 두 번 울리면 겹칠 수 있다(보고서 5장 ⚠) — Play Mode 에서 하루 첫 팩스 · 요청서 결과 뒤 팩스 · 고르지 않고 닫아 다시 울리는 팩스를 들어 겹치면 `gap` 을 늘리고 보고서에 적는다. 업무 곡 위에서 들리는지, 판 최고값
 - 3층 "이것만 봐 주세요"에 **팩스 소리**를 더한다(1차 · 2차를 거쳐 사용자가 고른 소리 — 게임 안에서 한 번 더 듣게)
+
+### 6-3. 실행 파일 이름 "KimJodal" (T-068)
+
+- 작업 id: `T-068`. 이 PR 에 **별도 커밋**(제목 끝 `(T-068 — 브레인 덧붙임)`). 편집 허용은 2장 그대로(`Game/Assets/Scripts/Editor/**`) + 아래 문서 영향
+- 사용자 결정(11/17, 확정 UI 통합 세션에서): "실행 파일 이름은 새로 지은 제목에 맞춰줘" → 꼴을 묻자 **"KimJodal로 해줘"**. 회사 이름 `jodalcheong` 은 말하지 않았으니 그대로
+- 할 일: `Game/Assets/Scripts/Editor/WindowsBuild.cs` 19줄 `ExeName = "JodalGeomsu"` → `"KimJodal"` — exe · 게임 폴더 · ZIP(`KimJodal_Windows.zip`) · 실행 안내문 · 웹 빌드(`WebBuild.Name` 이 따름 → `Build/KimJodal.*`, `KimJodal_Web.zip`)가 모두 따라간다. 같은 파일 12 · 13줄과 `WebBuild.cs` 16 · 22 · 25줄 주석의 옛 이름도 고친다. 제품 이름("검수왕 김조달", 확정 UI 가 바꿈)은 그대로
+- 확인: 3장 8번에서 exe · 웹 ZIP 을 이 이름으로 다시 뽑고, 압축을 풀어 `KimJodal.exe` 가 뜨는지 · 웹 `index.html` 이 `Build/KimJodal.*` 를 읽는지 본다. 옛 `Game/Builds/` 폴더는 지우지 않는다(git 밖 — 사용자 몫)
+- 문서 영향(2장 목록에 더함): `Docs/PRD.md` 4.1 의 제출 빌드 · 홍보 · 모바일 빌드 두 줄의 경로 이름. 지난 보고서들은 그대로
