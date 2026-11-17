@@ -46,6 +46,7 @@ namespace Jodal.PressLab.Room
 
         RectTransform titleRoot, titleBoard, titleStart, titleRow;
         GameObject titleSkip, titleQuit;
+        LayoutElement titleQuitSize;
         Image titleKey;
         Text titleSound, pauseSound;
         Image titleSoundIcon, pauseSoundIcon;
@@ -104,7 +105,7 @@ namespace Jodal.PressLab.Room
 
             // 끝내기 (Windows 판만). 확인 없이 끈다 — 타이틀에는 잃을 진행이 없다
             var quit = TitleButton(row, "끝내기", out _);
-            UiKit.Size(quit, prefW: TitleQuitW, minW: TitleQuitW, minH: TitleRowH);
+            titleQuitSize = UiKit.Size(quit, prefW: TitleQuitW, minW: TitleQuitW, minH: TitleRowH);
             Clickable(quit, () => QuitPressed?.Invoke());
             titleQuit = quit.gameObject;
 
@@ -153,7 +154,10 @@ namespace Jodal.PressLab.Room
             var startTop = top + TitleBoardH + TitleStartGap;
             titleStart.anchoredPosition = new Vector2(0, -startTop);
             titleRow.anchoredPosition = new Vector2(0, -(startTop + TitleStartH + TitleRowGap));
-            titleRow.sizeDelta = new Vector2(skip ? TitleRowW : TitleQuitW, TitleRowH);
+            // 건너뛰기가 없으면 끝내기 한 칸을 시작 버튼과 같은 폭으로 (11/17 사용자 "연수 건너뛰기 버튼이 없을때는 끝내기 버튼의 가로 사이즈를 시작 버튼과 동일하게" — 사용자 확정값)
+            var quitW = skip ? TitleQuitW : TitleStartW;
+            titleQuitSize.preferredWidth = titleQuitSize.minWidth = quitW;
+            titleRow.sizeDelta = new Vector2(skip ? TitleRowW : quitW, TitleRowH);
         }
 
         // 버튼 아래 끝 사선 줄무늬 (압착·낙하 제어반의 가압·당기기 버튼과 같은 무늬). inset: 테두리 두께
