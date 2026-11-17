@@ -92,19 +92,20 @@ namespace Jodal.PressLab.Room
             titleKey.gameObject.SetActive(showKeys);
             Clickable(start, () => TitleStarted?.Invoke());
 
-            // 그 아래 줄: 연수 건너뛰기 · 끝내기 (어두운 판 · 테두리 5 · 아래 그림자 4, 흐린 제목체 글자 — 디자이너 title2 · 사용자 배치 그림)
+            // 그 아래 줄: 연수 건너뛰기 · 끝내기 (어두운 판 · 테두리 5 · 아래 그림자 4, 제목체 글자 — 건너뛰기는 흐린 회색, 끝내기는 흰색 — 디자이너 title2 · 사용자 배치 그림)
             var row = UiKit.Node("Row", titleRoot);
             titleRow = UiKit.Anchor(row, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(TitleRowW, TitleRowH));
             UiKit.HStack(row, TitleRowSpace, null, TextAnchor.MiddleCenter).childForceExpandHeight = true;
 
             // 연수 건너뛰기 + ▶▶ (1일차 아침 브리핑으로). 2회차부터 (LayoutTitle)
-            var skip = TitleButton(row, "연수 건너뛰기", out var skipBox);
+            var skip = TitleButton(row, "연수 건너뛰기", TitleMuted, out var skipBox);
             Icon(skipBox, SkipDots, TitleMuted, 36, 28);
             Clickable(skip, () => TitleSkipped?.Invoke());
             titleSkip = skip.gameObject;
 
             // 끝내기 (Windows 판만). 확인 없이 끈다 — 타이틀에는 잃을 진행이 없다
-            var quit = TitleButton(row, "끝내기", out _);
+            // 끝내기 글자는 흰색 (11/17 사용자 "끝내기 글자 흰색으로 다시 해" — 사용자 확정값. 디자이너 그림의 흐린 회색은 연수 건너뛰기만)
+            var quit = TitleButton(row, "끝내기", UiKit.PanelInk, out _);
             titleQuitSize = UiKit.Size(quit, prefW: TitleQuitW, minW: TitleQuitW, minH: TitleRowH);
             Clickable(quit, () => QuitPressed?.Invoke());
             titleQuit = quit.gameObject;
@@ -128,14 +129,14 @@ namespace Jodal.PressLab.Room
             titleRoot.gameObject.SetActive(false);
         }
 
-        // 타이틀 아래 줄의 어두운 버튼 (디자이너 title2 연수 건너뛰기: Panel 바탕 · 테두리 5 · 아래 그림자 4 · 흐린 제목체 글자). box: 글자 · 아이콘이 들어가는 칸
-        static Image TitleButton(Component parent, string label, out Image box)
+        // 타이틀 아래 줄의 어두운 버튼 (디자이너 title2 연수 건너뛰기: Panel 바탕 · 테두리 5 · 아래 그림자 4 · 제목체 글자, 색은 ink). box: 글자 · 아이콘이 들어가는 칸
+        static Image TitleButton(Component parent, string label, Color ink, out Image box)
         {
             var b = UiKit.Plate(label, parent, UiKit.Panel, 5, 0, raycast: true);
             UiKit.HardShadow(b, 0, 4);
             UiKit.Size(b, prefW: 0, flexW: 1, minH: TitleRowH);
             UiKit.HStack(b, 18, null, TextAnchor.MiddleCenter);
-            UiKit.Text(b, label, TextRole.Heading, TitleMuted, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Text(b, label, TextRole.Heading, ink, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
             box = b;
             return b;
         }
