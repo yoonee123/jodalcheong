@@ -23,7 +23,7 @@ namespace Jodal.PressLab.EditorTools
 
         static readonly string[] Readme =
         {
-            "조달 검수 (가제) — 실행 안내",
+            "검수왕 김조달 — 실행 안내",
             "",
             "[실행]",
             "1. 이 ZIP 파일의 압축을 먼저 풉니다. ZIP 을 연 채로 실행하면 켜지지 않을 수 있습니다.",
