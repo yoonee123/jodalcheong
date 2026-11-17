@@ -39,6 +39,7 @@ namespace Jodal.PressLab.Room
         const float Pad = 4;                // 물건을 누르는 판정을 손가락 크기로 넓힌다 (도트)
         const float BubbleBottom = FloorY - 41;     // 말풍선 몸통 아래 끝 (직원 머리 위 4도트, 사무실 시안과 같다)
         const float MoodTime = 2f;          // 결과 뒤 직원 기쁨·우울 동작 (10/30 사용자 "2초만", GameDesign 4장)
+        const float SurpriseTime = 0.6f;    // ⚠ 미달 도장이 찍히는 순간의 놀람 (불량 적발) — 그 뒤 좌절 MoodTime (11/17 브레인 결정, T-058. 3층에서 사용자가 바꿀 수 있다)
         const float ConsoleLinger = 1.6f;   // 판정 뒤 부숴 본 결과를 보여 주고 제어반을 닫기까지 (초기값)
 
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
@@ -424,7 +425,7 @@ namespace Jodal.PressLab.Room
             lastVerdict = Rules.Judge(round, true, pass);
             game.Judge(lastVerdict);
             var r = round;
-            resultRoutine = StartCoroutine(Mood(pass, () => OpenVerdict(r)));
+            resultRoutine = StartCoroutine(Mood(pass, () => OpenVerdict(r), !pass));
         }
 
         // 시도를 다 써서 시험 실패: 그 시험은 무효이고 시험 횟수는 돌아오지 않는다. 직원 우울 2초 뒤 방으로 (남은 횟수가 있으면 다시 시험할 수 있다)
@@ -448,9 +449,17 @@ namespace Jodal.PressLab.Room
             }));
         }
 
-        // 결과 뒤 직원 동작: 움찔이 끝나면 기쁨(음표)·우울을 2초만 하고 다음으로 (10/30 사용자 "2초만", GameDesign 4장)
-        IEnumerator Mood(bool joy, System.Action next)
+        // 결과 뒤 직원 동작: 움찔이 끝나면 기쁨(음표)·우울을 2초만 하고 다음으로 (10/30 사용자 "2초만", GameDesign 4장).
+        // surprise: 시험 판정이 미달이다 — 도장이 찍히는 지금 움찔을 끊고 0.6초 놀람(불량 적발) → 좌절 2초 (11/17 브레인 결정, T-058)
+        IEnumerator Mood(bool joy, System.Action next, bool surprise = false)
         {
+            if (surprise)
+            {
+                test.EndFlinch();
+                test.Mood = WorkerPose.Surprise;
+                test.StopCheer();
+                yield return UiKit.Wait(SurpriseTime);
+            }
             while (test.Flinching) yield return null;
             test.Mood = joy ? WorkerPose.Joy : WorkerPose.Sad;
             if (joy) test.Cheer(MoodTime);
@@ -704,7 +713,7 @@ namespace Jodal.PressLab.Room
                     break;
 
                 case Phase.Test:
-                    // 키보드는 보조: 낙하 Space 누르고 있기 = 당기기, 내열 ↑↓·W·S = 겨누기, Esc = 그만두기. 압착 핸들은 키보드로 돌리지 않는다 (10/30 사용자)
+                    // 키보드는 보조: 낙하 Space 누르고 있기 = 당기기, 내열 ↑↓·W·S = 겨누기, Esc = 일시정지(아래). 압착 핸들은 키보드로 돌리지 않는다 (10/30 사용자)
                     keyPull = lab == Labs.Drop && kb.spaceKey.isPressed;
                     keyAim = lab != Labs.Heat ? 0
                         : (kb.downArrowKey.isPressed || kb.sKey.isPressed ? 1 : 0) - (kb.upArrowKey.isPressed || kb.wKey.isPressed ? 1 : 0);
@@ -712,7 +721,7 @@ namespace Jodal.PressLab.Room
                     if (esc) game.OpenPause();
                     break;
 
-                // Esc 는 닫을 것(클립보드 · 시험 · 부숴 보기 제어반)이 있으면 그것을 닫고, 없으면 일시정지 (11/03 사용자, Screens P05). P03 은 Esc 로 닫지 않는다
+                // Esc 는 클립보드 · 부숴 보기 제어반이 열려 있으면 그것을 닫고, 그 밖(시험 중 포함 — T-066)은 일시정지 (11/03 사용자, Screens P05). P03 은 Esc 로 닫지 않는다
                 case Phase.Verdict:
                     if (enter) game.VerdictNext();
                     else if (esc) game.OpenPause();

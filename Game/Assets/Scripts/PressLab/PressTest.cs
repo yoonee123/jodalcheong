@@ -77,7 +77,10 @@ namespace Jodal.PressLab
         public override int Lab => Labs.Press;
         public override string Title => "압착 시험";
         public override RectInt Equip => RoomEquip;
-        public override float StandX => Worker2D.X - (PressBay2D.DefaultLeverX - RoomLeverX) + RoomOffset.x;     // 146
+        // 146. 디자이너 장비 자세가 있으면 3 오른쪽 149 (디자이너 "서는 자리 199" = 방 배경 x 199 — 바퀴를 쥔 손이 바퀴에 닿는 자리, T-058)
+        public override float StandX => Worker2D.X - (PressBay2D.DefaultLeverX - RoomLeverX) + RoomOffset.x + (worker.Has(WorkerArt.Press) ? ArtStandShift : 0);
+        const int ArtStandShift = 3;
+        const float TurnSwap = 0.25f;       // ⚠ 디자이너 자세: 바퀴가 이만큼(바퀴) 돌 때마다 쥠 ↔ 돌림을 바꾼다 (통합이 정한 초기값)
         public override Vector2Int ArtOffset => RoomOffset;
         public override bool CanQuit => spec != null && !ended && !Passed && Current != State.Broken && Current != State.Over;
         public override bool StillGoing => Passed && Current != State.Broken;
@@ -240,6 +243,15 @@ namespace Jodal.PressLab
                 look.Front = new Vector2Int(bay.Grip.x - 1, bay.Grip.y);
                 look.Back = new Vector2Int(c.x - PressBay2D.ValveR - 1, c.y + 2);
                 look.Sweat = over > 0.2f;
+                // 디자이너 자세 (T-058): 바퀴를 쥐고 있다가, 돌리는 동안 쥠 ↔ 돌림(손 한 칸 아래)을 번갈아. 표정은 힘주기 단계 — 잡고만 있으면 힘주기 1 결심(디자이너 "기본")
+                if (worker.Has(WorkerArt.Press))
+                {
+                    var turning = look.Pose != WorkerPose.Hold;
+                    var down = turning && Mathf.FloorToInt(roomAng / (Mathf.PI * 2) / TurnSwap) % 2 != 0;
+                    var face = look.Pose == WorkerPose.Push3 ? 2 : look.Pose == WorkerPose.Push2 ? 1 : 0;
+                    look.Art = WorkerArt.Press;
+                    look.Cel = (down ? 3 : 0) + face;
+                }
             }
             worker.Draw(look, reduceMotion ? 0.25f : 1, realDt);
         }

@@ -39,6 +39,9 @@ namespace Jodal.PressLab
 
         public void StopCheer() => cheerT = 0;
 
+        // 움찔을 여기서 끝낸다 (미달 도장 순간의 놀람이 움찔 뒤끝을 대신한다 — LabRoom.Mood, 11/17 브레인 결정)
+        public void EndFlinch() => flinchT = 0;
+
         // ---------- 걷는 방이 쓰는 것 ----------
 
         public abstract int Lab { get; }

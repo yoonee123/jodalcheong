@@ -29,8 +29,21 @@ namespace Jodal.PressLab
         // 있으면 이 한 칸이 코드 도트를 대신한다: 응용동작(말하기 · 깜빡임 · 인사 · 가리키기 · 기쁨) 칸이 오기 전까지 지금 코드 움직임 중 어울리는 것만 —
         // 말하는 동안 몸이 1도트 들썩이고, 말이 없으면 천천히 숨 쉬고(1도트 내려앉음), 기쁨은 통통 뛴다. 다리 · 발(ArtLegs 줄부터)은 바닥에 붙어 있고 그림자는 코드.
         // 자세(인사 · 가리키기)는 그림이 없어 보통 한 칸 그대로다 — 가리키기는 대화창의 가리킴 표시(UiKit.PointMark)가 한다
+        // 디자이너 6칸 시트 (spr_narumi_emote 180×46 — T-058, 디자이너 11/14)가 연결되면 칸을 그대로 고른다 (몸 움직임 코드 없이):
+        // 말하는 동안 보통 ↔ 말하기 (지금 부리 여닫는 박자), 3.4초마다 깜빡임, 인사(Wave) · 가리키기(Point) · 기쁨(Joy) 칸 — 그 자세에서는 말해도 그 칸 그대로(⚠). 그림자는 코드
         public static DotSheet Art;
+        public const int ArtIdle = 0, ArtTalk = 1, ArtBlink = 2, ArtWave = 3, ArtPoint = 4, ArtJoy = 5, ArtCels = 6;
         const int ArtLegs = 38;     // 이 줄부터 다리 · 발 (그림 38~43 줄)
+
+        // 그 자세 · 순간의 칸 (6칸 시트일 때)
+        public static int CelOf(Pose pose, float t, bool talking, bool still)
+        {
+            if (pose == Pose.Wave) return ArtWave;
+            if (pose == Pose.Point) return ArtPoint;
+            if (pose == Pose.Joy) return ArtJoy;
+            if (!still && t % 3.4f < 0.12f) return ArtBlink;
+            return talking && !still && Mathf.FloorToInt(t * 10) % 2 == 0 ? ArtTalk : ArtIdle;
+        }
 
         // t: 시간(초, 깜빡임·흔들기·들썩임), talking: 대사가 흐르는 중. still 이면 움직임 없이 한 장 (찍기)
         public static void Paint(PixelLayer g, Pose pose, float t, bool talking, bool still = false)
@@ -42,6 +55,12 @@ namespace Jodal.PressLab
 
             g.R(Cx - 9, Foot + 1, 18, 2, C(0x000000, 0.35f));      // 그림자
 
+            if (Art != null && Art.Frames >= ArtCels)
+            {
+                g.Blit(Art, CelOf(pose, t, talking, still), 0, 0);
+                g.Apply();
+                return;
+            }
             if (Art != null)
             {
                 if (pose == Pose.Joy && !still) y = -(Mathf.FloorToInt(t * 5) % 2);     // 기쁨: 통통
