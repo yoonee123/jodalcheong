@@ -494,8 +494,13 @@ namespace Jodal.PressLab.Room
             d.Scroll.horizontal = false;
             d.Scroll.movementType = ScrollRect.MovementType.Clamped;
             d.Scroll.scrollSensitivity = ScrollStep;
-            d.Scroll.verticalScrollbar = day ? OuterScrollBar(area, isBoard ? 30 : UiKit.Ledger.PaperSide + side) : ScrollBar(view);
-            d.Scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            // 넘김 표시: 장부 파일은 A′ 창 밖 얇은 막대(파일 바깥 18 — T-060), 보드(P01)는 종이 안 갈색 막대
+            if (isBoard)
+            {
+                d.Scroll.verticalScrollbar = ScrollBar(view);
+                d.Scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            }
+            else LedgerScroll.Create(d.Scroll, area, UiKit.Ledger.PaperSide + side);
 
             d.Foot = UiKit.Node("Foot", paper);
             UiKit.VStack(d.Foot, isBoard ? (day ? 16 : 10) : gap, new RectOffset(inner, inner, 0, 0));
@@ -624,7 +629,8 @@ namespace Jodal.PressLab.Room
             d.PaperStack.padding.top = 4 + UiKit.Ledger.PadTopMeta;
         }
 
-        // 갈색 스크롤 막대 (시안 scrollbar-color: --box-edge 손잡이, --rule 55% 바탕). 넘길 것이 없으면 숨는다
+        // 갈색 스크롤 막대 (P01 보드만 — 시안 scrollbar-color: --box-edge 손잡이, --rule 55% 바탕). 넘길 것이 없으면 숨는다.
+        // 장부 파일 문서는 A′ 창 밖 얇은 막대 (UI/LedgerScroll, T-060)
         static Scrollbar ScrollBar(Image view)
         {
             var track = UiKit.Box("Scrollbar", view, ScrollTrack, raycast: true);
@@ -637,35 +643,6 @@ namespace Jodal.PressLab.Room
             var area = UiKit.Stretch(UiKit.Node("Area", track));
             var handle = UiKit.Box("Handle", area, BoxEdge, raycast: true);
             UiKit.Stretch(handle.rectTransform);
-            var sb = track.gameObject.AddComponent<Scrollbar>();
-            sb.handleRect = handle.rectTransform;
-            sb.targetGraphic = handle;
-            sb.direction = Scrollbar.Direction.BottomToTop;
-            var nav = sb.navigation;
-            nav.mode = Navigation.Mode.None;
-            sb.navigation = nav;
-            return sb;
-        }
-
-        // 하루 화면의 넘김 막대 (디자이너 11/14 S03 "스크롤 막대 창 밖"): 상자 바깥선에서 16 띄운 폭 20 — 반투명 흰 홈 · 테두리 3,
-        // 손잡이는 제목 패 나무색(위 3px 밝은 줄 · 테두리 3). 세로 범위는 넘김 칸과 같다. 넘길 것이 없으면 숨는다.
-        // 모양은 스크롤 표시 시안(T-060)을 고르면 다시 바꾼다 (11/17 사용자). area 의 오른쪽 끝 = 상자 바깥선 − 30 (종이 26 + 종이 안 여백 4)
-        static Scrollbar OuterScrollBar(RectTransform area, float fromBox)
-        {
-            float boxGap = fromBox + 16, w = 20;
-            var track = UiKit.Box("Scrollbar", area, new Color(1, 1, 1, 0.05f), raycast: true);     // 홈은 흰색 5% (디자이너 그림 #464b53 — 겹쳐 보기 1회차, 전 15%)
-            track.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            var rt = track.rectTransform;
-            rt.anchorMin = new Vector2(1, 0);
-            rt.anchorMax = Vector2.one;
-            rt.pivot = new Vector2(0, 0.5f);
-            rt.anchoredPosition = new Vector2(boxGap, 0);
-            rt.sizeDelta = new Vector2(w, 0);
-            UiKit.Stretch(UiKit.Ring("Edge", track, UiKit.Edge, 3).rectTransform);
-            var area2 = UiKit.Stretch(UiKit.Node("Area", track));
-            var handle = UiKit.Plate("Handle", area2, PlaqueWood, 3, 0, raycast: true);
-            UiKit.Stretch(handle.rectTransform);
-            EdgeLine(handle, PlaqueHi, 3, true, 3);
             var sb = track.gameObject.AddComponent<Scrollbar>();
             sb.handleRect = handle.rectTransform;
             sb.targetGraphic = handle;
