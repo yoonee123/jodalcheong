@@ -13,16 +13,16 @@ using Debug = UnityEngine.Debug;
 namespace Jodal.PressLab.EditorTools
 {
     // 웹 빌드 (T-004 웹 절반 · T-031 배포 위치 itch.io). 방 구조 씬 하나를 WebGL 로 뽑고 itch.io 에 그대로 올릴 ZIP 하나로 묶는다.
-    // 출력 (Game/Builds 는 git 이 무시한다): Builds/web/JodalGeomsu/ (index.html · Build/), Builds/web/JodalGeomsu_Web.zip (index.html 이 ZIP 맨 위)
+    // 출력 (Game/Builds 는 git 이 무시한다): Builds/web/KimJodal/ (index.html · Build/), Builds/web/KimJodal_Web.zip (index.html 이 ZIP 맨 위)
     // 웹 설정은 빌드할 때마다 ApplyWebSettings 의 값으로 맞춘다 (WebGL 쪽만 — Windows 설정은 건드리지 않는다). 회사 · 제품 이름은 Windows 와 같은 값을 쓴다.
     // 페이지(index.html)는 Unity 틀 대신 WritePage 가 쓴다: 캔버스가 창(itch.io 틀 · 폰 가로 · 전체 화면)을 꽉 채우고,
     // 게임이 비율에 맞춰 방을 옆으로 더 보여 준다 (검은 여백 없음 — 루트 CLAUDE.md Unity 장).
     // 빌드가 끝나면(실패해도) 활성 빌드 대상을 Windows 로 되돌린다 — 다음 작업이 Windows 기준으로 Play · exe 빌드를 하게.
     // 개발 빌드가 아니라 Dev/AutoPilot · TrialBench 는 빠진다.
-    // 웹 서버에 올려야 열린다 (index.html 을 더블클릭하면 브라우저가 막는다). 이 PC 에서 볼 때: Builds/web/JodalGeomsu 에서 python -m http.server 8000 --bind 127.0.0.1
+    // 웹 서버에 올려야 열린다 (index.html 을 더블클릭하면 브라우저가 막는다). 이 PC 에서 볼 때: Builds/web/KimJodal 에서 python -m http.server 8000 --bind 127.0.0.1
     public static class WebBuild
     {
-        const string Name = WindowsBuild.ExeName;   // 빌드 파일 이름 (Build/JodalGeomsu.*)
+        const string Name = WindowsBuild.ExeName;   // 빌드 파일 이름 (Build/KimJodal.*)
         const string OutDir = "Builds/web";         // 프로젝트 폴더(Game) 기준
         const string ZipName = Name + "_Web.zip";
 
