@@ -56,6 +56,35 @@ namespace Jodal.PressLab
         public static int ClipCount { get; private set; }
         public static AudioSource Music => inst != null ? inst.songs[inst.song] : null;     // 지금 곡
 
+        // ---------- 소리 크기 (일시정지 P05 의 배경음 · 효과음 막대 — 브레인 덧붙임 5, T-064 · 11/17 사용자 3층 "버튼 형식 말고 바 형식으로") ----------
+        // 0 = 끔 · 1 = 원래 크기(줄이기만 — 효과음은 판 최고값 여유가 없어 키우지 않는다). 막대 값을 제곱해 곱한다(귀에 고르게 줄도록 ⚠).
+        // 껐다 켜도 기억한다 (PlayerPrefs — 웹은 브라우저 저장소. 막대를 놓을 때 저장 — SaveVolumes)
+        const string MusicKey = "jodal.music-volume", EffectKey = "jodal.effect-volume";
+        public static float MusicVolume { get; private set; } = 1;
+        public static float EffectVolume { get; private set; } = 1;
+        static float MusicLevel => MusicVolume * MusicVolume;
+        static float EffectLevel => EffectVolume * EffectVolume;
+
+        public static void LoadVolumes()
+        {
+            MusicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicKey, 1));
+            EffectVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(EffectKey, 1));
+        }
+
+        // 막대를 움직이는 동안 바로 반영한다 (배경음은 다음 프레임 곡 크기 — Update, 효과음은 다음에 나는 소리부터)
+        public static void SetVolumes(float music, float effect)
+        {
+            MusicVolume = Mathf.Clamp01(music);
+            EffectVolume = Mathf.Clamp01(effect);
+        }
+
+        public static void SaveVolumes()
+        {
+            PlayerPrefs.SetFloat(MusicKey, MusicVolume);
+            PlayerPrefs.SetFloat(EffectKey, EffectVolume);
+            PlayerPrefs.Save();
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Boot()
         {
@@ -117,7 +146,8 @@ namespace Jodal.PressLab
                 songs[i].volume = 0;
             }
             songFade[song] = 1;
-            songs[song].volume = SoundTable.BgmVolume;
+            LoadVolumes();
+            songs[song].volume = SoundTable.BgmVolume * MusicLevel;
             songs[song].Play();     // 타이틀 곡부터
 
             BuildMs = (float)sw.Elapsed.TotalMilliseconds;
@@ -175,7 +205,7 @@ namespace Jodal.PressLab
                 if (Logging) Debug.Log($"[소리] {id} (계속)");
             }
             e.Stamp = Time.frameCount;
-            e.TargetVol = e.Def.Volume * volume * SoundTable.Bus;
+            e.TargetVol = e.Def.Volume * volume * SoundTable.Bus * EffectLevel;
             e.TargetPitch = pitch;
         }
 
@@ -213,7 +243,7 @@ namespace Jodal.PressLab
         void Fire(Entry e, int kind, float volume, float pitch, bool force)
         {
             var d = e.Def;
-            var vol = d.Volume * volume * SoundTable.Bus;
+            var vol = d.Volume * volume * SoundTable.Bus * EffectLevel;     // 효과음 단계 0 이면 아래에서 내지 않는다
             if (vol <= 0) return;
             if (!force && d.Bus == SoundBus.World && PauseState.On) return;     // 일시정지 중에는 방 · 시험 소리를 새로 내지 않는다
             var now = Time.unscaledTime;
@@ -283,7 +313,7 @@ namespace Jodal.PressLab
             for (var i = 0; i < songs.Length; i++)
             {
                 songFade[i] = Mathf.MoveTowards(songFade[i], i == song ? 1 : 0, step);
-                songs[i].volume = SoundTable.BgmVolume * duck * songFade[i];
+                songs[i].volume = SoundTable.BgmVolume * duck * songFade[i] * MusicLevel;
                 if (i != song && songFade[i] <= 0 && songs[i].isPlaying) songs[i].Stop();
             }
         }

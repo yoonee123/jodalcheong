@@ -15,6 +15,9 @@ namespace Jodal.PressLab.Room
         public enum PauseView { Closed, Menu, Confirm, QuitConfirm }
 
         public event Action PauseResumed, PauseRestarted;
+        public event Action<bool, float> VolumeChanged;   // 배경음(true) · 효과음(false) 막대 값 0~1 (T-064)
+        public event Action VolumeReleased;               // 막대를 놓았다 (저장)
+        Slider musicSlider, effectSlider;
 
         Doc pause;
         GameObject pauseMenu, pauseConfirm, pauseQuit, pauseHelp;
@@ -50,6 +53,13 @@ namespace Jodal.PressLab.Room
             UiKit.Size(quit, prefW: 0, prefH: 84, flexW: 1, minW: 0, minH: 84);
             quit.gameObject.SetActive(Quittable);
 
+            // 소리 크기: 배경음 · 효과음 막대 (끌거나 눌러 맞춘다 — 0 = 끔 · 끝 = 원래 크기, 껐다 켜도 기억). 일시정지가 이 게임의 설정 자리다.
+            // 디자이너 pause 그림에 없는 칸 — 의도한 차이(사용자 요청 "설정에서 배경음 효과음 조절" · 3층 "버튼 형식 말고 바 형식으로", 브레인 덧붙임 5 · T-064). 크기는 ⚠ 3층에서
+            var vol = UiKit.Plate("Volume", menu, UiKit.Paper, 4, 0);
+            UiKit.VStack(vol, 6, new RectOffset(18, 24, 10, 10));
+            musicSlider = VolumeRow(vol, "배경음", true);
+            effectSlider = VolumeRow(vol, "효과음", false);
+
             // 처음부터 · 끝내기 확인 (같은 창 안)
             pauseConfirm = PauseAsk(d, "Confirm", "처음부터 할까요?", "타이틀로 돌아가요. 지금까지 한 일은 남지 않아요.", "타이틀로", () => PauseRestarted?.Invoke());
             pauseQuit = PauseAsk(d, "Quit", "게임을 끝낼까요?", "진행은 남지 않아요.", "끝내기", () => QuitPressed?.Invoke());
@@ -64,6 +74,55 @@ namespace Jodal.PressLab.Room
 
             SetSound(true);
             d.Root.SetActive(false);
+        }
+
+        // 소리 크기 한 줄: 이름 · 막대(노란 채움 · 끌 손잡이). 막대 어디를 눌러도 그 자리로 간다 — 손가락 하나로 (Unity Slider)
+        Slider VolumeRow(Component parent, string label, bool music)
+        {
+            const float TrackH = 28, HandleW = 44, HandleH = 60;
+            var row = UiKit.Node(label, parent);
+            UiKit.HStack(row, 20, null, TextAnchor.MiddleLeft);
+            UiKit.Size(UiKit.Text(row, label, TextRole.BodyStrong, UiKit.PaperInk, TextAnchor.MiddleLeft), prefW: 110, minW: 110);
+            var root = UiKit.Box("Slider", row, new Color(0, 0, 0, 0), raycast: true);
+            UiKit.Size(root, prefW: 0, flexW: 1, prefH: 72, minH: 72);
+            var track = UiKit.Plate("Track", root, UiKit.Rule, 3, 0);
+            UiKit.Anchor(track.rectTransform, new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            track.rectTransform.anchorMax = new Vector2(1, 0.5f);
+            track.rectTransform.sizeDelta = new Vector2(0, TrackH);
+            var fillArea = UiKit.Stretch(UiKit.Node("Fill Area", track));
+            fillArea.offsetMin = new Vector2(3, 3);
+            fillArea.offsetMax = new Vector2(-3, -3);
+            var fill = UiKit.Box("Fill", fillArea, UiKit.Accent);
+            UiKit.Stretch(fill.rectTransform);      // 크기 0 — 가로는 Slider 가 값만큼 늘인다
+            var handleArea = UiKit.Stretch(UiKit.Node("Handle Area", root));
+            handleArea.offsetMin = new Vector2(HandleW / 2, 0);
+            handleArea.offsetMax = new Vector2(-HandleW / 2, 0);
+            var handle = UiKit.Plate("Handle", handleArea, UiKit.Panel, 4, 3);
+            handle.rectTransform.sizeDelta = new Vector2(HandleW, HandleH - 72);      // 세로는 손잡이 칸(72)보다 12 작게
+            var s = root.gameObject.AddComponent<Slider>();
+            s.fillRect = fill.rectTransform;
+            s.handleRect = handle.rectTransform;
+            s.targetGraphic = handle;
+            s.direction = Slider.Direction.LeftToRight;
+            s.minValue = 0;
+            s.maxValue = 1;
+            s.value = 1;
+            var nav = s.navigation;
+            nav.mode = Navigation.Mode.None;
+            s.navigation = nav;
+            s.onValueChanged.AddListener(v => VolumeChanged?.Invoke(music, v));
+            var up = root.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            var e = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerUp };
+            e.callback.AddListener(_ => VolumeReleased?.Invoke());
+            up.triggers.Add(e);
+            return s;
+        }
+
+        // 막대를 저장된 값으로 (시작할 때 — RoomGame). 소리를 내지 않게 알림 없이
+        public void SetVolumes(float music, float effect)
+        {
+            musicSlider.SetValueWithoutNotify(music);
+            effectSlider.SetValueWithoutNotify(effect);
         }
 
         // 같은 창 안의 확인 (시안 처음부터 확인): 칸 띠 질문 · 한 줄 설명 · 빨간 예 · 취소(메뉴로)
