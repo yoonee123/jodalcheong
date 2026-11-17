@@ -350,7 +350,8 @@ namespace Jodal.PressLab
             bay.DrawWeight(drawH);
             bay.DrawPulleys();
             if (testing) bay.DrawReelSpin(drawH);
-            if (!holdingDraw) bay.DrawHandleHanging();
+            // 디자이너 자세(T-058)는 고리에 걸린 손잡이를 그 자리에서 쥔다 — 손잡이는 걸린 그대로 그리고 주먹이 그 위를 덮는다 (디자이너 "방 안 모습")
+            if (!holdingDraw || worker.Has(WorkerArt.Drop)) bay.DrawHandleHanging();
             DrawWorker(realDt, holdingDraw);
             bay.EndFrame();
         }
@@ -381,7 +382,14 @@ namespace Jodal.PressLab
                         Lean = lean, Front = front, Back = back, Sweat = tremA > 0.8f, Mark = WorkerMark.None,
                         Mid = (g, h1, h2) => DropBay2D.DrawGrip(g, h1 - (h2 - h1), h2 + (h2 - h1)),    // 감개 줄 손잡이: 두 손 밖으로 나오게
                     };
-                    bay.DrawRopeHeld(front);
+                    // 디자이너 자세 (T-058): 손잡이 쥠 → 당기는 동안 당김(손 한 칸 아래). 표정은 줄 당기기(디자이너 "기본"), 힘주기 2 · 3 이면 이악물기.
+                    // 줄은 방 배경 · 걸린 손잡이 그대로라 코드 줄을 긋지 않는다
+                    if (worker.Has(WorkerArt.Drop))
+                    {
+                        look.Art = WorkerArt.Drop;
+                        look.Cel = (hauling ? 2 : 0) + (eff >= 2 ? 1 : 0);
+                    }
+                    else bay.DrawRopeHeld(front);
                 }
                 else if (relT > 0)
                 {
@@ -390,6 +398,7 @@ namespace Jodal.PressLab
                     {
                         Pose = WorkerPose.Flinch, Eff = 0, Lean = 0,
                         Back = new Vector2Int(Mathf.RoundToInt(bx - 2), Mathf.RoundToInt(by - 5)), Front = new Vector2Int(Mathf.RoundToInt(bx + 16), Mathf.RoundToInt(by - 6)),
+                        Art = WorkerArt.Emote, Cel = WorkerEmote.RopeLet,       // 줄 놓기 움츠림 (디자이너 표정 칸, T-058)
                     };
                 }
                 else if (phase == Phase.Bounce && next == Phase.Rise) look.Sweat = true;

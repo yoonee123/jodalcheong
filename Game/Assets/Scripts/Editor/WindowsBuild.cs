@@ -9,21 +9,21 @@ using UnityEngine;
 namespace Jodal.PressLab.EditorTools
 {
     // 제출용 Windows exe (T-004, PRD 4.1). 방 구조 씬 하나를 64비트 exe 로 뽑고 실행 안내문과 함께 ZIP 하나로 묶는다.
-    // 출력 (Game/Builds 는 git 이 무시한다): Builds/win/JodalGeomsu/JodalGeomsu.exe, Builds/win/JodalGeomsu_Windows.zip
-    // ZIP 안: 맨 위에 실행 안내문, 그 옆에 게임 폴더 JodalGeomsu 하나.
+    // 출력 (Game/Builds 는 git 이 무시한다): Builds/win/KimJodal/KimJodal.exe, Builds/win/KimJodal_Windows.zip
+    // ZIP 안: 맨 위에 실행 안내문, 그 옆에 게임 폴더 KimJodal 하나.
     // Player 설정(회사·제품 이름 · 전체 화면 창)은 ProjectSettings 에 저장된 값을 그대로 쓴다. 개발 빌드가 아니라 Dev/AutoPilot 은 빠진다.
     // 배치모드: -executeMethod Jodal.PressLab.EditorTools.WindowsBuild.Build
     public static class WindowsBuild
     {
         public const string Scene = "Assets/Scenes/LabRoomProto.unity";
-        public const string ExeName = "JodalGeomsu";
+        public const string ExeName = "KimJodal";
         const string OutDir = "Builds/win";     // 프로젝트 폴더(Game) 기준
         const string ZipName = ExeName + "_Windows.zip";
         const string ReadmeName = "실행 안내.txt";
 
         static readonly string[] Readme =
         {
-            "조달 검수 (가제) — 실행 안내",
+            "검수왕 김조달 — 실행 안내",
             "",
             "[실행]",
             "1. 이 ZIP 파일의 압축을 먼저 풉니다. ZIP 을 연 채로 실행하면 켜지지 않을 수 있습니다.",

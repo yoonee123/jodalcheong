@@ -3,11 +3,15 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // Hold: 장비를 잡고 서 있다 (밸브 핸들·줄·토치, 힘주기 없음 — 숨 쉬기 없이 가만히)
-    public enum WorkerPose { Idle, Push1, Push2, Push3, Flinch, Joy, Sad, Hold }
+    // Hold: 장비를 잡고 서 있다 (밸브 핸들·줄·토치, 힘주기 없음 — 숨 쉬기 없이 가만히).
+    // Surprise: 놀람 (불량 적발 — 미달 도장이 찍히는 순간 0.6초, 11/17 브레인 결정. 디자이너 표정 칸이 있을 때만 다르게 보인다)
+    public enum WorkerPose { Idle, Push1, Push2, Push3, Flinch, Joy, Sad, Hold, Surprise }
 
     // 머리 위 말풍선 그림: 움찔 "!" · 기쁨 음표
     public enum WorkerMark { None, Alarm, Note }
+
+    // 디자이너 칸 시트 (T-058): 표정 · 동작 14칸 · 실험실 장비 쓰는 자세 (압착 6칸 · 낙하 4칸 · 내열 3칸)
+    public enum WorkerArt { None, Emote, Press, Drop, Heat }
 
     // 시험마다 다른 연기 (압착 밸브 핸들·낙하 줄 당기기·내열 토치 겨누기): 두 손 자리와 힘주기·기울기를 직접 준다.
     // 손은 부모 좌표(이 직원이 걷는 방·시험장의 도트 좌표)다
@@ -20,13 +24,19 @@ namespace Jodal.PressLab
         public bool Jitter, Sweat;      // 힘주기 3 의 몸 떨림 · 땀
         public WorkerMark Mark;
         public Action<PixelLayer, Vector2Int, Vector2Int> Mid;  // 몸·머리 위, 앞팔 아래에 그릴 것 (그림 좌표의 뒷손·앞손) — 토치
+        // 디자이너 칸 (T-058): 그 시트가 연결돼 있으면 이 칸을 그대로 찍고 손 · 팔 · 기울기 · Mid 는 쓰지 않는다 (시트가 없으면 위 값으로 코드 그림).
+        // None 이면 Pose 로 표정 칸을 고른다 (움찔 · 놀람 · 기쁨 · 좌절 — Worker2D.EmoteOf)
+        public WorkerArt Art;
+        public int Cel;
     }
 
     // 플레이어 입력을 몸으로 연기하는 도트 직원 (FR-13).
     // 입력의 결과(하중·램·추·불꽃)는 시험이 즉시 만들고, 직원은 손잡이를 쫓아가고 몸을 천천히 기울이며 따라온다.
     // 디자이너 대기 그림(idle — 사무실 · 실험실 복장)이 연결돼 있으면 그 한 장을 찍고 지금 코드 효과(기울기 · 떨림 · 땀 · "!" · 음표)만 얹는다 (T-030, 11/05 사용자 결정 2).
-    // 걷기는 G "반쯤 돌아 걷기"(T-052) — 걸을 때만 대기 그림을 가는 쪽으로 반쯤 돌려 다리를 내딛고, 발먼지를 띄운다 (WorkerSprite · WorkerWalk).
-    // 서 있을 때 · 시험 중(장비를 잡거나 힘줄 때) · 판정 뒤 동작은 앞모습 그대로다. 표정 · 동작 그림(T-036)이 오면 그 칸으로 바꾼다.
+    // 디자이너 칸 시트(T-058 — 걷기 7차 · 표정 · 동작 · 장비 쓰는 자세)가 연결돼 있으면 그 칸을 찍는다:
+    //  - 걷기: 걷기 7차 시트 (칸 시간 · 발먼지 · 걷는 속도는 걷기 G 그대로 — WorkerWalk). 시트가 없으면 G "반쯤 돌아 걷기"(T-052)
+    //  - 시험 중: 시험이 WorkerLook.Art · Cel 로 자세 칸을 고른다 (압착 쥠 · 돌림 · 낙하 쥠 · 당김 · 내열 위 · 가운데 · 아래, 칸마다 힘주기 표정)
+    //  - 움찔 · 놀람 · 기쁨 · 좌절: Pose 로 표정 칸 (기울기 · 통통 · 가라앉기 대신). 머리 위 말풍선("!" · 음표)과 힘주기 땀 · 떨림은 코드 그대로 (11/17 브레인 결정)
     // 그림이 없으면(옛 2D 시험실 씬) 시제품의 코드 도트 직원을 그린다.
     public sealed class Worker2D : MonoBehaviour
     {
@@ -36,15 +46,27 @@ namespace Jodal.PressLab
         // 장비를 잡을 때(밸브 핸들 · 감개 줄 · 토치) 늘어진 두 팔을 지우고 짧은 팔을 코드로 그려 장비에 닿게 한다. 끄면 팔 없이 대기 그림 그대로 장비 옆에 선다
         // (지시서 1-2 의 6 — 2층에서 둘 다 찍어 보고 3층에서 사용자에게 묻는다)
         [SerializeField] bool arms = true;
+        // 디자이너 칸 시트 (T-058, 씬 메뉴가 연결 — 사무실은 정장 걷기 · 표정, 실험실은 작업복 걷기 · 표정 · 장비 자세 셋)
+        [SerializeField] Texture2D walkArt;     // spr_worker_*_walk 8칸 (걷기 7차)
+        [SerializeField] Texture2D emoteArt;    // spr_worker_*_emote 14칸 (표정 · 동작 — WorkerEmote)
+        [SerializeField] Texture2D pressArt;    // spr_worker_lab_press 6칸: 쥠 · 힘 1 · 2 · 3, 돌림 · 힘 1 · 2 · 3
+        [SerializeField] Texture2D dropArt;     // spr_worker_lab_drop 4칸: 쥠 · 줄 당기기, 쥠 · 힘 2, 당김 · 줄 당기기, 당김 · 힘 2
+        [SerializeField] Texture2D heatArt;     // spr_worker_lab_heat 3칸: 위 −40° · 가운데 −27° · 아래 −14° 겨눔 (한쪽 눈 조준)
 
         int floorY = PressBay2D.FloorY;
         PixelLayer layer;
-        DotSheet sheet;
+        DotSheet sheet, walkS, emoteS, pressS, dropS, heatS;
         float lean, clock;
         int lastStride;
         readonly WorkerWalk walk = new WorkerWalk();
 
         public bool Arms { get => arms; set => arms = value; }
+
+        // 그 디자이너 칸 시트가 연결돼 있는지 (시험이 자세 칸을 쓸지 · 장비 그림을 어떻게 그릴지 고른다 — Build 뒤에)
+        public bool Has(WorkerArt a) => SheetOf(a) != null;
+
+        DotSheet SheetOf(WorkerArt a) =>
+            a == WorkerArt.Emote ? emoteS : a == WorkerArt.Press ? pressS : a == WorkerArt.Drop ? dropS : a == WorkerArt.Heat ? heatS : null;
 
         public WorkerPose Pose { get; private set; }
 
@@ -60,6 +82,14 @@ namespace Jodal.PressLab
             if (layer != null) return;
             floorY = floor;
             sheet = DotSheet.Of(idle);
+            if (sheet != null)
+            {
+                walkS = WorkerSprite.Sheet(walkArt, WorkerSprite.WalkCels);
+                emoteS = WorkerSprite.Sheet(emoteArt, WorkerEmote.Count);
+                pressS = WorkerSprite.Sheet(pressArt, 6);
+                dropS = WorkerSprite.Sheet(dropArt, 4);
+                heatS = WorkerSprite.Sheet(heatArt, 3);
+            }
             // 그림 칸(48×48) · 머리 위 말풍선 · 장비까지 뻗는 팔 · 토치가 들어가게 넉넉히
             layer = sheet != null
                 ? PixelLayer.Create("Worker", transform, X - 30, floorY - 62, 68, 66, 14, material)
@@ -177,9 +207,13 @@ namespace Jodal.PressLab
             transform.localScale = Vector3.one;
             var shift = foot - X;   // 부모 좌표 → 그림 좌표
             var eff = o.Eff >= 0 ? o.Eff : EffOf(pose);
-            var hold = o.Front.HasValue;
+            // 디자이너 칸 (자세 · 표정). 있으면 그 칸이 몸 효과(기울기 · 통통 · 짧은 팔)를 대신한다
+            var artS = ArtOf(o, t, out var artCel);
+            var art = artS != null;
+            var hold = o.Front.HasValue || art && o.Art != WorkerArt.None;
 
-            if (o.Lean.HasValue) lean = o.Lean.Value;
+            if (art) lean = 0;
+            else if (o.Lean.HasValue) lean = o.Lean.Value;
             else
             {
                 float goalLean = eff == 3 ? 4 : eff == 2 ? 3 : eff == 1 ? 2 : pose == WorkerPose.Hold ? 1 : 0;
@@ -188,17 +222,20 @@ namespace Jodal.PressLab
             }
             var ln = Mathf.FloorToInt(lean + 0.5f);
 
-            // 걷기 칸: 걸을 때만 반쯤 돈다. 장비를 잡거나 힘줄 때(시험 중)는 바로 앞모습 (WorkerWalk)
+            // 걷기 칸: 걸을 때만. 장비를 잡거나 힘줄 때(시험 중)는 바로 선 칸 (WorkerWalk)
             var can = eff == 0 && !hold;
             walk.Tick(realDt, Walking && can, FaceLeft, can, FootX, floorY - 1);
-            var hop = pose == WorkerPose.Joy ? -(Mathf.FloorToInt(t * 6) % 2) : 0;     // 기쁨: 통통 뛴다
+            var hop = pose == WorkerPose.Joy && !art ? -(Mathf.FloorToInt(t * 6) % 2) : 0;     // 기쁨: 통통 뛴다 (기쁨 칸이 없을 때만)
             var jit = eff == 3 && o.Jitter && motion > 0.5f ? (UnityEngine.Random.value < 0.5f ? -1 : 0) : 0;
             int x = X - WorkerSprite.FootX + jit, y = floorY - WorkerSprite.Size + hop;
 
             var g = layer;
             g.Clear();
-            if (walk.Cel(out var cel))
+            var walking = walk.Cel(out var cel);
+            if (walking && walkS != null) WorkerSprite.PaintCel(g, walkS, WorkerSprite.WalkSheetCel(walk.Index), x, y, walk.FaceLeft);
+            else if (walking)
                 WorkerSprite.Paint(g, WorkerSprite.TurnBase(sheet, cel.Turn), x, y, cel, ln, false, walk.FaceLeft);
+            else if (art) WorkerSprite.PaintCel(g, artS, artCel, x, y);
             else
             {
                 var useArms = arms && hold;
@@ -215,8 +252,8 @@ namespace Jodal.PressLab
             }
             walk.DrawDust(g, shift);     // 발먼지는 바닥(부모 좌표)에 남는다
 
-            // 땀 (힘주기 2·3 · 우울 · 시험이 시킬 때): 머리 옆으로 흐른다
-            if (eff >= 2 || pose == WorkerPose.Sad || o.Sweat)
+            // 땀 (힘주기 2·3 · 우울 · 시험이 시킬 때): 머리 옆으로 흐른다. 좌절 칸이 있으면 우울 땀은 그 칸이 대신한다
+            if (!walking && (eff >= 2 || (pose == WorkerPose.Sad && !art) || o.Sweat))
             {
                 var d = Mathf.FloorToInt(t * 14) % 6;
                 var hx = x + WorkerSprite.LeanAt(WorkerSprite.SweatY, ln);
@@ -226,6 +263,31 @@ namespace Jodal.PressLab
             if (o.Mark != WorkerMark.None)
                 SpriteBubble(g, WorkerSprite.Outline(sheet), x + WorkerSprite.BubbleAt.x + ln, y + WorkerSprite.BubbleAt.y, o.Mark == WorkerMark.Alarm);
             g.Apply();
+        }
+
+        // 디자이너 칸 고르기: 시험이 고른 칸(Art · Cel), 아니면 Pose 의 표정 칸. 그 시트가 없으면 null (코드 그림)
+        DotSheet ArtOf(in WorkerLook o, float t, out int cel)
+        {
+            if (o.Art != WorkerArt.None) { cel = o.Cel; return SheetOf(o.Art); }
+            cel = EmoteOf(o, t);
+            return cel >= 0 ? emoteS : null;
+        }
+
+        // 순간 → 표정 칸 (보고서 "순간 → 칸" 표): 움찔(파괴 · 충돌 · 가스 끊김 · 탐) · 놀람(미달 도장) · 기쁨 1 ↔ 2(합격 · 승진 · 엔딩) · 좌절 1 ↔ 2(미달 · 시험 실패 · 사고).
+        // 장비 없이 힘줄 때(손 자리를 주지 않은 힘주기)는 힘주기 칸. 그 밖(보통 · 장비를 잡음)은 −1
+        static int EmoteOf(in WorkerLook o, float t)
+        {
+            switch (o.Pose)
+            {
+                case WorkerPose.Flinch: return WorkerEmote.Flinch;
+                case WorkerPose.Surprise: return WorkerEmote.Surprise;
+                case WorkerPose.Joy: return WorkerEmote.Alternate(t, WorkerEmote.JoyBeat, WorkerEmote.Joy1, WorkerEmote.Joy2);
+                case WorkerPose.Sad: return WorkerEmote.Alternate(t, WorkerEmote.SadBeat, WorkerEmote.Sad1, WorkerEmote.Sad2);
+                case WorkerPose.Push1 when !o.Front.HasValue: return WorkerEmote.Force1;
+                case WorkerPose.Push2 when !o.Front.HasValue: return WorkerEmote.Force2;
+                case WorkerPose.Push3 when !o.Front.HasValue: return WorkerEmote.Force3;
+                default: return -1;
+            }
         }
 
         // 머리 위 말풍선 (움찔 "!" · 기쁨 음표) — 지금 코드 그림을 팔레트 v2 색으로. 하루 앞뒤 화면(Day2D)도 쓴다

@@ -277,8 +277,29 @@ namespace Jodal.PressLab
                     Random.Range(0.8f, 1.4f), Random.value < 0.5f ? PixelLayer.Hex(0xc9d1d9) : PixelLayer.Hex(0xedf1f3), Random.Range(2, 4), 3, -6, 1.2f, 0.85f);
         }
 
-        // 겨눈 각도(라디안)일 때 노즐 끝 (방 도트): 어깨에서 손 7 + 토치 13 — DrawWorker 와 같은 셈 (팔이 뒤따르는 중이면 조금 다르다)
-        static Vector2 Nozzle(float rad) => Shoulder + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * Reach;
+        // 겨눈 각도(라디안)일 때 노즐 끝 (방 도트): 어깨에서 손 7 + 토치 13 — DrawWorker 와 같은 셈 (팔이 뒤따르는 중이면 조금 다르다).
+        // 디자이너 자세면 그 칸의 토치 끝 바로 앞
+        Vector2 Nozzle(float rad)
+        {
+            var u = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            return worker.Has(WorkerArt.Heat) ? ArtAt(ArtTip[ArtCel(rad)]) + u : Shoulder + u * Reach;
+        }
+
+        // 디자이너 장비 자세 (T-058): 내열 겨눔 3칸 — 위 −40° · 가운데 −27° · 아래 −14°, 표정은 한쪽 눈 조준 (11/17 사용자). 토치는 칸에 그려져 있고
+        // 불꽃 · 호스는 코드가 그린다 (디자이너 "내열의 불꽃 · 호스는 게임 코드가 그려요"). 칸 좌표의 토치 끝 · 호스 끝은 통합이 디자이너 칸에서 읽었다.
+        // 팔이 뒤따르는 각도(ang)가 경계를 넘으면 칸을 바꾼다 — ⚠ 경계는 이웃 두 칸 각도의 가운데 (통합이 정한 초기값)
+        static readonly float[] ArtAimEdge = { -33.5f, -20.5f };
+        static readonly Vector2Int[] ArtTip = { new Vector2Int(42, 22), new Vector2Int(44, 26), new Vector2Int(45, 30) };
+        static readonly Vector2Int[] ArtHoseEnd = { new Vector2Int(32, 35), new Vector2Int(31, 36), new Vector2Int(30, 37) };
+
+        static int ArtCel(float rad)
+        {
+            var d = rad * Mathf.Rad2Deg;
+            return d < ArtAimEdge[0] ? 0 : d < ArtAimEdge[1] ? 1 : 2;
+        }
+
+        // 직원 칸 좌표 → 방 도트 (시험 자리에 선 직원 — Worker2D 칸의 왼쪽 위가 (Stand − 24, 바닥 − 48))
+        static Vector2 ArtAt(Vector2Int p) => new Vector2(Stand - WorkerSprite.FootX + p.x, HeatBay2D.FloorY - WorkerSprite.Size + p.y);
 
         void Pass()
         {
@@ -366,6 +387,18 @@ namespace Jodal.PressLab
                 return null;
             }
             var eff = lit ? (inZone ? (time / need > 0.8f ? 3 : 2) : 1) : 0;
+            if (worker.Has(WorkerArt.Heat))
+            {
+                var k = ArtCel(ang);
+                var end = ArtAt(ArtHoseEnd[k]);
+                bay.DrawHose(bay.HoseStart.x, bay.HoseStart.y, end.x, end.y, 20);     // 호스는 직원 뒤로 지나 칸 안 호스 끝에 닿는다
+                worker.Draw(new WorkerLook
+                {
+                    Pose = flinchT > 0 ? WorkerPose.Flinch : eff == 3 ? WorkerPose.Push3 : eff == 2 ? WorkerPose.Push2 : eff == 1 ? WorkerPose.Push1 : WorkerPose.Hold,
+                    Eff = eff, Sweat = time / need > 0.6f, Mark = Mark(flinchT > 0), Art = WorkerArt.Heat, Cel = k,
+                }, motion, realDt);
+                return Nozzle(ang);
+            }
             var sh = Shoulder;
             float ux = Mathf.Cos(ang), uy = Mathf.Sin(ang);
             var hx = Mathf.RoundToInt(sh.x + ux * 7);

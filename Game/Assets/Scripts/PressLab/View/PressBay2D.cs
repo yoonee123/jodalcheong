@@ -114,7 +114,10 @@ namespace Jodal.PressLab
         public Vector2Int Knob { get; private set; } = new Vector2Int(DefaultLeverX - 6, 115);
         public int FragmentCount => frags.Count;
         public bool Valve => valve;
-        public Vector2Int ValveCenter => new Vector2Int(leverX, ValveY);
+        public Vector2Int ValveCenter => new Vector2Int(leverX, ValveY + WheelDrop);
+        // 디자이너 밸브 바퀴는 받침보다 3도트 아래에 단다 — 직원 장비 자세 칸의 손 자리 (디자이너 11/14 "압착은 밸브 바퀴 3칸 내림", T-058). 받침 그림은 그대로
+        const int ArtWheelDrop = 3;
+        int WheelDrop => wheelS != null ? ArtWheelDrop : 0;
         public Vector2Int Grip { get; private set; }        // 밸브 핸들 손잡이 (직원 앞손이 잡는다)
         public float ValveAngle { get; set; }               // 밸브 핸들 각도 (라디안, 시계 방향 +)
         public float PacerPhase { get; set; } = -1;         // 속도 안내 점 (0~1 바퀴, 음수면 숨김)
@@ -325,7 +328,7 @@ namespace Jodal.PressLab
         void DrawValve()
         {
             var g = leverLayer;
-            int x = leverX, y = ValveY, r = ValveR;
+            int x = leverX, y = ValveY + WheelDrop, r = ValveR;
             if (wheelS != null)
             {
                 const float step = Mathf.PI / 6;

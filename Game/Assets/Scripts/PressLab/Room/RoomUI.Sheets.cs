@@ -121,7 +121,7 @@ namespace Jodal.PressLab.Room
             d.Raise = true;
             reqPaper = d.Paper.gameObject.AddComponent<CanvasGroup>();
 
-            // 머리: 문서 번호 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건. 긴급 장은 아래 칸 띠 "요청 내용" 오른쪽에 긴급 도장 + 짧은 설명
+            // 머리: 문서 번호 | (고르는 동안) 몇째 장 — 점 셋 + 1/3 | 오늘 n/m건. 긴급 장은 아래 칸 띠 "요청 내용" 오른쪽에 짧은 설명
             var meta = UiKit.Node("Meta", d.Head);
             UiKit.HStack(meta, 16, null, TextAnchor.MiddleLeft);
             reqNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted);
@@ -143,20 +143,15 @@ namespace Jodal.PressLab.Room
             reqCount = Count(meta);
 
             Secbar(d.Content, "요청 내용", out var reqBarNote);
-            // 긴급 (GameDesign 3.12 · 11/04 사용자 3층 → 브레인 결정): 긴급 도장 옆에 늘 보이는 짧은 설명 (칸 띠 작은 글자와 같은 Caption).
-            // 머리 한 줄에는 자리가 없고 줄을 더하면 0일차 펼침 창(최대 940)에서 넘겨 읽기가 생겨, 칸 띠 "요청 내용" 오른쪽 빈자리에 둔다 —
-            // 도장은 띠 높이만 자리를 잡고 띠 위아래로 조금 걸친다 (11/05 — 높이를 더하지 않는다)
+            // 긴급 (GameDesign 3.12 · 11/04 사용자 3층 → 브레인 결정): 늘 보이는 짧은 설명 (칸 띠 작은 글자와 같은 Caption).
+            // 머리 한 줄에는 자리가 없고 줄을 더하면 0일차 펼침 창(최대 940)에서 넘겨 읽기가 생겨, 칸 띠 "요청 내용" 오른쪽 빈자리에 둔다.
+            // 설명 앞의 긴급 도장은 뺐다 (11/17 사용자 3층 "긴급 요청서 요청 내용 칸에 긴급 아이콘 빼기" — T-070). 긴급 장인지는 설명 앞 "긴급 —" 과
+            // 색인 탭의 긴급 도장이 알린다
             var urgent = UiKit.Node("Urgent", reqBarNote.transform.parent);
             urgent.SetSiblingIndex(reqBarNote.transform.GetSiblingIndex());
             reqUrgent = urgent.gameObject;
             UiKit.HStack(urgent, 14, null, TextAnchor.MiddleRight);
-            var slot = UiKit.Node("Stamp Slot", urgent);
-            var stamp = UrgentStamp(slot);
-            stamp.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            UiKit.FitBoth(stamp);
-            UiKit.Anchor(stamp.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            UiKit.Size(slot, prefW: stamp.GetComponentInChildren<Text>().preferredWidth + 28, prefH: UiKit.LineHeight(TextRole.Label));    // 28 = 도장 좌우 안쪽 여백
-            UiKit.Text(urgent, $"시험하면 {Minus}{Rules.UrgentDelay} · 넘긴 불량은 사고 ×2", TextRole.Caption, SecSmall, TextAnchor.MiddleRight);
+            UiKit.Text(urgent, $"긴급 — 시험하면 {Minus}{Rules.UrgentDelay} · 넘긴 불량은 사고 ×2", TextRole.Caption, SecSmall, TextAnchor.MiddleRight);     // ⚠ 문구 (T-070)
             // 값은 줄 값(BodyStrong), 수량·예정가격은 숫자(Number) — 시안 dd · dd.mono
             var cells = Cells(Block(d.Content), new[] { "수요기관", "품명·규격", "수량", "예정가격" }, false);
             reqAgency = cells[0];

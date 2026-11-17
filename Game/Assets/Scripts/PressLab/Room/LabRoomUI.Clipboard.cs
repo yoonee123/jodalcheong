@@ -167,7 +167,10 @@ namespace Jodal.PressLab.Room
             var art = UiKit.Box("Art", board, Color.white, raycast: true);
             UiKit.Stretch(art.rectTransform);
             if (clipboardArt != null)
-                art.sprite = Sprite.Create(clipboardArt, new Rect(0, 0, clipboardArt.width, clipboardArt.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            {
+                var boardTex = BoardWithoutJaw() ?? clipboardArt;
+                art.sprite = Sprite.Create(boardTex, new Rect(0, 0, boardTex.width, boardTex.height), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+            }
             else
             {
                 // 그림이 없을 때: 같은 크기의 갈색 판 + 종이 (자리를 지키는 대체 그림)
@@ -199,6 +202,29 @@ namespace Jodal.PressLab.Room
             ClipPiece("Clip Top", src, top, y => ClipTopSpans[y]);
             clipJaw = ClipPiece("Clip Jaw", src, ClipDots, y => PaperlessSpan(src, y));
             clipJawHome = clipJaw.anchoredPosition;
+        }
+
+        // 판 그림의 사본에서 원래 물림쇠를 종이 색으로 지운다. 물림쇠는 떼어 따로 얹으므로(BuildClip) 평소에는 같은 모습이지만, 장을 넘길 때 물림쇠가 들리고
+        // 종이가 빠지면 판 그림에 남은 원래 물림쇠의 아랫부분(검은 테 · 회색 띠)이 들린 물림쇠 밑으로 깜빡이며 보였다
+        // (11/17 사용자 3층 "클립 아래에 이상한 클립으로 추정되는 디자인이 하나 깜빡이며 보였다 사라져. 거기 아예 없애버려" — T-070).
+        // 디자이너 PNG 는 고치지 않는다. 그림을 읽지 못하면 null (원래 그림 그대로)
+        Texture2D BoardWithoutJaw()
+        {
+            Color32[] src;
+            try { src = clipboardArt.GetPixels32(); }
+            catch (UnityException) { return null; }
+            int w = clipboardArt.width, h = clipboardArt.height;
+            var px = (Color32[])src.Clone();
+            for (var y = ClipDots.y; y < ClipDots.yMax; y++)
+            {
+                var s = PaperlessSpan(src, y);
+                var row = (h - 1 - y) * w;      // 텍스처는 아래 줄이 0
+                for (var x = s.x; x >= 0 && x <= s.y; x++) px[row + x] = ArtPaper;
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Clipboard Board" };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return tex;
         }
 
         // 그림의 dots 칸을 떼어 판 위 같은 자리에 얹는다. 줄마다 span(그림 줄) 의 x 처음~끝(도트) 밖은 비운다

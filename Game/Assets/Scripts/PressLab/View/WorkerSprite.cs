@@ -11,9 +11,45 @@ namespace Jodal.PressLab
     //  - 기울기: 다리 위를 위로 갈수록 더 옆으로 민다 (머리 끝이 lean 도트, 허리는 0)
     //  - 장비를 잡는 팔(선택): 늘어진 두 팔을 지우고 어깨에서 손까지 짧은 팔을 그림의 색으로 그린다
     // 칸 좌표는 그림 그대로다: 발 가운데 x 24 · 마지막 줄 y 47. 아래 자리(머리 · 어깨 · 팔 · 다리)는 두 대기 그림이 같다.
+    //
+    // 디자이너 칸 시트가 오면 (T-058 — 디자이너 11/14 "다. 캐릭터 · 동작", 11/17 사용자 "전부 확정된대로") 그 칸을 그대로 찍는다 (PaintCel · 아래 "디자이너 칸 시트").
+    // 위의 코드 움직임(걷기 G · 기울기 · 짧은 팔)은 시트가 없을 때(옛 2D 시험실 씬 · 그림이 빠졌을 때)만 쓴다.
     public static class WorkerSprite
     {
         public const int Size = 48, FootX = 24;
+
+        // ---------- 디자이너 칸 시트 (T-058) — 칸 48×48, 발 가운데 x 24 · 맨 아랫줄 y 47 (대기 그림과 같다) ----------
+
+        // 걷기 7차 spr_worker_lab_walk · spr_worker_office_walk 8칸: 0 대기 · 1 시작 · 2 왼발 · 3 모음 · 4 오른발 · 5 모음 · 6 멈춤 · 7 멈춤.
+        // 오른쪽으로 가는 꼴이라 왼쪽으로 갈 때는 칸을 x' = 47 − x 로 뒤집는다. 칸 시간 · 순서는 아래 걷기 G 칸 표와 같다
+        // (디자이너 MS = [500, 60, 125, 125, 125, 125, 70, 70] · ORDER = 시작 → 걷기 넷 되풀이 → 멈춤 둘 — 시작 0.06 · 걷기 1/8 · 멈춤 0.07 초): CelAt(i) 는 시트 칸 i + 1
+        public const int WalkCels = 8;
+        public static int WalkSheetCel(int index) => index + 1;
+        // 걷기 칸마다 몸(허리 위)이 대기 칸보다 올라간 도트 (모음 3 · 5 가 1 위) — 몸에 얹는 것(짐 상자 · 땀)을 같이 올린다
+        static readonly int[] WalkBob = { 0, 0, 0, -1, 0, -1, 0, 0 };
+        public static int WalkBobAt(int sheetCel) => sheetCel >= 0 && sheetCel < WalkBob.Length ? WalkBob[sheetCel] : 0;
+
+        // 칸 시트의 칸 하나를 왼쪽 위 (x, y) 에 찍는다. flip 이면 x' = 47 − x 로 뒤집는다 (몸 가운데가 축이라 제자리)
+        public static void PaintCel(PixelLayer g, DotSheet s, int cel, int x, int y, bool flip = false)
+        {
+            if (s == null) return;
+            cel = Mathf.Clamp(cel, 0, s.Frames - 1);
+            for (var sy = 0; sy < s.H; sy++)
+                for (var sx = 0; sx < s.FrameW; sx++)
+                    g.Put(x + (flip ? s.FrameW - 1 - sx : sx), y + sy, s.At(cel, sx, sy));
+        }
+
+        // 그 텍스처가 칸 n 개짜리 시트(가로 n × 48)일 때만 읽는다. 아니면 null — 그 동작은 코드 움직임으로 돈다
+        public static DotSheet Sheet(Texture2D tex, int n)
+        {
+            if (tex == null) return null;
+            if (tex.width != n * Size || tex.height != Size)
+            {
+                Debug.LogError($"직원 칸 시트 크기가 다릅니다: {tex.name} {tex.width}×{tex.height} (칸 {n}개 × 48 이어야 합니다)");
+                return null;
+            }
+            return DotSheet.Of(tex, n);
+        }
         const int HeadTop = 12;                 // 머리(안전모) 맨 윗줄
         const int LegTop = 41;                  // 허리 줄. 이 아래가 다리
         const int LegStepFrom = 44;             // 내딛기(StepL · StepR)로 옆으로 옮기는 다리 아랫부분 (y 44~47)
@@ -252,6 +288,23 @@ namespace Jodal.PressLab
             g.R(hand.x - 2, hand.y - 2, 5, 5, Outline(s));
             g.R(hand.x - 1, hand.y - 1, 3, 3, Skin(s));
         }
+    }
+
+    // 직원 표정 · 동작 시트 spr_worker_lab_emote · spr_worker_office_emote 14칸의 칸 번호 (T-058, 디자이너 11/14 — 위 작업복 · 아래 정장 그림을 칸 순서대로)
+    public static class WorkerEmote
+    {
+        public const int Count = 14;
+        public const int Force1 = 0, Force2 = 1, Force3 = 2;           // 힘주기 1 결심 · 2 이악물기 · 3 안간힘
+        public const int RopePull = 3, RopeLet = 4;                     // 줄 당기기 · 줄 놓기 움츠림 (낙하)
+        public const int Flinch = 5, Surprise = 6;                      // 움찔 · 놀람 (불량 적발)
+        public const int Joy1 = 7, Joy2 = 8, Sad1 = 9, Sad2 = 10;       // 기쁨 1 주먹 불끈 · 2 만세 · 좌절 1 · 2
+        public const int Box = 11;                                      // 짐 상자 (인사위원회 — 좌절 얼굴 · 상자 · 땀)
+        public const int Torch1 = 12, Torch2 = 13;                      // 토치 겨누기 1 실눈 · 2 한쪽 눈 (내열 자세 칸에 이미 든 얼굴 — 11/17 사용자 "한쪽 눈 조준")
+
+        // 기쁨 1 ↔ 2 · 좌절 1 ↔ 2 를 번갈아 찍는 박자 (초, ⚠ 통합이 정한 초기값 — 디자이너 시트에 칸 시간이 없다)
+        public const float JoyBeat = 0.3f, SadBeat = 0.5f;
+
+        public static int Alternate(float t, float beat, int a, int b) => Mathf.FloorToInt(t / beat) % 2 == 0 ? a : b;
     }
 
     // 걷는 직원의 걷기 칸 고르기 (T-052, 시안 step · curFrame 그대로): 서 있음 → 시작(돌아보기) → 걷기 4칸 되풀이 → 멈춤(돌아서 섬 · 돌아오기) → 서 있음.

@@ -22,7 +22,7 @@ namespace Jodal.PressLab.EditorTools
     {
         const string ScenePath = "Assets/Scenes/LabRoomProto.unity";
         const string MaterialPath = "Assets/Materials/PixelUnlit.mat";
-        const string Sprites = "Assets/Art/Sprites/", UiArt = "Assets/Art/UI/";
+        const string Sprites = "Assets/Art/Sprites/", UiArt = "Assets/Art/UI/", Icons = "Assets/Art/Icons/";
         // 장비를 잡는 손 (지시서 1-2 의 6): 켜면 대기 그림의 늘어진 팔을 지우고 짧은 팔을 코드로 그려 장비에 닿게, 끄면 팔 없이 장비 옆에 선다
         const bool WorkerArms = true;
         // 제목 글꼴 (글자 역할 Hero·Title·Heading·Label, Screens 7장). 아직 없으면 제목도 본문 굵게로 돈다.
@@ -56,8 +56,8 @@ namespace Jodal.PressLab.EditorTools
             var labUi = uiGo.AddComponent<LabRoomUI>();
             // 업체 선정서 클립보드 그림 (디자이너 세로 클립보드 — T-051. 완성본이 같은 파일명으로 오면 씬을 다시 만들기만 하면 된다)
             Assign(labUi, "clipboardArt", Art("ui_clipboard", UiArt));
-            // 0일차 연수 나르미 (디자이너 보통 한 칸 — 아트 적용 2차 2부)
-            Assign(hud, "narumiArt", Art("spr_narumi_idle"));
+            // 0일차 연수 나르미 (디자이너 6칸 시트 — 보통 · 말하기 · 깜빡임 · 인사 · 가리키기 · 기쁨, T-058. 전에는 보통 한 칸 spr_narumi_idle)
+            Assign(hud, "narumiArt", Art("spr_narumi_emote"));
             // 타이틀 제목판의 조달청 로고 (디자이너 title1 에서 잘라 낸 96×35 — T-057, 운영사무국 명칭 사용 허용 11/17)
             Assign(hud, "logoArt", Art("ui_logo_pps", UiArt));
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -79,7 +79,7 @@ namespace Jodal.PressLab.EditorTools
             lift.localPosition = new Vector3(0, PressBay2D.FloorY - Office2D.FloorY, 0);
             var officeWorker = new GameObject("Worker").AddComponent<Worker2D>();
             officeWorker.transform.SetParent(lift, false);
-            SetWorker(officeWorker, "spr_worker_office_idle");
+            SetWorker(officeWorker, "office");
             var office = officeGo.AddComponent<OfficeRoom>();
             Assign(office, "game", game);
             Assign(office, "art", art);
@@ -139,8 +139,19 @@ namespace Jodal.PressLab.EditorTools
             Assign(dayArt, "material", mat);
             // S05 짐 상자 · S06 기쁨: 실험실 복장 (지금처럼 안전모. 하루 앞뒤 화면 배경이 어두워 사무실 복장의 검은 머리가 묻힌다)
             Assign(dayArt, "worker", Art("spr_worker_lab_idle"));
-            // S05 인사위원회 · S06 엔딩의 달이 (디자이너 보통 한 칸 — 아트 적용 2차 2부, 자리 ⚠)
-            Assign(dayArt, "dari", Art("spr_dari_idle"));
+            // 디자이너 칸 시트 (T-058): S05 걸어 나가기 = 걷기 7차 + 짐 상자 · 땀 덧그림, S05 선 모습 = 표정 짐 상자 칸, S06 = 기쁨 1 ↔ 2
+            Assign(dayArt, "walkArt", Art("spr_worker_lab_walk"));
+            Assign(dayArt, "emoteArt", Art("spr_worker_lab_emote"));
+            Assign(dayArt, "boxArt", Art("spr_box_sweat"));
+            // S05 인사위원회 · S06 엔딩의 달이 (디자이너 3칸 시트 — 보통 · 깜빡임 · 기쁨, T-058. 전에는 보통 한 칸 spr_dari_idle. 자리 ⚠)
+            Assign(dayArt, "dari", Art("spr_dari_emote"));
+            // 상점 장비 아이콘 넷 (디자이너 28×24 — Gear 순서: 시험 횟수 +1 · AI 분석기 · 낙하 시험대 · 내열 토치, T-058)
+            var iconSo = new SerializedObject(dayArt);
+            var iconProp = iconSo.FindProperty("iconArts");
+            var iconNames = new[] { "icon_shop_tests", "icon_shop_ai", "icon_shop_drop", "icon_shop_heat" };
+            iconProp.arraySize = iconNames.Length;
+            for (var i = 0; i < iconNames.Length; i++) iconProp.GetArrayElementAtIndex(i).objectReferenceValue = Art(iconNames[i], Icons);
+            iconSo.ApplyModifiedPropertiesWithoutUndo();
 
             Assign(game, "office", office);
             var gso = new SerializedObject(game);
@@ -175,7 +186,7 @@ namespace Jodal.PressLab.EditorTools
 
         static LabRoom LabRoomOf(GameObject go, int lab, LabTest test, Worker2D worker, Material mat, RoomGame game, RoomUI hud, LabRoomUI ui, PixelCamera cam)
         {
-            SetWorker(worker, "spr_worker_lab_idle");       // 실험실 셋 모두 실험실 복장 (지시서 1-2 의 4)
+            SetWorker(worker, "lab");       // 실험실 셋 모두 실험실 복장 (지시서 1-2 의 4)
             test.transform.SetParent(go.transform, false);
             Assign(test, "worker", worker);
             Assign(test, "cam", cam);
@@ -249,9 +260,16 @@ namespace Jodal.PressLab.EditorTools
             return tex;
         }
 
-        static void SetWorker(Worker2D worker, string idle)
+        // 직원 그림: 대기 한 장 + 디자이너 칸 시트 (T-058 — 걷기 7차 · 표정 · 동작, 실험실은 장비 쓰는 자세 셋도). outfit: "office" · "lab"
+        static void SetWorker(Worker2D worker, string outfit)
         {
-            Assign(worker, "idle", Art(idle));
+            Assign(worker, "idle", Art($"spr_worker_{outfit}_idle"));
+            Assign(worker, "walkArt", Art($"spr_worker_{outfit}_walk"));
+            Assign(worker, "emoteArt", Art($"spr_worker_{outfit}_emote"));
+            var lab = outfit == "lab";
+            Assign(worker, "pressArt", lab ? Art("spr_worker_lab_press") : null);
+            Assign(worker, "dropArt", lab ? Art("spr_worker_lab_drop") : null);
+            Assign(worker, "heatArt", lab ? Art("spr_worker_lab_heat") : null);
             var so = new SerializedObject(worker);
             so.FindProperty("arms").boolValue = WorkerArms;
             so.ApplyModifiedPropertiesWithoutUndo();

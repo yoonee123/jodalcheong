@@ -259,7 +259,10 @@ namespace Jodal.PressLab.Room
             g.Apply();
         }
 
-        // 제어반 밸브 핸들 (시안 svg #wheel): 판 · 점선 길 · 속도 안내 점 | 돌아가는 바퀴살 셋 · 빨간 테두리 · 축 · 손잡이
+        // 제어반 밸브 핸들 (시안 svg #wheel): 판 · 점선 길 · 속도 안내 점 | 돌아가는 바퀴살 셋 · 빨간 테두리 · 축.
+        // 테두리의 노란 손잡이(디자이너 11/14 con_wheel_cmp)는 뺐다 — 초록 안내 점이 돌고 있어 헷갈린다 (11/17 사용자 3층 "금색 네모 빼버리기", T-070 · 의도한 차이).
+        // 안내 점은 더 잘 보이게 키우고 어두운 테를 둘렀다 (사용자 "초록 점은 더 잘 보이게")
+        const int PacerRing = 4, PacerDot = 3;     // ⚠ 안내 점 반지름 (도트, 전 3 · 2 — T-070 통합이 정한 초기값)
         static void PaintWheel(PixelLayer g, float angle, float pacer, bool pacerOn)
         {
             g.Clear();
@@ -306,17 +309,13 @@ namespace Jodal.PressLab.Room
             }
             g.Disc(Mathf.RoundToInt(cx), Mathf.RoundToInt(cy), 4, UiKit.Edge);
             g.Disc(Mathf.RoundToInt(cx), Mathf.RoundToInt(cy), 3, UiKit.Hex(0x9aa5b1));
-            var gp = P(-45 + turn, 32);
-            g.R(gp.x - 3, gp.y - 3, 7, 7, UiKit.Edge);
-            // 손잡이 노랑 + 왼쪽 위 빛 한 줄 (디자이너 11/14 "핸들 손잡이 노랑", T-057 — 낙하 줄 손잡이와 같은 두 노랑)
-            g.R(gp.x - 2, gp.y - 2, 5, 5, UiKit.Hex(0xf2c12e));
-            g.R(gp.x - 2, gp.y - 2, 5, 1, UiKit.Hex(0xfbe58a));     // 도트 층은 아래로 +y — 윗줄
-            g.R(gp.x - 2, gp.y - 2, 1, 5, UiKit.Hex(0xfbe58a));     // 왼줄
             if (pacerOn)
             {
                 var pp = P(-90 + pacer * 360, 41);
-                g.Disc(Mathf.RoundToInt(pp.x), Mathf.RoundToInt(pp.y), 3, UiKit.Edge);
-                g.Disc(Mathf.RoundToInt(pp.x), Mathf.RoundToInt(pp.y), 2, UiKit.Hex(0x5fbf5a));
+                int px = Mathf.RoundToInt(pp.x), py = Mathf.RoundToInt(pp.y);
+                g.Disc(px, py, PacerRing, UiKit.Edge);
+                g.Disc(px, py, PacerDot, UiKit.Hex(0x5fbf5a));
+                g.R(px - 1, py - 1, 1, 1, UiKit.Hex(0xa8e39a));      // 왼쪽 위 빛 한 점 (도트 층은 아래로 +y)
             }
             g.Apply();
         }
