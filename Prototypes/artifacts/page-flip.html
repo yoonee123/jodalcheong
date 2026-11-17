@@ -1,0 +1,536 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>업체 장 넘김 효과</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<style>
+  /* Layout: left a cropped 1080p game frame (designer clipboard x6 + index tabs) scaled to fit; right the effect drafts, each tied to the game it borrows from */
+  :root {
+    --page: #12151b;
+    --room: #2b2f37;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --accent: #f2c94c;
+    --accent-ink: #1e1a0e;
+    --paper: #f7f6f1;          /* 디자이너 클립보드 맨 위 종이 색 */
+    --paper-back: #dcd9cf;     /* 종이 뒷면 */
+    --sheet-edge: #5e6570;     /* 그림의 맨 위 종이 테두리 (1도트) */
+    --sheet-shade: #868d96;    /* 그 종이 밑 그림자 줄 (1도트) */
+    --paper-crease: #b9b5a8;   /* 접힌 자리 선 */
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --cb-rule: #cfd1cf;
+    --box-edge: #7a5531;
+    --font-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Malgun Gothic", ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  html, body { background: var(--page); color: var(--panel-ink); }
+  body { font-family: var(--font-body); }
+  .wrap {
+    max-width: 1180px; margin: 0 auto;
+    padding-block: 20px 32px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid; gap: 18px;
+  }
+  header h1 { margin: 0; font: 400 30px/1.1 var(--font-display); text-wrap: balance; }
+  header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 72ch; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---------- 게임 화면 (1080p 좌표 그대로, 맞춰 줄임) ---------- */
+  .view { position: relative; width: 100%; aspect-ratio: 1150 / 1080; max-width: 100%; background: var(--room); border: 3px solid var(--line); overflow: hidden; }
+  .stage { position: absolute; left: 0; top: 0; width: 1150px; height: 1080px; transform-origin: 0 0; }
+  .stage::before { content: ""; position: absolute; inset: 0; background:
+      repeating-linear-gradient(90deg, transparent 0 168px, rgba(0,0,0,.18) 168px 174px),
+      linear-gradient(transparent 0 700px, #23262c 700px); }
+  .cb { position: absolute; left: 40px; top: 6px; width: 744px; height: 1068px; z-index: 2; transform-origin: 50% 50%; }
+  .cb .art, .cb .clip, .cb .clip-top { position: absolute; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .cb .art { left: 0; top: 0; width: 744px; height: 1068px; }
+  /* 집게를 그림에서 떼어 종이 위에 다시 얹는다 (도트 36~87): 윗부분(고리 · 막대 위, 도트 y 0~10)은 제자리, 물리는 부분(도트 y 11~24)은 들렸다 닫힌다 */
+  .cb .clip-top { left: 216px; top: 0; width: 312px; height: 66px; z-index: 3; }
+  .cb .clip { left: 216px; top: 66px; width: 312px; height: 84px; z-index: 3; }
+  /* 맨 위 종이 = 그림의 종이 테두리(회색 1도트, 도트 6~115 × 11~166)까지 한 장 + 그 밑 그림자 줄 1도트 — 넘길 때 테두리 · 그림자도 함께 움직인다 (11/06 사용자) */
+  .pages { position: absolute; left: 36px; top: 66px; width: 660px; height: 936px; z-index: 2; }
+  .page { position: absolute; inset: 0; box-sizing: border-box; padding: 84px 18px 18px; display: flex; flex-direction: column; gap: 10px; background: var(--paper); color: var(--paper-ink);
+          border: 6px solid var(--sheet-edge); }
+  /* 맨 위 종이 밑그림: 그림에서 맨 위 장이 덮던 자리와 그 밑 그림자 줄(도트 y 167)을 그 밑 장(가운데 회색 장 · 오른쪽 끝은 주황 장)으로 바꾼 것 —
+     종이가 빠지면 흔적 없이 밑 장이 드러난다. 그림자 줄은 종이와 함께 움직이면 어색해 아예 지웠다 (11/06 사용자 "그림자 … 싹 지워봐") */
+  /* 지금 게임에 넣은 방식 (비교용): 종이 안쪽(도트 7~114 × 12~165)만 움직이고 테두리 · 그림자 · 겹친 종이는 그림 그대로 남는다 */
+  .stage.plain .pages { left: 42px; top: 72px; width: 648px; height: 924px; }
+  .stage.plain .page { border: 0; }
+  .stage.plain .cb .under { display: none; }
+  .stage.plain:not(.fx-whole) .cb .clip-top { display: none; }     /* 6번(집게째 위로)은 테두리를 그림에 남겨도 집게 윗부분을 종이 위에 둔다 */
+  .cb .under { position: absolute; left: 0; top: 0; width: 744px; height: 1068px; z-index: 1; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .flap { position: absolute; left: -648px; top: -1848px; width: 1944px; height: 3696px; pointer-events: none; }
+  .flaps { position: absolute; left: 36px; top: 66px; width: 660px; height: 936px; z-index: 5; pointer-events: none; }   /* 넘어가는 종이는 집게 · 칩 위로 (덮어 가린다) */
+  .fps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .fps label { cursor: pointer; }
+  .fps input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
+  .fps .seg { display: inline-block; font: 700 14px var(--font-body); padding: 7px 12px; background: var(--panel); border: 3px solid var(--panel-2); color: var(--muted); }
+  .fps input:checked + .seg { border-color: var(--accent); color: var(--panel-ink); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .fps input:focus-visible + .seg { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .fps .rate { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+  .fps .rate input { width: 120px; accent-color: var(--accent); }
+  .fps .rate output { font-family: var(--font-data); color: var(--panel-ink); min-width: 4.5em; }
+  .chip { position: absolute; top: 77px; z-index: 4; display: grid; gap: 2px; box-sizing: border-box; padding: 5px 12px 7px; background: var(--panel); border: 3px solid var(--line); box-shadow: 4px 4px 0 var(--line); }
+  .chip span { font: 700 17px/1.1 var(--font-body); color: var(--muted); }
+  .chip b { font: 400 28px/1.15 var(--font-data); color: var(--accent); font-weight: 400; }
+  .chip.l { left: 52px; width: 152px; } .chip.r { left: 536px; width: 144px; }
+  .trow { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+  .trow h2 { margin: 0; font: 400 46px/1.05 var(--font-display); }
+  .count { font: 400 32px/1.1 var(--font-display); color: var(--accent); background: var(--panel); border: 3px solid var(--line); padding: 6px 14px; }
+  .sum3 { display: grid; grid-template-columns: 1.05fr 1.03fr 1.1fr; border: 4px solid var(--paper-ink); }
+  .sum3 > div { padding: 8px 12px 9px; display: grid; gap: 2px; align-content: start; min-width: 0; }
+  .sum3 > div + div { border-left: 4px dotted var(--cb-rule); }
+  .sum3 small { font: 400 21px/1.3 var(--font-body); color: var(--paper-muted); }
+  .sum3 b { font: 700 26px/1.35 var(--font-body); }
+  .sum3 b.n { font: 400 28px/1.15 var(--font-data); }
+  .slot { position: relative; }
+  .vs { border: 4px solid var(--line); background: var(--paper); }
+  .vs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 4px 14px; background: var(--box-edge); border-bottom: 4px solid var(--line); color: var(--paper); }
+  .vs-head .who { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  .vs-head .name { font: 400 32px/1.1 var(--font-display); }
+  .vs-head .nth { font: 400 28px/1.15 var(--font-data); color: color-mix(in srgb, var(--paper) 70%, var(--box-edge)); }
+  .pick { width: 236px; height: 68px; flex: none; border: 4px solid var(--line); box-shadow: 0 6px 0 var(--line); background: var(--panel); color: var(--panel-ink); font: 700 26px/1.35 var(--font-body); }
+  .pick small { font: 400 21px var(--font-data); color: var(--muted); margin-left: 8px; }
+  .vrows { margin: 0; padding: 0 6px; }
+  .vrows > div { display: grid; grid-template-columns: 214px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 5px 8px 6px; border-bottom: 3px dotted var(--cb-rule); }
+  .vrows > div:last-child { border-bottom: 0; }
+  .vrows dt { font: 400 21px/1.3 var(--font-body); color: var(--paper-muted); }
+  .vrows dd { margin: 0; font: 400 28px/1.15 var(--font-data); white-space: nowrap; }
+  .vrows dd.t { font: 400 26px/1.35 var(--font-body); }
+  .vrows dd i { font-style: normal; color: var(--paper-muted); margin-left: 14px; }
+  .trap { border: 4px solid var(--line); background: var(--paper); }
+  .trap-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; background: var(--box-edge); border-bottom: 4px solid var(--line); color: var(--paper); }
+  .trap-head b { font: 400 32px/1.1 var(--font-display); }
+  .trap-head small { font: 400 21px/1.3 var(--font-body); color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
+  .trap ul { list-style: none; margin: 0; padding: 6px 14px 8px; display: grid; gap: 6px; }
+  .trap li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; font: 400 26px/1.35 var(--font-body); }
+  .trap li::before { content: ""; width: 22px; height: 22px; box-sizing: border-box; margin-top: 7px; border: 4px solid var(--paper-ink); }
+  .tabs { position: absolute; left: 768px; top: 168px; width: 340px; display: grid; gap: 14px; z-index: 1; }
+  .tabs p { margin: 0 0 -4px 30px; font: 400 21px/1.3 var(--font-body); color: var(--muted); }
+  .tab { all: unset; box-sizing: border-box; display: grid; gap: 4px; padding: 12px 18px 12px 34px; background: var(--rule); color: var(--paper-ink); border: 5px solid var(--line); box-shadow: 8px 8px 0 var(--line); cursor: pointer; }
+  .tab.front { background: var(--paper); }
+  .tab b { font: 700 26px/1.35 var(--font-body); }
+  .tab span { font: 400 28px/1.15 var(--font-data); color: var(--paper-muted); min-height: 41px; display: flex; align-items: center; }
+  .tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+  /* ---------- 오른쪽 고르기 ---------- */
+  .side { display: grid; gap: 14px; min-width: 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { font: 700 15px var(--font-body); color: var(--panel-ink); background: var(--panel); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); padding: 8px 14px; cursor: pointer; }
+  .btn:active { transform: translateY(4px); box-shadow: none; }
+  .btn:focus-visible, .fx input:focus-visible + .card { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .toggle { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); margin-left: 4px; }
+  .fxlist { display: grid; gap: 8px; }
+  .fx { display: block; cursor: pointer; }
+  .fx input { position: absolute; opacity: 0; pointer-events: none; }
+  .card { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 3px 12px; padding: 11px 14px; background: var(--panel); border: 3px solid var(--panel-2); }
+  .fx input:checked + .card { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+  .card .id { grid-row: span 3; font: 400 26px/1 var(--font-display); color: var(--accent); align-self: start; padding-top: 2px; }
+  .card b { font: 700 16px/1.35 var(--font-body); }
+  .card .from { font: 700 12px/1.4 var(--font-body); color: var(--accent); letter-spacing: .02em; }
+  .card span { font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .card em { font-style: normal; color: var(--panel-ink); font-family: var(--font-data); font-size: 13px; }
+  .note { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>업체 장 넘김 효과</h1>
+    <p>세로 클립보드(B 안)에서 탭이나 ←→ 로 업체 장을 바꿀 때의 움직임 초안 2판입니다. 다른 게임들이 서류 · 카드 · 책장을 넘길 때 쓰는 방식을 하나씩 본떠 클립보드 전체에 적용했습니다. 오른쪽에서 고르고 탭이나 ←→ 를 눌러 보세요. 새 초안 6 · 7번(집게 연결부가 종이 위로 삐죽 보이지 않게)이 위에 있고, 처음엔 6번 · 테두리 그림에 남김(지금 게임) · 40fps 로 열립니다. 게임에는 1번(집게 열고 갈아 끼우기)이 들어가 있습니다. 11/06: 맨 위 종이의 회색 테두리(1도트)도 종이와 함께 움직이고, 종이 밑 그림자 줄은 지웠으며, 종이가 빠지면 그 자리에 흔적 없이 밑 장(가운데 회색 장)이 드러나고, 집게는 고리 · 막대 윗부분은 제자리, 물리는 부분만 들렸다 닫힙니다. 1 · 2 · 5 는 프레임을 계단식 · 중간(기본 30fps — 사용자 확정, 막대로 8~40) · 부드럽게(화면 주사율) 중에서 바꿔 볼 수 있고, 나머지는 도트 1칸(6px) 단위 계단식입니다. 업체 이름 · 값은 예시입니다.</p>
+  </header>
+
+  <div class="layout">
+    <div class="view" id="view" aria-label="게임 화면 미리보기">
+      <div class="stage" id="stage">
+        <div class="tabs" id="tabs"><p>세 업체 한눈에 · 예정가격 대비</p></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="controls">
+        <button class="btn" id="prev" type="button">◀ 앞 장</button>
+        <button class="btn" id="next" type="button">다음 장 ▶</button>
+        <label class="toggle"><input id="slow" type="checkbox"> 4배 천천히</label>
+        <label class="toggle"><input id="auto" type="checkbox"> 자동으로 넘기기</label>
+      </div>
+      <div class="fps" role="radiogroup" aria-label="종이 테두리">
+        <label><input type="radio" name="edge" id="edge-plain" value="plain" checked><span class="seg">테두리 그림에 남김 · 지금 게임</span></label>
+        <label><input type="radio" name="edge" id="edge-move" value="move"><span class="seg">테두리 같이 움직임 · 그림자 지움 · 밑 장 드러남</span></label>
+      </div>
+      <div class="fps" role="radiogroup" aria-label="1 · 2 의 프레임">
+        <label><input type="radio" name="fps" id="fps-step" value="step"><span class="seg">계단식 · 6칸</span></label>
+        <label><input type="radio" name="fps" id="fps-mid" value="mid" checked><span class="seg">중간 프레임</span></label>
+        <label><input type="radio" name="fps" id="fps-smooth" value="smooth"><span class="seg">부드럽게 · 화면 주사율</span></label>
+        <label class="rate" for="fps-rate">중간 값 <input type="range" id="fps-rate" min="8" max="40" step="1" value="40"><output id="fps-out">40fps</output></label>
+      </div>
+      <div class="fxlist" id="fxlist" role="radiogroup" aria-label="장 넘김 효과"></div>
+      <p class="note">이 게임들에서는 장 넘김의 손맛 절반을 소리(종이 사각 · 집게 딸깍)가 맡습니다. 게임에는 아직 소리 파일이 없어(T-023) 이 초안은 움직임만입니다. 고른 효과는 탭 누르기 · ←→ · 클립보드 튕기기 · 업체 고르기(1 · 2 · 3) 모두에 같이 쓰고, 시간 · 거리는 ⚠ 초기값입니다.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const ART = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAACyCAYAAACA/Kt6AAADMklEQVR42u3aMY7TQBhA4RwEiZI7bLP9HoIG0XMKOko4AxUNDbeIoKZEFHQ0UC6aSP9q4rUT26zifyafpaddJbbi9cubsUe7213J9uz5i/tT7Gx9yf775/eB/df9KKR3JLsI/fT5y4Fh2fH623cfSO9N+JjQkE444TZD+hXezbZILXyKEN4bZ0VP3cW2ylLhPf3t9Zd4dNibc2G2JltB2a9XLf6R8HhWLcQB9e8ZZNfnmIEWpB8Jr4e8THKnhGecMrILP5I+Jfzl6zfpyHhxyzllukaLhNeUgzMOn+XEM5FpminOyjl1JTzjqNOs8Dgo2FJsDzRReDno54/vmwkfe2K49BfnKT57i+G+aeHDG6NL3VD9z2eNXeBLC7+5vRu9gWtGeFy0qW/uOQnlAgRTN171PmuEj53jVsL371/d//r28VHtTQkvJ3vqkWOu8DmsFT48R8I3GtIvITzTkN6s8Kd6Rl5Dq8/oY8JjPk8tPOMqXwvP6M0WvnQYzkoW4akLt/ByZYWf+3fiVthqabXJwnGFhUPhUDgUTrjCr1l4+pU2KBzmcCgcCidc4QonXOGEKxwKh5U2KBzmcCgcCofCoXAonHCFK1zhVtoIV7iLaA6HwqFwKBwKh8KhcCgcVtqgcMLN4QonXOGEKxwKh8KhcCgcVtqgcJjDoXAonHCFE65whROucMIVDittUDjM4VA4FA6FQ+FQOBROuMKttBGucMLN4VA4FA6FQ+FQOBQOhcNKGxROuDmccIUrnHCFE65wKBwKh8JhpQ0KhzkcCofCoXDCFa5wwhVOuMJdRCttUDjM4VA4FA6FQ+FQOBQOhRNupU3hhJvDCVc4FA6FQ+FQOBQOhcNKGxQOczjhCle4whVOuMIJVzgUDoXDShsUDnM4FA6FQ+FQOOEKVzjhCifcShsUDnM4FA6FI3XhaI/VhRfK62VH5KO4CW5u7w6ig1WFox3qsoNFwtHuUL5YeLxZMxwykJPVwocoqE0mhZc3Twkfqx5tUEf7ILwM2eeE1wfaL89+cymOD8LLFpXP+ZDYx88cP+f4eqg7tqi8YO7ri/B6JDyk1+LRB+F1N7XFDuiDod9/HU7uMlqrbJYAAAAASUVORK5CYII=';
+const VENDORS = [
+  { name: '동해산업', bid: '24,398,400원', pct: '88.4%', perf: '26.1 MPa', make: '직접생산 (자체 공장)', acc: '없음', rec: '15건', pc: 'PC-3F2A' },
+  { name: '가람레미콘', bid: '25,198,800원', pct: '91.3%', perf: '27.4 MPa', make: '직접생산 (자체 공장)', acc: '없음', rec: '22건', pc: 'PC-7B10' },
+  { name: '누리건자재', bid: '24,426,000원', pct: '88.5%', perf: '25.8 MPa', make: '유통 (외부 제품 구매)', acc: '1건 (2026년 7월)', rec: '9건', pc: 'PC-3F2A' },
+];
+const EFFECTS = [
+  { id: 'flash', n: 0, from: '지금 게임', name: '서류 깜빡임', desc: '업체 서류 칸만 흐렸다가 돌아옵니다. 비교용으로 남겼습니다.', time: '0.32초' },
+  { id: 'clip', n: 1, from: 'Papers, Please 식 — 서류를 실물처럼', name: '집게 열고 갈아 끼우기', desc: '집게가 2도트 들리고, 지금 종이가 위로 빠져나간 뒤 다음 종이가 위에서 내려와 집게 아래 자리를 잡습니다. 집게가 딸깍 닫히며 1도트 눌립니다. 실제 클립보드에서 종이를 바꾸는 손동작 그대로입니다.', time: '1.02초 · 매 프레임' },
+  { id: 'whole', n: 6, from: '1안을 바탕으로 — 11/06 사용자 "넘길 때 집게 위로 집게 연결부가 보이는게 별로"', name: '집게째 위로 (종이는 집게 전체 밑으로)', desc: '1번과 같은 움직임이지만, 집게 고리 · 막대 · 물림을 한 덩어리로 종이 위에 둡니다. 종이가 위로 빠질 때 집게 전체 밑으로 지나가서 고리만 종이 위로 삐죽 보이지 않습니다. 물리는 부분만 2도트 들렸다 닫힙니다.', time: '1.02초 · 40fps' },
+  { id: 'down', n: 7, from: '1안을 바탕으로 — 같은 요청', name: '아래로 빼서 아래에서 넣기', desc: '집게가 들리면 지금 종이가 점점 빨라지며 아래로 빠지고 흐려진 뒤, 다음 종이가 아래에서 올라와 천천히 집게 밑으로 들어갑니다. 집게가 닫히며 1도트 눌립니다. 종이가 집게 쪽을 지나가지 않아 집게는 늘 그대로 보입니다.', time: '1.02초 · 40fps' },
+  { id: 'cover', n: 5, from: '1안을 바탕으로 — 11/06 사용자 "갈아 끼우기보다 다른 종이가 와서 덮는 느낌"', name: '집게 열고 다른 종이가 와서 덮기', desc: '집게가 2도트 들리면 다음 업체 종이가 화면 위에서 살짝 기운 채 미끄러져 내려와 지금 종이를 덮습니다. 내려오는 동안 지금 종이 위에 그림자가 따라오고, 똑바로 자리를 잡으면 집게가 딸깍 닫히며 1도트 눌립니다. 지금 종이는 빠지지 않고 밑에 깔립니다. 앞 장으로 갈 때도 같은 모습입니다(앞 장 종이가 다시 와서 덮음).', time: '0.92초 · 30fps' },
+  { id: 'curl', n: 2, from: 'Obra Dinn 항해일지 · 픽셀 책 넘김 프레임 식', name: '종이 귀퉁이부터 넘기기', desc: '(고른 안) 맨 위 종이의 오른쪽 아래 귀퉁이가 접혀 올라가고, 접힌 자리가 비스듬히 위로 번지며 종이 뒷면이 보입니다. 넘어가는 종이는 집게 · 칩을 덮어 가립니다. 접힌 선 아래로 다음 종이가 드러나고 그 위에 그림자가 집니다. 앞 장으로 갈 때는 넘겼던 종이가 위에서 펴지며 내려와 덮습니다.', time: '0.90초 · 매 프레임' },
+  { id: 'arc', n: 3, from: '카드 게임 식 (Balatro · Slay the Spire 의 카드 돌리기)', name: '곡선으로 휙 넘기기', desc: '지금 클립보드가 넘기는 쪽으로 기울며 곡선을 그리고 빠져나가고, 다음 클립보드가 반대쪽에서 기울어진 채 들어와 반대로 살짝 넘쳤다가 바로 섭니다. 곧은 미끄럼보다 종이 무게가 느껴지게 하는 방식입니다.', time: '0.72초 · 10계단' },
+  { id: 'turn', n: 4, from: '2D 카드 뒤집기 (메모리 게임 · 카드 게임 공통 기법)', name: '클립보드 뒤집기', desc: '클립보드 폭이 가운데로 좁아져 선이 됐다가, 그 순간 다음 업체로 바뀌며 다시 펴지고 1도트 넘쳤다 섭니다. 3D 없이 폭만으로 뒤집는 흔한 2D 방식입니다.', time: '0.64초 · 9계단' },
+];
+const PX = 6;   // 도트 1칸 (1080p)
+const W = 660, H = 936, HINGE = 84;   // 종이 크기(테두리 포함) · 집게 아래 끝(종이 안 y)
+const snap = (v) => Math.round(v / PX) * PX;
+const $ = (s) => document.querySelector(s);
+const stage = $('#stage'), tabsEl = $('#tabs');
+let front = 0, busy = false, effect = 'whole', board = null, clipSrc = null;   // 11/06 사용자 "지금 게임 · 중간 40fps 가 딱 좋은데 집게 연결부가 보이는 게 별로" → 6 · 7 초안   // 11/06 사용자: 2안을 게임에서 본 뒤 "집게 열고 … 다른 종이가 와서 덮는 느낌" 초안
+
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+// 집게만 따로 떼어 낸다 (도트 x 36~87 × y 0~24). 줄마다 집게가 차지하는 x 범위(그림에서 찍어 본 값) 밖은 비운다 —
+// 0~7 고리, 8~13 막대, 14~24 물림(24 는 종이 위 그림자). 윗부분(0~10)은 제자리, 아랫부분(11~24)은 들렸다 닫힌다
+const CLIP_X = 36, CLIP_W = 52, CLIP_SPLIT = 11;
+const CLIP_ROWS = [[58, 65], [57, 66], [56, 67], [56, 67], [56, 67], [56, 67], [56, 67], [56, 67], [44, 79], [43, 80], [43, 80], [43, 80], [43, 80], [43, 80],
+  [37, 86], [36, 87], [36, 87], [36, 87], [36, 87], [36, 87], [36, 87], [36, 87], [36, 87], [37, 86], [38, 85]];
+// 맨 위 종이 밑그림: 맨 위 장이 덮는 도트(테두리 x 6~115 × y 11~166)와 그 밑 그림자 줄(x 6~109 × y 167)을 그 밑 장 색으로 칠한다.
+// 가운데 장(회색 #e6e4dc, 테두리 #5e6570)은 x 4~113, 그 오른쪽 x 114~115 는 맨 아래 장(주황 #ead2a8). 그림자 줄은 놓여 있을 때도 보이지 않는다(지웠다)
+function makeUnder(img) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, w = c.width;
+  const put = (x, y, hex) => { const i = (y * w + x) * 4; p[i] = (hex >> 16) & 255; p[i + 1] = (hex >> 8) & 255; p[i + 2] = hex & 255; p[i + 3] = 255; };
+  const below = (x, y) => (x >= 114 ? (y === 11 ? 0x5e6570 : 0xead2a8) : x === 113 || y === 11 ? 0x5e6570 : 0xe6e4dc);
+  for (let y = 11; y <= 166; y++) for (let x = 6; x <= 115; x++) put(x, y, below(x, y));
+  for (let x = 6; x <= 109; x++) put(x, 167, below(x, 167));
+  g.putImageData(d, 0, 0);
+  return c.toDataURL();
+}
+let underSrc = null;
+function makeClip(img) {
+  const part = (y0, y1) => {
+    const h = y1 - y0, c = document.createElement('canvas'); c.width = CLIP_W; c.height = h;
+    const g = c.getContext('2d'); g.drawImage(img, CLIP_X, y0, CLIP_W, h, 0, 0, CLIP_W, h);
+    const d = g.getImageData(0, 0, CLIP_W, h), p = d.data;
+    for (let y = 0; y < h; y++) {
+      const [a, b] = CLIP_ROWS[y0 + y];
+      for (let x = 0; x < CLIP_W; x++) if (CLIP_X + x < a || CLIP_X + x > b) p[(y * CLIP_W + x) * 4 + 3] = 0;
+    }
+    g.putImageData(d, 0, 0);
+    return c.toDataURL();
+  };
+  return { top: part(0, CLIP_SPLIT), jaw: part(CLIP_SPLIT, CLIP_ROWS.length) };
+}
+
+function vendorSheet(i) {
+  const v = VENDORS[i];
+  const s = el('div', 'vs');
+  s.innerHTML = `<div class="vs-head"><div class="who"><span class="name">${v.name}</span><span class="nth">${i + 1}/3</span></div>`
+    + `<button class="pick" type="button" tabindex="-1">이 업체 선정<small>${i + 1}</small></button></div>`
+    + `<dl class="vrows">`
+    + `<div><dt>입찰가 · 예정가격 대비</dt><dd>${v.bid}<i>${v.pct}</i></dd></div>`
+    + `<div><dt>제시 성능</dt><dd>${v.perf}</dd></div>`
+    + `<div><dt>생산 방식</dt><dd class="t">${v.make}</dd></div>`
+    + `<div><dt>중대재해</dt><dd class="t">${v.acc}</dd></div>`
+    + `<div><dt>납품 실적</dt><dd>${v.rec}</dd></div>`
+    + `<div><dt>입찰한 컴퓨터</dt><dd>${v.pc}</dd></div></dl>`;
+  return s;
+}
+function page(i) {   // 종이 한 장 = 업체 하나 (제목 · 요약 · 서류 · 체크리스트)
+  const p = el('div', 'page');
+  p.innerHTML = `<div class="trow"><h2>업체 선정서</h2><span class="count">오늘 2/3건</span></div>`
+    + `<div class="sum3"><div><small>품명·규격</small><b>레미콘 ·<br>25-24-150</b></div>`
+    + `<div><small>예정가격</small><b class="n">27,600,000원</b></div>`
+    + `<div><small>합격기준</small><b>압축강도<br>24 MPa 이상</b></div></div>`
+    + `<div class="slot"></div>`
+    + `<div class="trap"><div class="trap-head"><b>함정 체크리스트</b><small>4일차까지</small></div><ul>`
+    + `<li>입찰가가 예정가격의 84.2%보다 낮음</li><li>생산 방식이 유통 (직접생산 미확인)</li><li>중대재해 이력 있음</li><li>다른 업체와 같은 컴퓨터로 입찰 (담합)</li></ul></div>`;
+  p.querySelector('.slot').append(vendorSheet(i));
+  return p;
+}
+function makeBoard(i) {   // 클립보드 하나 (판 그림 · 종이 · 집게 · 칩)
+  const b = el('div', 'cb');
+  b.innerHTML = `<img class="art" alt="" src="${ART}">${underSrc ? `<img class="under" alt="" src="${underSrc}">` : ''}<div class="pages"></div>`
+    + (clipSrc ? `<img class="clip-top" alt="" src="${clipSrc.top}"><img class="clip" alt="" src="${clipSrc.jaw}">` : '')
+    + `<div class="chip l"><span>남은 시험</span><b>2/2회</b></div><div class="chip r"><span>경고</span><b style="color:var(--panel-ink)">●○○</b></div>`
+    + `<div class="flaps"></div>`;
+  b.querySelector('.pages').append(page(i));
+  return b;
+}
+const pagesOf = (b) => b.querySelector('.pages');
+
+const tabs = VENDORS.map((v, i) => {
+  const t = el('button', 'tab', `<b>${v.name}</b><span>${v.pct}</span>`);
+  t.type = 'button';
+  t.addEventListener('click', () => show(i));
+  tabsEl.append(t);
+  return t;
+});
+function paintTabs(i) { tabs.forEach((t, k) => t.classList.toggle('front', k === i)); }
+
+const slowK = () => ($('#slow').checked ? 4 : 1);
+const TIME = 2;   // 11/06 사용자 "넘어가는 효과 시간 2배로" — 모든 초안의 시간을 함께 늘린다
+const wait = (ms) => new Promise((r) => setTimeout(r, ms * TIME * slowK()));
+async function frames(ms, list, fn) { for (const f of list) { fn(f); await wait(ms / list.length); } }
+
+// 매 프레임 부드럽게 (11/06 사용자 "전환 효과가 부드럽지 않아서 어색해 — 프레임이 높아졌으면"): 키 값 사이를 화면 주사율대로 이어 그린다.
+// '계단식' 을 켜면 전처럼 키 값만 끊어 보인다
+const EASE = {
+  out: (t) => 1 - Math.pow(1 - t, 3),
+  in: (t) => t * t * t,
+  inOut: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+};
+function lerpKeys(keys, u) {
+  const n = keys.length - 1, x = Math.min(n - 1e-9, Math.max(0, u) * n), k = Math.floor(x), f = x - k;
+  const a = keys[k], b = keys[k + 1];
+  return Array.isArray(a) ? a.map((v, j) => v + (b[j] - v) * f) : a + (b - a) * f;
+}
+// 프레임: 계단식(키 값 6칸만) · 중간(초당 n장 — 그 사이는 같은 그림을 유지) · 부드럽게(화면 주사율)
+const fpsMode = () => document.querySelector('input[name=fps]:checked').value;
+function play(ms, keys, fn, ease = EASE.inOut) {
+  if (fpsMode() === 'step') return frames(ms, keys.slice(1), fn);
+  const dur = ms * TIME * slowK();
+  const hold = fpsMode() === 'mid' ? (1000 / Number($('#fps-rate').value)) * slowK() : 0;   // 한 장을 보이는 시간 (천천히 보기면 그만큼 길게)
+  return new Promise((done) => {
+    const t0 = performance.now();
+    let shown = -1;
+    const tick = (now) => {
+      const el = now - t0;
+      const q = hold ? Math.floor(el / hold) * hold : el;
+      const t = el >= dur ? 1 : Math.min(1, q / dur);
+      if (t !== shown) { shown = t; fn(lerpKeys(keys, ease(t))); }
+      if (el < dur) requestAnimationFrame(tick); else done();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+// 종이 테두리 방식 (지금 게임 · 새 방식) 비교
+const paintEdge = () => { stage.classList.toggle('plain', $('#edge-plain').checked); };
+document.querySelectorAll('input[name=edge]').forEach((r) => r.addEventListener('change', () => { paintEdge(); show(front < VENDORS.length - 1 ? front + 1 : front - 1); }));
+$('#fps-rate').addEventListener('input', (e) => { $('#fps-out').textContent = `${e.target.value}fps`; $('#fps-mid').checked = true; });
+
+// ---------- 종이 접기 기하 (평면 접기: 접힌 선 아래 부분을 그 선에 대해 뒤집어 그린다) ----------
+// 접힌 선: 오른쪽 끝에서 y = Y, 왼쪽으로 갈수록 기울기 S 만큼 낮아진다. 처음엔 가팔라 오른쪽 아래 귀퉁이가 먼저 들리고,
+// 넘어갈수록 눕혀 종이 아래 끝 전체가 집게 쪽으로 올라간다
+let S = 0.42;
+const side = (Y) => (x, y) => y - (Y + S * (W - x));          // > 0 이면 들린 쪽
+function clipPoly(poly, f, keepPositive) {                     // Sutherland–Hodgman (반평면 하나)
+  const out = [];
+  for (let k = 0; k < poly.length; k++) {
+    const a = poly[k], b = poly[(k + 1) % poly.length];
+    const fa = f(a[0], a[1]), fb = f(b[0], b[1]);
+    const ina = keepPositive ? fa > 0 : fa <= 0, inb = keepPositive ? fb > 0 : fb <= 0;
+    if (ina) out.push(a);
+    if (ina !== inb) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+  }
+  return out;
+}
+function reflect(p, Y) {                                         // 선 S·x + y − (Y + S·W) = 0 에 대해 뒤집기
+  const a = S, b = 1, c = -(Y + S * W), d = (a * p[0] + b * p[1] + c) / (a * a + b * b);
+  return [p[0] - 2 * a * d, p[1] - 2 * b * d];
+}
+const RECT = [[0, 0], [W, 0], [W, H], [0, H]];
+const poly = (pts, ox = 0, oy = 0) => `polygon(${pts.map(([x, y]) => `${Math.round(x + ox)}px ${Math.round(y + oy)}px`).join(',')})`;
+function foldLayers(box) {   // 들린 종이 뒷면 · 접힌 자리 선 · 드러난 종이 위 그림자
+  const shadow = el('div', 'flap'), back = el('div', 'flap'), crease = el('div', 'flap');
+  shadow.style.background = 'rgba(10,12,16,.30)';
+  back.style.background = 'var(--paper-back)';
+  crease.style.background = 'var(--paper-crease)';
+  return { shadow, back, crease, all: [shadow, back, crease] };
+}
+function drawFold(top, L, [Y, s]) {   // top: 들리는 종이, Y: 접힌 선 높이 (오른쪽 끝), s: 기울기
+  S = s;
+  const f = side(Y);
+  const keep = clipPoly(RECT, f, false), lifted = clipPoly(RECT, f, true);
+  top.style.clipPath = keep.length ? poly(keep) : 'polygon(0 0,0 0,0 0)';
+  const flap = lifted.map((p) => reflect(p, Y));
+  const ox = W, oy = 2 * H;                                   // .flap 상자 왼쪽 위가 종이 (−W, −2H)
+  L.back.style.clipPath = flap.length > 2 ? poly(flap, ox, oy) : 'polygon(0 0,0 0,0 0)';
+  // 접힌 자리 선: 뒷면 가장자리 중 접힌 선 쪽 1도트
+  const creaseBand = clipPoly(flap, (x, y) => f(x, y) + PX * 1.05, true);
+  L.crease.style.clipPath = creaseBand.length > 2 ? poly(creaseBand, ox, oy) : 'polygon(0 0,0 0,0 0)';
+  // 그림자: 드러난 종이 위, 접힌 선 바로 아래 3도트
+  const band = clipPoly(clipPoly(RECT, f, true), (x, y) => f(x, y) - PX * 3, false);
+  L.shadow.style.clipPath = band.length > 2 ? poly(band, ox, oy) : 'polygon(0 0,0 0,0 0)';
+}
+
+// ---------- 효과 ----------
+const RUN = {
+  async flash(i) {
+    const slot = pagesOf(board).querySelector('.page .slot');
+    const nu = vendorSheet(i);
+    slot.replaceChildren(nu);
+    await frames(160, [0.15, 0.6, 1], (a) => { nu.style.opacity = a; });
+    nu.removeAttribute('style');
+  },
+  // 1 집게 열고 갈아 끼우기
+  async clip(i) {
+    const box = pagesOf(board), cur = box.lastElementChild, nu = page(i), clip = board.querySelector('.clip');
+    nu.style.transform = `translateY(${-H}px)`;
+    nu.style.visibility = 'hidden';
+    box.append(nu);
+    const set = (e, y) => { e.style.transform = `translateY(${y.toFixed(1)}px)`; };
+    // 11/06 사용자 "시간 두배로" 뒤 "딱 그 중간으로": 0.68초와 1.36초의 중간 (전체 1.02초)
+    await play(90, [0, -6, -12], (y) => clip && set(clip, y), EASE.out);             // 집게가 들린다
+    await play(165, [0, -48, -150, -330], (y) => { set(cur, y); cur.style.opacity = (1 - 0.5 * Math.max(0, Math.min(1, (-y - 150) / 180))).toFixed(3); }, EASE.in);   // 지금 종이가 위로 빠진다
+    cur.remove();
+    nu.style.visibility = '';
+    await play(165, [-330, -300, -120, -24, 0], (y) => set(nu, y), EASE.out);       // 다음 종이가 내려와 자리를 잡는다
+    await play(90, [-12, 6, 0], (y) => clip && set(clip, y), EASE.out);             // 딸깍 닫히며 1도트 눌린다
+    nu.removeAttribute('style');
+    if (clip) clip.removeAttribute('style');
+  },
+  // 6 집게째 위로: 1번과 같은 움직임 (집게 윗부분을 종이 위에 두는 것은 CSS .fx-whole)
+  whole(i, dir) { return RUN.clip(i, dir); },
+  // 7 아래로 빼서 아래에서 넣기
+  async down(i) {
+    const box = pagesOf(board), cur = box.lastElementChild, nu = page(i), clip = board.querySelector('.clip');
+    const set = (e, y) => { e.style.transform = `translateY(${y.toFixed(1)}px)`; };
+    nu.style.visibility = 'hidden';
+    box.append(nu);
+    await play(90, [0, -6, -12], (y) => clip && set(clip, y), EASE.out);              // 집게가 들린다
+    await play(165, [0, 48, 150, 330], (y) => { set(cur, y); cur.style.opacity = (1 - 0.5 * Math.max(0, Math.min(1, (y - 150) / 180))).toFixed(3); }, EASE.in);   // 지금 종이가 아래로 빠진다
+    cur.remove();
+    nu.style.visibility = '';
+    await play(165, [330, 300, 120, 24, 0], (y) => set(nu, y), EASE.out);            // 다음 종이가 아래에서 올라와 집게 밑으로
+    await play(90, [-12, 6, 0], (y) => clip && set(clip, y), EASE.out);              // 딸깍 닫히며 1도트 눌린다
+    nu.removeAttribute('style');
+    if (clip) clip.removeAttribute('style');
+  },
+  // 5 집게 열고 다른 종이가 와서 덮기 (앞 장도 같은 모습)
+  async cover(i, dir) {
+    const box = pagesOf(board), cur = box.lastElementChild, nu = page(i), clip = board.querySelector('.clip');
+    const lift = (y) => { if (clip) clip.style.transform = `translateY(${y.toFixed(1)}px)`; };
+    const pose = ([x, y, r]) => {
+      nu.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg)`;
+      const sh = Math.max(0, Math.min(18, (-y / H) * 60 + 6));          // 내려올수록 그림자가 짧아져 닿는 순간 사라진다
+      nu.style.filter = y < 0 ? `drop-shadow(0 ${Math.round(sh)}px 0 rgba(10,12,16,.35))` : '';
+    };
+    nu.style.transformOrigin = '50% 0';
+    pose([dir * 48, -H - 60, -3 * dir]);
+    box.append(nu);                                                          // 지금 종이 위 (집게 · 칩 밑)
+    await play(70, [0, -6, -12], lift, EASE.out);                            // 집게가 들린다
+    await play(300, [[dir * 48, -H - 60, -3 * dir], [dir * 20, -H * 0.35, -1.6 * dir], [dir * 6, -40, -0.5 * dir], [0, 0, 0]], pose, EASE.out);   // 위에서 미끄러져 와 덮는다
+    cur.remove();
+    await play(90, [-12, 6, 0], lift, EASE.out);                             // 딸깍 닫히며 1도트 눌린다
+    nu.removeAttribute('style');
+    if (clip) clip.removeAttribute('style');
+  },
+  // 2 종이 귀퉁이부터 넘기기 (앞 장이면 거꾸로)
+  async curl(i, dir) {
+    const box = pagesOf(board), cur = box.lastElementChild, nu = page(i), L = foldLayers();
+    // 접힌 선 높이 · 기울기 키 값 (처음 = 아무것도 안 들림). 그 사이는 매 프레임 이어 그린다
+    const KEYS = [[H, 0.9], [H - 72, 0.8], [H - 210, 0.6], [H - 384, 0.45], [H - 570, 0.32], [H - 750, 0.22], [H - 900, 0.12]];
+    // 넘어가는 종이의 뒷면 · 접힌 자리는 집게 · 칩 위 층(.flaps)에 — 넘길 때 집게가 종이 너머로 비쳐 보이지 않게 (11/06 사용자 "넘길때 클립 안보이게")
+    const over = board.querySelector('.flaps');
+    if (dir > 0) {
+      box.prepend(nu);
+      box.append(L.shadow, cur);
+      over.append(L.back, L.crease);
+      await play(450, KEYS, (v) => drawFold(cur, L, v), EASE.inOut);     // 11/06 사용자 "딱 그 중간으로" — 0.6초와 1.2초의 중간 (전체 0.9초)
+      cur.remove();
+    } else {
+      box.append(L.shadow, nu);
+      over.append(L.back, L.crease);
+      await play(450, [...KEYS].reverse(), (v) => drawFold(nu, L, v), EASE.inOut);
+      cur.remove();
+    }
+    L.all.forEach((e) => e.remove());
+    nu.removeAttribute('style');
+  },
+  // 3 곡선으로 휙 넘기기 (클립보드째)
+  async arc(i, dir) {
+    const old = board, nu = makeBoard(i);
+    nu.style.zIndex = 3;
+    const pose = (e, x, y, r) => { e.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg)`; e.style.filter = 'drop-shadow(10px 12px 0 rgba(10,12,16,.4))'; };
+    const OUT = [[-60, -12, -3], [-210, -36, -8], [-480, -30, -14], [-900, 24, -20]];
+    const IN = [[700, 30, 14], [330, -18, 7], [90, -12, 2], [-18, 0, -1.5], [6, 0, 0.5], [0, 0, 0]];
+    await frames(150, OUT, ([x, y, r]) => pose(old, x * dir, y, r * dir));
+    old.remove();
+    stage.append(nu);
+    await frames(210, IN, ([x, y, r]) => pose(nu, x * dir, y, r * dir));
+    nu.removeAttribute('style');
+    board = nu;
+  },
+  // 4 클립보드 뒤집기 (폭만 줄였다 펴기)
+  async turn(i) {
+    const b = board;
+    const set = (k) => { b.style.transform = `scaleX(${k})`; b.style.filter = k < 0.5 ? `brightness(${0.7 + k * 0.6})` : ''; };
+    await frames(130, [0.75, 0.45, 0.18, 0.04], set);
+    pagesOf(b).replaceChildren(page(i));
+    await frames(150, [0.18, 0.5, 0.85, 1.05], set);
+    await frames(40, [1], set);
+    b.removeAttribute('style');
+  },
+};
+
+async function show(i) {
+  if (!board || busy || i === front || i < 0 || i >= VENDORS.length) return;
+  busy = true;
+  const dir = i > front ? 1 : -1;
+  front = i;
+  paintTabs(i);
+  try { await RUN[effect](i, dir); } finally { busy = false; }
+}
+
+const list = $('#fxlist');
+for (const f of EFFECTS) {
+  const lab = el('label', 'fx');
+  lab.innerHTML = `<input type="radio" name="fx" id="fx-${f.id}" value="${f.id}"${f.id === effect ? ' checked' : ''}>`
+    + `<span class="card"><span class="id">${f.n}</span><span class="from">${f.from}</span><b>${f.name}</b><span>${f.desc} <em>${f.time}</em></span></span>`;
+  lab.querySelector('input').addEventListener('change', () => { effect = f.id; stage.classList.toggle('fx-whole', effect === 'whole'); show(front < VENDORS.length - 1 ? front + 1 : front - 1); });
+  list.append(lab);
+}
+
+$('#prev').addEventListener('click', () => show(front - 1));
+$('#next').addEventListener('click', () => show(front + 1));
+window.addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return;
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); show(front - 1); }
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); show(front + 1); }
+});
+let autoTimer = 0, autoDir = 1;
+$('#auto').addEventListener('change', (e) => {
+  clearInterval(autoTimer);
+  if (!e.target.checked) return;
+  autoTimer = setInterval(() => {
+    if (front + autoDir < 0 || front + autoDir >= VENDORS.length) autoDir = -autoDir;
+    show(front + autoDir);
+  }, $('#slow').checked ? 5500 : 2300);
+});
+
+const view = $('#view');
+const fit = () => { stage.style.transform = `scale(${view.clientWidth / 1150})`; };
+new ResizeObserver(fit).observe(view);
+fit();
+
+const src = new Image();
+const start = () => { paintEdge(); stage.classList.toggle('fx-whole', effect === 'whole'); board = makeBoard(0); stage.append(board); paintTabs(0); };
+src.onload = () => {
+  try { clipSrc = makeClip(src); } catch (e) { clipSrc = null; }
+  try { underSrc = makeUnder(src); } catch (e) { underSrc = null; }
+  start();
+};
+src.onerror = start;
+src.src = ART;
+</script>
+
+</body></html>
