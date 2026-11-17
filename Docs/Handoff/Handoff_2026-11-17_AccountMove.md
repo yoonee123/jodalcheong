@@ -21,13 +21,9 @@
 | 세션 | id | 상태 | 할 일 |
 |---|---|---|---|
 | 이 브레인 | `local_1453a060-62ee-411d-aa47-0c1692ef5f6b` | 옛 계정에 남긴다 — 보관하지 않는다. 워크트리 `.claude/worktrees/brain-1030`(`EnterWorktree`, detached) | 새 브레인은 `EnterWorktree path` 로 `brain-1030` 을 이어 써도 된다(같은 PC) |
-| [통합] 종이 문서 UI — 장부 파일 (T-059) | `local_fe951eff-046b-4a82-9b43-42d5cf0990e8` | 메인 트리 `feat/T-059-paper-docs`, **PR #209**(head `64357cd`, MERGEABLE). 2층 끝, exe · 웹 빌드 뽑음, **사용자 3층 확인 대기**. 사용자 결정: **옛 계정에서 머지 · 보고서 PR 까지 끝낸다** | 끝나면 아래 "남은 칩" 표는 비고, 새 계정은 다음 할 일 2번부터 |
+| [통합] 종이 문서 UI — 장부 파일 (T-059) | `local_fe951eff-046b-4a82-9b43-42d5cf0990e8` | **끝, 보관함.** PR #209 머지 `8c95df0`(3층 "다 괜찮아", 사용자 확정값 없음), 통합 보고 `Docs/Reviews/2026-11-17_Integration_PaperDocs.md` PR #211 머지. 메인 트리 `main` | 없음 |
 
-### 남은 칩 — 옛 계정에서 PR #209 를 다 못 끝냈을 때만
-
-| 역할 | 작업 id | 브랜치 | head | 다음 단계 |
-|---|---|---|---|---|
-| 통합 | T-059 · T-060 · T-067 · T-074 | `feat/T-059-paper-docs` (PR #209) | `64357cd` 또는 그 뒤 3층 값 커밋(`git fetch` 뒤 `git rev-parse origin/feat/T-059-paper-docs`) | 통합 지시서 `Docs/Integration/Integration_2026-11-17_PaperDocs.md` 로 **새 통합 칩** — 3장 8번(3층)부터. 메인 트리가 이미 그 브랜치면 그대로, 아니면 `git switch feat/T-059-paper-docs`. 채택된 것: 판정서 이유 줄 위아래 9(의도한 차이), 타이틀 직원 걸음소리 끄기 커밋 `64357cd`(사용자 지시 — 보고서에 "사용자 지시로 더한 코드 커밋"으로). 보고서가 저장소에 없으면 2층 결과는 `Game/Builds/captures/t059/` 의 그림으로 다시 정리한다 |
+**남은 칩: 없다.** 열린 PR · 돌고 있는 칩 없이 넘긴다. 메인 트리는 `main` 이고, 커밋 안 한 것은 위 표의 원래 커밋하지 않는 파일뿐이다. 최신 exe · 웹 ZIP 은 `Game/Builds/`(git 밖, 종이 문서 통합 때 뽑음).
 
 ## 아티팩트 (모두 옛 계정 소유)
 
@@ -71,7 +67,7 @@
 ## 다음 할 일
 
 0. **새 브레인 첫 일**: `pc-handoff` 3장(이어받기). 같은 PC 라 보드 상태 파일이 그대로다 — `import` 는 확인용이고 `ALLOW` 또는 충돌 없음이어야 한다. 앞 브레인 보관은 **옛 계정의 세션이라 할 수 없다.** 메인 트리에서 열렸으면 `EnterWorktree path .claude/worktrees/brain-1030`(메인 트리는 통합 세션과 Unity 에디터의 것). 칩은 `start_session` 으로 열고(`cwd` 는 `C:\Unity\Workspace\jodalcheong` — 통합은 `use_worktree: false`, 디자인 칩은 `use_worktree: true`) 곧바로 `detach_session`. 사용자는 **칩을 지시할 때 띄우기**를 바란다
-1. **PR #209 확인** — `gh pr view 209` 가 MERGED 면 보고서 PR(`docs/integration-report-paper-docs`)이 올라왔는지 보고 diff 를 본 뒤 머지. 열려 있으면 위 "남은 칩" 표대로 새 통합 칩
+1. (끝남) 종이 문서 통합 — PR #209 · #211 머지, `Docs/Tasks.md` T-059 · T-060 · T-067 · T-074 완료
 2. **디자이너 그림 둘** — 구매요청서(P01) 새 그림(T-071) · 엔딩 배경(T-072). 오면 한 통합 지시서로(그림은 사용자가 `Game/Assets/Art/` 에 넣는다 → `merge_deny`, 사용자 직접 머지). 디자이너에게 전할 것은 `Docs/Design/ArtRequests.md` 5장
 3. **최종 빌드**(11/19) — exe · 웹(itch.io), 노트북 전체화면 검은 화면(T-073) 재현 · 확인, 제출 ZIP(T-069 — 실행파일 폴더 + 웹 링크 문서 폴더, 25MB 넘으면 대용량 첨부, `Docs/Contest.md` "운영사무국 답")
 4. **사용자 몫**: 다른 사람 플레이 테스트(T-024), 시연영상(T-025 — 콘티 `Docs/Submission/Video_Storyboard.md`, 마지막 빌드 뒤), 참가신청서 · 동의서(T-026 — 초안 `Docs/Submission/Application_Draft.md`), 디자이너에게 전달(ArtRequests 5장)
