@@ -138,11 +138,17 @@ namespace Jodal.PressLab
                 b.Noise(t0: 0.11f, dur: 0.025f, type: FilterType.Highpass, f: 2900, gain: 0.3f);
             }, gap: 0.2f),
 
-            One("drop.crack", "시료에 금이 감 (넘김 · 미달 금)", SoundBus.World, 0.25f, (b, k) =>
+            // 11/17 사용자 3층 "낙하할 때 금가는 소리 더 크게 강하게" (사용자 확정값, T-057 3층): 고역 잡음 세 번(0.4 · 0.3 · 0.25, 0.25초) →
+            // 날카로운 "쩍"(고역 + 중역 대역 잡음 + 짧게 꺾이는 삼각파 몸통) 뒤 갈라지며 번지는 터짐 넷, 0.4초
+            One("drop.crack", "시료에 금이 감 (넘김 · 미달 금) — 쩍 갈라짐", SoundBus.World, 0.4f, (b, k) =>
             {
-                b.Noise(dur: 0.05f, type: FilterType.Highpass, f: 3800, gain: 0.4f);
-                b.Noise(t0: b.Rand(0.05f, 0.08f), dur: 0.04f, type: FilterType.Highpass, f: 4500, gain: 0.3f);
-                b.Noise(t0: b.Rand(0.12f, 0.16f), dur: 0.05f, type: FilterType.Highpass, f: 3200, gain: 0.25f);
+                b.Noise(dur: 0.06f, type: FilterType.Highpass, f: 2500, gain: 0.9f, attack: 0.001f);                  // 쩍
+                b.Noise(dur: 0.08f, type: FilterType.Bandpass, f: 1600, q: 1.2f, gain: 0.7f, attack: 0.001f);
+                b.Tone(dur: 0.09f, type: Wave.Triangle, f: 420, f2: 160, gain: 0.35f, attack: 0.001f);                // 몸통
+                b.Noise(t0: b.Rand(0.05f, 0.08f), dur: 0.05f, type: FilterType.Highpass, f: 4200, gain: 0.6f);       // 갈라짐
+                b.Noise(t0: b.Rand(0.11f, 0.15f), dur: 0.05f, type: FilterType.Highpass, f: 3400, gain: 0.5f);
+                b.Noise(t0: b.Rand(0.18f, 0.23f), dur: 0.06f, type: FilterType.Bandpass, f: 2600, q: 1.5f, gain: 0.45f);
+                b.Noise(t0: b.Rand(0.26f, 0.32f), dur: 0.05f, type: FilterType.Highpass, f: 3000, gain: 0.3f);
             }, gap: 0.2f, variants: 2),
 
             One("drop.shatter", "시료가 깨짐", SoundBus.World, 0.55f, (b, k) =>
