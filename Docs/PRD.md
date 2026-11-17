@@ -140,7 +140,7 @@ ID 는 이 문서 안에서만 쓰는 번호다. 확정되지 않은 선택은 "
 | 엔진 | Unity 6000.0.66f2 (Unity 6.0 LTS), URP 17.0.4. Universal 3D 템플릿으로 만든 프로젝트를 URP 2D 렌더러로 바꿔 쓴다 |
 | 화면 | 2D 도트 사이드뷰. 기준 해상도 320×180 을 Pixel Perfect Camera 로 정수배 확대한다 (1080p 에서 6배, 720p 에서 4배). 320×180 이 다 들어가는 가장 큰 정수배로 키우고, 남는 쪽은 방을 더 보여 준다 (10/28) |
 | 제출 빌드 | Windows exe (64비트, 릴리스). ZIP 으로 묶고, 처음 실행 시 Windows 보안 경고가 뜰 수 있다는 안내문을 함께 넣는다. 에디터 메뉴 `Tools > 조달 검수 > 빌드: Windows exe`(`Game/Assets/Scripts/Editor/WindowsBuild.cs`)가 방 구조 씬 `LabRoomProto` 하나를 `Game/Builds/win/JodalGeomsu/JodalGeomsu.exe`(git 이 무시)로 뽑고, 실행 안내문 `실행 안내.txt`(압축 풀기 · 보안 경고 "추가 정보 → 실행" · 조작 · 끄기 "타이틀·일시정지의 끝내기 버튼(또는 Alt + F4)" — 11/03 T-046)와 함께 `Game/Builds/win/JodalGeomsu_Windows.zip` 하나로 묶는다. 회사 이름 `jodalcheong` · 제품 이름 "조달 검수"(⚠ 자리표시 — 게임 제목 T-011), 전체 화면 창 · 원래 해상도로 시작. ZIP 37.1 MB (11/03) |
-| 홍보·모바일 빌드 | Web 빌드를 웹 서버에 올려 링크·QR로 배포. 파일을 더블클릭해서는 실행되지 않는다 |
+| 홍보·모바일 빌드 | Web 빌드를 웹 서버에 올려 링크·QR로 배포. 파일을 더블클릭해서는 실행되지 않는다. 에디터 메뉴 `Tools > 조달 검수 > 빌드: Web (itch.io)`(`Game/Assets/Scripts/Editor/WebBuild.cs`)가 방 구조 씬 `LabRoomProto` 하나를 `Game/Builds/web/JodalGeomsu/`(git 이 무시)로 뽑고, itch.io 에 그대로 올릴 `Game/Builds/web/JodalGeomsu_Web.zip`(`index.html` 이 ZIP 맨 위) 하나로 묶는다. 웹 설정은 메뉴가 빌드마다 맞춘다: Gzip 압축 + Decompression Fallback(서버가 압축 헤더를 붙이지 않아도 로더가 푼다), Minimal 틀(페이지 `index.html` 은 메뉴가 다시 써서 캔버스가 창을 꽉 채운다), 코드 최적화 실행 속도 우선. 빌드가 끝나면 활성 빌드 대상을 Windows 로 되돌린다. 배포 위치는 **itch.io 비공개 페이지**(Restricted — 요강의 동일 작품 활용 조항 때문에 공개하지 않는다, 11/13 사용자 · T-031). 모바일 웹은 진동을 쓴다(`PressLab/Haptics.cs` + `Plugins/WebGL/JodalVibrate.jslib` — 실제로 떨리는 곳은 안드로이드 Chrome 뿐). ZIP 18.7 MB (11/13) |
 | 렌더링 제약 | HDRP·VFX Graph·실시간 GI 를 쓰지 않는다. 입자는 Particle System(Shuriken) |
 | 물리 | 가압·낙하 과정은 애니메이션으로 처리하고, 물리는 파괴 순간 파편에만 쓴다 |
 
@@ -150,9 +150,9 @@ ID 는 이 문서 안에서만 쓰는 번호다. 확정되지 않은 선택은 "
 |---|---|
 | 화면 | 가로 화면만. 기준은 16:9(1920×1080, 도트 320×180). 비율이 다른 화면도 검은 여백 없이 꽉 채운다: 폰 가로처럼 더 긴 화면은 방을 옆으로, 16:10 처럼 더 높은 화면은 위아래로 더 보여 준다. 누르는 UI 는 가운데 320×180 안에 둔다 (10/28, T-035) |
 | exe 지원 기기 | Windows 10·11 64비트, 1080p 60fps. 기준 기기는 개발 PC (Ryzen 7 250, RTX 5060 Laptop + 내장 Radeon 780M, RAM 32GB). 심사 PC 는 더 낮을 수 있으므로 Windows 그래픽 설정에서 내장 그래픽(780M)으로도 돌려 본다 (10/26) |
-| Web 지원 브라우저 | PC Chrome·Edge, 안드로이드 Chrome, iOS Safari 15 이상 (Unity 6 문서 기준 — 6.0 문서로 재확인 필요) |
+| Web 지원 브라우저 | PC Chrome·Edge, 안드로이드 Chrome, iOS Safari 15 이상 (Unity 6 문서 기준 — 6.0 문서로 재확인 필요). **11/13 확인:** PC 의 Chromium 계열 브라우저(로컬 서버)에서 타이틀 → 0일차 → 1일차 정산 · 상점까지, 콘솔 오류 0. 안드로이드 Chrome · iOS Safari · itch.io 페이지는 아직 확인 전. 창의 실제 픽셀이 320×180 의 정수배가 아니면 위아래에 배경색 띠가 남는다(예: 화면 배율 125% PC 의 960×540 틀) — itch.io 틀은 1280×720 이면 배율 100 · 125 · 150 · 200% 모두 꽉 찬다 |
 | Web 성능 | 폰 브라우저에서 30fps. 기준 기기는 디자이너의 Mac(Safari)과 폰(iOS), 개발의 안드로이드 폰 (10/26). **⚠ 확인 필요: 기기 모델명** |
-| Web 빌드 크기 | 제한을 두지 않는다 (10/26). 폰에서 첫 로딩이 너무 길면 글꼴 서브셋(T-010)·소리 압축으로 줄인다 |
+| Web 빌드 크기 | 제한을 두지 않는다 (10/26). 폰에서 첫 로딩이 너무 길면 글꼴 서브셋(T-010)·소리 압축으로 줄인다. **11/13 첫 웹 빌드:** ZIP 18.7 MB(wasm 11.9 · 데이터 7.1 MB), 이 PC 로컬 서버 첫 로딩 1.5초 — 폰 · itch.io 에서의 로딩은 아직 재지 않았다 |
 | exe ZIP 크기 | **⚠ 확인 필요:** 이메일 첨부 한도에 맞춰야 한다 (8장 리스크) |
 | 입력 | 모든 조작을 손가락 하나로. 키보드 단축키는 보조. 이동은 클릭(탭), 키보드는 A·D(←→)·E(Space) (10/28) |
 | 글꼴 | 한글을 지원하고 상업 이용이 허용된 폰트(OFL 등)만 쓴다 |
