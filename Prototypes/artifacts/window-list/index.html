@@ -1,0 +1,360 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>조달 검수 창 목록</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<style>
+/* 레이아웃: 창 종류 넷을 차례로 — 창마다 왼쪽 시안 그림(16:9) · 오른쪽 설명, 좁으면 한 줄로 쌓는다. 색은 게임 팔레트(벽 · 종이 · 먹 · 노랑 · 갈색) */
+:root {
+  --bg: #e6e4dc; --paper: #f7f6f1; --ink: #1c1f27; --muted: #5e6570; --line: #cfd1cf;
+  --accent: #f2c12e; --accent-ink: #1c1f27; --brown: #94603c; --warn: #b4521d; --shot: #141821;
+  --f-display: "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-data: "DotGothic16", "IBM Plex Sans KR", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #1c1f27; --paper: #262a33; --ink: #f2f1ec; --muted: #aeb3b8; --line: #3a3f4a;
+  --accent: #f2c12e; --accent-ink: #1c1f27; --brown: #e0a878; --warn: #f0965a; --shot: #0e1015; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #1c1f27; --paper: #262a33; --ink: #f2f1ec; --muted: #aeb3b8; --line: #3a3f4a;
+  --accent: #f2c12e; --accent-ink: #1c1f27; --brown: #e0a878; --warn: #f0965a; --shot: #0e1015; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+h1, h2, h3, p, ul, ol, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 400; text-wrap: balance; line-height: 1.15; }
+
+header.top { display: grid; gap: 14px; }
+.eyebrow { font-family: var(--f-data); color: var(--brown); font-size: 13px; letter-spacing: .04em; }
+h1 { font-size: clamp(34px, 5vw, 52px); }
+.lead { color: var(--muted); max-width: 68ch; }
+.tally { display: flex; flex-wrap: wrap; gap: 8px; }
+.tally a { display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px; background: var(--paper); color: var(--ink);
+  border: 2px solid var(--ink); text-decoration: none; font-weight: 700; }
+.tally a b { font-family: var(--f-data); font-weight: 400; font-size: 18px; color: var(--brown); }
+.tally a:hover, .tally a:focus-visible { background: var(--accent); color: var(--accent-ink); outline: none; }
+.tally a:hover b, .tally a:focus-visible b { color: var(--accent-ink); }
+.note { font-size: 13px; color: var(--muted); }
+
+section.group { display: grid; gap: 18px; scroll-margin-top: 16px; }
+.ghead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; border-bottom: 3px solid var(--ink); padding-bottom: 8px; }
+.ghead h2 { font-size: 32px; }
+.ghead p { color: var(--muted); font-size: 14px; flex: 1 1 280px; min-width: 0; }
+
+article.win { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 20px 28px; padding: 18px;
+  background: var(--paper); border: 2px solid var(--line); scroll-margin-top: 16px; }
+article.win.focus { border: 3px solid var(--accent); box-shadow: 6px 6px 0 var(--ink); }
+.shot { background: var(--shot); aspect-ratio: 16 / 9; max-width: 100%; display: block; overflow: hidden; }
+.shot img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: auto; }
+.shot.none { display: grid; place-items: center; color: #aeb3b8; font-size: 14px; padding: 16px; text-align: center; }
+figure figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.info { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.idrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.code { font-family: var(--f-data); font-size: 14px; padding: 1px 8px; background: var(--ink); color: var(--paper); }
+.badge { font-size: 12.5px; font-weight: 700; padding: 2px 8px; background: var(--accent); color: var(--accent-ink); }
+.badge.frame { background: transparent; color: var(--brown); border: 1.5px solid var(--brown); }
+.info h3 { font-size: 27px; }
+.when { font-size: 14px; color: var(--muted); }
+.when b { color: var(--ink); }
+.label { font-size: 12.5px; font-weight: 700; color: var(--brown); letter-spacing: .04em; }
+ul.parts { padding-left: 18px; display: grid; gap: 3px; }
+ul.parts li::marker { color: var(--brown); }
+.parts-grid { display: grid; gap: 12px; }
+.parts-grid > div { display: grid; gap: 4px; padding-left: 12px; border-left: 3px solid var(--line); }
+.diff { font-size: 13.5px; color: var(--muted); padding: 8px 12px; border: 1.5px dashed var(--line); }
+.diff b { color: var(--warn); font-weight: 700; }
+.num { font-family: var(--f-data); }
+
+.mini { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.mini > div { background: var(--paper); border: 2px solid var(--line); padding: 14px 16px; display: grid; gap: 6px; align-content: start; }
+.mini h3 { font-size: 21px; }
+
+footer { font-size: 13px; color: var(--muted); border-top: 1.5px solid var(--line); padding-top: 14px; display: grid; gap: 4px; }
+footer code { font-family: var(--f-data); font-size: 12.5px; }
+
+@media (max-width: 860px) { article.win { grid-template-columns: minmax(0, 1fr); padding: 14px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">조달 검수 · 화면 정리 · 11/09</p>
+    <h1>게임에 따로 뜨는 창</h1>
+    <p class="lead">방을 걸어 다니는 화면 위에 따로 뜨는 창을 모두 모았어요. 클립보드 내용을 고치기 전에 어떤 창이 있고 창마다 무엇이 들어가는지 한눈에 보려는 정리예요.</p>
+    <nav class="tally" aria-label="창 종류">
+      <a href="#popups">방 위에 뜨는 창 <b>5</b></a>
+      <a href="#tests">시험 제어반 <b>3</b></a>
+      <a href="#docs">화면 전체 서류 <b>6</b></a>
+      <a href="#overlays">위에 뜨는 작은 것 <b>4</b></a>
+    </nav>
+    <p class="note">그림은 임시 시안(10/30~11/06 판)이에요. 그 뒤 게임에서 바뀐 곳은 창마다 "그림과 지금 게임이 다른 곳"에 적었어요. 디자이너 그림이 들어오면 그림이 바뀌어요.</p>
+  </header>
+
+  <!-- 1. 펼침 창 -->
+  <section class="group" id="popups">
+    <div class="ghead"><h2>방 위에 뜨는 창</h2><p>뒤의 방이 어두워지고, 오른쪽 위 일차 · 일시정지 버튼은 그대로 보여요. P02 만 클립보드 그림이고 나머지는 갈색 문서 상자 틀이에요.</p></div>
+
+    <article class="win" id="p01">
+      <figure><div class="shot"><img src="img/P01_pick-tabs.png" alt="구매요청서 시안: 요청서 3장 묶음과 오른쪽 색인 탭" loading="lazy"></div>
+        <figcaption>시안 · 요청서 고르기, 색인 탭 1/3</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">P01</span><span class="badge frame">문서 상자</span></div>
+        <h3>구매요청서</h3>
+        <p class="when"><b>뜨는 때</b> 사무실 팩스를 쓸 때(묶음 고르기), 책상의 요청서를 누를 때(맡은 한 장)</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>요청서 3장 묶음, 오른쪽 색인 탭 셋(실험실 꼬리표 · 품목 · 약 n원, 잠긴 장은 자물쇠)</li>
+          <li>문서 번호 · 몇째 장 "1/3" · "오늘 n/m건"</li>
+          <li>요청 내용 4칸: 수요기관 · 품명·규격 · 수량 · 예정가격</li>
+          <li>합격기준</li>
+          <li>사용할 실험실 · 예상 수수료</li>
+          <li>입찰 현황 한 줄(최저 입찰가 % · 실적 10건 미만 n곳)</li>
+          <li>버튼: 이 요청서 맡기 · 닫기</li>
+        </ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 입찰 현황 줄(11/05)이 그림에는 없어요.</p>
+      </div>
+    </article>
+
+    <article class="win focus" id="p02">
+      <figure><div class="shot"><img src="img/P02_clipboard-b_open.png" alt="클립보드 시안: 세로 클립보드에 업체 선정서, 오른쪽 색인 탭과 버튼 열" loading="lazy"></div>
+        <figcaption>시안 · 세로 클립보드 B안(업체마다 종이 한 장), 업체 고르기 전</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">P02</span><span class="badge">지금 고칠 창</span><span class="badge frame">클립보드</span></div>
+        <h3>클립보드 · 업체 선정서</h3>
+        <p class="when"><b>뜨는 때</b> 실험실 벽의 클립보드를 누를 때. 판정이 끝난 요청서는 다시 열리지 않아요</p>
+        <div class="parts-grid">
+          <div><p class="label">맨 위 종이</p>
+            <ul class="parts">
+              <li>제목 "업체 선정서" · "오늘 n/m건"</li>
+              <li>요청서 요약: 품명·규격 · 예정가격 · 합격기준</li>
+              <li>업체 서류(종이 한 장에 업체 하나): 업체 이름 · "n/3" · 선정 버튼</li>
+              <li>서류 여섯 줄: 입찰가(예정가격 대비 %) · 제시 성능 · 생산 방식 · 중대재해 · 납품 실적 · 입찰한 컴퓨터</li>
+              <li>함정 체크리스트: "n일차까지", 그날까지 나온 함정만 한 줄씩</li>
+            </ul></div>
+          <div><p class="label">집게 양옆 칩</p>
+            <ul class="parts"><li>왼쪽 "남은 시험 n/m회" · 오른쪽 "경고" 3칸</li></ul></div>
+          <div><p class="label">오른쪽 색인 탭 셋</p>
+            <ul class="parts"><li>"세 업체 한눈에": 업체 이름 · 예정가격 대비 % 만</li><li>고른 업체는 "선정", AI 가 표시한 업체는 "AI 표시"</li></ul></div>
+          <div><p class="label">오른쪽 버튼 열</p>
+            <ul class="parts"><li>"시험을 시작하면 남은 시험 −1"</li><li>AI 분석 · 남은 n회(산 뒤에만) · 시험하기 · 시험 없이 승인 · 닫기</li></ul></div>
+        </div>
+        <p class="diff"><b>참고</b> AI 분석을 누르면 수상한 칸 하나가 주황으로 칠해지고 "AI · 이유"가 붙어요. 장을 넘기면 집게가 열리고 종이를 갈아 끼우는 움직임(1.02초)이 있어요.</p>
+      </div>
+    </article>
+
+    <article class="win" id="p03">
+      <figure><div class="shot"><img src="img/P03_pass-tested.png" alt="판정서 시안: 계약 체결 도장과 변화 세 칸, 이유, 조달청에서는 카드" loading="lazy"></div>
+        <figcaption>시안 · 시험해서 합격(계약 체결)</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">P03</span><span class="badge frame">문서 상자</span></div>
+        <h3>판정서</h3>
+        <p class="when"><b>뜨는 때</b> 시험 결과가 나온 순간, 클립보드에서 시험 없이 승인했을 때</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>판정 도장: 계약 체결 · 납품 반려 · 감사 지적 (크게 떴다가 찍힘)</li>
+          <li>품목 · 업체, 문서 번호 · "오늘 n/m건"</li>
+          <li>변화 3칸: 평가 점수 · 수수료 · 경고(●○○ "+1")</li>
+          <li>이유 최대 4줄(문장 · 줄 끝 점수)</li>
+          <li>"조달청에서는" 정책 카드</li>
+          <li>버튼: 다음 (세 번째 경고면 "인사위원회로")</li>
+        </ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 긴급 요청서를 시험했으면 "긴급 · 납기 지연 −3" 줄이 붙어요(11/04).</p>
+      </div>
+    </article>
+
+    <article class="win" id="p04">
+      <figure><div class="shot"><img src="img/P04_pass.png" alt="요청서 결과 시안: 변화 두 칸과 종합 점수 막대" loading="lazy"></div>
+        <figcaption>시안 · 계약 체결 뒤 사무실</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">P04</span><span class="badge frame">문서 상자</span></div>
+        <h3>요청서 결과</h3>
+        <p class="when"><b>뜨는 때</b> 판정 뒤 사무실로 돌아왔을 때</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>품목 · 업체 + 판정 도장</li>
+          <li>변화 2칸: 평가 점수 · 수수료</li>
+          <li>종합 점수: 오늘 · 누적 · 직급, 다음 직급까지 막대</li>
+          <li>버튼: 확인 (그날 마지막이면 "하루 정산으로")</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="win" id="p05">
+      <figure><div class="shot"><img src="img/P05_normal.png" alt="일시정지 시안: 계속하기, 처음부터, 소리, 조작 안내 버튼" loading="lazy"></div>
+        <figcaption>시안 · 0일차 낙하실 위에서 연 모습</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">P05</span><span class="badge frame">문서 상자</span></div>
+        <h3>일시정지</h3>
+        <p class="when"><b>뜨는 때</b> 오른쪽 위 일시정지 버튼, 키보드 Esc(닫을 창이 없을 때)</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>계속하기</li>
+          <li>처음부터 → 같은 창 안에서 확인 한 번</li>
+          <li>소리 켜기/끄기</li>
+          <li>조작 안내</li>
+          <li>끝내기 → 같은 창 안에서 확인 한 번 (웹에서는 없음)</li>
+        </ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 끝내기 버튼(11/03)이 그림에는 없어요.</p>
+      </div>
+    </article>
+  </section>
+
+  <!-- 2. 시험 제어반 -->
+  <section class="group" id="tests">
+    <div class="ghead"><h2>시험 제어반</h2><p>장비로 시험을 시작하면 실험실 화면 아래쪽에 떠요. 판정서가 뜨면 닫혀요.</p></div>
+
+    <article class="win" id="t01">
+      <figure><div class="shot"><img src="img/T01_testing.png" alt="압착 시험 제어반 시안: 하중 숫자와 막대, 가압 속도 계기" loading="lazy"></div>
+        <figcaption>시안 · 압착 시험 중</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">T01</span></div>
+        <h3>압착 시험</h3>
+        <p class="when"><b>뜨는 때</b> 압착실 밸브 앞에서 시험을 시작할 때</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>머리: "압착 시험" · 남은 시험 n/m회</li>
+          <li>품목 · 합격기준</li>
+          <li>큰 숫자 "하중 n kN"과 하중 막대(합격기준 선)</li>
+          <li>가압 속도 계기(회색 · 초록 · 주황 · 빨강) · 벗어남 막대</li>
+          <li>상태 한 줄 · 제어반 핸들 · 그만두기</li>
+        </ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 벗어남 막대(11/06)가 그림에는 없어요. 합격한 뒤 장비 앞에서 다시 누르면 부숴 보기 제어반이 열려요.</p>
+      </div>
+    </article>
+
+    <article class="win" id="t02">
+      <figure><div class="shot"><img src="img/T02_testing.png" alt="낙하 시험 제어반 시안: 높이 숫자와 세로 게이지, 당기기 버튼" loading="lazy"></div>
+        <figcaption>시안 · 낙하 시험 중</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">T02</span></div>
+        <h3>낙하 시험</h3>
+        <p class="when"><b>뜨는 때</b> 낙하실 감개 앞에서 시험을 시작할 때</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>머리: "낙하 시험" · 품목 줄</li>
+          <li>큰 숫자 "높이 n cm" · "규격 100 ±3 cm · 시도 n/3"</li>
+          <li>세로 게이지(0~150 cm, 규격 띠)</li>
+          <li>상태 한 줄 · "누르고 있으면 당기기" 버튼 · 그만두기</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="win" id="t03">
+      <figure><div class="shot"><img src="img/T03_testing.png" alt="내열 시험 제어반 시안: 가열 시간 숫자와 막대, 위아래 버튼" loading="lazy"></div>
+        <figcaption>시안 · 내열 시험 중</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">T03</span></div>
+        <h3>내열 시험</h3>
+        <p class="when"><b>뜨는 때</b> 내열실 토치 자리에서 시험을 시작할 때</p>
+        <p class="label">안에 든 것</p>
+        <ul class="parts">
+          <li>머리: "내열 시험" · 품목 줄</li>
+          <li>큰 숫자 "가열 시간 n.n 초" · "기준 5.0초 · 가스 n초 · 시도 n/3"</li>
+          <li>가열 시간 막대(기준 눈금)</li>
+          <li>상태 한 줄 · ▲▼ 버튼 · 그만두기</li>
+        </ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 가스는 7초(그림은 12초)이고, 조준을 흰 구역에 맞춰야 불이 붙어요(11/06).</p>
+      </div>
+    </article>
+  </section>
+
+  <!-- 3. 화면 전체 서류 -->
+  <section class="group" id="docs">
+    <div class="ghead"><h2>화면 전체 서류</h2><p>방 대신 화면 전체를 쓰는 창이에요. S02~S06 은 같은 세로 서류 상자(760×1024)에 위 가운데 제목 패가 걸쳐 있어요.</p></div>
+
+    <article class="win" id="s01">
+      <figure><div class="shot"><img src="img/S01_normal.png" alt="타이틀 시안: 제목판과 시작, 연수 건너뛰기, 소리 버튼" loading="lazy"></div><figcaption>시안 · 타이틀</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">S01</span></div>
+        <h3>타이틀</h3>
+        <p class="when"><b>뜨는 때</b> 게임을 켤 때, 처음부터 · 다시 하기</p>
+        <ul class="parts"><li>제목판 "조달 검수"(가제)</li><li>시작 · 연수 건너뛰기 · 소리 · 끝내기(웹에서는 없음)</li><li>가상 표기 한 줄</li></ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 끝내기 버튼(11/03)이 그림에는 없어요.</p>
+      </div>
+    </article>
+
+    <article class="win" id="s02">
+      <figure><div class="shot"><img src="img/S02_good-news.png" alt="아침 브리핑 시안: 일차, 유의사항 쪽지, 검수일보" loading="lazy"></div><figcaption>시안 · 좋은 소식이 실린 날</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">S02</span><span class="badge frame">서류 상자</span></div>
+        <h3>아침 브리핑</h3>
+        <p class="when"><b>뜨는 때</b> 하루가 시작될 때</p>
+        <ul class="parts"><li>큰 일차 · 오늘 할 일(요청서 n건 · 시험 n회)</li><li>유의사항 노란 쪽지</li><li>검수일보: 사고 기사 + 계약 취소 칸, 또는 좋은 소식 · 급한 요청</li><li>"조달청에서는" 카드(사고 마지막 장) · 업무 시작</li></ul>
+      </div>
+    </article>
+
+    <article class="win" id="s03">
+      <figure><div class="shot"><img src="img/S03_to-shop.png" alt="하루 정산 시안: 평가, 처리 내역, 수입 지출" loading="lazy"></div><figcaption>시안 · 상점으로 가는 날</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">S03</span><span class="badge frame">서류 상자</span></div>
+        <h3>하루 정산</h3>
+        <p class="when"><b>뜨는 때</b> 그날 마지막 요청서 결과 뒤</p>
+        <ul class="parts"><li>평가: 오늘 · 누적 · 경고 · 직급 · 다음 직급까지 막대</li><li>처리 내역: 요청서마다 한 줄(품목 · 업체 · 도장 · 점수)</li><li>수입·지출: 계약 수수료 · 재공고 비용 · 사고 회수 · 합계 · 보유 수수료</li><li>상점으로 / 엔딩 보기 / 인사위원회로</li></ul>
+      </div>
+    </article>
+
+    <article class="win" id="s04">
+      <figure><div class="shot"><img src="img/S04_can-buy.png" alt="장비 상점 시안: 장비 네 칸과 고른 장비 설명, 구입 버튼" loading="lazy"></div><figcaption>시안 · 살 수 있을 때</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">S04</span><span class="badge frame">서류 상자</span></div>
+        <h3>장비 상점</h3>
+        <p class="when"><b>뜨는 때</b> 1~4일차 정산 뒤</p>
+        <ul class="parts"><li>직급 · 보유 수수료</li><li>장비 4칸: 시험 횟수 +1 · AI 분석기 · 낙하 시험대 · 내열 토치("보유" 도장)</li><li>고른 장비 설명 · 알림 띠</li><li>구입 · 다음 날</li></ul>
+      </div>
+    </article>
+
+    <article class="win" id="s05">
+      <figure><div class="shot"><img src="img/S05_mixed.png" alt="인사위원회 시안: 공문과 붉은 직인, 짐 상자를 든 직원" loading="lazy"></div><figcaption>시안 · 감사 지적과 사고가 섞인 경우</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">S05</span><span class="badge frame">서류 상자</span></div>
+        <h3>인사위원회</h3>
+        <p class="when"><b>뜨는 때</b> 경고가 3번 찼을 때</p>
+        <ul class="parts"><li>공문 "인사위원회 회부 결과 통지" · 사유 · 결과 표 · 직인</li><li>근무 기록</li><li>짐 상자를 들고 걸어 나가는 직원 · 다시 하기</li></ul>
+      </div>
+    </article>
+
+    <article class="win" id="s06">
+      <figure><div class="shot"><img src="img/S06_seogigwan.png" alt="근무 결과 시안: 최종 직급 명패와 직급 사다리" loading="lazy"></div><figcaption>시안 · 서기관으로 마친 경우</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">S06</span><span class="badge frame">서류 상자</span></div>
+        <h3>근무 결과 (엔딩)</h3>
+        <p class="when"><b>뜨는 때</b> 5일차 정산 뒤</p>
+        <ul class="parts"><li>최종 직급 명패</li><li>직급 사다리(주무관 → 국장)</li><li>근무 기록 · 기쁨 자세 직원 · 다시 하기</li></ul>
+      </div>
+    </article>
+  </section>
+
+  <!-- 4. 작은 것 -->
+  <section class="group" id="overlays">
+    <div class="ghead"><h2>위에 뜨는 작은 것</h2><p>창은 아니지만 화면 위에 잠깐 또는 줄곧 떠요.</p></div>
+
+    <article class="win" id="d0">
+      <figure><div class="shot"><img src="img/D0_sheet-table.png" alt="0일차 연수 대화창 시안: 업체 선정서 위 대화창과 안내 캐릭터" loading="lazy"></div>
+        <figcaption>시안 · 0일차 연수, 업체 선정서 칸을 짚는 줄</figcaption></figure>
+      <div class="info">
+        <div class="idrow"><span class="code">D0</span></div>
+        <h3>0일차 연수 대화창</h3>
+        <p class="when"><b>뜨는 때</b> 타이틀에서 시작 → 0일차 내내</p>
+        <ul class="parts"><li>화면 아래 대화창(대사 · 넘기기 ▼)과 그 위에 선 안내 캐릭터</li><li>이름 꼬리표 · 입력 표시(키 모양 / 손가락) · 건너뛰기</li><li>가리킴: 짚는 칸만 밝히고 나머지를 어둡게 덮는 스포트라이트</li></ul>
+        <p class="diff"><b>그림과 지금 게임이 다른 곳</b> 안내 캐릭터는 나르미, 가리킴은 스포트라이트예요(그림은 선배 · 초록 테두리).</p>
+      </div>
+    </article>
+
+    <div class="mini">
+      <div><h3>승진 알림</h3><p class="when">판정으로 직급이 오를 때 판정서와 함께</p><p>위에서 내려오는 노란 띠 "○○으로 승진", 2초쯤 머물다 사라져요.</p></div>
+      <div><h3>직원 말풍선</h3><p class="when">지금 할 수 없는 일을 눌렀을 때</p><p>"먼저 업체를 골라야 해요" 같은 이유를 1.2초 보여 줘요.</p></div>
+      <div><h3>머리 위 [E]</h3><p class="when">쓸 수 있는 물건 가까이 갔을 때</p><p>키보드가 있는 기기에서만 떠요. 터치에서는 띄우지 않아요.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p>기준: 화면 문서 <code>Docs/Design/Screens.md</code> (main, 11/07) · 그림: <code>Prototypes/screens/svg/</code> 시안을 게임 글꼴로 구운 것</p>
+    <p>오른쪽 위 일차 칩 · 일시정지 버튼은 방 · 시험 · 창 위에 늘 떠 있어요.</p>
+  </footer>
+</div>
+
+</body></html>
