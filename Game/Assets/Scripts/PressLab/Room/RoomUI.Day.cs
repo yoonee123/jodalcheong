@@ -287,6 +287,12 @@ namespace Jodal.PressLab.Room
                 v.Warn.color = UiKit.PanelInk;
             }
             v.Rank = Eval(evals, "직급", warn ? TextRole.Label : TextRole.Heading);     // 하루 정산의 직급은 Label (디자이너 11/14 S03 "직급 줄임", T-057). P04 는 그대로
+            if (warn)
+            {
+                // 작아진 직급 글자의 아래 끝을 같은 줄 큰 값(오늘 · 누적)의 아래 끝에 맞춘다 (겹쳐 보기 1회차 — 10px 위에 떠 있었다)
+                v.Rank.alignment = TextAnchor.LowerLeft;
+                UiKit.Size(v.Rank, minH: UiKit.LineHeight(TextRole.NumberLarge));
+            }
             v.Rank.color = UiKit.PanelInk;
             var bar = UiKit.Plate("Bar", total, UiKit.Panel2, 4, 0);
             UiKit.Size(bar, prefH: 28, minH: 28);
@@ -528,7 +534,7 @@ namespace Jodal.PressLab.Room
         static Scrollbar OuterScrollBar(RectTransform area)
         {
             const float boxGap = 30 + 16, w = 20;
-            var track = UiKit.Box("Scrollbar", area, new Color(1, 1, 1, 0.15f), raycast: true);
+            var track = UiKit.Box("Scrollbar", area, new Color(1, 1, 1, 0.05f), raycast: true);     // 홈은 흰색 5% (디자이너 그림 #464b53 — 겹쳐 보기 1회차, 전 15%)
             track.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var rt = track.rectTransform;
             rt.anchorMin = new Vector2(1, 0);

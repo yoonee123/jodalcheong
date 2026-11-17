@@ -374,7 +374,7 @@ namespace Jodal.PressLab.Room
             {
                 if (k > 0) UiKit.DottedLine(rows, CbRule, 3);
                 var row = p.RowFill[k] = UiKit.Box("Row", rows, new Color(0, 0, 0, 0));
-                UiKit.HStack(row, 10, new RectOffset(8, 8, 5, 6), TextAnchor.UpperLeft);
+                UiKit.HStack(row, 10, new RectOffset(8, 8, 6, 7), TextAnchor.UpperLeft);     // 줄 47 → 49 (디자이너 그림 — 함정 체크리스트 위 끝이 AI 탭과 맞게, 겹쳐 보기 1회차)
                 // 줄 이름(Caption)과 값의 첫 줄을 상하 가운데로 맞춘다 (시안 align-items: baseline)
                 var lift = Mathf.Max(0, Mathf.RoundToInt((UiKit.LineHeight(RowRoles[k]) - UiKit.LineHeight(TextRole.Caption)) / 2));
                 var dt = UiKit.Node("Name", row);
@@ -414,8 +414,9 @@ namespace Jodal.PressLab.Room
         {
             var chip = UiKit.Plate(key, stage, UiKit.Panel, 4, 3);
             rt = TopLeft(chip.rectTransform, x, ChipTop, w, ChipH);
-            UiKit.VStack(chip, 4, new RectOffset(27, 12, 20, 12));
-            UiKit.Text(chip, key, TextRole.Tag, UiKit.PanelMuted).horizontalOverflow = HorizontalWrapMode.Overflow;
+            // 이름 CaptionStrong · 값이 그림의 자리에 오게 (겹쳐 보기 1회차 — 이름이 작고 값이 12px 위였다)
+            UiKit.VStack(chip, 8, new RectOffset(27, 12, 16, 12));
+            UiKit.Text(chip, key, TextRole.CaptionStrong, UiKit.PanelMuted).horizontalOverflow = HorizontalWrapMode.Overflow;
             var v = UiKit.Text(chip, "", TextRole.NumberLarge, UiKit.Accent);
             v.horizontalOverflow = HorizontalWrapMode.Overflow;
             return v;

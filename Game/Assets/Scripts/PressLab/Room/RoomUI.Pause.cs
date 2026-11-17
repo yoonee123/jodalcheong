@@ -111,7 +111,7 @@ namespace Jodal.PressLab.Room
             if (first == false) UiKit.DottedLine(table, UiKit.Rule, 3);
             var row = UiKit.Node("Row", table);
             UiKit.HStack(row, 0, null, TextAnchor.MiddleLeft).childForceExpandHeight = true;
-            var pad = header ? new RectOffset(14, 14, 3, 2) : new RectOffset(14, 14, 8, 9);
+            var pad = header ? new RectOffset(14, 14, 8, 8) : new RectOffset(14, 14, 15, 16);     // 줄 높이 66 → 80 · 머리 23 → 34 (디자이너 11/14 pause — 조작 안내를 늘 펼치며 표가 커졌다, 겹쳐 보기 1회차)
             var c1 = CtlCell(row, 104, pad);
             var c2 = CtlCell(row, -1, pad);
             var c3 = CtlCell(row, 168, pad);

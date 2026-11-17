@@ -22,7 +22,7 @@ namespace Jodal.PressLab.Room
         static readonly Color SoonFill = UiKit.Mix(UiKit.Rule, 0.45f, UiKit.Paper);
         // 디자이너 11/14 확정 S04 (T-057): 고른 칸은 이름 · 가격 칸을 노랑으로 칠하고 6 위로, 다른 칸은 흐리게.
         // 그림의 흐림은 sRGB 55% — 선형 색 공간이라 같은 모습이 알파 약 0.77 (⚠ 즉석 조정 대상). 고른 칸 가격 글자 = AccentInk 75% · Accent
-        const float SlotH = 255, SlotLift = 6, SlotDim = 0.77f;
+        const float SlotH = 255, SlotLift = 6, SlotDim = 0.6f;     // 흐림 0.77 → 0.6 (겹쳐 보기 1회차 — 그림보다 덜 흐렸다)
         static readonly Color ChosenPrice = UiKit.Mix(UiKit.AccentInk, 0.75f, UiKit.Accent);
 
         public event Action<Gear> GearPicked;   // 장비 칸을 골랐다
