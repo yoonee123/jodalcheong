@@ -1,0 +1,880 @@
+<meta charset="utf-8">
+<title>UI 스크롤 초안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<!--
+  UI 스크롤 초안 — 넘겨 읽는 칸의 스크롤 표시 다섯 안 (디자인 시안, 임시 그림, 2026-11-17)
+  요청서: Docs/Design/Briefs/2026-11-17_ScrollDrafts.md
+  배치 기준: 디자이너 "디자인 정리 — 11/14" 의 "나. 결정완료 된 UI 창" (하루 정산 · 업체 선정서 4일차) · 판정서는 같은 정리의 색 후보 A 갈색
+             (판정서 색은 아직 고르는 중 — 이 시안은 표시만 보므로 A 로 그렸다). 그림체·색은 Prototypes/screens/S02-S06_day.html 과 같다.
+  사용자 원문(11/17): "각종 UI 스크롤 디자인은 칩을 띄워 초안 몇개 뽑아볼것"
+
+  ── 다섯 안 ────────────────────────────────────────────────────────────────────────────────
+  A 창 밖 얇은 막대  · 디자이너 확정(하루 정산) 꼴. 상자 바깥 18px 에 폭 14px 막대, 넘겨 읽는 칸 높이만큼. 손잡이 = 제목 패 나무색
+  B 끝 흐림          · 막대 없음. 아래 끝 120px 이 종이색으로 흐려지고 "더 있어요" 표시. 내려가 있으면 위 끝 56px 도 흐림
+  C 틀 눈금          · 상자 갈색 틀(클립보드는 금속 테) 안 폭 14px 에 눈금. 48px 마다 짧은 눈금, 칸 띠 시작은 긴 눈금, 보이는 범위는 노란 테
+  D 넘김 단추        · 상자 바깥 22px 에 72×72 단추 둘(▲ 넘겨 읽는 칸 위 끝, ▼ 아래 끝) + 사이에 칸 띠 수만큼 네모(지금 칸 노랑)
+  E 도트 막대        · 상자 바깥 14px 에 폭 48px(테 6 + 안 36) 막대, 위아래 36px 화살표 칸, 노란 손잡이는 6px(1도트)씩 걸린다
+  공통: 넘겨 읽을 것이 있을 때만 보인다. 업체 선정서는 오른쪽에 색인 탭이 있어 A · D · E 를 클립보드 왼쪽 밖에 둔다.
+        모든 안에서 내용을 끌 수 있다(마우스 · 손가락, 놓으면 미끄러진다). 휠 한 칸 72px(Screens S02~S06 공통의 초기값), ↑↓ 72px, PageUp/Down 칸 높이의 85%, Home/End.
+
+  ── 화면 · 내용 길이 ─────────────────────────────────────────────────────────────────────────
+  하루 정산 · 넘김 있음 = 3일차 처리 3건 + 수입·지출 다섯 줄 / 넘김 없음 = 처리 1건 + 두 줄
+  판정서     · 넘김 있음 = 감사 지적 · 경고 3회(중대재해, 이유 세 줄 + 긴 정책 카드 — 지금 게임도 넘김을 허용한 경우) / 넘김 없음 = 계약 체결
+  업체 선정서 · 넘김 없음 = 디자이너 4일차 그대로(한 장에 든다) / 넘김 있음 = 그 아래 "예시 칸"을 붙였다 — 게임에 없는 칸, 넘김을 보이려고만
+  값(금액 · 점수 · 업체)은 예시다.
+
+  ── 글자 ───────────────────────────────────────────────────────────────────────────────────
+  글자는 역할 클래스(.t-hero … .t-code)로만 정한다. 정본은 Docs/Design/Screens.md 7.1.
+  제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR · 숫자 = DotGothic16.
+  위 도구 줄은 시안 도구라 역할 밖이다.
+
+  ── 찍기 모드 ───────────────────────────────────────────────────────────────────────────────
+  ?shot=s03|p03|p02&draft=A|B|C|D|E&len=long|short&pos=0~1 — 도구 줄 없이 1920×1080 한 장. 글꼴이 다 오면 <html data-ready="1">.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=DotGothic16&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<style>
+  /* Layout: tool strip on top, one 1920x1080 game frame scaled to fit below it; the frame holds three screens and one indicator layer drawn in frame coordinates */
+  @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
+  :root {
+    --bg: #141821;
+    --tool: #0e1117;
+    --panel: #1b1f28;
+    --panel-2: #262c38;
+    --panel-ink: #eef1f4;
+    --muted: #929cab;
+    --line: #0a0c10;
+    --ink: #11141a;
+    --accent: #f2c94c;
+    --accent-hi: #f9e3a0;
+    --accent-lo: #b8901f;
+    --accent-ink: #1e1a0e;
+    --paper: #edf1f3;
+    --sheet: #f6f5ef;
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #b9c3cb;
+    --row: #e3e8ef;
+    --tab: #c3cad4;
+    --pass: #3d7dff;
+    --fail: #ff5543;
+    --box: #4a3426;
+    --box-edge: #7a5531;
+    --plaque: #cf9d62;
+    --plaque-hi: #e0b47a;
+    --gold: #d4a72c;
+    --metal: #c3c8cf;
+    --metal-hi: #dde1e6;
+    --metal-lo: #9097a1;
+    --metal-tick: #5d6470;
+    --wall: #8c929b;
+    --wall-hi: #a0a6ae;
+    --floor: #5a5f69;
+    --base: #3b4049;
+    --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html { height: 100%; background: var(--tool); }
+  body {
+    height: 100%; margin: 0; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--bg); color: var(--panel-ink);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  }
+  button { cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) ---------- */
+  .t-hero          { font-family: var(--font-display); font-weight: 400; font-size: 120px; line-height: 1; }
+  .t-title         { font-family: var(--font-display); font-weight: 400; font-size: 64px;  line-height: 1; }
+  .t-heading       { font-family: var(--font-display); font-weight: 400; font-size: 46px;  line-height: 1.05; }
+  .t-label         { font-family: var(--font-display); font-weight: 400; font-size: 32px;  line-height: 1.1; }
+  .t-body          { font-family: var(--font-body);    font-weight: 400; font-size: 26px;  line-height: 1.35; }
+  .t-body-strong   { font-family: var(--font-body);    font-weight: 700; font-size: 26px;  line-height: 1.35; }
+  .t-caption       { font-family: var(--font-body);    font-weight: 400; font-size: 21px;  line-height: 1.3; }
+  .t-caption-strong { font-family: var(--font-body);   font-weight: 700; font-size: 21px;  line-height: 1.3; }
+  .t-tag           { font-family: var(--font-body);    font-weight: 700; font-size: 17px;  line-height: 1.1; }
+  .t-number        { font-family: var(--font-data);    font-weight: 400; font-size: 28px;  line-height: 1.15; }
+  .t-number-lg     { font-family: var(--font-data);    font-weight: 400; font-size: 44px;  line-height: 1; }
+  .t-code          { font-family: var(--font-data);    font-weight: 400; font-size: 21px;  line-height: 1.2; }
+  h1, b, small, kbd, button, dt, dd { font: inherit; }
+
+  /* ---------- 시안 도구 줄 (게임 화면 밖) ---------- */
+  .tool {
+    flex: none; display: grid; gap: 6px; padding-block: 8px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: var(--tool); border-bottom: 2px solid var(--line);
+    font-family: var(--font-body); font-size: 13px; line-height: 1.4; color: var(--panel-ink);
+  }
+  .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+  .tool-name { font-family: var(--font-data); font-size: 14px; color: var(--accent); white-space: nowrap; }
+  .seg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .seg > span { color: var(--muted); margin-right: 2px; white-space: nowrap; }
+  .seg button {
+    padding: 5px 10px; border: 2px solid var(--line); background: var(--panel-2); color: var(--panel-ink);
+    font-family: var(--font-body); font-size: 13px; line-height: 1.3; white-space: nowrap;
+  }
+  .seg button:hover { background: #323a49; }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .seg button kbd { font-family: var(--font-data); margin-right: 5px; }
+  .tool-desc { margin: 0; color: var(--muted); max-width: 150ch; text-wrap: pretty; }
+  .tool-desc b { color: var(--panel-ink); font-weight: 700; }
+  @media (max-height: 540px) { .tool-desc { display: none; } .tool { padding-block: 5px; } .seg button { padding: 3px 8px; } }
+
+  /* ---------- 게임 판: 1920×1080 을 남은 칸에 맞춰 키운다 ---------- */
+  #view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; background: var(--bg); }
+  .frame { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; background: var(--bg); word-break: keep-all; }
+  html[data-shot] .tool { display: none; }
+  html[data-shot] #view { flex: none; width: 1920px; height: 1080px; }
+  html[data-shot] *, html[data-shot] *::before, html[data-shot] *::after { animation: none !important; transition: none !important; }
+
+  /* 방 배경 (소품 없는 실험실 벽 · 노란 띠 · 바닥) */
+  .room {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(var(--wall-hi) 0 0) 0 92px / 100% 10px no-repeat,
+      linear-gradient(var(--base) 0 0) 0 768px / 100% 14px no-repeat,
+      linear-gradient(var(--gold) 0 0) 0 782px / 100% 20px no-repeat,
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.08) 0 6px, transparent 6px 54px) 0 802px / 100% 278px no-repeat,
+      linear-gradient(var(--floor) 0 0) 0 802px / 100% 278px no-repeat,
+      var(--wall);
+  }
+  .room::before {
+    content: ""; position: absolute; left: 252px; top: 252px; width: 216px; height: 216px; border: 6px solid #7d838c;
+    background: radial-gradient(circle, #7d838c 0 3px, transparent 4px) 0 0 / 24px 24px, #9ba1aa;
+  }
+  .room::after { content: ""; position: absolute; left: 1740px; top: 250px; width: 120px; height: 220px; border: 6px solid #6f757e; background: #9aa0a8; }
+  .dim { position: absolute; inset: 0; background: rgb(20 24 33 / var(--dim, 0)); }
+  .frame[data-screen="s03"] .dim { --dim: 0.72; }
+  .frame[data-screen="p03"] .dim { --dim: 0.42; }
+  .scr { position: absolute; inset: 0; }
+  .frame[data-len="long"] .short-only, .frame[data-len="short"] .long-only { display: none !important; }
+
+  /* ---------- A4 세로 상자 (하루 정산 · 판정서) ---------- */
+  .box {
+    position: absolute; left: 580px; top: 28px; width: 760px; height: 1024px; box-sizing: border-box; padding: 54px 20px 20px; display: flex;
+    background:
+      linear-gradient(var(--gold), var(--gold)) left 14px top 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 14px top 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) left 14px bottom 14px / 12px 12px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right 14px bottom 14px / 12px 12px no-repeat,
+      var(--box);
+    border: 6px solid var(--line); box-shadow: inset 0 0 0 6px var(--box-edge), 12px 12px 0 var(--line);
+  }
+  .plaque {
+    position: absolute; left: 50%; top: -30px; transform: translateX(-50%); z-index: 1; padding: 12px 44px 9px; white-space: nowrap;
+    background: var(--plaque); color: var(--ink); border: 5px solid var(--line); box-shadow: inset 0 4px 0 var(--plaque-hi), inset 0 -4px 0 var(--box-edge), 0 6px 0 var(--line);
+  }
+  .paper {
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+    padding: 20px 24px 22px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
+  }
+  /* 넘겨 읽는 칸: 브라우저 막대는 숨기고(overflow: hidden) 끌기 · 휠 · 키를 스크립트가 받는다 — 게임과 같은 조작 */
+  .vp {
+    position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; overscroll-behavior: contain; touch-action: none; cursor: grab;
+    display: flex; flex-direction: column; gap: 12px; margin: 0 -24px; padding: 2px 24px 6px;
+  }
+  .vp.grab { cursor: grabbing; }
+  .vp > * { flex: none; }
+  .foot { flex: none; display: grid; gap: 10px; padding-top: 12px; border-top: 4px solid var(--paper-ink); }
+  .secbar {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 -24px; padding: 7px 24px 6px;
+    background: var(--box-edge); color: var(--paper); border-block: 4px solid var(--line);
+  }
+  .secbar small { color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .head h1 { margin: 0; }
+  .head-meta { display: grid; justify-items: end; gap: 6px; text-align: right; }
+  .kicker, .docno { color: var(--paper-muted); white-space: nowrap; }
+  .sheet-btn {
+    width: 100%; height: 84px; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink);
+    box-shadow: 0 7px 0 var(--line); display: flex; align-items: center; justify-content: center; gap: 14px;
+  }
+  .sheet-btn:hover { background: var(--accent); color: var(--accent-ink); }
+  .sheet-btn:active { transform: translateY(7px); box-shadow: none; }
+  .sheet-btn kbd { color: var(--muted); }
+  .sheet-btn:hover kbd { color: var(--accent-ink); }
+  .up { color: var(--pass); }
+  .down { color: var(--fail); }
+  .tag { padding: 6px 10px 4px; border: 4px solid currentColor; white-space: nowrap; }
+  .tag.pass { color: var(--pass); }
+  .tag.fail { color: var(--fail); }
+  .pips { display: flex; align-items: center; gap: 6px; height: 44px; }
+  .pip { width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--muted); }
+  .pip.on { background: var(--fail); border-color: var(--fail); }
+  .pips small { margin-left: 4px; color: var(--fail); }
+
+  /* 하루 정산 */
+  .eval { margin: 0 2px; padding: 16px 20px 14px; display: grid; gap: 12px; background: var(--panel); color: var(--panel-ink); border: 4px solid var(--line); }
+  .ev-grid { display: grid; grid-template-columns: 1fr 1fr 1.15fr 1.3fr; gap: 8px; }
+  .ev-grid > div { display: grid; gap: 6px; align-content: start; }
+  .ev-grid .mut, .eval p { color: var(--muted); }
+  .eval p { margin: 0; }
+  .eval p b { color: var(--panel-ink); }
+  .acc { color: var(--accent); }
+  .acc small { margin-left: 2px; color: var(--muted); }
+  .meter { height: 26px; background: var(--panel-2); border: 4px solid var(--line); }
+  .meter i { display: block; height: 100%; width: 18%; background: var(--accent); }
+  .record { list-style: none; margin: 0; padding: 0; display: grid; }
+  .record li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 72px; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 4px dotted var(--rule); }
+  .record .n { color: var(--paper-muted); }
+  .record .sc { text-align: right; }
+  .money { margin: 0; display: grid; }
+  .money div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 4px dotted var(--rule); }
+  .money .nb { border-bottom: 0; }
+  .money .sum { margin-top: 4px; padding-top: 12px; border-top: 4px solid var(--paper-ink); border-bottom: 0; }
+  .money dd { margin: 0; white-space: nowrap; }
+
+  /* 판정서 */
+  .vhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; }
+  .vrows { margin: 0; flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; padding-top: 30px; }
+  .vrows div { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: baseline; padding: 6px 0; border-bottom: 4px dotted var(--rule); }
+  .vrows dt { color: var(--paper-muted); }
+  .vrows dd { margin: 0; }
+  .vside { flex: none; display: grid; justify-items: end; gap: 4px; }
+  .vstamp { margin: 10px 8px 4px 0; padding: 8px 18px 6px; border: 6px solid currentColor; transform: rotate(-6deg); }
+  .vstamp.pass { color: var(--pass); background: color-mix(in srgb, var(--pass) 10%, var(--paper)); }
+  .vstamp.fail { color: var(--fail); background: color-mix(in srgb, var(--fail) 9%, var(--paper)); }
+  .cells3 { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 4px solid var(--paper-ink); }
+  .cells3 div { display: grid; gap: 2px; padding: 9px 14px 10px; min-width: 0; }
+  .cells3 div + div { border-left: 4px dotted var(--rule); }
+  .cells3 dt { color: var(--paper-muted); }
+  .cells3 dd { margin: 0; white-space: nowrap; }
+  .reasons { list-style: none; margin: 0; padding: 0; display: grid; }
+  .reasons li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 8px 0; border-bottom: 4px dotted var(--rule); text-wrap: pretty; }
+  .policy { margin: 0; padding: 12px 18px 14px; border: 4px solid var(--paper-ink); background: color-mix(in srgb, var(--rule) 35%, var(--paper)); text-wrap: pretty; }
+  .policy b { display: block; margin-bottom: 2px; color: var(--paper-muted); }
+
+  /* ---------- 업체 선정서 (세로 클립보드, 디자이너 4일차) ---------- */
+  .hud { position: absolute; top: 24px; display: flex; gap: 16px; }
+  .hud-l { left: 24px; }
+  .hud-r { right: 24px; }
+  .chip { box-sizing: border-box; height: 122px; padding: 14px 24px; display: grid; align-content: center; gap: 6px; background: var(--panel); color: var(--panel-ink); border: 6px solid var(--line); box-shadow: 0 6px 0 var(--line); }
+  .chip .mut { color: var(--muted); }
+  .chip.day { width: 182px; place-items: center; }
+  .chip.pause { width: 122px; display: flex; justify-content: center; align-items: center; gap: 16px; }
+  .chip.pause i { width: 16px; height: 48px; background: var(--panel-ink); }
+  .hud .pips { height: 44px; }
+  .hud .pip { width: 34px; height: 34px; border-color: var(--panel-ink); }
+  .clip {
+    position: absolute; left: 595px; top: 44px; width: 730px; height: 1028px; box-sizing: border-box;
+    background:
+      repeating-linear-gradient(90deg, var(--metal-tick) 0 3px, transparent 3px 12px) 40px calc(100% - 9px) / calc(100% - 80px) 10px no-repeat,
+      var(--metal);
+    border: 6px solid var(--line); box-shadow: inset 0 0 0 4px var(--metal-hi), inset 0 0 0 10px var(--metal-lo), 10px 10px 0 rgb(10 12 16 / 0.35);
+  }
+  .clip-ring { position: absolute; left: 330px; top: -40px; width: 64px; height: 58px; box-sizing: border-box; background: var(--metal); border: 6px solid var(--line); box-shadow: inset 0 0 0 4px var(--metal-hi); z-index: 3; }
+  .clip-ring::after { content: ""; position: absolute; left: 14px; top: 12px; width: 24px; height: 14px; background: var(--line); }
+  .clip-bar {
+    position: absolute; left: 206px; top: 14px; width: 306px; height: 96px; box-sizing: border-box; z-index: 2;
+    background: linear-gradient(var(--metal-hi) 0 0) 0 0 / 100% 22px no-repeat, var(--metal);
+    border: 6px solid var(--line); box-shadow: inset 0 -8px 0 var(--metal-lo), 0 8px 0 rgb(10 12 16 / 0.3);
+  }
+  .clip-bar::before { content: ""; position: absolute; left: 104px; top: 34px; width: 86px; height: 40px; background: #3d4450; border: 4px solid var(--line); box-shadow: inset 0 6px 0 #59616e; }
+  .clip-bar::after {
+    content: ""; position: absolute; top: 44px; left: 18px; right: 18px; height: 20px;
+    background: radial-gradient(circle, #4d5460 0 6px, var(--line) 7px 9px, transparent 10px) left center / 22px 20px no-repeat,
+                radial-gradient(circle, #4d5460 0 6px, var(--line) 7px 9px, transparent 10px) right center / 22px 20px no-repeat;
+  }
+  .sheet-under { position: absolute; left: 34px; top: 38px; right: 18px; bottom: 18px; background: #efc28f; border: 3px solid var(--line); }
+  .p2 {
+    position: absolute; left: 24px; top: 26px; right: 30px; bottom: 30px; display: flex; flex-direction: column; gap: 10px;
+    padding: 84px 22px 20px; background: var(--sheet); color: var(--paper-ink); border: 3px solid var(--line);
+  }
+  .p2-title { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .p2-title h1 { margin: 0; }
+  .p2-title span { color: var(--paper-muted); }
+  .p2-head { margin: 0; flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; border: 4px solid var(--line); }
+  .p2-head div { display: grid; gap: 2px; align-content: start; padding: 8px 12px 10px; min-width: 0; }
+  .p2-head div + div { border-left: 4px dotted var(--rule); }
+  .p2-head dt { color: var(--paper-muted); }
+  .p2-head dd { margin: 0; }
+  .nw { white-space: nowrap; }
+  #p02 .vp { margin: 0; padding: 0; gap: 0; }
+  #p02 .secbar { margin: 0; padding: 8px 16px 6px; border: 4px solid var(--line); border-bottom: 0; }
+  .p2-band { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--box-edge); color: var(--paper); border: 4px solid var(--line); }
+  .p2-band small { margin-left: 10px; color: color-mix(in srgb, var(--paper) 78%, var(--box-edge)); }
+  .p2-band .pick { padding: 8px 22px 6px; background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: inset 0 -4px 0 var(--accent-lo); }
+  .p2-rows { margin: 0; padding: 0 10px; background: var(--row); border: 4px solid var(--line); border-top: 0; }
+  .p2-rows div { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: baseline; padding: 7px 0 6px; border-bottom: 3px dotted var(--rule); }
+  .p2-rows div:last-child { border-bottom: 0; }
+  .p2-rows dt { color: var(--paper-muted); }
+  .p2-rows dd { margin: 0; white-space: nowrap; }
+  .checks { list-style: none; margin: 0; padding: 10px 14px 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 18px; border: 4px solid var(--line); }
+  .checks li { display: flex; align-items: center; gap: 10px; }
+  .checks li::before { content: ""; flex: none; width: 22px; height: 22px; box-sizing: border-box; border: 3px solid var(--paper-ink); }
+  .demo { display: grid; }
+  .demo p { margin: 0; padding: 10px 14px; color: var(--paper-muted); border: 4px solid var(--line); border-top: 0; background: repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--rule) 40%, transparent) 14px 18px); }
+  .p2-foot { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-bottom: 7px; }
+  .p2-foot .sheet-btn { flex-direction: column; gap: 0; }
+  .p2-foot .sheet-btn.y { background: var(--accent); color: var(--accent-ink); }
+  .tabs { position: absolute; left: 1325px; top: 160px; width: 336px; display: grid; gap: 14px; }
+  .tabs-cap { margin: 0 0 4px 22px; color: color-mix(in srgb, var(--panel-ink) 70%, var(--wall)); }
+  .tab { position: relative; height: 112px; box-sizing: border-box; padding: 12px 22px; display: grid; align-content: center; gap: 4px; background: var(--tab); color: var(--paper-ink); border: 6px solid var(--line); border-left: 0; box-shadow: 0 6px 0 var(--line); }
+  .tab.on { background: var(--sheet); }
+  .tab .stamp { position: absolute; right: 20px; top: 26px; padding: 4px 12px 2px; transform: rotate(-8deg); color: var(--pass); border: 4px solid currentColor; background: color-mix(in srgb, var(--pass) 10%, var(--sheet)); }
+
+  /* ---------- 스크롤 표시 (판 좌표, 스크립트가 자리를 잡는다) ---------- */
+  #ind { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+  #ind > * { position: absolute; pointer-events: auto; box-sizing: border-box; }
+
+  /* A 창 밖 얇은 막대 */
+  .a-track { background: #2b313c; border: 3px solid var(--line); }
+  .a-track::before { content: ""; position: absolute; inset: -3px -17px; }
+  .a-thumb { position: absolute; left: 0; right: 0; background: var(--plaque); box-shadow: inset 3px 0 0 var(--plaque-hi), inset -3px 0 0 var(--box-edge); }
+  .a-thumb::before { content: ""; position: absolute; inset: -4px -20px; }
+  .a-thumb.held { background: var(--plaque-hi); }
+
+  /* B 끝 흐림 + 더 있어요 */
+  #ind .b-fade { pointer-events: none; opacity: 0; transition: opacity 0.18s; }
+  .b-fade.top { background: linear-gradient(var(--fade), transparent); }
+  .b-fade.bot { background: linear-gradient(transparent, var(--fade) 78%); }
+  .b-fade.on { opacity: 1; }
+  .b-more {
+    transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 18px 5px;
+    background: var(--paper-ink); color: var(--paper); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line);
+    opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0.18s;
+  }
+  .b-more::after { content: ""; position: absolute; inset: -14px -10px; }
+  .b-more.on { opacity: 1; visibility: visible; animation: bob 1.2s steps(2, jump-none) infinite; }
+  .b-more i { width: 16px; height: 10px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  @keyframes bob { 50% { transform: translate(-50%, 5px); } }
+
+  /* C 틀 눈금 */
+  .c-strip.on-box { background: color-mix(in srgb, var(--box) 70%, var(--line)); }
+  .c-strip.on-clip { background: var(--metal-lo); border: 2px solid var(--line); }
+  .c-tick { position: absolute; left: 0; width: 7px; height: 3px; pointer-events: none; }
+  .c-strip.on-box .c-tick { background: var(--gold); }
+  .c-strip.on-clip .c-tick { background: var(--line); }
+  .c-tick.major { width: 100%; height: 4px; }
+  .c-strip.on-box .c-tick.major { background: var(--plaque-hi); }
+  .c-win { border: 4px solid var(--accent); background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: 0 0 0 3px var(--line); }
+  .c-win::before { content: ""; position: absolute; inset: -6px -18px; }
+  .c-win.held { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  /* D 넘김 단추 */
+  .d-btn { display: grid; place-items: center; padding: 0; border: 5px solid var(--line); background: var(--panel); color: var(--panel-ink); box-shadow: 0 7px 0 var(--line); }
+  .d-btn::before { content: ""; width: 30px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .d-btn.dn::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .d-btn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+  .d-btn.held:not(:disabled) { transform: translateY(7px); box-shadow: none; background: var(--accent); color: var(--accent-ink); }
+  .d-btn:disabled { cursor: default; transform: translateY(7px); box-shadow: none; background: #3a404c; color: #5d6672; }
+  .d-dots { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .d-dot { width: 26px; height: 26px; padding: 0; border: 5px solid var(--line); background: var(--panel-2); box-shadow: 0 4px 0 var(--line); }
+  .d-dot.on { background: var(--accent); }
+
+  /* E 도트 막대 (1도트 = 6px) */
+  .e-track {
+    border: 6px solid var(--line); background: var(--line);
+    clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
+  }
+  .e-track::before { content: ""; position: absolute; left: 0; right: 0; top: 42px; bottom: 42px; background: #2a303b; box-shadow: inset 6px 0 0 #222832; }
+  .e-cap { position: absolute; left: 0; right: 0; height: 36px; padding: 0; border: 0; display: grid; place-items: center; background: var(--panel-2); color: var(--muted); }
+  .e-cap.up { top: 0; }
+  .e-cap.dn { bottom: 0; }
+  .e-cap::before { content: ""; width: 18px; height: 12px; background: currentColor; clip-path: polygon(33.3% 0, 66.6% 0, 66.6% 50%, 100% 50%, 100% 100%, 0 100%, 0 50%, 33.3% 50%); }
+  .e-cap.dn::before { transform: scaleY(-1); }
+  .e-cap:hover, .e-cap:active { color: var(--accent); }
+  .e-thumb {
+    position: absolute; left: 0; right: 0; background: var(--accent);
+    box-shadow: inset 0 6px 0 var(--accent-hi), inset 0 -6px 0 var(--accent-lo), inset -6px 0 0 color-mix(in srgb, var(--accent-lo) 60%, var(--accent));
+  }
+  .e-thumb::before { content: ""; position: absolute; inset: -6px -12px; }
+  .e-thumb::after { content: ""; position: absolute; left: 9px; right: 9px; top: 50%; height: 18px; transform: translateY(-50%); background: repeating-linear-gradient(var(--accent-lo) 0 3px, transparent 3px 7.5px); }
+  .e-thumb.held { filter: brightness(1.08); }
+
+  @media (prefers-reduced-motion: reduce) { .b-more.on { animation: none; } .b-fade, .b-more { transition: none; } }
+</style>
+
+<header class="tool" id="tool">
+  <div class="tool-row">
+    <span class="tool-name">UI 스크롤 초안</span>
+    <div class="seg" id="segDraft"><span>안</span></div>
+    <div class="seg" id="segScreen"><span>화면</span></div>
+    <div class="seg" id="segLen"><span>내용</span></div>
+  </div>
+  <p class="tool-desc" id="desc"></p>
+</header>
+
+<main id="view">
+  <div class="frame" id="frame" data-screen="s03" data-len="long">
+    <div class="room"></div>
+    <div class="dim"></div>
+
+    <!-- 하루 정산 (디자이너 11/14 확정 — 일차 · 직급 줄임, 스크롤 막대 창 밖) -->
+    <section class="scr" id="s03" aria-label="하루 정산">
+      <article class="box" aria-labelledby="s3Title">
+        <span class="plaque t-heading" id="s3Title">하루 정산</span>
+        <div class="paper">
+          <header class="head">
+            <h1 class="t-title">3일차</h1>
+            <div class="head-meta"><span class="kicker t-caption-strong">하루 정산서</span><span class="docno t-code">No. ST-2026-03</span></div>
+          </header>
+          <div class="vp" data-vp>
+            <div class="secbar t-label"><span>평가</span></div>
+            <div class="eval">
+              <div class="ev-grid">
+                <div><span class="mut t-caption">오늘</span><span class="acc t-number-lg">+20<small class="t-caption">점</small></span></div>
+                <div><span class="mut t-caption">누적</span><span class="acc t-number-lg">78<small class="t-caption">점</small></span></div>
+                <div><span class="mut t-caption">경고</span><span class="pips"><i class="pip on"></i><i class="pip"></i><i class="pip"></i><small class="t-caption-strong">+1</small></span></div>
+                <div><span class="mut t-caption">직급</span><span class="t-heading">서기관</span></div>
+              </div>
+              <div class="meter"><i></i></div>
+              <p class="t-caption">부이사관까지 <b class="t-caption-strong">37점</b></p>
+            </div>
+            <div class="secbar t-label"><span>처리 내역</span><small class="t-caption"><span class="long-only">3건</span><span class="short-only">1건</span></small></div>
+            <ol class="record">
+              <li><span class="n t-number">1</span><span class="t-body">레미콘 · 가람레미콘</span><span class="tag pass t-label">계약 체결</span><span class="sc up t-number">+15</span></li>
+              <li class="long-only"><span class="n t-number">2</span><span class="t-body">보도블록 · 다온블록</span><span class="tag pass t-label">계약 체결</span><span class="sc up t-number">+15</span></li>
+              <li class="long-only"><span class="n t-number">3</span><span class="t-body">목재 교구 보관함 · 숲결목공</span><span class="tag fail t-label">감사 지적</span><span class="sc down t-number">−10</span></li>
+            </ol>
+            <div class="secbar t-label"><span>수입 · 지출</span></div>
+            <dl class="money long-only">
+              <div><dt class="t-body">계약 수수료</dt><dd class="up t-number">+295,800원</dd></div>
+              <div><dt class="t-body">재공고 비용</dt><dd class="down t-number">−60,000원</dd></div>
+              <div class="nb"><dt class="t-body">사고 회수</dt><dd class="down t-number">−138,000원</dd></div>
+              <div class="sum"><dt class="t-body-strong">합계</dt><dd class="t-number">+97,800원</dd></div>
+              <div class="nb"><dt class="t-body">보유 수수료</dt><dd class="t-number">412,600원</dd></div>
+            </dl>
+            <dl class="money short-only">
+              <div class="nb"><dt class="t-body">계약 수수료</dt><dd class="up t-number">+126,000원</dd></div>
+              <div class="sum"><dt class="t-body-strong">합계</dt><dd class="t-number">+126,000원</dd></div>
+            </dl>
+          </div>
+          <div class="foot"><button class="sheet-btn t-body-strong" type="button">상점으로</button></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 판정서 (색은 디자이너 후보 A 갈색 — 고르는 중) -->
+    <section class="scr" id="p03" aria-label="판정서" hidden>
+      <article class="box" aria-labelledby="p3Title">
+        <span class="plaque t-heading" id="p3Title">판정서</span>
+        <div class="paper">
+          <header class="vhead">
+            <dl class="vrows">
+              <div><dt class="t-caption">품목</dt><dd class="t-body-strong"><span class="long-only">보도블록</span><span class="short-only">레미콘 · 25-24-150</span></dd></div>
+              <div><dt class="t-caption">업체</dt><dd class="t-body-strong"><span class="long-only">한결건자재</span><span class="short-only">가람레미콘</span></dd></div>
+            </dl>
+            <div class="vside">
+              <span class="docno t-code"><span class="long-only">No. QA-2026-3580</span><span class="short-only">No. QA-2026-1501</span></span>
+              <span class="t-body"><span class="long-only">금일 1/3건</span><span class="short-only">금일 1/2건</span></span>
+              <span class="vstamp fail t-heading long-only">감사 지적</span>
+              <span class="vstamp pass t-heading short-only">계약 체결</span>
+            </div>
+          </header>
+          <div class="vp" data-vp>
+            <div class="secbar t-label"><span>변화</span></div>
+            <dl class="cells3 long-only">
+              <div><dt class="t-caption">평가 점수</dt><dd class="down t-number">−10점</dd></div>
+              <div><dt class="t-caption">수수료</dt><dd class="down t-number">−195,000원</dd></div>
+              <div><dt class="t-caption">경고</dt><dd class="pips"><i class="pip on"></i><i class="pip on"></i><i class="pip on"></i></dd></div>
+            </dl>
+            <dl class="cells3 short-only">
+              <div><dt class="t-caption">평가 점수</dt><dd class="up t-number">+10점</dd></div>
+              <div><dt class="t-caption">수수료</dt><dd class="up t-number">+99,400원</dd></div>
+              <div><dt class="t-caption">경고</dt><dd class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i></dd></div>
+            </dl>
+            <div class="secbar t-label"><span>이유</span></div>
+            <ul class="reasons long-only">
+              <li><span class="t-body">함정 업체 선정 · 중대재해 이력</span><span class="down t-number">−10</span></li>
+              <li><span class="t-body">시료도 합격기준 미달</span></li>
+              <li><span class="t-body">적격 최저가 업체 · 다온블록 35,919,000원</span></li>
+            </ul>
+            <ul class="reasons short-only">
+              <li><span class="t-body">시료가 합격기준 통과</span><span class="up t-number">+10</span></li>
+              <li><span class="t-body">더 싼 적격 업체 · 한빛콘크리트 24,829,000원</span></li>
+            </ul>
+            <p class="policy t-body long-only"><b class="t-caption-strong">조달청에서는 · 중대재해 이력</b>조달청 2026년 업무계획에 따라 중대재해가 난 기업은 적격심사에서 감점되고 나라장터 쇼핑몰 등록에서도 배제돼요. 쇼핑몰 등록업체가 제조·납품·설치 과정에서 사망 사고를 내면 즉시 판매중지돼요.</p>
+            <p class="policy t-body short-only"><b class="t-caption-strong">조달청에서는</b>조달청은 납품 전에 품질을 점검해요. 2026년 업무계획에서는 품질점검 대상을 단가계약 물품 전체(1,570개 품명)로 넓히기로 했어요.</p>
+          </div>
+          <div class="foot"><button class="sheet-btn t-body-strong" type="button"><span class="long-only">인사위원회로</span><span class="short-only">다음</span><kbd class="t-code">Enter</kbd></button></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- 업체 선정서 (디자이너 11/14 확정 — 4일차, 함정 네 줄) -->
+    <section class="scr" id="p02" aria-label="업체 선정서" hidden>
+      <div class="hud hud-l">
+        <div class="chip"><span class="mut t-caption">남은 시험</span><span class="acc t-number-lg">2/2회</span></div>
+        <div class="chip"><span class="mut t-caption">경고</span><span class="pips"><i class="pip"></i><i class="pip"></i><i class="pip"></i></span></div>
+      </div>
+      <div class="hud hud-r">
+        <div class="chip day t-heading">4일차</div>
+        <div class="chip pause" aria-label="일시정지"><i></i><i></i></div>
+      </div>
+      <div class="clip">
+        <div class="clip-ring"></div>
+        <div class="clip-bar"></div>
+        <div class="sheet-under"></div>
+        <div class="paper p2">
+          <header class="p2-title"><h1 class="t-heading">업체 선정서</h1><span class="t-body">금일 1/2건</span></header>
+          <dl class="p2-head">
+            <div><dt class="t-caption">품명·규격</dt><dd class="t-body-strong">레미콘 · <span class="nw">25-24-150</span></dd></div>
+            <div><dt class="t-caption">예정가격</dt><dd class="t-number">27,600,000원</dd></div>
+            <div><dt class="t-caption">합격기준</dt><dd class="t-body-strong">압축강도 24 MPa 이상</dd></div>
+          </dl>
+          <div class="vp" data-vp>
+            <div class="p2-band"><span><b class="t-label">가람레미콘</b><small class="t-number">1/3</small></span><span class="pick t-body-strong">선정한 업체</span></div>
+            <dl class="p2-rows">
+              <div><dt class="t-caption">입찰가 · 예정가격 대비</dt><dd class="t-number">24,862,000원 90.1%</dd></div>
+              <div><dt class="t-caption">제시 성능</dt><dd class="t-number">27.2 MPa</dd></div>
+              <div><dt class="t-caption">생산 방식</dt><dd class="t-body">직접생산 (자체 공장)</dd></div>
+              <div><dt class="t-caption">중대재해</dt><dd class="t-body">없음</dd></div>
+              <div><dt class="t-caption">납품 실적</dt><dd class="t-number">16건</dd></div>
+              <div><dt class="t-caption">입찰한 컴퓨터</dt><dd class="t-number">PC-8C61</dd></div>
+            </dl>
+            <div class="secbar t-label"><span>함정 체크리스트</span><small class="t-caption">4일차까지</small></div>
+            <ul class="checks t-body">
+              <li>입찰가 84.2% 미만</li><li>직접생산 미확인</li><li>중대재해 이력</li><li>같은 컴퓨터 (담합)</li>
+            </ul>
+            <div class="demo long-only">
+              <div class="secbar t-label"><span>예시 칸</span><small class="t-caption">넘김을 보이려고 붙였어요 · 게임에 없는 칸</small></div>
+              <p class="t-body">예시 줄 1</p>
+              <p class="t-body">예시 줄 2</p>
+              <p class="t-body">예시 줄 3</p>
+            </div>
+          </div>
+          <div class="p2-foot">
+            <button class="sheet-btn y" type="button"><span class="t-body-strong">시험하기</span><span class="t-caption-strong">남은 시험 −1</span></button>
+            <button class="sheet-btn t-body-strong" type="button">시험 없이 승인</button>
+            <button class="sheet-btn t-body-strong" type="button">닫기</button>
+          </div>
+        </div>
+      </div>
+      <div class="tabs">
+        <p class="tabs-cap t-caption">세 업체 한눈에 · 예정가격 대비</p>
+        <div class="tab on"><b class="t-body-strong">가람레미콘</b><span class="t-number">90.1%</span><span class="stamp t-label">선정</span></div>
+        <div class="tab"><b class="t-body-strong">누리건자재</b><span class="t-number">92.7%</span></div>
+        <div class="tab"><b class="t-body-strong">한빛콘크리트</b><span class="t-number">90.0%</span></div>
+      </div>
+    </section>
+
+    <div id="ind"></div>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const qs = new URLSearchParams(location.search);
+  const SHOT = qs.get('shot');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const WHEEL = 72;   // 휠 한 칸 · ↑↓ 한 번 (Screens S02~S06 공통의 초기값)
+
+  const DRAFTS = {
+    A: { name: '창 밖 얇은 막대', desc: '디자이너 확정안(하루 정산)의 꼴이에요. 상자 바깥에 얇은 막대가 넘겨 읽는 칸 높이만큼 서고, 넘길 것이 있을 때만 보여요. 막대가 얇아 손가락은 주로 내용을 끌어요(막대 둘레 48px 은 눌려요). 업체 선정서는 오른쪽에 색인 탭이 있어 왼쪽 밖에 둬요.' },
+    B: { name: '끝 흐림', desc: '막대가 없어요. 아래 끝이 종이색으로 흐려지고 "더 있어요" 표시가 떠요. 끝까지 내리면 둘 다 사라지고, 내려가 있으면 위 끝도 흐려져요. 표시를 누르면 한 화면 내려가요. 종이 재질(T-059)이 정해지면 흐림 색을 그 재질에 맞춰야 해요.' },
+    C: { name: '틀 눈금', desc: '상자 갈색 틀(업체 선정서는 클립보드 금속 테)에 자 눈금을 새겼어요. 노란 테가 지금 보이는 범위, 긴 눈금은 칸 띠가 시작하는 곳이에요. 노란 테를 끌거나 눈금을 눌러도 넘어가요. 창 밖에 새 물건이 생기지 않아요.' },
+    D: { name: '넘김 단추', desc: '상자 바깥에 ▲▼ 단추(72px)가 있어요. 누르면 다음 칸 띠로, 누르고 있으면 계속 넘어가요. 단추 사이 네모는 칸 띠 수와 지금 칸이고, 누르면 그 칸으로 가요. 끝에 닿으면 그쪽 단추가 꺼져요.' },
+    E: { name: '도트 막대', desc: '게임 도트(1도트 = 6px) 그림체의 굵은 막대와 노란 손잡이예요. 손잡이는 1도트씩 걸리며 움직이고, 손가락으로 바로 잡을 만큼 굵어요(36px). 위아래 화살표 칸을 누르면 한 줄(72px)씩 넘어가요.' },
+  };
+  const COMMON = '모든 안: 내용을 마우스 · 손가락으로 끌기(놓으면 미끄러짐) · 휠 한 칸 72px · ↑↓ · PageUp/PageDown · Home/End';
+  const SCREENS = {
+    s03: { name: '하루 정산', side: 'right', frame: '.box', strip: 'box', fade: 'var(--paper)' },
+    p03: { name: '판정서', side: 'right', frame: '.box', strip: 'box', fade: 'var(--paper)' },
+    p02: { name: '업체 선정서', side: 'left', frame: '.clip', strip: 'clip', fade: 'var(--sheet)' },
+  };
+  const LENS = { long: '넘김 있음', short: '넘김 없음' };
+  const pick = (v, map, d) => (v && Object.prototype.hasOwnProperty.call(map, v) ? v : d);
+  const S = {
+    draft: pick((qs.get('draft') || '').toUpperCase(), DRAFTS, 'A'),
+    screen: pick(SHOT || qs.get('screen'), SCREENS, 's03'),
+    len: pick(qs.get('len'), LENS, 'long'),
+  };
+  if (!SHOT && !qs.has('draft')) {
+    try { const saved = JSON.parse(localStorage.getItem('scroll-drafts') || 'null'); if (saved) { S.draft = pick(saved.draft, DRAFTS, S.draft); S.screen = pick(saved.screen, SCREENS, S.screen); S.len = pick(saved.len, LENS, S.len); } } catch (e) { /* 저장소 없음 */ }
+  }
+  if (SHOT) document.documentElement.dataset.shot = '1';
+
+  const view = document.getElementById('view');
+  const frame = document.getElementById('frame');
+  const ind = document.getElementById('ind');
+  let scale = 1;
+
+  /* ---------- 넘겨 읽는 칸 (화면마다 하나) ---------- */
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function makeScroller(vp) {
+    const sc = { vp, raf: 0, target: null };
+    sc.max = () => Math.max(0, vp.scrollHeight - vp.clientHeight);
+    sc.stop = () => { cancelAnimationFrame(sc.raf); sc.raf = 0; sc.target = null; };
+    sc.set = (p) => { vp.scrollTop = clamp(p, 0, sc.max()); };
+    sc.to = (p) => {
+      p = clamp(p, 0, sc.max());
+      const from = vp.scrollTop;
+      cancelAnimationFrame(sc.raf);
+      if (Math.abs(p - from) < 0.5) { sc.raf = 0; sc.target = null; return; }
+      sc.target = p;
+      const t0 = performance.now(), dur = reduce ? 0 : 220;
+      const tick = (now) => {
+        const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+        vp.scrollTop = from + (p - from) * (1 - Math.pow(1 - k, 3));
+        if (k < 1) sc.raf = requestAnimationFrame(tick); else { sc.raf = 0; sc.target = null; }
+      };
+      sc.raf = requestAnimationFrame(tick);
+    };
+    sc.by = (d) => sc.to((sc.target ?? vp.scrollTop) + d);
+    sc.fling = (v) => {   // v: 판 px / ms
+      if (reduce || Math.abs(v) < 0.05) return;
+      let pos = vp.scrollTop, last = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(32, now - last); last = now;
+        pos = clamp(pos + v * dt, 0, sc.max()); vp.scrollTop = pos;
+        v *= Math.pow(0.94, dt / 16);
+        if (Math.abs(v) < 0.02 || pos <= 0 || pos >= sc.max()) { sc.raf = 0; return; }
+        sc.raf = requestAnimationFrame(tick);
+      };
+      sc.raf = requestAnimationFrame(tick);
+    };
+    // 내용 끌기: 마우스 · 손가락 같은 코드
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      sc.stop();
+      const id = e.pointerId, y0 = e.clientY, p0 = vp.scrollTop, pts = [[e.timeStamp, e.clientY]];
+      vp.setPointerCapture(id); vp.classList.add('grab');
+      const mv = (ev) => { if (ev.pointerId !== id) return; sc.set(p0 - (ev.clientY - y0) / scale); pts.push([ev.timeStamp, ev.clientY]); if (pts.length > 8) pts.shift(); };
+      const up = (ev) => {
+        if (ev.pointerId !== id) return;
+        vp.removeEventListener('pointermove', mv); vp.removeEventListener('pointerup', up); vp.removeEventListener('pointercancel', up);
+        vp.classList.remove('grab');
+        const recent = pts.filter((p) => ev.timeStamp - p[0] < 110);
+        if (ev.type === 'pointerup' && recent.length >= 2) {
+          const a = recent[0], b = recent[recent.length - 1], dt = b[0] - a[0];
+          if (dt > 0) sc.fling(-(b[1] - a[1]) / scale / dt);
+        }
+      };
+      vp.addEventListener('pointermove', mv); vp.addEventListener('pointerup', up); vp.addEventListener('pointercancel', up);
+    });
+    vp.addEventListener('scroll', () => { if (cur() === sc) update(); });
+    return sc;
+  }
+  const secs = {}, scrollers = {};
+  for (const id of Object.keys(SCREENS)) {
+    secs[id] = document.getElementById(id);
+    scrollers[id] = makeScroller(secs[id].querySelector('[data-vp]'));
+  }
+  const cur = () => scrollers[S.screen];
+  // 칸 띠(넘겨 읽는 칸 안의 갈색 띠)가 시작하는 자리
+  const sectionTops = (sc = cur()) => [...sc.vp.querySelectorAll('.secbar, .p2-band')]
+    .filter((n) => n.offsetParent !== null).map((n) => Math.max(0, n.offsetTop - 2));
+  const sectionName = (sc = cur()) => [...sc.vp.querySelectorAll('.secbar, .p2-band')]
+    .filter((n) => n.offsetParent !== null).map((n) => (n.querySelector('span, b') || n).textContent.trim());
+
+  /* ---------- 스크롤 표시 다섯 안 ---------- */
+  function el(cls, css, parent = ind, tag = 'div') {
+    const n = document.createElement(tag);
+    n.className = cls;
+    for (const [k, v] of Object.entries(css || {})) n.style[k] = typeof v === 'number' ? v + 'px' : v;
+    if (tag === 'button') n.type = 'button';
+    parent.append(n);
+    return n;
+  }
+  function rectOf(n) {
+    const r = n.getBoundingClientRect(), f = frame.getBoundingClientRect();
+    return { x: (r.left - f.left) / scale, y: (r.top - f.top) / scale, w: r.width / scale, h: r.height / scale };
+  }
+  // 손잡이 끌기: 손잡이가 움직일 수 있는 길이(range)만큼이 내용 끝까지
+  function dragHandle(handle, range) {
+    handle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation(); e.preventDefault();
+      const sc = cur(); sc.stop();
+      handle.setPointerCapture(e.pointerId); handle.classList.add('held');
+      const y0 = e.clientY, p0 = sc.vp.scrollTop, k = sc.max() / Math.max(1, range());
+      const mv = (ev) => sc.set(p0 + ((ev.clientY - y0) / scale) * k);
+      const up = () => { handle.classList.remove('held'); handle.removeEventListener('pointermove', mv); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); };
+      handle.addEventListener('pointermove', mv); handle.addEventListener('pointerup', up); handle.addEventListener('pointercancel', up);
+    });
+  }
+  // 막대(A · E): 길이 L 안에서 손잡이 크기 = 보이는 비율, 막대를 누르면 한 화면
+  function bar(track, thumb, { min, pad, snap }) {
+    let L = 0, th = 0;
+    dragHandle(thumb, () => L - th);
+    track.addEventListener('pointerdown', (e) => {
+      if (e.target !== track) return;
+      const r = thumb.getBoundingClientRect(), sc = cur();
+      sc.by((e.clientY < r.top ? -1 : 1) * sc.vp.clientHeight * 0.85);
+    });
+    return {
+      update(p, m, view, total) {
+        L = track.clientHeight - pad * 2;
+        th = Math.max(min, Math.round((L * view) / total));
+        let y = ((L - th) * p) / m;
+        if (snap) { th = Math.round(th / snap) * snap; y = Math.round(y / snap) * snap; }
+        thumb.style.top = pad + y + 'px'; thumb.style.height = th + 'px';
+      },
+    };
+  }
+  const outside = (c, gap, w) => (c.side === 'right' ? c.box.x + c.box.w + gap : c.box.x - gap - w);
+
+  const BUILD = {
+    A(c) {
+      const track = el('a-track', { left: outside(c, 18, 14), top: c.vp.y, width: 14, height: c.vp.h });
+      return bar(track, el('a-thumb', {}, track), { min: 56, pad: 0, snap: 0 });
+    },
+    B(c) {
+      const top = el('b-fade top', { left: c.vp.x, top: c.vp.y, width: c.vp.w, height: 56 });
+      const bot = el('b-fade bot', { left: c.vp.x, top: c.vp.y + c.vp.h - 120, width: c.vp.w, height: 120 });
+      top.style.setProperty('--fade', c.scr.fade); bot.style.setProperty('--fade', c.scr.fade);
+      const more = el('b-more t-caption-strong', { left: c.vp.x + c.vp.w / 2, top: c.vp.y + c.vp.h - 58 }, ind, 'button');
+      more.innerHTML = '<i></i>더 있어요';
+      more.addEventListener('click', () => cur().by(cur().vp.clientHeight * 0.8));
+      return {
+        update(p, m) { const end = p >= m - 1; top.classList.toggle('on', p > 1); bot.classList.toggle('on', !end); more.classList.toggle('on', !end); },
+      };
+    },
+    C(c) {
+      const sx = c.scr.strip === 'box' ? c.paper.x + c.paper.w + 3 : c.box.x + 8;
+      const strip = el('c-strip on-' + c.scr.strip, { left: sx, top: c.vp.y, width: 14, height: c.vp.h });
+      const win = el('c-win', { left: sx - 5, width: 24 });
+      let wh = 0, builtFor = -1;
+      dragHandle(win, () => c.vp.h - wh);
+      strip.addEventListener('pointerdown', (e) => {
+        const r = win.getBoundingClientRect(), sc = cur();
+        sc.by((e.clientY < r.top ? -1 : 1) * sc.vp.clientHeight * 0.85);
+      });
+      return {
+        update(p, m, view, total) {
+          const k = c.vp.h / total;
+          if (total !== builtFor) {
+            builtFor = total; strip.replaceChildren();
+            for (let t = 48; t < total; t += 48) el('c-tick', { top: Math.round(t * k) - 1 }, strip);
+            sectionTops().forEach((t) => el('c-tick major', { top: Math.round(t * k) }, strip));
+          }
+          wh = Math.max(40, view * k);
+          win.style.top = c.vp.y + ((c.vp.h - wh) * p) / m + 'px'; win.style.height = wh + 'px';
+        },
+      };
+    },
+    D(c) {
+      const W = 72, x = outside(c, 22, W);
+      const up = el('d-btn up', { left: x, top: c.vp.y, width: W, height: W }, ind, 'button');
+      const dn = el('d-btn dn', { left: x, top: c.vp.y + c.vp.h - W - 7, width: W, height: W }, ind, 'button');
+      up.setAttribute('aria-label', '위 칸으로'); dn.setAttribute('aria-label', '아래 칸으로');
+      const dots = el('d-dots', { left: x, width: W, top: c.vp.y + W + 14, height: c.vp.h - W * 2 - 35 });
+      const tops = sectionTops(), names = sectionName();
+      const ds = tops.map((t, i) => {
+        const b = el('d-dot', {}, dots, 'button');
+        b.setAttribute('aria-label', names[i] + ' 칸으로'); b.title = names[i];
+        b.addEventListener('click', () => cur().to(t));
+        return b;
+      });
+      const step = (dir) => {
+        const sc = cur(), p = sc.target ?? sc.vp.scrollTop, h = sc.vp.clientHeight;
+        let t = dir > 0 ? tops.find((s) => s > p + 8) : [...tops].reverse().find((s) => s < p - 8);
+        if (t === undefined || Math.abs(t - p) > h * 0.9) t = p + dir * h * 0.8;
+        sc.to(t);
+      };
+      for (const [b, dir] of [[up, -1], [dn, 1]]) {
+        let timer = 0;
+        const end = () => { clearTimeout(timer); clearInterval(timer); timer = 0; b.classList.remove('held'); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); };
+        b.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || b.disabled) return;
+          e.preventDefault(); b.classList.add('held'); step(dir);
+          timer = setTimeout(() => { timer = setInterval(() => step(dir), 260); }, 380);
+          addEventListener('pointerup', end); addEventListener('pointercancel', end);
+        });
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); step(dir); } });
+      }
+      return {
+        update(p, m) {
+          up.disabled = p <= 1; dn.disabled = p >= m - 1;
+          let i = 0;
+          if (p >= m - 2) i = tops.length - 1; else tops.forEach((t, j) => { if (t <= p + 12) i = j; });
+          ds.forEach((d, j) => d.classList.toggle('on', j === i));
+        },
+      };
+    },
+    E(c) {
+      const track = el('e-track', { left: outside(c, 14, 48), top: c.vp.y, width: 48, height: c.vp.h });
+      const up = el('e-cap up', {}, track, 'button'), dn = el('e-cap dn', {}, track, 'button');
+      up.setAttribute('aria-label', '한 줄 위로'); dn.setAttribute('aria-label', '한 줄 아래로');
+      up.addEventListener('click', () => cur().by(-WHEEL)); dn.addEventListener('click', () => cur().by(WHEEL));
+      return bar(track, el('e-thumb', {}, track), { min: 60, pad: 42, snap: 6 });
+    },
+  };
+
+  let ui = null;
+  function build() {
+    ind.replaceChildren();
+    const sc = cur(), scr = SCREENS[S.screen], sec = secs[S.screen];
+    const c = { scr, side: scr.side, vp: rectOf(sc.vp), box: rectOf(sec.querySelector(scr.frame)), paper: rectOf(sec.querySelector('.paper')) };
+    ui = BUILD[S.draft](c);
+    update();
+  }
+  function update() {
+    const sc = cur(), m = sc.max();
+    ind.hidden = m < 2;   // 넘겨 읽을 것이 있을 때만
+    if (m >= 2 && ui) ui.update(sc.vp.scrollTop, m, sc.vp.clientHeight, sc.vp.scrollHeight);
+  }
+
+  /* ---------- 판 크기 · 도구 줄 ---------- */
+  function fit() {
+    if (SHOT) { scale = 1; frame.style.transform = 'none'; }
+    else {
+      const w = view.clientWidth, h = view.clientHeight;
+      scale = Math.min(w / 1920, h / 1080) || 1;
+      frame.style.transform = `translate(${(w - 1920 * scale) / 2}px, ${(h - 1080 * scale) / 2}px) scale(${scale})`;
+    }
+    build();
+  }
+  function seg(id, map, key, label) {
+    const box = document.getElementById(id);
+    return Object.entries(map).map(([k, v]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.k = k;
+      b.innerHTML = label ? label(k, v) : v.name || v;
+      b.addEventListener('click', () => { if (S[key] === k) return; S[key] = k; apply(key !== 'draft'); });
+      box.append(b);
+      return b;
+    });
+  }
+  const bDraft = seg('segDraft', DRAFTS, 'draft', (k, v) => `<kbd>${k}</kbd>${v.name}`);
+  const bScreen = seg('segScreen', SCREENS, 'screen');
+  const bLen = seg('segLen', LENS, 'len');
+  const desc = document.getElementById('desc');
+
+  function apply(resetScroll) {
+    frame.dataset.screen = S.screen; frame.dataset.len = S.len;
+    for (const [k, s] of Object.entries(secs)) s.hidden = k !== S.screen;
+    for (const [bs, key] of [[bDraft, 'draft'], [bScreen, 'screen'], [bLen, 'len']]) bs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === S[key])));
+    desc.innerHTML = `<b>${S.draft} ${DRAFTS[S.draft].name}</b> — ${DRAFTS[S.draft].desc}<br>${COMMON}`;
+    if (resetScroll) { cur().stop(); cur().set(0); }
+    try { localStorage.setItem('scroll-drafts', JSON.stringify(S)); } catch (e) { /* 저장소 없음 */ }
+    fit();
+  }
+
+  view.addEventListener('wheel', (e) => {
+    const sc = cur();
+    if (sc.max() < 2) return;
+    e.preventDefault();
+    let d = e.deltaY;
+    if (e.deltaMode === 1) d *= WHEEL / 3;
+    else if (e.deltaMode === 2) d *= sc.vp.clientHeight;
+    else if (Math.abs(d) >= 50) d = Math.sign(d) * WHEEL * Math.max(1, Math.round(Math.abs(d) / 100));
+    else { sc.stop(); sc.set(sc.vp.scrollTop + d / scale); return; }   // 트랙패드: 손가락 그대로
+    sc.by(d);
+  }, { passive: false });
+  addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const sc = cur(), h = sc.vp.clientHeight;
+    const map = { ArrowDown: WHEEL, ArrowUp: -WHEEL, PageDown: h * 0.85, PageUp: -h * 0.85 };
+    if (e.key === 'Home') sc.to(0);
+    else if (e.key === 'End') sc.to(sc.max());
+    else if (e.key in map) sc.by(map[e.key]);
+    else return;
+    e.preventDefault();
+  });
+  new ResizeObserver(() => fit()).observe(view);
+
+  apply(true);
+  document.fonts.ready.then(() => {
+    if (SHOT) { const pos = parseFloat(qs.get('pos')); if (pos > 0) cur().set(cur().max() * Math.min(1, pos)); }
+    fit();
+    document.documentElement.dataset.ready = '1';
+  });
+})();
+</script>
