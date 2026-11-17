@@ -206,6 +206,7 @@ namespace Jodal.PressLab.Room
         public void Enter()
         {
             if (round != game.Round) ResetRound();
+            ShowPreview();      // 앞서 고른 업체가 있으면 그 시료가 시험대에 있다 (T-063)
             walker.Place(DoorX, false);
             atEquip = false;
             test.Mood = null;
@@ -295,6 +296,16 @@ namespace Jodal.PressLab.Room
             if (!game.Lets(DayZero.Act.Pick)) { game.Nudge(); return; }
             round.Chosen = round.Vendors[i];
             FillClipboard();
+            ShowPreview();
+        }
+
+        // 고른 업체의 시료를 시험대에 올려 보여 준다 — 시험은 시작하지 않는다(시험 횟수 · 시작은 시험하기 뒤 StartTest).
+        // 시험을 한 번이라도 시작했으면(시료가 깨졌거나 시험 중) 지금 그대로 둔다 (11/17 사용자 "업체 선정하면 바로 물품 보이게" — 브레인 덧붙임 4, T-063)
+        void ShowPreview()
+        {
+            if (round == null || round.TestStarted) return;
+            test.Variant = variant;
+            test.Preview(round.Chosen != null ? spec : null);
         }
 
         // P02 "시험하기": 클립보드만 닫는다 — 직원은 걸어가지 않는다. 장비까지는 플레이어가 걸어가 누르고, 시험 횟수도 그때 준다.
@@ -317,6 +328,7 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Clipboard || round.Chosen == null) return;
             if (!game.Lets(DayZero.Act.Other)) { game.Nudge(); return; }
             ui.CloseClipboard();
+            test.Preview(null);     // 시험 없이 승인은 시료를 올리지 않던 그대로 (T-063)
             round.Tested = false;
             lastVerdict = Rules.Judge(round, false, false);
             game.Judge(lastVerdict);

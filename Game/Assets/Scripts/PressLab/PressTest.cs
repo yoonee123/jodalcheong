@@ -46,7 +46,9 @@ namespace Jodal.PressLab
         float ramTop = PressBay2D.RamRest, ramVel, afterSlam, leverP;
         bool slammed, firstContact, held, ended;
         float rate, turnAcc, turnAvg, spanAvg = 1f / 60, uiAng, roomAng, pacer, over, approach, overT, drift;
-        bool steady, drifted;      // steady: 이 시료로 초록 띠에 한 번 들었다 · drifted: 마지막 실패가 벗어남이다 (아니면 과부하)
+        bool steady, drifted;
+        bool previewed;     // 업체를 고른 순간 미리 올린 시료가 시험대에 있다 (Preview — T-063)
+        string previewKey;      // steady: 이 시료로 초록 띠에 한 번 들었다 · drifted: 마지막 실패가 벗어남이다 (아니면 과부하)
         float valveClick;                    // 밸브 딸깍까지 남은 바퀴 (소리 — SoundTable.ValveStep 마다)
         float redT;                          // 가압 속도가 빨강 칸에 이어서 있은 시간 (경고음)
         int lastEff;                         // 지난 프레임의 힘주기 단계 (오르면 직원 힘주는 소리)
@@ -100,10 +102,27 @@ namespace Jodal.PressLab
 
         public override void BeginTest(SampleSpec s, float actual) => Begin(s, actual);
 
+        public override void Preview(SampleSpec s)
+        {
+            if (Current != State.Idle) return;      // 시험 중 · 판정 뒤는 지금 그대로
+            if (s == null)
+            {
+                if (previewed) bay.RemoveSample();
+                previewed = false;
+                return;
+            }
+            if (previewed && bay.HasSample && previewKey == s.Key) return;     // 이미 올려 둔 그 시료 (다시 튀어나오지 않게)
+            bay.ClearDebris();
+            bay.SpawnSample(s.Key, Variant);        // 시험할 때와 같은 시료 모습 (보도블록 색도 같다)
+            previewed = true;
+            previewKey = s.Key;
+        }
+
         public override void Clear()
         {
             bay.RemoveSample();
             bay.ClearDebris();
+            previewed = false;
             spec = null;
             Load = 0; Passed = false; ended = false;
             rate = 0; turnAcc = 0; turnAvg = 0; over = 0; drift = 0; steady = false;
@@ -438,8 +457,13 @@ namespace Jodal.PressLab
         {
             ramTop = Mathf.Max(PressBay2D.RamRest, ramTop - 140 * dt);
             if (ramTop > PressBay2D.RamRest + 0.5f) return;
-            bay.ClearDebris();
-            bay.SpawnSample(spec.Key, Variant);     // 보도블록 색은 요청서마다 (LabRoom 이 정한다 — 다시 시험해도 같다)
+            // 업체를 고를 때 미리 올린 시료가 있으면 그대로 쓴다 (다시 튀어나오지 않게 — T-063)
+            if (!(previewed && bay.HasSample))
+            {
+                bay.ClearDebris();
+                bay.SpawnSample(spec.Key, Variant);     // 보도블록 색은 요청서마다 (LabRoom 이 정한다 — 다시 시험해도 같다)
+            }
+            previewed = false;
             Load = 0; Passed = false; slammed = false; firstContact = true; approach = 0; drift = 0; steady = false;
             Current = State.Ready;
             SampleReady?.Invoke();

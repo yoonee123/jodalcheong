@@ -83,12 +83,24 @@ namespace Jodal.PressLab
             actual = actualSeconds;
             phase = Phase.Loading;
             Status = "시료를 거는 중";
+            if (preview != null) pop = 1;      // 업체를 고를 때 이미 걸어 둔 방화복 — 다시 튀어나오지 않게 (T-063)
+            preview = null;
+        }
+
+        // 업체를 고른 순간 방화복을 걸어 보여 준다 (T-063). 시험 중 · 판정 뒤는 지금 그대로
+        SampleSpec preview;
+
+        public override void Preview(SampleSpec s)
+        {
+            if (spec != null) return;
+            preview = s;
         }
 
         public override void Clear()
         {
             ResetState();
             spec = null;
+            preview = null;
             phase = Phase.Idle;
         }
 
@@ -314,7 +326,7 @@ namespace Jodal.PressLab
             bay.BeginFrame();
             var testing = spec != null;
             var holding = testing && AtEquip && !Mood.HasValue && phase != Phase.Idle;
-            bay.DrawJacket(testing ? pop : 0);
+            bay.DrawJacket(testing ? pop : preview != null ? 1 : 0);
             if (testing && pop >= 1) bay.DrawSoot(hole, holeR, emberT > 0, flameT, motion);
             if (testing && phase == Phase.Ready && !ended)
             {
