@@ -53,12 +53,13 @@ namespace Jodal.PressLab.Room
         const float ActsGap = 12;                                           // 종이 아래 버튼 셋 사이
 
         // ---- 종이 갈아 끼우기 (11/06 사용자 결정: 효과 초안 1안을 고친 6안 "집게째 위로" · 40fps — 초안 아티팩트 "업체 장 넘김 효과") ----
-        // ① 집게 물림쇠가 2도트 들린다 ② 지금 종이가 점점 빨라지며 위로 빠지고 흐려진다 ③ 다음 종이가 위에서 내려와 천천히 자리를 잡는다 ④ 물림쇠가 닫히며 1도트 눌렸다 돌아온다.
-        // 집게(고리 · 가로대 · 물림쇠)는 늘 종이 위 — 종이가 집게 밑을 지나간다 (1안은 물림쇠만 위라 빠지는 종이가 고리 · 가로대를 덮었다, 사용자 "연결부가 보이는게 별로").
-        // 단계마다 (시간 초, 키 값 px — 위가 −). 시간은 사용자가 "두 배로" 뒤 "딱 그 중간으로" 맞춘 값 (모두 1.02초). 초당 40장만 그린다 (사용자 확정값)
+        // → 11/17 사용자 "업체선정서 종이 빠지는거 지금은 위로 빼는데 아티팩트에 아래로 빼는걸로 적용" (T-062): 같은 초안의 7안 "아래로 빼서 아래에서 넣기".
+        // ① 집게 물림쇠가 2도트 들린다 ② 지금 종이가 점점 빨라지며 아래로 빠지고 흐려진다 ③ 다음 종이가 아래에서 올라와 천천히 자리를 잡는다 ④ 물림쇠가 닫히며 1도트 눌렸다 돌아온다.
+        // 종이가 집게 쪽을 지나가지 않아 집게는 늘 그대로 보인다. 클립보드 판 밖으로 나간 종이는 가리지 않는다 (초안과 같다).
+        // 단계마다 (시간 초, 키 값 px — 아래가 +, 초안 CSS 좌표 그대로). 시간은 사용자가 "두 배로" 뒤 "딱 그 중간으로" 맞춘 값 (모두 1.02초). 초당 40장만 그린다 (사용자 확정값)
         const float SwapFps = 40;
         const float ClipUpTime = 0.18f, PaperOutTime = 0.33f, PaperInTime = 0.33f, ClipDownTime = 0.18f;
-        static readonly float[] ClipUpKeys = { 0, -6, -12 }, PaperOutKeys = { 0, -48, -150, -330 }, PaperInKeys = { -330, -300, -120, -24, 0 }, ClipDownKeys = { -12, 6, 0 };
+        static readonly float[] ClipUpKeys = { 0, -6, -12 }, PaperOutKeys = { 0, 48, 150, 330 }, PaperInKeys = { 330, 300, 120, 24, 0 }, ClipDownKeys = { -12, 6, 0 };
 
         // 함정 체크리스트 (Issue 순서). 그날까지 나온 것만 보인다 (Campaign.IssueDay). 짧은 말 두 단 — 디자이너 11/14 F_old_d4 (T-057)
         static readonly string[] TrapChecks = { "입찰가 84.2% 미만", "직접생산 미확인", "중대재해 이력", "같은 컴퓨터 (담합)" };
@@ -605,13 +606,13 @@ namespace Jodal.PressLab.Room
         {
             float clipY = 0, paperY = 0, alpha = 1;
             if (t < ClipUpTime) clipY = Keys(ClipUpKeys, EaseOut(t / ClipUpTime));                     // ① 집게가 들린다
-            else if ((t -= ClipUpTime) < PaperOutTime)                                                    // ② 지금 종이가 위로 빠진다
+            else if ((t -= ClipUpTime) < PaperOutTime)                                                    // ② 지금 종이가 아래로 빠진다
             {
                 clipY = ClipUpKeys[ClipUpKeys.Length - 1];
                 paperY = Keys(PaperOutKeys, EaseIn(t / PaperOutTime));
-                alpha = 1 - 0.5f * Mathf.Clamp01((-paperY - 150) / 180);
+                alpha = 1 - 0.5f * Mathf.Clamp01((Mathf.Abs(paperY) - 150) / 180);     // 150 px 부터 흐려져 끝에 0.5
             }
-            else if ((t -= PaperOutTime) < PaperInTime)                                                    // ③ 다음 종이가 내려와 자리를 잡는다
+            else if ((t -= PaperOutTime) < PaperInTime)                                                    // ③ 다음 종이가 아래에서 올라와 자리를 잡는다
             {
                 PutNext();
                 clipY = ClipUpKeys[ClipUpKeys.Length - 1];
