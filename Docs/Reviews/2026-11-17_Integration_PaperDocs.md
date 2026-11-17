@@ -106,7 +106,7 @@
 
 - 빌드: Windows exe(빌드 103.7 MB · ZIP 37.2 MB, 15초), 웹(빌드 19.2 MB · ZIP 18.7 MB, 439초, 빌드 대상은 Windows 로 되돌림) — `Game/Builds/`(git 밖)
 - 웹 빌드가 다시 쓴 `Game/ProjectSettings/*.asset` · `Game/Assets/Settings/Mobile_RPAsset.asset` 는 커밋하지 않았다(정한 대로)
-- 머지 뒤 메인 트리 `main`: 머지 뒤 에디터 확인은 11장 끝에 적는다
+- 머지 뒤: 메인 트리 `main` 을 `8c95df0` 로 당기고 에디터에서 씬을 다시 열었다 — 컴파일 오류 0 · 콘솔 오류 0, 빌드 대상 Windows, `runInBackground` 끔, Game 창 1280×720 으로 되돌림
 
 ## 11. 디자이너에게 전할 것
 
