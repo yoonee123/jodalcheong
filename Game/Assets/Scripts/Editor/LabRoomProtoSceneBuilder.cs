@@ -58,6 +58,8 @@ namespace Jodal.PressLab.EditorTools
             Assign(labUi, "clipboardArt", Art("ui_clipboard", UiArt));
             // 0일차 연수 나르미 (디자이너 보통 한 칸 — 아트 적용 2차 2부)
             Assign(hud, "narumiArt", Art("spr_narumi_idle"));
+            // 타이틀 제목판의 조달청 로고 (디자이너 title1 에서 잘라 낸 96×35 — T-057, 운영사무국 명칭 사용 허용 11/17)
+            Assign(hud, "logoArt", Art("ui_logo_pps", UiArt));
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
             es.transform.SetParent(uiGo.transform, false);
 

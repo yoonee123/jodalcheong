@@ -279,6 +279,8 @@ namespace Jodal.PressLab.Room
         // 하루 시작: 그날 기록을 열고 시험 횟수를 채운 뒤, 어제 시험 없이 통과시킨 불량을 사고 소식으로 받는다 (1일차는 없다)
         void BeginDay(int n)
         {
+            // 한 번이라도 1일차에 들어갔다 → 다음 타이틀부터 연수 건너뛰기가 보인다 (껐다 켜도 기억 — 11/17 사용자, T-057)
+            if (n >= 1 && !RoomUI.PlayedBefore) RoomUI.PlayedBefore = true;
             Career.StartDay(n);
             news = Career.ResolveAccidents();
             late = new List<AccidentReport>();
