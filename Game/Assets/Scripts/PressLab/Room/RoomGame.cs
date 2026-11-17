@@ -81,7 +81,10 @@ namespace Jodal.PressLab.Room
         public bool Training { get; private set; }  // 0일차 연수 중
         public DayZero Tutorial { get; private set; }
         public bool Paused => hud.Paused != RoomUI.PauseView.Closed;
-        public bool SoundOn { get; private set; } = true;   // 타이틀·일시정지의 소리 (저장하지 않는다 — Screens S01)
+        // 타이틀 · 일시정지의 소리 켜기/끄기 = 전체 끄기. 껐다 켜도 기억한다 (PlayerPrefs — 브레인 덧붙임 5, T-064. 전에는 저장하지 않았다).
+        // 켜면 배경음 · 효과음은 기억한 단계로 돌아온다 (Sfx.MusicStep · EffectStep)
+        const string SoundKey = "jodal.sound-on";
+        public bool SoundOn { get; private set; } = true;
 
         bool resume;        // 일시정지를 닫았다: 이 프레임이 끝나면 다시 돈다 (닫은 Esc 를 방이 또 받지 않게)
         int pausedAt = -1;  // 일시정지를 연 프레임 (방이 Esc 로 연 프레임에 그 Esc 를 닫기로 또 받지 않게)
@@ -107,6 +110,8 @@ namespace Jodal.PressLab.Room
             hud.TitleStarted += StartGame;
             hud.TitleSkipped += SkipTraining;
             hud.SoundToggled += ToggleSound;
+            hud.VolumeChanged += SetVolume;
+            hud.VolumeReleased += Sfx.SaveVolumes;
             hud.PausePressed += TogglePause;
             hud.PauseResumed += ClosePause;
             hud.PauseRestarted += RestartFromPause;
@@ -122,7 +127,10 @@ namespace Jodal.PressLab.Room
             day.Build();
             var gears = new[] { Gear.Tests, Gear.Ai, Gear.Drop, Gear.Heat };
             hud.SetGearIcons(System.Array.ConvertAll(gears, day.Icon), System.Array.ConvertAll(gears, day.IconPoor), System.Array.ConvertAll(gears, day.IconSoon));
+            SoundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1;      // 껐다 켜도 기억 (T-064)
+            AudioListener.volume = SoundOn ? 1 : 0;
             hud.SetSound(SoundOn);
+            hud.SetVolumes(Sfx.MusicVolume, Sfx.EffectVolume);
             foreach (var l in labs) l.gameObject.SetActive(false);
             day.gameObject.SetActive(false);
             office.gameObject.SetActive(true);
@@ -267,6 +275,22 @@ namespace Jodal.PressLab.Room
             SoundOn = !SoundOn;
             AudioListener.volume = SoundOn ? 1 : 0;
             hud.SetSound(SoundOn);
+            PlayerPrefs.SetInt(SoundKey, SoundOn ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        // 일시정지의 배경음 · 효과음 막대 (music: 배경음 막대인가, value 0~1). 효과음은 바꾼 크기로 딸깍을 낸다 — 움직이는 동안 크기를 듣게 (0.15초마다, T-064)
+        float clickAt;
+
+        void SetVolume(bool music, float value)
+        {
+            if (music) Sfx.SetVolumes(value, Sfx.EffectVolume);
+            else Sfx.SetVolumes(Sfx.MusicVolume, value);
+            if (!music && Time.unscaledTime - clickAt > 0.15f)
+            {
+                clickAt = Time.unscaledTime;
+                Sfx.Play("ui.click");
+            }
         }
 
         void LateUpdate()
@@ -279,6 +303,8 @@ namespace Jodal.PressLab.Room
         // 하루 시작: 그날 기록을 열고 시험 횟수를 채운 뒤, 어제 시험 없이 통과시킨 불량을 사고 소식으로 받는다 (1일차는 없다)
         void BeginDay(int n)
         {
+            // 한 번이라도 1일차에 들어갔다 → 다음 타이틀부터 연수 건너뛰기가 보인다 (껐다 켜도 기억 — 11/17 사용자, T-057)
+            if (n >= 1 && !RoomUI.PlayedBefore) RoomUI.PlayedBefore = true;
             Career.StartDay(n);
             news = Career.ResolveAccidents();
             late = new List<AccidentReport>();
@@ -581,6 +607,12 @@ namespace Jodal.PressLab.Room
             }
             if (PauseState.On) return;      // 방금 닫았다 (이 프레임 끝에 다시 돈다)
             if (Training) Tutorial.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
+            // 타이틀 설정 창이 떠 있으면 Esc 로 닫고 다른 키(Enter = 시작)는 받지 않는다 (T-065)
+            if (hud.SettingsOpen)
+            {
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) hud.ShowSettings(false);
+                return;
+            }
             if (kb == null || Busy || Where != Place.Day) return;
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { DayPrimary(); return; }
             if (Showing != DayScreen.Shop) return;

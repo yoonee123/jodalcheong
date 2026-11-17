@@ -20,6 +20,7 @@ namespace Jodal.PressLab
         public Action<SynthBuffer, int> Recipe;     // (버퍼, 갈래). 변형은 버퍼의 씨앗만 다르다
         public Func<float[]> Make;      // 계속 나는 소리 (고리) — 다 그린 표본을 돌려준다
         public string YieldTo;          // 같은 프레임에 이 소리가 났으면 내지 않는다 (버튼으로 창을 열 때 종이 소리가 딸깍에 섞이지 않게 — 11/10 사용자 3층)
+        public bool Cut;                // 같은 소리가 다시 나면 앞 소리를 끊는다 (긴 소리를 장마다 낼 때 — 사고 소식, T-061)
         public bool Loop => Make != null;
     }
 
@@ -48,8 +49,10 @@ namespace Jodal.PressLab
         public const float CreakRate = 7;       // 삐걱 빈도: 초당 CreakRate × r³ 번 (시제품)
         public const float HumRise = 0.7f;      // 웅웅 높이: 하중 비율 0 → 1 에서 1 → 1.7배 (시제품 46 → 80 Hz)
         public const float HumLow = 0.6f, HumHigh = 0.85f;     // 웅웅 크기: 하중 비율 0 → 1 (시제품 0.1 → 0.28 을 압축기로 누른 꼴, 파괴와 겹칠 때 여유를 두고)
+        public const float HumPeak = 0.3f;      // 웅웅 고리의 표본 최고값 (전 0.2) — 11/17 사용자 3층 "압착하는 소리 … 더 크게" ⚠ (사용자 확정값, T-057)
         public const float TorchOut = 0.75f;    // 토치 분사: 구역 밖이면 이 배 (구역 안 1)
-        public const float TorchPeak = 0.13f;   // 토치 분사 고리의 게임 출력 최고값 (구역 안, Bus 를 곱한 뒤) — 11/10 사용자 3층 3차 "불소리가 너무 커" (전 약 0.23) ⚠
+        public const float TorchPeak = 0.2f;    // 토치 분사 고리의 게임 출력 최고값 (구역 안, Bus 를 곱한 뒤) — 11/10 사용자 3층 3차 "불소리가 너무 커" (전 약 0.23 → 0.13) →
+                                                // 11/17 사용자 3층 "실험실 다 효과음이 낮아 … 불쏘는 소리 … 더 크게" → 0.2 ⚠ (사용자 확정값, T-057)
 
         public static readonly SoundDef[] All =
         {
@@ -109,9 +112,10 @@ namespace Jodal.PressLab
             One("drop.reel", "감개를 당기는 동안 5 cm 마다", SoundBus.World, 0.08f, (b, k) =>
             {
                 var f = b.Rand(1700, 2100);
-                b.Noise(dur: 0.04f, type: FilterType.Bandpass, f: f, q: 8, gain: 0.16f);
-                b.Noise(t0: 0.02f, dur: 0.03f, type: FilterType.Bandpass, f: f * 1.3f, q: 10, gain: 0.1f);
-            }, vol: 0.8f, jitter: 0.04f, gap: 0.05f, variants: 4),
+                // 11/17 사용자 3층 "낙하실에서 줄 당기는 소리 … 더 크게" (사용자 확정값, T-057): 세기 0.16 · 0.1 → 0.3 · 0.2, 크기 0.8 → 1
+                b.Noise(dur: 0.04f, type: FilterType.Bandpass, f: f, q: 8, gain: 0.3f);
+                b.Noise(t0: 0.02f, dur: 0.03f, type: FilterType.Bandpass, f: f * 1.3f, q: 10, gain: 0.2f);
+            }, vol: 1f, jitter: 0.04f, gap: 0.05f, variants: 4),
 
             One("drop.release", "손을 떼 추가 떨어지기 시작", SoundBus.World, 0.32f, (b, k) =>
                 b.Noise(dur: 0.3f, type: FilterType.Bandpass, f: 500, f2: 2600, q: 2, gain: 0.35f, attack: 0.12f), gap: 0.2f),
@@ -122,17 +126,32 @@ namespace Jodal.PressLab
                 b.Noise(dur: 0.04f, type: FilterType.Lowpass, f: 900, gain: 0.12f);
             }, gap: 0.2f),
 
-            One("drop.impact", "추가 시료에 부딪힘", SoundBus.World, 0.3f, (b, k) =>
+            // 11/17 사용자 "낙하실에서 낙하하고 모자와 닿을때 소리를 더 격렬하고 크게" (T-061): 낮은 쿵을 두껍게(삼각파 + 한 옥타브 아래 사각파) · 몸통 잡음을 밝고 길게 ·
+            // 쇠가 부딪는 짧은 쨍(대역 잡음 + 맞지 않는 높이 사각파 둘) · 되튐 딸깍 둘. 길이 0.3 → 0.45초 (뒤따르는 금 · 깨짐과 겹치므로 짧게).
+            // 클립은 끝값 누르기(0.7)를 지나므로 최고값이 아니라 밀도로 커진다 — 전에는 삼각파 120→40 Hz 0.28초(0.85) + 저역 잡음 0.16초(0.5)
+            One("drop.impact", "추가 시료에 부딪힘 — 쇠가 세게 부딪는 쾅", SoundBus.World, 0.45f, (b, k) =>
             {
-                b.Tone(dur: 0.28f, type: Wave.Triangle, f: 120, f2: 40, gain: 0.85f);
-                b.Noise(dur: 0.16f, type: FilterType.Lowpass, f: 2200, f2: 300, gain: 0.5f);
+                b.Tone(dur: 0.34f, type: Wave.Triangle, f: 130, f2: 38, gain: 1.0f, attack: 0.001f);                 // 쿵
+                b.Tone(dur: 0.24f, type: Wave.Square, f: 66, f2: 30, gain: 0.3f, attack: 0.001f);                    // 쿵 아래 옥타브
+                b.Noise(dur: 0.3f, type: FilterType.Lowpass, f: 6000, f2: 350, gain: 0.85f, attack: 0.001f);        // 몸통 (밝게 · 길게)
+                b.Noise(dur: 0.09f, type: FilterType.Bandpass, f: 3400, q: 2.5f, gain: 0.9f, attack: 0.001f);       // 쨍
+                b.Tone(dur: 0.2f, type: Wave.Square, f: 1870, f2: 1720, gain: 0.07f, attack: 0.001f);                // 쇠 울림 (맞지 않는 높이 둘)
+                b.Tone(dur: 0.15f, type: Wave.Square, f: 2630, f2: 2420, gain: 0.05f, attack: 0.001f);
+                b.Noise(t0: 0.06f, dur: 0.03f, type: FilterType.Highpass, f: 2500, gain: 0.45f);                      // 되튐 딸깍
+                b.Noise(t0: 0.11f, dur: 0.025f, type: FilterType.Highpass, f: 2900, gain: 0.3f);
             }, gap: 0.2f),
 
-            One("drop.crack", "시료에 금이 감 (넘김 · 미달 금)", SoundBus.World, 0.25f, (b, k) =>
+            // 11/17 사용자 3층 "낙하할 때 금가는 소리 더 크게 강하게" (사용자 확정값, T-057 3층): 고역 잡음 세 번(0.4 · 0.3 · 0.25, 0.25초) →
+            // 날카로운 "쩍"(고역 + 중역 대역 잡음 + 짧게 꺾이는 삼각파 몸통) 뒤 갈라지며 번지는 터짐 넷, 0.4초
+            One("drop.crack", "시료에 금이 감 (넘김 · 미달 금) — 쩍 갈라짐", SoundBus.World, 0.4f, (b, k) =>
             {
-                b.Noise(dur: 0.05f, type: FilterType.Highpass, f: 3800, gain: 0.4f);
-                b.Noise(t0: b.Rand(0.05f, 0.08f), dur: 0.04f, type: FilterType.Highpass, f: 4500, gain: 0.3f);
-                b.Noise(t0: b.Rand(0.12f, 0.16f), dur: 0.05f, type: FilterType.Highpass, f: 3200, gain: 0.25f);
+                b.Noise(dur: 0.06f, type: FilterType.Highpass, f: 2500, gain: 0.9f, attack: 0.001f);                  // 쩍
+                b.Noise(dur: 0.08f, type: FilterType.Bandpass, f: 1600, q: 1.2f, gain: 0.7f, attack: 0.001f);
+                b.Tone(dur: 0.09f, type: Wave.Triangle, f: 420, f2: 160, gain: 0.35f, attack: 0.001f);                // 몸통
+                b.Noise(t0: b.Rand(0.05f, 0.08f), dur: 0.05f, type: FilterType.Highpass, f: 4200, gain: 0.6f);       // 갈라짐
+                b.Noise(t0: b.Rand(0.11f, 0.15f), dur: 0.05f, type: FilterType.Highpass, f: 3400, gain: 0.5f);
+                b.Noise(t0: b.Rand(0.18f, 0.23f), dur: 0.06f, type: FilterType.Bandpass, f: 2600, q: 1.5f, gain: 0.45f);
+                b.Noise(t0: b.Rand(0.26f, 0.32f), dur: 0.05f, type: FilterType.Highpass, f: 3000, gain: 0.3f);
             }, gap: 0.2f, variants: 2),
 
             One("drop.shatter", "시료가 깨짐", SoundBus.World, 0.55f, (b, k) =>
@@ -194,27 +213,41 @@ namespace Jodal.PressLab
                 b.Tone(t0: 0.2f, dur: 0.3f, f: 2637, gain: 0.1f);
             }, gap: 0.3f),
 
-            One("news", "아침 브리핑의 사고 소식", SoundBus.Ui, 0.75f, (b, k) =>
+            // 11/17 사용자 "사건 사고 발생했을 때 효과음을 더 길고 강하게" (T-061 — 브레인이 아침 브리핑의 사고 소식으로 읽었다): 부드러운 사인 두 음(392 → 330 Hz 0.75초, 0.18) →
+            // 낮게 내려가는 경보 두 번 1.4초 ⚠ — 25% 사각파 + 한 옥타브 아래 삼각파가 440→370 · 370→277 Hz 로 내려가고, 울릴 때마다 낮은 쿵. 장을 넘기면 앞 소리를 끊는다(cut)
+            // → 11/17 사용자 3층 "사건 사고 비프음을 3번으로 나눠서" (사용자 확정값, T-057): 경보 세 번 1.5초 ⚠ — 440→392 · 392→330 · 330→262 Hz, 울릴 때마다 낮은 쿵
+            One("news", "아침 브리핑의 사고 소식 — 낮게 내려가는 경보 세 번", SoundBus.Ui, 1.5f, (b, k) =>
             {
-                b.Tone(dur: 0.35f, type: Wave.Sine, f: 392, gain: 0.18f);
-                b.Tone(t0: 0.22f, dur: 0.5f, type: Wave.Sine, f: 330, gain: 0.18f);
-            }, gap: 0.3f),
+                var fs = new[] { 440f, 392f, 330f, 262f };
+                for (var i = 0; i < 3; i++)
+                {
+                    var t0 = i * 0.42f;
+                    var last = i == 2;
+                    b.Tone(t0: t0, dur: last ? 0.62f : 0.36f, type: Wave.Square, f: fs[i], f2: fs[i + 1], gain: 0.16f, duty: 0.25f, attack: 0.01f);
+                    b.Tone(t0: t0, dur: last ? 0.66f : 0.38f, type: Wave.Triangle, f: fs[i] / 2, f2: fs[i + 1] / 2, gain: 0.48f, attack: 0.01f);
+                    b.Tone(t0: t0, dur: 0.26f, type: Wave.Sine, f: 90 - i * 8, f2: 50, gain: 0.55f, attack: 0.004f);
+                }
+            }, gap: 0.3f, cut: true),
 
             // ---------- 방 · 버튼 ----------
             // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "종이 질감" → 3차 "전화 진동 같은 전자음" → 11/12 4차 "여전히 맘에 안 든다,
             // 종이 출력하는 소리로" — 초안 다섯 중 B(잉크젯)를 골라 "맨 마지막 종이 빠지는 소리만 제거하고 적용" (사용자가 이 PR 에 넣으라고 직접 정했다).
-            // 프린터 머리가 세 번 오가는 "치익"(대역 잡음이 1100 ↔ 1900 Hz 로 오르내림 + 머리 모터 낮게) 사이마다 종이를 한 칸 올리는 딸깍
-            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 잉크젯 출력음 치익 · 딸깍 세 번", SoundBus.World, 1.02f, (b, k) =>
+            // → 11/17 사용자가 녹음한 복사기 스캔 소리 쪽으로 다시(T-056 — Docs/Reviews/2026-11-17_S2_Design_FaxCopierSound.md): 후보 넷 중 B2 를 골라
+            // "2초 정도로 늘리면 딱 좋을거같네" → 2초판을 듣고 "1.7초로 변경해봐". 그 1.7초판 그대로.
+            // 8비트 딸깍 한 번 뒤 모터 "위잉~"(25% 사각파 + 삼각파)이 1.6초에 걸쳐 오르며 줄어들고, 스침이 0.2초마다. 녹음의 3초 뒤 삐 · 끝 탁 소리는 넣지 않는다
+            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 복사기 스캔(8비트): 딸깍 뒤 모터 위잉~ 1.7초", SoundBus.World, 1.7f, (b, k) =>
             {
-                for (var i = 0; i < 3; i++)
-                {
-                    var t0 = 0.02f + i * 0.34f;
-                    b.Noise(t0: t0, dur: 0.24f, type: FilterType.Bandpass, f: i % 2 == 0 ? 1100 : 1900, f2: i % 2 == 0 ? 1900 : 1100, q: 1.4f, gain: 0.11f, attack: 0.05f);   // 치익 (머리 지나감)
-                    b.Tone(t0: t0, dur: 0.24f, type: Wave.Triangle, f: 180, f2: 200, gain: 0.04f, attack: 0.05f);                                                               // 머리 모터
-                    b.Noise(t0: t0 + 0.27f, dur: 0.015f, type: FilterType.Bandpass, f: 2600, q: 3, gain: 0.14f);                                                             // 종이 한 칸 딸깍
-                    b.Tone(t0: t0 + 0.27f, dur: 0.03f, type: Wave.Triangle, f: 420, f2: 260, gain: 0.08f, attack: 0.002f);
-                }
-            }, vol: 0.7f, gap: 0.3f),
+                // 딸깍
+                b.Tone(dur: 0.016f, type: Wave.Square, f: 1400, f2: 900, gain: 0.2f, attack: 0.001f);
+                b.Tone(dur: 0.05f, type: Wave.Triangle, f: 520, f2: 240, gain: 0.25f, attack: 0.001f);
+                b.Noise(dur: 0.03f, type: FilterType.Bandpass, f: 3200, q: 1, gain: 0.8f, attack: 0.001f);
+                // 모터 "위잉~" 1.6초: 높이가 천천히 오르며 줄어든다
+                b.Tone(t0: 0.06f, dur: 1.6f, type: Wave.Square, f: 110, f2: 186, gain: 0.06f, duty: 0.25f, attack: 0.15f, end: 0.012f);
+                b.Tone(t0: 0.06f, dur: 1.6f, type: Wave.Triangle, f: 220, f2: 372, gain: 0.14f, attack: 0.15f, end: 0.03f);
+                // 스침 일곱 번 (0.2초 간격, 높이 2600 ~ 3500 Hz 를 돌고 뒤로 갈수록 작게)
+                for (var i = 0; i < 7; i++)
+                    b.Noise(t0: 0.2f + i * 0.2f, dur: 0.06f, type: FilterType.Bandpass, f: 2600 + (i % 4) * 300, q: 1.5f, gain: 0.5f - i * 0.04f, attack: 0.01f);
+            }, vol: 0.16f, gap: 0.3f),
             // 11/10 사용자 3층 3차 "기존에 칙 하는 소리는 다 빼고 상호작용은 다 딸깍으로" (브레인 승인): 크기 0 — 펼침 창 · 서류가 저절로 뜰 때는 소리 없음, 사람이 하는 것은 ui.click
             One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 클립보드 열림 (크기 0 — 칙 소리를 뺐다)", SoundBus.Ui, 0.14f, (b, k) =>
                 b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), vol: 0, jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
@@ -282,7 +315,7 @@ namespace Jodal.PressLab
             b.FilteredTone(0, 3, Wave.Square, 46, 1, FilterType.Lowpass, 240, 4);
             b.FilteredTone(0, 3, Wave.Square, 92, 0.25f, FilterType.Lowpass, 240, 4);
             var o = b.Slice(1, 1);
-            Normalize(o, 0.2f);
+            Normalize(o, HumPeak);
             return o;
         }
 
@@ -325,8 +358,8 @@ namespace Jodal.PressLab
         // ---------- 표 줄 만들기 ----------
 
         static SoundDef One(string id, string moment, SoundBus bus, float length, Action<SynthBuffer, int> recipe,
-            float vol = 1, float jitter = 0, float gap = 0.03f, int kinds = 1, int variants = 1, string yieldTo = null) =>
-            new SoundDef { Id = id, Moment = moment, Bus = bus, Length = length, Recipe = recipe, Volume = vol, Jitter = jitter, Gap = gap, Kinds = kinds, Variants = variants, YieldTo = yieldTo };
+            float vol = 1, float jitter = 0, float gap = 0.03f, int kinds = 1, int variants = 1, string yieldTo = null, bool cut = false) =>
+            new SoundDef { Id = id, Moment = moment, Bus = bus, Length = length, Recipe = recipe, Volume = vol, Jitter = jitter, Gap = gap, Kinds = kinds, Variants = variants, YieldTo = yieldTo, Cut = cut };
 
         static SoundDef Loop(string id, string moment, SoundBus bus, Func<float[]> make, float vol = 1) =>
             new SoundDef { Id = id, Moment = moment, Bus = bus, Make = make, Volume = vol };

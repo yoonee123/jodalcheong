@@ -331,7 +331,7 @@ namespace Jodal.PressLab.Room
                 var t = reqTabItems[k] = new IndexTab();
                 var row = UiKit.Node("Tab", reqTabs);
                 t.Row = UiKit.HStack(row, 0, null, TextAnchor.UpperLeft);
-                t.Plate = UiKit.Plate("Paper", row, UiKit.Rule, 5, 8, raycast: true);
+                t.Plate = UiKit.Plate("Paper", row, UiKit.Rule, 5, 4, raycast: true);     // 그림자 8 → 4 (디자이너 11/14 "버튼 입체감", T-057)
                 t.Size = UiKit.Size(t.Plate, prefW: TabW, minW: TabW);
                 // 왼쪽 테두리를 탭 바탕으로 덮는다 (상자에 붙는 쪽)
                 t.Seam = UiKit.Box("Seam", t.Plate, UiKit.Rule);
@@ -369,7 +369,7 @@ namespace Jodal.PressLab.Room
             foreach (var k in new[] { "↑", "↓" })
             {
                 var cap = UiKit.Plate("Key", keys, UiKit.Panel, 3, 0);
-                UiKit.HardShadow(cap, 4, 4);
+                UiKit.HardShadow(cap, 2, 2);
                 UiKit.HStack(cap, 0, new RectOffset(13, 13, 5, 5), TextAnchor.MiddleCenter);
                 UiKit.Text(cap, k, TextRole.Code, UiKit.PanelInk, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
             }

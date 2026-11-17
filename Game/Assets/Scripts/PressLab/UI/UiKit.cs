@@ -35,6 +35,8 @@ namespace Jodal.PressLab.UI
         public static readonly Color Point = Hex(0x3e6e4a);   // 가리킴 색 (0일차 연수의 창 안 표시 — 시안 4판의 선배 조끼색, Screens 2.6)
 
         public const float Border = 6, ShadowSize = 8;  // 1080p 기준 px
+        // 버튼 아래 그림자 (1080p px). 디자이너 11/14 "버튼 입체감" — 그림자를 줄인다 6 → 3 (T-057)
+        public const float ButtonShadow = 3;
 
         // OS 한글 글꼴: 글꼴 파일이 없을 때만 쓴다 (웹 빌드에는 OS 글꼴이 없다)
         static Font osBody, osMono;
@@ -392,6 +394,37 @@ namespace Jodal.PressLab.UI
             return img;
         }
 
+        // 바탕만 반투명한 판 — 테두리와 그림자는 불투명 (디자이너 11/14 시험 창 "바탕 반투명", T-057).
+        // Plate 색에 알파를 주면 Framed 스프라이트의 테두리와 HardShadow(useGraphicAlpha)까지 옅어지므로 셋을 따로 그린다:
+        // 바탕(스프라이트 없는 네모, color 의 알파) + 불투명 테두리(Ring) + 판 밖 L 자 그림자(오른쪽 · 아래 — 판 뒤에 깔면 반투명 바탕 속으로 비친다)
+        public static Image GlassPlate(string name, Component parent, Color color, float border = Border, float shadow = ShadowSize, bool raycast = false)
+        {
+            var img = Box(name, parent, color, raycast);
+            var edge = Ring("Edge", img, Edge, border);
+            Detach(Stretch(edge.rectTransform));
+            if (shadow > 0)
+            {
+                var right = Detach(Box("Shadow R", img, Edge).rectTransform);
+                right.anchorMin = new Vector2(1, 0);
+                right.anchorMax = Vector2.one;
+                right.offsetMin = new Vector2(0, -shadow);
+                right.offsetMax = new Vector2(shadow, -shadow);
+                var bottom = Detach(Box("Shadow B", img, Edge).rectTransform);
+                bottom.anchorMin = Vector2.zero;
+                bottom.anchorMax = new Vector2(1, 0);
+                bottom.offsetMin = new Vector2(shadow, -shadow);
+                bottom.offsetMax = new Vector2(shadow, 0);
+            }
+            return img;
+        }
+
+        // 레이아웃(VStack · HStack)이 자리를 잡지 않는 자식 (테두리 · 그림자 · 장식)
+        static RectTransform Detach(RectTransform rt)
+        {
+            rt.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+            return rt;
+        }
+
         // 테두리만 있는 판 (칩·자리표시)
         public static Image Ring(string name, Component parent, Color color, float border = 3)
         {
@@ -529,7 +562,7 @@ namespace Jodal.PressLab.UI
         static Button ButtonPlate(Component parent, Color bg, float height)
         {
             var img = Plate("Button", parent, bg, Border, 0, raycast: true);
-            HardShadow(img, 0, 6);
+            HardShadow(img, 0, ButtonShadow);
             var b = img.gameObject.AddComponent<Button>();
             b.onClick.AddListener(() => Sfx.Play("ui.click"));     // 버튼 누름 소리 (손가락 · 마우스 — 키보드 보조 키는 소리 없음)
             var colors = b.colors;

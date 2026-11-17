@@ -16,7 +16,11 @@ namespace Jodal.PressLab.Room
     // 다음 종이가 내려와 집게에 물린다 (11/06 통합 중 사용자 결정 — 효과 초안 6안 "집게째 위로", 1.02초 · 40fps. 아래 "종이 갈아 끼우기")
     // 업체 수 · 칸 · 함정 · 판정 · 시험 횟수 규칙과 버튼 동작은 그대로다 (Screens P02 표 · T-041 구현 줄).
     // 디자이너 완성본이 오면: 그림은 clipboardArt 한 칸(씬 메뉴가 연결)에서만 불러온다 — 같은 파일명으로 덮어쓰면 그대로 들어오고,
-    // 크기 · 종이 자리 · 집게 자리가 바뀌면 아래 "그림에 매인 값" 만 고친다
+    // 크기 · 종이 자리 · 집게 자리가 바뀌면 아래 "그림에 매인 값" 만 고친다.
+    // 11/17 T-057 — 디자이너 11/14 확정 그림(F_old_d1 · F_old_d4 · F_ai2B)대로 배치를 바꿨다: 클립보드를 화면 가운데로, 오른쪽 버튼 열을 없애고
+    // 버튼 셋(시험하기 · 시험 없이 승인 · 닫기)을 종이 아래 끝에, 남은 시험 · 경고 칩을 화면 왼쪽 위로, 건수는 "금일 n/m건" 글자만, 이름 옆 선정 도장을 뺐다.
+    // 색인 탭은 B 색 인덱스(업체 순서마다 고정 색 · 도트 탭, 판 위에), AI 분석은 종이 옆 탭(함정 체크리스트 높이). 함정 체크리스트는 짧은 말 두 단.
+    // 키 글자는 버튼에 쓰지 않는다(Enter · Esc · A · 1~3 · ←→ 동작은 그대로, 0 은 쓰지 않는다 — 디자이너 메모 · 11/17 사용자)
     public sealed partial class LabRoomUI
     {
         // 클립보드 그림 (Assets/Art/UI/ui_clipboard.png, 씬 메뉴가 연결). 비어 있으면 같은 크기의 판 · 종이를 코드로 그린다
@@ -37,29 +41,28 @@ namespace Jodal.PressLab.Room
         };
         static readonly Color32 ArtPaper = new Color32(0xf7, 0xf6, 0xf1, 0xff);   // 그림의 맨 위 종이 색 (집게 줄 양 끝 밖의 종이 칸을 비울 때)
         const float PaperTop = 84, PaperSide = 18, PaperBottom = 18;        // 종이 글 여백 — 위는 집게(도트 8~24)가 덮는 자리 아래부터
-        const float ZoneY = 5, ZoneLeftX = 10, ZoneLeftW = 152, ZoneRightX = 494, ZoneRightW = 144;    // 집게 양옆 빈자리의 칩 (종이 안 x 0~174 · 486~648)
 
-        // ---- 화면 자리 (1080p px, 화면 왼쪽 위 기준 — 시안 B) ----
-        const float BoardX = 370, BoardY = 6;                               // 클립보드 왼쪽 위
-        const float TabTuck = 16, TabTop = 168, TabWidth = 340, TabSpace = 14;   // 색인 탭: 클립보드 오른쪽 끝에서 16 판 밑에 끼운다
-        const float ActsGap = 40, ActsW = 400, ActsBottom = 40;             // 오른쪽 열: 클립보드 오른쪽 끝 + 40, 아래 끝 1040
-        // 0일차: 대화창(아래 끝 1068, 높이 168 — 업체 선정서 줄은 모두 두 줄)이 오른쪽 열 아래를 덮는다 — 오른쪽 열만 대화창 바로 위로 올리고(위 끝 약 605, 색인 탭 아래),
-        // 대화창 위 끝에 걸친 건너뛰기(왼쪽 끝 약 1547)에 닿지 않게 폭을 380 으로 줄인다. 클립보드 · 대화창은 그대로
-        const float PracticeActsBottom = RoomUI.DialogTop + 8, PracticeActsW = 380;
+        // ---- 화면 자리 (1080p px, 화면 왼쪽 위 기준 — 디자이너 11/14 F_ai2B) ----
+        const float BoardX = 588, BoardY = 6;                               // 클립보드 왼쪽 위 (화면 가운데: (1920 − 744) / 2)
+        // 왼쪽 위 칩 둘 (오른쪽 위 일차 칩과 같은 꼴 — 위 24 · 높이 120, 사이 16)
+        const float ChipTop = 24, ChipH = 120, TestsChipX = 24, TestsChipW = 164, WarnChipX = 204, WarnChipW = 198;
+        // 색인 탭 (도트 탭 — 판 위에 그린다): 앞 장은 50 도트 · 왼쪽 1278, 나머지는 45 도트 · 왼쪽 1284, 높이 18 도트, 위 끝 174 에서 132 씩
+        const int TabFrontDots = 50, TabBackDots = 45, TabHDots = 18, AiTabHDots = 14;
+        const float TabFrontX = 1278, TabBackX = 1284, TabTop = 174, TabStep = 132, TabTextX = 1313, TabCaptionY = 144;
+        const float AiTabTop = 738;                                         // AI 분석 탭: 함정 체크리스트 상자 위 끝 높이 (종이 옆 탭)
+        const float ActsGap = 12;                                           // 종이 아래 버튼 셋 사이
 
         // ---- 종이 갈아 끼우기 (11/06 사용자 결정: 효과 초안 1안을 고친 6안 "집게째 위로" · 40fps — 초안 아티팩트 "업체 장 넘김 효과") ----
-        // ① 집게 물림쇠가 2도트 들린다 ② 지금 종이가 점점 빨라지며 위로 빠지고 흐려진다 ③ 다음 종이가 위에서 내려와 천천히 자리를 잡는다 ④ 물림쇠가 닫히며 1도트 눌렸다 돌아온다.
-        // 집게(고리 · 가로대 · 물림쇠)는 늘 종이 위 — 종이가 집게 밑을 지나간다 (1안은 물림쇠만 위라 빠지는 종이가 고리 · 가로대를 덮었다, 사용자 "연결부가 보이는게 별로").
-        // 단계마다 (시간 초, 키 값 px — 위가 −). 시간은 사용자가 "두 배로" 뒤 "딱 그 중간으로" 맞춘 값 (모두 1.02초). 초당 40장만 그린다 (사용자 확정값)
+        // → 11/17 사용자 "업체선정서 종이 빠지는거 지금은 위로 빼는데 아티팩트에 아래로 빼는걸로 적용" (T-062): 같은 초안의 7안 "아래로 빼서 아래에서 넣기".
+        // ① 집게 물림쇠가 2도트 들린다 ② 지금 종이가 점점 빨라지며 아래로 빠지고 흐려진다 ③ 다음 종이가 아래에서 올라와 천천히 자리를 잡는다 ④ 물림쇠가 닫히며 1도트 눌렸다 돌아온다.
+        // 종이가 집게 쪽을 지나가지 않아 집게는 늘 그대로 보인다. 클립보드 판 밖으로 나간 종이는 가리지 않는다 (초안과 같다).
+        // 단계마다 (시간 초, 키 값 px — 아래가 +, 초안 CSS 좌표 그대로). 시간은 사용자가 "두 배로" 뒤 "딱 그 중간으로" 맞춘 값 (모두 1.02초). 초당 40장만 그린다 (사용자 확정값)
         const float SwapFps = 40;
         const float ClipUpTime = 0.18f, PaperOutTime = 0.33f, PaperInTime = 0.33f, ClipDownTime = 0.18f;
-        static readonly float[] ClipUpKeys = { 0, -6, -12 }, PaperOutKeys = { 0, -48, -150, -330 }, PaperInKeys = { -330, -300, -120, -24, 0 }, ClipDownKeys = { -12, 6, 0 };
+        static readonly float[] ClipUpKeys = { 0, -6, -12 }, PaperOutKeys = { 0, 48, 150, 330 }, PaperInKeys = { 330, 300, 120, 24, 0 }, ClipDownKeys = { -12, 6, 0 };
 
-        // 함정 체크리스트 (Issue 순서). 그날까지 나온 것만 보인다 (Campaign.IssueDay)
-        static readonly string[] TrapChecks =
-        {
-            "입찰가가 예정가격의 84.2%보다 낮음", "생산 방식이 유통 (직접생산 미확인)", "중대재해 이력 있음", "다른 업체와 같은 컴퓨터로 입찰 (담합)",
-        };
+        // 함정 체크리스트 (Issue 순서). 그날까지 나온 것만 보인다 (Campaign.IssueDay). 짧은 말 두 단 — 디자이너 11/14 F_old_d4 (T-057)
+        static readonly string[] TrapChecks = { "입찰가 84.2% 미만", "직접생산 미확인", "중대재해 이력", "같은 컴퓨터 (담합)" };
         // 업체 서류 여섯 줄 (입찰가 줄은 가격 오른쪽에 예정가격 대비 % — 무엇의 % 인지는 줄 이름이 말한다)
         static readonly string[] RowNames = { "입찰가 · 예정가격 대비", "제시 성능", "생산 방식", "중대재해", "납품 실적", "입찰한 컴퓨터" };
         static readonly TextRole[] RowRoles = { TextRole.Number, TextRole.Number, TextRole.Body, TextRole.Body, TextRole.Number, TextRole.Number };
@@ -69,17 +72,31 @@ namespace Jodal.PressLab.Room
         static readonly Color ChosenFill = UiKit.Mix(UiKit.Pass, 0.08f, CbPaper);         // 고른 업체의 종이 (시안 --pick)
         static readonly Color Suspicious = UiKit.Mix(UiKit.Warn, 0.32f, CbPaper);         // AI 분석기가 표시한 줄 (시안 --ai)
         static readonly Color SuspiciousInk = UiKit.Mix(UiKit.Warn, 0.62f, UiKit.PaperInk);
-        static readonly Color ChosenTab = UiKit.Mix(UiKit.Pass, 0.18f, UiKit.Rule);         // 고른 업체 탭이 앞 장이 아닐 때
         static readonly Color NthInk = UiKit.Mix(CbPaper, 0.7f, RoomUI.BoxEdge);
+        // B 색 인덱스 탭 (디자이너 11/14 F_B_d1 · F_ai2B): 업체 순서마다 고정 색 — 바탕 · 위 띠 · 아래 띠 · % 글자. 테두리는 셋 다 #1c1f27
+        static readonly Color32 TabEdge = UiKit.Hex(0x1c1f27);
+        static readonly Color[][] TabColors =
+        {
+            new[] { UiKit.Hex(0xf2c12e), UiKit.Hex(0xfbe58a), UiKit.Hex(0xe57a2e), UiKit.Hex(0x584c28) },     // ① 노랑
+            new[] { UiKit.Hex(0x2a9d8f), UiKit.Hex(0x8cc4e8), UiKit.Hex(0x1f3f7a), UiKit.Hex(0x1f4244) },     // ② 청록
+            new[] { UiKit.Hex(0xe57a2e), UiKit.Hex(0xf2c12e), UiKit.Hex(0x9c2f35), UiKit.Hex(0x543828) },     // ③ 주황
+        };
+        // AI 분석 탭: 판의 종이 묶음 색 (바탕 · 위 띠 · 아래 띠), 작은 이름 · 키 글자
+        static readonly Color AiTabFill = UiKit.Hex(0xead2a8), AiTabHi = UiKit.Hex(0xf7f6f1), AiTabLo = UiKit.Hex(0xcf9563);
+        static readonly Color AiTabSmall = UiKit.Hex(0x8a5a2a), AiTabKey = UiKit.Hex(0x7d6a4a);
+        static readonly Color TestRuleInk = UiKit.Mix(UiKit.AccentInk, 0.62f, UiKit.Accent);       // 시험하기 둘째 줄 "남은 시험 −1"
         static readonly Color BarSmall = UiKit.Mix(CbPaper, 0.78f, RoomUI.BoxEdge);       // 갈색 머리의 작은 글자 (칸 띠 small 과 같은 섞기)
 
         // 0일차 연수가 가리키는 업체 선정서의 자리 (DayZero — 가리킴 표시). 서류 줄(Bid ~ Computer)과 선정 버튼(PickRow)은 앞 장의 것.
         // Status 는 집게 왼쪽 "남은 시험" 칩, Warn 은 오른쪽 "경고" 칩, Tabs 는 색인 탭 셋
         public enum Part { Name, Budget, Criterion, Status, Bid, Perf, Make, Accident, Record, Computer, PickRow, Approve, Test, Warn, Tabs }
 
+        // 색인 탭 하나: 앞 장 · 뒤 장 그림(폭이 다르다)을 바꿔 끼운다
         sealed class VendorTab
         {
             public Image Plate;
+            public Sprite Front, Back;
+            public RectTransform Body;      // 글자 묶음 (왼쪽 끝이 앞 장 · 뒤 장 모두 x 1313)
             public Text Name, Pct;
             public GameObject Chosen, Ai;
         }
@@ -92,7 +109,8 @@ namespace Jodal.PressLab.Room
             public Vector2 Home;
             public Text Count, Name, Budget, Criterion, CheckDay, VName, VNth, PickText, BidRate;
             public readonly RectTransform[] Sums = new RectTransform[3];
-            public GameObject CheckBar, Stamp;
+            public GameObject CheckBar;
+            public LayoutElement Fill;      // 함정 체크리스트와 아래 버튼 셋 사이 (버튼 셋을 종이 아래 끝에 붙인다. 0일차는 0 — 서류 바로 아래)
             public Image SheetFill, PickImg;
             public Button Pick;
             public readonly Image[] RowFill = new Image[6];
@@ -101,13 +119,14 @@ namespace Jodal.PressLab.Room
 
         GameObject clipGo;
         CanvasGroup clipGroup;
-        RectTransform stage, board, tabCol, acts, testsChip, warnChip, clipJaw;
+        RectTransform stage, board, testsChip, warnChip, clipJaw;
         Vector2 clipJawHome;
-        Text clipTests, clipWarn, approveText, aiText, testText;
+        Text clipTests, clipWarn, approveText, aiText, testText, testRuleText;
         GameObject testRule;
         PageView page;
         VendorTab[] tabs;
         Button approve, aiButton, testButton;
+        CanvasGroup aiGroup;
         Coroutine clipRoutine, swapRoutine;
         int swapTo = -1;        // 갈아 끼우는 중인 장 (−1 이면 아님)
         bool swapped;           // 그 장 내용을 종이에 이미 채웠다
@@ -136,9 +155,8 @@ namespace Jodal.PressLab.Room
             var dots = clipboardArt != null ? new Vector2Int(clipboardArt.width, clipboardArt.height) : ArtDots;
             var size = (Vector2)dots * ArtScale;
 
-            BuildTabs(BoardX + size.x - TabTuck);       // 탭이 먼저(뒤) — 클립보드 판 밑에 끼운다
             BuildBoard(size);
-            BuildActs(BoardX + size.x + ActsGap);
+            BuildTabs();        // 탭은 판 위에 (판 오른쪽 종이 묶음 띠를 덮는다 — 디자이너 F_B_d1)
             clipGo.SetActive(false);
         }
 
@@ -164,11 +182,9 @@ namespace Jodal.PressLab.Room
             page = BuildPage();
             BuildClip();
 
-            // 집게 양옆 빈자리: 남은 시험(9) · 경고(10) 작은 어두운 칩
-            var px = PaperDots.x * ArtScale;
-            var py = PaperDots.y * ArtScale;
-            clipTests = Chip(px + ZoneLeftX, py + ZoneY, ZoneLeftW, "남은 시험", out testsChip);
-            clipWarn = Chip(px + ZoneRightX, py + ZoneY, ZoneRightW, "경고", out warnChip);
+            // 화면 왼쪽 위: 남은 시험(9) · 경고(10) 칩 (디자이너 11/14 — 전에는 집게 양옆)
+            clipTests = Chip(TestsChipX, TestsChipW, "남은 시험", out testsChip);
+            clipWarn = Chip(WarnChipX, WarnChipW, "경고", out warnChip);
         }
 
         // 집게를 그림에서 떼어 종이 위에 다시 얹는다 — 고리 · 가로대(가만히)와 그 위의 물림쇠(갈아 끼울 때 들렸다 닫힌다).
@@ -228,17 +244,16 @@ namespace Jodal.PressLab.Room
             var p = new PageView { Root = TopLeft(bg.rectTransform, PaperDots.x * ArtScale, PaperDots.y * ArtScale, PaperDots.width * ArtScale, PaperDots.height * ArtScale) };
             p.Home = p.Root.anchoredPosition;
             p.Group = bg.gameObject.AddComponent<CanvasGroup>();
-            UiKit.VStack(bg, 10, new RectOffset(0, 0, (int)PaperTop, (int)PaperBottom));
+            // 상자 사이 6 (디자이너 11/14 — 4일차에 함정 두 줄 · 버튼 셋까지 종이 안에 든다)
+            UiKit.VStack(bg, 6, new RectOffset(0, 0, (int)PaperTop, (int)PaperBottom));
 
-            // 제목 줄: "업체 선정서"(제목) 왼쪽 · "오늘 n/m건" 칩 오른쪽
+            // 제목 줄: "업체 선정서"(제목) 왼쪽 · "금일 n/m건" 글자만 오른쪽 (디자이너 11/14 — 전에는 어두운 칩)
             var title = UiKit.Node("Title", Side(bg));
             UiKit.HStack(title, 16, null, TextAnchor.MiddleLeft);
             UiKit.Size(title, minH: 52);
             UiKit.Text(title, "업체 선정서", TextRole.Heading, UiKit.PaperInk).horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Spacer(title);
-            var count = UiKit.Plate("Count", title, UiKit.Panel, 3, 0);
-            UiKit.HStack(count, 0, new RectOffset(14 + 3, 14 + 3, 6 + 3, 6 + 3), TextAnchor.MiddleCenter);     // 시안 안쪽 여백 + 테두리 3
-            p.Count = UiKit.Text(count, "", TextRole.Label, UiKit.Accent, TextAnchor.MiddleCenter);
+            p.Count = UiKit.Text(title, "", TextRole.Body, UiKit.PaperMuted, TextAnchor.MiddleRight);
             p.Count.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             BuildSummary(p, Side(bg));
@@ -251,7 +266,7 @@ namespace Jodal.PressLab.Room
             var trap = UiKit.Plate("Trap Checklist", side, CbPaper, 4, 0);
             UiKit.VStack(trap, 0, new RectOffset(4, 4, 4, 4));
             var bar = UiKit.Box("Head", trap, RoomUI.BoxEdge);
-            UiKit.HStack(bar, 12, new RectOffset(14, 14, 8, 12), TextAnchor.MiddleLeft);
+            UiKit.HStack(bar, 12, new RectOffset(14, 14, 6, 10), TextAnchor.MiddleLeft);     // 머리 47 (디자이너 11/14 — 전에는 8 · 12)
             RoomUI.EdgeLine(bar, UiKit.Edge, 4, false, 0);
             UiKit.Text(bar, "함정 체크리스트", TextRole.Label, CbPaper, TextAnchor.MiddleLeft).horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Spacer(bar);
@@ -259,7 +274,37 @@ namespace Jodal.PressLab.Room
             p.CheckDay.horizontalOverflow = HorizontalWrapMode.Overflow;
             p.Checks = UiKit.Node("Checks", trap);
             UiKit.VStack(p.Checks, 6, new RectOffset(14, 14, 6, 8));
+
+            // 아래 버튼 셋: 종이 아래 끝에 붙는다 (빈칸이 남는 높이를 갖는다). 시험하기 · 시험 없이 승인 · 닫기 — 196 × 84, 사이 12
+            p.Fill = UiKit.Size(UiKit.Node("Fill", bg), minH: 0);
+            BuildButtons(Side(bg));
             return p;
+        }
+
+        // 종이 아래 버튼 셋 (디자이너 11/14 F_old_d1 — 전에는 오른쪽 열). 키 글자는 쓰지 않는다 (키 동작은 LabRoom)
+        void BuildButtons(Component parent)
+        {
+            var row = UiKit.Node("Buttons", parent);
+            UiKit.HStack(row, ActsGap, new RectOffset(0, 0, 0, 4)).childForceExpandWidth = true;     // 아래 4: 버튼 그림자
+            Button Make(System.Action onClick, out Text text)
+            {
+                text = RoomUI.FootButton(row, onClick, out var b);
+                UiKit.Size(b, prefW: 0, flexW: 1, minW: 0, prefH: 84, minH: 84);
+                return b;
+            }
+            // 시험하기 + 둘째 줄 "남은 시험 −1" (그 규칙 줄은 전에 오른쪽 열 맨 위에 따로 있었다)
+            testButton = Make(() => TestPressed?.Invoke(), out testText);
+            testText.text = "시험하기";
+            var tt = testText.rectTransform;
+            tt.offsetMin = new Vector2(0, 20);       // 첫 줄을 10 위로
+            testRuleText = UiKit.Text(testButton, "남은 시험 −1", TextRole.Tag, TestRuleInk, TextAnchor.MiddleCenter, "Rule");
+            testRuleText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Anchor(testRuleText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -15), new Vector2(180, UiKit.LineHeight(TextRole.Tag)));
+            testRule = testRuleText.gameObject;
+            approve = Make(() => ApprovePressed?.Invoke(), out approveText);
+            approveText.text = "시험 없이 승인";
+            Make(() => ClosePressed?.Invoke(), out var close);
+            close.text = "닫기";
         }
 
         // 종이 안 좌우 여백 18 칸
@@ -314,7 +359,7 @@ namespace Jodal.PressLab.Room
             p.VName.horizontalOverflow = HorizontalWrapMode.Overflow;
             p.VNth = UiKit.Text(who, "", TextRole.Number, NthInk);
             p.VNth.horizontalOverflow = HorizontalWrapMode.Overflow;
-            p.Stamp = PickStamp(who);
+            // 이름 옆 "선정" 도장은 뺐다 (디자이너 11/14 "선정표시 빼기") — 고른 업체는 색인 탭의 도장 · 선정 버튼이 알린다
             UiKit.Spacer(head);
             p.Pick = UiKit.Button(head, "", TextRole.BodyStrong, UiKit.Panel, UiKit.PanelInk, 68, out p.PickText);
             p.PickText.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -329,7 +374,7 @@ namespace Jodal.PressLab.Room
             {
                 if (k > 0) UiKit.DottedLine(rows, CbRule, 3);
                 var row = p.RowFill[k] = UiKit.Box("Row", rows, new Color(0, 0, 0, 0));
-                UiKit.HStack(row, 10, new RectOffset(8, 8, 5, 6), TextAnchor.UpperLeft);
+                UiKit.HStack(row, 10, new RectOffset(8, 8, 6, 7), TextAnchor.UpperLeft);     // 줄 47 → 49 (디자이너 그림 — 함정 체크리스트 위 끝이 AI 탭과 맞게, 겹쳐 보기 1회차)
                 // 줄 이름(Caption)과 값의 첫 줄을 상하 가운데로 맞춘다 (시안 align-items: baseline)
                 var lift = Mathf.Max(0, Mathf.RoundToInt((UiKit.LineHeight(RowRoles[k]) - UiKit.LineHeight(TextRole.Caption)) / 2));
                 var dt = UiKit.Node("Name", row);
@@ -364,72 +409,111 @@ namespace Jodal.PressLab.Room
             return img.gameObject;
         }
 
-        // 집게 옆 칩 (시안 .chip-st): 어두운 칸 · 3px 테두리 · 4px 그림자, 작은 이름(Tag) 위 · 값(숫자) 아래. (x, y): 클립보드 안 왼쪽 위
-        Text Chip(float x, float y, float w, string key, out RectTransform rt)
+        // 왼쪽 위 칩 (디자이너 11/14 — 오른쪽 위 일차 칩과 같은 꼴): 어두운 판 · 테두리 4 · 그림자 3, 작은 이름(Tag) 위 · 값(칸 안의 큰 값) 아래. x: 화면 왼쪽에서
+        Text Chip(float x, float w, string key, out RectTransform rt)
         {
-            var chip = UiKit.Plate(key, board, UiKit.Panel, 3, 4);
-            rt = TopLeft(chip.rectTransform, x, y, w, 0);
-            UiKit.VStack(chip, 2, new RectOffset(12 + 3, 12 + 3, 5 + 3, 7 + 3));     // 시안 안쪽 여백 + 테두리 3
-            UiKit.FitHeight(chip);
-            UiKit.Text(chip, key, TextRole.Tag, UiKit.PanelMuted).horizontalOverflow = HorizontalWrapMode.Overflow;
-            var v = UiKit.Text(chip, "", TextRole.Number, UiKit.Accent);
+            var chip = UiKit.Plate(key, stage, UiKit.Panel, 4, 3);
+            rt = TopLeft(chip.rectTransform, x, ChipTop, w, ChipH);
+            // 이름 CaptionStrong · 값이 그림의 자리에 오게 (겹쳐 보기 1회차 — 이름이 작고 값이 12px 위였다)
+            UiKit.VStack(chip, 8, new RectOffset(27, 12, 16, 12));
+            UiKit.Text(chip, key, TextRole.CaptionStrong, UiKit.PanelMuted).horizontalOverflow = HorizontalWrapMode.Overflow;
+            var v = UiKit.Text(chip, "", TextRole.NumberLarge, UiKit.Accent);
             v.horizontalOverflow = HorizontalWrapMode.Overflow;
             return v;
         }
 
-        // 색인 탭 셋 (시안 .tabs · .tab — P01 고르기 탭과 같은 꼴): 위에 "세 업체 한눈에 · 예정가격 대비", 탭마다 업체 이름(BodyStrong) · 예정가격 대비 %(Number) +
-        // "선정" · "AI 표시" 꼬리표. 앞 장은 종이 색, 나머지는 회색(고른 업체는 옅은 파랑). 5px 테두리 · 8px 그림자, 왼쪽 16 은 판 밑
-        void BuildTabs(float x)
+        // 색인 탭 셋 — B 색 인덱스 (디자이너 11/14 F_B_d1 · F_ai2B): 위에 "세 업체 한눈에 · 예정가격 대비", 탭마다 업체 이름(BodyStrong) · 예정가격 대비 %(Number, 탭마다 색).
+        // 도트 탭(테두리 1도트 · 위 아래 띠 1도트 · 오른쪽 귀퉁이 계단)을 6배로. 업체 순서마다 고정 색, 앞 장은 더 길게 나온다(50 도트 · 왼쪽 1278, 나머지 45 도트 · 1284).
+        // 고른 업체는 탭 오른쪽에 기울인 "선정" 도장, AI 분석기가 표시한 업체는 % 옆 "AI 표시" 꼬리표. 그 아래 함정 체크리스트 높이에 AI 분석 탭
+        void BuildTabs()
         {
-            tabCol = TopLeft(UiKit.Node("Tabs", stage), x, TabTop, TabWidth, 0);
-            UiKit.VStack(tabCol, TabSpace);
-            UiKit.FitHeight(tabCol);
-            var cap = UiKit.Node("Caption", tabCol);
-            UiKit.VStack(cap, 0, new RectOffset(30, 0, 0, 0));
-            UiKit.Size(cap, prefH: UiKit.LineHeight(TextRole.Caption) - 4);     // 시안 margin-bottom −4
-            UiKit.Text(cap, "세 업체 한눈에 · 예정가격 대비", TextRole.Caption, UiKit.PanelMuted).horizontalOverflow = HorizontalWrapMode.Overflow;
+            var cap = UiKit.Text(stage, "세 업체 한눈에 · 예정가격 대비", TextRole.Caption, UiKit.PanelMuted, TextAnchor.UpperLeft, "Tabs Caption");
+            cap.horizontalOverflow = HorizontalWrapMode.Overflow;
+            TopLeft(cap.rectTransform, TabTextX + 34, TabCaptionY, 400, UiKit.LineHeight(TextRole.Caption));
 
             tabs = new VendorTab[3];
             for (var i = 0; i < tabs.Length; i++)
             {
-                var t = tabs[i] = new VendorTab { Plate = UiKit.Plate("Tab", tabCol, UiKit.Rule, 5, 8, raycast: true) };
-                UiKit.VStack(t.Plate, 4, new RectOffset(34 + 5, 18 + 5, 12 + 5, 12 + 5)).childForceExpandWidth = false;     // 시안 안쪽 여백 + 테두리 5
-                t.Name = UiKit.Text(t.Plate, "", TextRole.BodyStrong, UiKit.PaperInk);
+                var c = TabColors[i];
+                var t = tabs[i] = new VendorTab
+                {
+                    Front = TabSprite(TabFrontDots, TabHDots, c[0], c[1], c[2], $"Tab {i} Front"),
+                    Back = TabSprite(TabBackDots, TabHDots, c[0], c[1], c[2], $"Tab {i} Back"),
+                };
+                t.Plate = UiKit.Box("Tab", stage, Color.white, raycast: true);
+                t.Plate.sprite = t.Back;
+                TopLeft(t.Plate.rectTransform, TabBackX, TabTop + i * TabStep, TabBackDots * ArtScale, TabHDots * ArtScale);
+                // 글자: 이름 위 · % 아래 (왼쪽 끝 x 1313 — FillTabs 가 앞 장 · 뒤 장에 맞춰 옮긴다)
+                t.Body = UiKit.Node("Body", t.Plate);
+                TopLeft(t.Body, 0, 16, 220, 0);
+                UiKit.VStack(t.Body, 6).childForceExpandWidth = false;
+                UiKit.FitHeight(t.Body);
+                t.Name = UiKit.Text(t.Body, "", TextRole.BodyStrong, UiKit.PaperInk);
                 t.Name.horizontalOverflow = HorizontalWrapMode.Overflow;
-                var vals = UiKit.Node("Values", t.Plate);
+                var vals = UiKit.Node("Values", t.Body);
                 UiKit.HStack(vals, 12, null, TextAnchor.MiddleLeft);
-                UiKit.Size(vals, minH: 41);       // 꼬리표가 없어도 줄 높이는 같게
-                t.Pct = UiKit.Text(vals, "", TextRole.Number, UiKit.PaperMuted);
+                t.Pct = UiKit.Text(vals, "", TextRole.Number, c[3]);
                 t.Pct.horizontalOverflow = HorizontalWrapMode.Overflow;
-                var mark = UiKit.Ring("Chosen", vals, UiKit.Pass, 3);
-                UiKit.HStack(mark, 0, new RectOffset(9, 9, 3, 3), TextAnchor.MiddleCenter);
-                UiKit.Text(mark, "선정", TextRole.Label, UiKit.Pass, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
-                t.Chosen = mark.gameObject;
-                var ai = UiKit.Box("AI", vals, Suspicious);
+                // AI 표시 꼬리표 (그림 없음 — 색 탭 위에서 보이게 종이 바탕 · 진한 주황 테두리)
+                var ai = UiKit.Box("AI", vals, CbPaper);
                 var edge = UiKit.Ring("Edge", ai, SuspiciousInk, 3);
                 edge.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
                 UiKit.Stretch(edge.rectTransform);
-                UiKit.HStack(ai, 0, new RectOffset(10, 10, 6, 6), TextAnchor.MiddleCenter);
+                UiKit.HStack(ai, 0, new RectOffset(10, 10, 4, 4), TextAnchor.MiddleCenter);
                 UiKit.Text(ai, "AI 표시", TextRole.Tag, SuspiciousInk, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
                 t.Ai = ai.gameObject;
+                // 선정 도장: 탭 오른쪽 · 세로 가운데, 8도 기울임 (디자이너 F_ai2B — 전에는 % 옆 안 기울인 꼬리표)
+                var stamp = PickStamp(t.Plate);
+                UiKit.FitBoth(stamp.GetComponent<Image>());
+                var srt = (RectTransform)stamp.transform;
+                srt.anchorMin = srt.anchorMax = new Vector2(1, 0.5f);
+                srt.pivot = new Vector2(1, 0.5f);
+                srt.anchoredPosition = new Vector2(-30, 0);
+                t.Chosen = stamp;
                 var index = i;
                 RoomUI.Clickable(t.Plate, () => ShowSheet(index));
             }
+
+            // AI 분석 탭 (디자이너 F_ai2B "종이 옆 탭" — 11/17 사용자 결정): 업체 탭과 같은 도트 꼴(45 × 14 도트), 판의 종이 묶음 색.
+            // 작은 "AI 분석기" 위 · "AI 분석 · n회 A" 아래. AI 분석기를 산 뒤에만 보인다
+            var aiTab = UiKit.Box("AI Tab", stage, Color.white, raycast: true);
+            aiTab.sprite = TabSprite(TabBackDots, AiTabHDots, AiTabFill, AiTabHi, AiTabLo, "AI Tab");
+            TopLeft(aiTab.rectTransform, TabBackX, AiTabTop, TabBackDots * ArtScale, AiTabHDots * ArtScale);
+            aiGroup = aiTab.gameObject.AddComponent<CanvasGroup>();
+            var body = UiKit.Node("Body", aiTab);
+            TopLeft(body, TabTextX - TabBackX - 1, 12, 230, 0);
+            UiKit.VStack(body, 0).childForceExpandWidth = false;
+            UiKit.FitHeight(body);
+            UiKit.Text(body, "AI 분석기", TextRole.Tag, AiTabSmall).horizontalOverflow = HorizontalWrapMode.Overflow;
+            aiText = UiKit.Text(body, "", TextRole.BodyStrong, UiKit.PaperInk);
+            aiText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            aiText.supportRichText = true;
+            aiButton = RoomUI.Clickable(aiTab, () => AiPressed?.Invoke());
         }
 
-        // 오른쪽 열: "시험을 시작하면 남은 시험 −1"(4) · AI 분석(5, 산 뒤에만) · 시험하기(7-1) · 시험 없이 승인(7) · 닫기(8). 아래 끝에 붙여 위로 쌓는다
-        void BuildActs(float x)
+        // 도트 탭 그림 (w × h 도트, 6배로 놓는다): 테두리 1도트, 안쪽 위 · 아래 1도트 띠, 오른쪽 위 · 아래 귀퉁이를 한 칸씩 들인 계단. 왼쪽 끝은 각지다
+        static Sprite TabSprite(int w, int h, Color fill, Color hi, Color lo, string name)
         {
-            acts = UiKit.Node("Buttons", stage);
-            UiKit.Anchor(acts, Vector2.zero, Vector2.zero, new Vector2(x, ActsBottom), new Vector2(ActsW, 0));
-            UiKit.VStack(acts, 14, new RectOffset(0, 0, 0, 7));     // 아래 7: 버튼 그림자
-            UiKit.FitHeight(acts);
-            var rule = UiKit.Text(acts, "시험을 시작하면 남은 시험 −1", TextRole.Caption, UiKit.PanelMuted, TextAnchor.MiddleCenter);
-            testRule = rule.gameObject;
-            aiText = RoomUI.FootButton(acts, () => AiPressed?.Invoke(), out aiButton);
-            testText = RoomUI.FootButton(acts, () => TestPressed?.Invoke(), out testButton);
-            approveText = RoomUI.FootButton(acts, () => ApprovePressed?.Invoke(), out approve);
-            RoomUI.FootButton(acts, () => ClosePressed?.Invoke(), out _).text = "닫기" + Key("Esc");
+            var px = new Color32[w * h];
+            Color32 edge = TabEdge, f = fill, top = hi, bottom = lo, none = new Color32(0, 0, 0, 0);
+            for (var r = 0; r < h; r++)        // r 0 = 맨 윗줄
+            {
+                var outer = r == 0 || r == h - 1;
+                var band = r == 1 || r == h - 2;
+                var right = outer ? w - 3 : band ? w - 2 : w - 1;      // 그 줄의 테두리 오른쪽 끝 (계단)
+                for (var x = 0; x < w; x++)
+                {
+                    Color32 c;
+                    if (x > right) c = none;
+                    else if (outer || x == 0 || x == right) c = edge;
+                    else c = r == 1 ? top : r == h - 2 ? bottom : f;
+                    px[(h - 1 - r) * w + x] = c;
+                }
+            }
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0, 1), 100, 0, SpriteMeshType.FullRect);
         }
 
         // 화면(또는 부모) 왼쪽 위에서 (x, y) · w × h
@@ -445,8 +529,8 @@ namespace Jodal.PressLab.Room
             EndSwap();
             Sfx.Play("ui.paper");
             clipGo.SetActive(true);
-            acts.anchoredPosition = new Vector2(acts.anchoredPosition.x, hud.Practice ? PracticeActsBottom : ActsBottom);
-            acts.sizeDelta = new Vector2(hud.Practice ? PracticeActsW : ActsW, acts.sizeDelta.y);
+            // 0일차: 버튼 셋을 서류 바로 아래로 (종이 아래 끝은 대화창에 가린다 — 함정 체크리스트도 없다). 다른 날은 종이 아래 끝에
+            page.Fill.flexibleHeight = hud.Practice ? 0 : 1;
             Relayout();
             Restart(ref clipRoutine, UiKit.Tween(0.28f, t =>
             {
@@ -466,8 +550,7 @@ namespace Jodal.PressLab.Room
         {
             if (!clipGo.activeInHierarchy) return;
             LayoutRebuilder.ForceRebuildLayoutImmediate(page.Root);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(tabCol);
-            LayoutRebuilder.ForceRebuildLayoutImmediate(acts);
+            foreach (var t in tabs) LayoutRebuilder.ForceRebuildLayoutImmediate(t.Body);
             LayoutRebuilder.ForceRebuildLayoutImmediate(testsChip);
             LayoutRebuilder.ForceRebuildLayoutImmediate(warnChip);
         }
@@ -524,13 +607,13 @@ namespace Jodal.PressLab.Room
         {
             float clipY = 0, paperY = 0, alpha = 1;
             if (t < ClipUpTime) clipY = Keys(ClipUpKeys, EaseOut(t / ClipUpTime));                     // ① 집게가 들린다
-            else if ((t -= ClipUpTime) < PaperOutTime)                                                    // ② 지금 종이가 위로 빠진다
+            else if ((t -= ClipUpTime) < PaperOutTime)                                                    // ② 지금 종이가 아래로 빠진다
             {
                 clipY = ClipUpKeys[ClipUpKeys.Length - 1];
                 paperY = Keys(PaperOutKeys, EaseIn(t / PaperOutTime));
-                alpha = 1 - 0.5f * Mathf.Clamp01((-paperY - 150) / 180);
+                alpha = 1 - 0.5f * Mathf.Clamp01((Mathf.Abs(paperY) - 150) / 180);     // 150 px 부터 흐려져 끝에 0.5
             }
-            else if ((t -= PaperOutTime) < PaperInTime)                                                    // ③ 다음 종이가 내려와 자리를 잡는다
+            else if ((t -= PaperOutTime) < PaperInTime)                                                    // ③ 다음 종이가 아래에서 올라와 자리를 잡는다
             {
                 PutNext();
                 clipY = ClipUpKeys[ClipUpKeys.Length - 1];
@@ -586,7 +669,7 @@ namespace Jodal.PressLab.Room
         // 열 때는 고른 업체(없으면 첫 업체)의 장이 앞, 열린 채 업체를 고르면 그 장으로 갈아 끼운다.
         // 장비가 없는 실험실의 요청서는 맡을 수 없으므로 클립보드는 늘 장비가 있는 방에서 열린다 (T-047 · 11/05 덮개 걷기)
         public void FillClipboard(Round round, int n, int of, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
-            int aiUses, IReadOnlyList<Finding> marks)
+            int aiUses, IReadOnlyList<Finding> marks, bool resume = false)
         {
             EndSwap();      // 갈아 끼우는 도중에 내용이 바뀌면(AI 분석 등) 남은 움직임은 건너뛴다
             var opening = !ClipboardOpen;
@@ -606,17 +689,25 @@ namespace Jodal.PressLab.Room
             clipWarn.color = practice ? UiKit.Accent : UiKit.PanelInk;
             testRule.SetActive(!practice);
 
+            // AI 분석 탭 (산 뒤에만). 다 쓰면 "오늘 끝" · 흐리게 · 누를 수 없음 (그림 없음 — 11/17 통합 기본값). 문구는 그림대로 "AI 분석 · n회"
             aiButton.gameObject.SetActive(aiUses >= 0);
             aiButton.interactable = aiUses > 0;
-            aiText.text = aiUses > 0 ? $"AI 분석 · 남은 {aiUses}회" + Key("A") : "AI 분석 · 오늘 끝";
+            aiGroup.alpha = aiUses > 0 ? 1 : 0.5f;
+            aiText.text = aiUses > 0 ? $"AI 분석 · {aiUses}회  <color={UiKit.HexOf(AiTabKey)}>{UiKit.Sized("A", TextRole.Code)}</color>" : "AI 분석 · 오늘 끝";
+            // 시험 없이 승인: 업체를 고르기 전에는 흐리게 (196 칸에 "업체를 먼저 고르세요"가 들지 않아 글자는 그대로)
             approve.interactable = chosen >= 0;
-            approveText.text = chosen >= 0 ? "시험 없이 승인" + Key("0") : "업체를 먼저 고르세요";
+            approveText.color = chosen >= 0 ? UiKit.PanelInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
 
             // 시험하기: 업체를 고르고 남은 시험이 있으면 강조색 주 버튼. 아니면 흐리게 두되 눌리기는 한다 — 누르면 왜 못 하는지 알려 준다 (LabRoom.TestFromClipboard)
-            var canTest = chosen >= 0 && (testsLeft > 0 || practice);
+            // resume: 그만둔 시험이 있어 횟수를 더 쓰지 않고 이어서 한다 (T-066) — 둘째 줄도 "이어서 · 횟수 그대로"
+            var canTest = chosen >= 0 && (testsLeft > 0 || practice || resume);
+            testRuleText.text = resume ? "이어서 · 횟수 그대로" : "남은 시험 −1";
             ((Image)testButton.targetGraphic).color = canTest ? UiKit.Accent : UiKit.Panel;
-            testText.color = canTest ? UiKit.AccentInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
-            testText.text = "시험하기" + (canTest ? Key("Enter") : "");
+            var dim = new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
+            testText.color = canTest ? UiKit.AccentInk : dim;
+            testRuleText.color = canTest ? TestRuleInk : dim;
+            // 0일차는 둘째 줄이 없어 가운데로
+            testText.rectTransform.offsetMin = new Vector2(0, practice ? 0 : 20);
 
             FillTabs();
             if (turn) Swap(front);      // 열린 채 고르면(1 · 2 · 3 포함) 그 장으로 갈아 끼운다
@@ -628,15 +719,25 @@ namespace Jodal.PressLab.Room
         static void FillCommon(PageView p, Round round, int n, int of, int day, bool practice)
         {
             var spec = round.Spec;
-            p.Count.text = $"오늘 {n}/{of}건";
+            p.Count.text = $"금일 {n}/{of}건";
             p.Name.text = spec.Buy;
             p.Budget.text = Rules.Won(spec.Budget);
             p.Criterion.text = KeepUnit(spec.Criterion);
             p.CheckBar.SetActive(!practice);
             p.CheckDay.text = $"{day}일차까지";
+            // 두 단 — 줄 우선 (1줄 입찰가 · 직접생산, 2줄 중대재해 · 담합 — 디자이너 F_old_d4)
             RoomUI.Clear(p.Checks);
+            var shown = new List<string>();
             for (var i = 0; i < TrapChecks.Length; i++)
-                if (Campaign.IssueDay[i] <= day) Check(p.Checks, TrapChecks[i]);
+                if (Campaign.IssueDay[i] <= day) shown.Add(TrapChecks[i]);
+            for (var i = 0; i < shown.Count; i += 2)
+            {
+                var row = UiKit.Node("Row", p.Checks);
+                UiKit.HStack(row, 16, null, TextAnchor.UpperLeft).childForceExpandWidth = true;
+                Check(row, shown[i]);
+                if (i + 1 < shown.Count) Check(row, shown[i + 1]);
+                else UiKit.Size(UiKit.Node("Empty", row), prefW: 0, flexW: 1);
+            }
         }
 
         // 종이의 업체 서류 (f 번째 업체)
@@ -648,7 +749,6 @@ namespace Jodal.PressLab.Room
             p.SheetFill.color = picked ? ChosenFill : CbPaper;
             p.VName.text = v.Name;
             p.VNth.text = $"{f + 1}/{round.Vendors.Count}";
-            p.Stamp.SetActive(picked);
 
             p.Pick.interactable = picked || !shownLocked;     // 고른 업체 버튼은 흐려지지 않게 둔다 (눌러도 아무 일 없음)
             p.PickImg.color = picked ? UiKit.Accent : UiKit.Panel;
@@ -689,7 +789,12 @@ namespace Jodal.PressLab.Room
                 t.Plate.gameObject.SetActive(i < round.Vendors.Count);
                 if (i >= round.Vendors.Count) continue;
                 var v = round.Vendors[i];
-                t.Plate.color = i == front ? CbPaper : i == shownChosen ? ChosenTab : UiKit.Rule;
+                // 앞 장 탭은 더 길게 나온다 (50 도트 · 왼쪽 1278, 나머지 45 도트 · 1284). 색은 업체 순서마다 고정. 글자 왼쪽 끝은 늘 x 1313
+                var isFront = i == front;
+                t.Plate.sprite = isFront ? t.Front : t.Back;
+                var x = isFront ? TabFrontX : TabBackX;
+                TopLeft(t.Plate.rectTransform, x, TabTop + i * TabStep, (isFront ? TabFrontDots : TabBackDots) * ArtScale, TabHDots * ArtScale);
+                t.Body.anchoredPosition = new Vector2(TabTextX - x, t.Body.anchoredPosition.y);
                 t.Name.text = v.Name;
                 t.Pct.text = $"{v.Rate * 100:F1}%";
                 t.Chosen.SetActive(i == shownChosen);
@@ -707,10 +812,11 @@ namespace Jodal.PressLab.Room
         {
             var row = UiKit.Node("Check", parent);
             UiKit.HStack(row, 12, null, TextAnchor.UpperLeft);
+            UiKit.Size(row, prefW: 0, flexW: 1, minW: 0);     // 두 단 칸 (반씩)
             var slot = UiKit.Node("Box", row);
             UiKit.VStack(slot, 0, new RectOffset(0, 0, 7, 0));
             UiKit.Size(slot, prefW: 22, flexW: 0, minW: 22);     // 세로 묶음의 늘리기(1)가 항목 글자 폭을 반으로 나눠 갖지 않게
-            UiKit.Size(UiKit.Ring("Box", slot, UiKit.PaperInk, 4), prefW: 22, prefH: 22, minW: 22, minH: 22);
+            UiKit.Size(UiKit.Ring("Box", slot, UiKit.PaperInk, 3), prefW: 22, prefH: 22, minW: 22, minH: 22);     // 선 3 (디자이너 11/14)
             UiKit.Size(UiKit.Text(row, text, TextRole.Body, UiKit.PaperInk), prefW: 0, flexW: 1);
         }
 

@@ -71,12 +71,24 @@ namespace Jodal.PressLab
             actual = actualCm;
             phase = Phase.Loading;
             Status = "시료를 올리는 중";
+            if (preview != null) pop = 1;      // 업체를 고를 때 이미 올려 둔 안전모 — 다시 튀어나오지 않게 (T-063)
+            preview = null;
+        }
+
+        // 업체를 고른 순간 추가 안전모를 받침에 올려 보여 준다 (T-063). 시험 중 · 판정 뒤는 지금 그대로
+        SampleSpec preview;
+
+        public override void Preview(SampleSpec s)
+        {
+            if (spec != null) return;
+            preview = s;
         }
 
         public override void Clear()
         {
             ResetState();
             spec = null;
+            preview = null;
             phase = Phase.Idle;
         }
 
@@ -332,7 +344,7 @@ namespace Jodal.PressLab
             var holdingDraw = testing && AtEquip && !Mood.HasValue && flinchT <= 0
                 && (phase == Phase.Ready || phase == Phase.Haul || phase == Phase.Rise || phase == Phase.Loading);
             bay.DrawSpecMark(h, testing && phase != Phase.Loading);
-            bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
+            bay.DrawHelmet(testing && helmet != Helmet.Broken ? pop : !testing && preview != null ? 1 : 0, squash > 0, dmg, dmgT, helmet == Helmet.Crack ? cracks : null, crackT);
             // 시험 밖에서 추는 쉬는 자리(디자이너 그림 60 cm ⚠ — 코드 그림은 Rest)에 있고, 시료를 올리는 동안 시험 시작 높이(Rest 15 cm)로 내려온다 (아트 2차)
             var drawH = !testing ? bay.IdleH : phase == Phase.Loading ? Mathf.Lerp(bay.IdleH, h, pop) : h;
             bay.DrawWeight(drawH);

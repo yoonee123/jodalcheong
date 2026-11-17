@@ -5,13 +5,34 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // 타이틀 S01 (Screens S01, T-028). 모양은 시안 Prototypes/screens/S01-P05-D0_title-tutorial.html 4판(보고 2·13장)의 CSS:
-    // 뒤에 사무실(RoomGame 이 켜 둔다)을 58% 어둡게 깔고, 가운데 위 150 에 제목판(문서 상자와 같은 갈색 틀 · 금색 못 + 종이 — 게임 제목 Hero, T-011 미정이라 자리표시),
-    // 가운데 위 490 · 폭 600 에 시작(노란 줄무늬, 132, [Enter]) · 연수 건너뛰기(틀 없는 작은 글자 버튼, 64 — 11/03 브레인 결정) · 소리(문서 버튼, 96)
-    // · 끝내기(문서 버튼, 96 — 11/03 사용자, 웹 빌드에서는 숨김), 아래 36 에 가상 표기와 출처 두 줄(Caption). 소리는 일시정지 P05 의 소리 버튼과 같은 상태다 (켜기/끄기, 저장 없음)
+    // 타이틀 S01 (Screens S01, T-028 → T-057). 모양은 디자이너 11/14 확정 그림(title1 처음 켰을 때 · title2 한 번이라도 플레이한 뒤)과
+    // 11/17 사용자 배치 그림(Prototypes/screens/ref/title_layout_20261117.png): 뒤에 사무실(RoomGame 이 켜 둔다)을 어둡게 깔고,
+    // 가운데에 흰 제목판(992×304 · 테두리 5 · 그림자 없음 — 왼쪽 위에 조달청 로고, 가운데 게임 제목 "검수왕 김조달" Hero — T-011),
+    // 그 아래 시작(노란 줄무늬 568×122 · 그림자 5 · [Enter]), 그 아래 줄에 연수 건너뛰기 · 끝내기(어두운 판 · 그림자 4),
+    // 오른쪽 위 소리(210×80), 아래에 가상 표기와 출처 줄. 소리는 일시정지 P05 의 소리 버튼과 같은 상태다 (켜기/끄기, 저장 없음).
+    // - 연수 건너뛰기는 2회차부터: 한 번이라도 1일차에 들어간 적이 있으면 보인다 — 게임을 껐다 켜도 기억 (PlayedBefore, 11/17 사용자)
+    // - 끝내기는 Windows 판만 (웹은 브라우저에서 끌 수 없어 숨김). 왼쪽 위 끝내기는 두지 않는다 (11/17 사용자 "끝내기 자리는 시작 아래에")
+    // - 건너뛰기 줄이 없는 처음(웹)은 title1 자리 — 제목판 · 시작이 41 아래. 끝내기만 있는 처음(Windows)도 title1 자리에 끝내기 한 칸
     public sealed partial class RoomUI
     {
-        const float TitleTop = 150, TitleButtonsTop = 490, TitleButtonsW = 600, CreditsBottom = 36;
+        // 디자이너 그림 좌표 (1080p px, 위에서). 처음(title1) = 2회차(title2) + 41
+        const float TitleBoardTop = 259, TitleFirstShift = 41, TitleBoardW = 992, TitleBoardH = 304;
+        const float TitleStartGap = 55, TitleStartW = 568, TitleStartH = 122, TitleRowGap = 31, TitleRowW = 562, TitleRowH = 122, TitleRowSpace = 24, TitleQuitW = 200;     // 건너뛰기 칸(338)에 흐린 제목체 글자 + ▶▶ 가 들어가게 끝내기를 200 으로
+        const float TitleNoteTop = 984, TitleSoundW = 210, TitleSoundH = 80, TitleSoundTop = 64, TitleSoundRight = 80;
+
+        // 연수 건너뛰기를 보이는가: 한 번이라도 1일차에 들어갔다 (PlayerPrefs 키 하나 — 웹은 브라우저 저장소에 남는다). RoomGame.BeginDay 가 켠다
+        const string PlayedKey = "jodal.played-day1";
+        public static bool PlayedBefore
+        {
+            get => PlayerPrefs.GetInt(PlayedKey, 0) == 1;
+            set
+            {
+                PlayerPrefs.SetInt(PlayedKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [SerializeField] Texture2D logoArt;     // 조달청 로고 (Assets/Art/UI/ui_logo_pps.png — 디자이너 title1 에서 잘라 낸 것, 1080p 1:1. 씬 메뉴가 연결)
 
         static readonly string[] SoundOnDots = { "....#......", "...##...#..", "####.#...#.", "####.#.#.#.", "####.#.#.#.", "####.#...#.", "...##...#..", "....#......" };
         static readonly string[] SoundOffDots = { "....#......", "...##......", "####.#.#.#.", "####.#..#..", "####.#..#..", "####.#.#.#.", "...##......", "....#......" };
@@ -22,7 +43,9 @@ namespace Jodal.PressLab.Room
         // 끝내기 버튼을 두는가: 웹 빌드는 브라우저에서 끌 수 없어 숨긴다 (Screens S01·P05)
         public static bool Quittable => Application.platform != RuntimePlatform.WebGLPlayer;
 
-        RectTransform titleRoot;
+        RectTransform titleRoot, titleBoard, titleStart, titleRow;
+        GameObject titleSkip, titleQuit;
+        LayoutElement titleQuitSize;
         Image titleKey;
         Text titleSound, pauseSound;
         Image titleSoundIcon, pauseSoundIcon;
@@ -36,77 +59,109 @@ namespace Jodal.PressLab.Room
             soundOff = UiKit.DotSprite(SoundOffDots, UiKit.PanelInk, UiKit.Paper, "Sound Off");
             titleRoot = UiKit.Stretch(UiKit.Node("S01 Title", Slot(Layer.Title)));
 
-            // 뒤의 사무실을 어둡게 (시안 .t-dim: 배경색 58%). 방을 누르지 못하게 막는다
-            var dim = UiKit.Box("Dim", titleRoot, UiKit.Hex(0x141821, 0.58f), raycast: true);
+            // 뒤의 사무실을 어둡게. 방을 누르지 못하게 막는다. 디자이너 그림은 sRGB 섞기 58% — 이 프로젝트는 선형 색 공간이라 같은 진하기가 알파 약 0.80
+            // (⚠ 즉석 조정 대상, T-057. 전에는 0.58 이라 그림보다 밝았다)
+            var dim = UiKit.Box("Dim", titleRoot, UiKit.Hex(0x141821, 0.80f), raycast: true);
             Cover(dim.rectTransform);
 
-            // 제목판: 갈색 판 · 6px 바깥선 · 안쪽 6px 테두리 · 금색 못 넷 · 12px 그림자, 안에 종이 (시안 .logo · .logo-paper)
-            var logo = UiKit.Plate("Logo", titleRoot, BoxBrown, 6, 12);
-            UiKit.Anchor(logo.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -TitleTop), Vector2.zero);
-            var edge = UiKit.Ring("Edge", logo, BoxEdge, 6);
-            edge.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            Fill(edge.rectTransform, 6);
-            foreach (var c in new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one })
+            // 제목판: 흰 판 · 테두리 5 · 그림자 없음 (디자이너 title1·2). 왼쪽 위에 조달청 로고(운영사무국 명칭 사용 허용 11/17), 가운데 게임 제목
+            var board = UiKit.Plate("Title Board", titleRoot, Color.white, 5, 0);
+            titleBoard = UiKit.Anchor(board.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(TitleBoardW, TitleBoardH));
+            if (logoArt != null)
             {
-                var nail = UiKit.Box("Nail", logo, Gold);
-                nail.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-                UiKit.Anchor(nail.rectTransform, c, c, new Vector2(c.x > 0 ? -16 : 16, c.y > 0 ? -16 : 16), new Vector2(12, 12));
+                // 디자이너 그림의 로고 자리: 판 왼쪽 위에서 (222, 29), 96×35 — 그림이 1080p 1:1 이라 그대로 붙인다
+                var logo = UiKit.Box("Logo PPS", board, Color.white);
+                logo.sprite = Sprite.Create(logoArt, new Rect(0, 0, logoArt.width, logoArt.height), new Vector2(0, 1), 1);
+                UiKit.Anchor(logo.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(222, -29), new Vector2(logoArt.width, logoArt.height));
             }
-            UiKit.VStack(logo, 0, new RectOffset(28, 28, 28, 28));
-            UiKit.FitBoth(logo);
-            var paper = UiKit.Plate("Paper", logo, UiKit.Paper, 4, 0);
-            UiKit.VStack(paper, 14, new RectOffset(90, 90, 30, 26), TextAnchor.UpperCenter);
-            // 게임 제목 (T-011 미정 — 자리표시). 타이틀에서는 Hero (11/03 브레인 결정, Screens 7.1)
-            UiKit.Text(paper, "조달 검수", TextRole.Hero, UiKit.PaperInk, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Text(paper, "(가제 · 제목 미정)", TextRole.Caption, UiKit.PaperMuted, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            // 게임 제목 "검수왕 김조달" (11/17 사용자 결정, T-011). Hero — 글자 가운데가 판 가운데보다 9 아래 (디자이너 그림)
+            var title = UiKit.Text(board, "검수왕 김조달", TextRole.Hero, UiKit.Hex(0x000000), TextAnchor.MiddleCenter, "Game Title");
+            title.horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Anchor(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -9), new Vector2(TitleBoardW, UiKit.LineHeight(TextRole.Hero)));
 
-            // 버튼 넷
-            var buttons = UiKit.Node("Buttons", titleRoot);
-            UiKit.Anchor(buttons, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -TitleButtonsTop), new Vector2(TitleButtonsW, 0));
-            UiKit.VStack(buttons, 16);
-            UiKit.FitHeight(buttons);
-
-            // 시작: 압착 가압 버튼과 같은 노란 줄무늬 (6px 선 · 9px 그림자) + [Enter] 키 모양 (터치 기기에서는 숨긴다)
-            var start = UiKit.Plate("Start", buttons, UiKit.Accent, 6, 0, raycast: true);
-            UiKit.HardShadow(start, 0, 9);
-            UiKit.Size(start, prefH: 132, minH: 132);
-            UiKit.HStack(start, 22, null, TextAnchor.MiddleCenter);
-            Stripes(start, 6);
+            // 시작: 노란 줄무늬 568×122 (테두리 5 · 아래 그림자 5 — 디자이너 "큰 버튼 5") + [Enter] 키 모양 (터치 기기에서는 숨긴다)
+            var start = UiKit.Plate("Start", titleRoot, UiKit.Accent, 5, 0, raycast: true);
+            UiKit.HardShadow(start, 0, 5);
+            titleStart = UiKit.Anchor(start.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(TitleStartW, TitleStartH));
+            UiKit.HStack(start, 20, new RectOffset(0, 0, 0, 6), TextAnchor.MiddleCenter);     // 줄무늬 위로 3 올린 가운데 (디자이너 그림)
+            Stripes(start, 5);
             UiKit.Text(start, "시작", TextRole.Heading, UiKit.AccentInk, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
-            titleKey = KeyCap(start, TextRole.Code, 64, 14, 4, out var enter);
+            titleKey = KeyCap(start, TextRole.Code, 64, 14, 0, out var enter);
             enter.text = "Enter";
             titleKey.gameObject.SetActive(showKeys);
             Clickable(start, () => TitleStarted?.Invoke());
 
-            // 연수 건너뛰기: 틀 없는 작은 글자 버튼 + ▶▶ (1일차 아침 브리핑으로)
-            var skip = UiKit.Box("Skip Training", buttons, new Color(0, 0, 0, 0), raycast: true);
-            UiKit.Size(skip, prefH: 64, minH: 64);
-            UiKit.HStack(skip, 10, null, TextAnchor.MiddleCenter);
-            UiKit.Text(skip, "연수 건너뛰기", TextRole.BodyStrong, UiKit.PanelInk, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
-            Icon(skip, SkipDots, UiKit.PanelInk);
+            // 그 아래 줄: 연수 건너뛰기 · 끝내기 (어두운 판 · 테두리 5 · 아래 그림자 4, 흰 제목체 글자 — 디자이너 title2 · 사용자 배치 그림, 글자색은 11/17 사용자 확정값)
+            var row = UiKit.Node("Row", titleRoot);
+            titleRow = UiKit.Anchor(row, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(TitleRowW, TitleRowH));
+            UiKit.HStack(row, TitleRowSpace, null, TextAnchor.MiddleCenter).childForceExpandHeight = true;
+
+            // 연수 건너뛰기 + ▶▶ (1일차 아침 브리핑으로). 2회차부터 (LayoutTitle)
+            // 글자 · ▶▶ 흰색 (11/17 사용자 3층 "연수 건너뛰기도 흰 글자로" — 사용자 확정값. 디자이너 title2 는 흐린 회색 #606068)
+            var skip = TitleButton(row, "연수 건너뛰기", UiKit.PanelInk, out var skipBox);
+            Icon(skipBox, SkipDots, UiKit.PanelInk, 36, 28);
             Clickable(skip, () => TitleSkipped?.Invoke());
+            titleSkip = skip.gameObject;
 
-            // 소리 (문서 버튼)
-            var sound = IconButton(buttons, 96, false, out titleSound, out titleSoundIcon);
-            Clickable(sound, () => SoundToggled?.Invoke());
-
-            // 끝내기 (소리와 같은 문서 버튼, 아이콘 없음). 확인 없이 끈다 — 타이틀에는 잃을 진행이 없다
-            var quit = DocButton(buttons, 96, out var quitText);
-            quitText.text = "끝내기";
+            // 끝내기 (Windows 판만). 확인 없이 끈다 — 타이틀에는 잃을 진행이 없다
+            // 끝내기 글자는 흰색 (11/17 사용자 "끝내기 글자 흰색으로 다시 해" — 사용자 확정값)
+            var quit = TitleButton(row, "끝내기", UiKit.PanelInk, out _);
+            titleQuitSize = UiKit.Size(quit, prefW: TitleQuitW, minW: TitleQuitW, minH: TitleRowH);
             Clickable(quit, () => QuitPressed?.Invoke());
-            quit.gameObject.SetActive(Quittable);
+            titleQuit = quit.gameObject;
 
-            // 아래 표기: 가상 표기 · 출처 (시안 .credits — 어두운 판 90%)
-            var credits = UiKit.Plate("Credits", titleRoot, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.9f), 4, 0);
-            UiKit.Anchor(credits.rectTransform, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, CreditsBottom), Vector2.zero);
-            UiKit.VStack(credits, 2, new RectOffset(34, 34, 12, 14), TextAnchor.UpperCenter);
-            UiKit.FitBoth(credits);
-            UiKit.Text(credits, "기관명·업체명·수치는 가상입니다", TextRole.Caption, UiKit.PanelInk, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
-            UiKit.Text(credits, "제목 글꼴 티몬 몬소리체 © 2016 TICKETMONSTER · 본문 IBM Plex Sans KR · 숫자 DotGothic16 (SIL OFL 1.1) · 나르미 © 조달청",
+            // 설정: 오른쪽 위 210×80 · 그림자 4 (디자이너 title1·2 의 "소리" 자리). 누르면 설정 창 — 소리 켜기/끄기 · 배경음 · 효과음 막대
+            // (11/17 사용자 3층 "타이틀 화면에서 소리 버튼을 설정 버튼으로" — 브레인 덧붙임 6, T-065)
+            var sound = IconButton(titleRoot, TitleSoundH, true, out titleSound, out titleSoundIcon);
+            UiKit.Anchor(sound.rectTransform, Vector2.one, Vector2.one, new Vector2(-TitleSoundRight, -TitleSoundTop), new Vector2(TitleSoundW, TitleSoundH));
+            ((Shadow)sound.GetComponent<Shadow>()).effectDistance = new Vector2(0, -4);
+            titleSound.text = "설정";
+            titleSoundIcon.gameObject.SetActive(false);
+            Clickable(sound, () => ShowSettings(true));
+
+            // 아래 표기: 가상 표기 (디자이너 그림 — 판 없이 흰 글자) + 글꼴 · 나르미 출처 줄 (티몬 몬소리체 라이선스가 출처 표기를 요구한다 — 디자이너 그림에 없어 작게 남긴다)
+            var notes = UiKit.Node("Notes", titleRoot);
+            UiKit.Anchor(notes, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -TitleNoteTop), new Vector2(1800, 0));
+            UiKit.VStack(notes, 6, null, TextAnchor.UpperCenter);
+            UiKit.FitHeight(notes);
+            UiKit.Text(notes, "기관명 · 업체명 · 수치는 가상입니다.", TextRole.Caption, Color.white, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            UiKit.Text(notes, "제목 글꼴 티몬 몬소리체 © 2016 TICKETMONSTER · 본문 IBM Plex Sans KR · 숫자 DotGothic16 (SIL OFL 1.1) · 조달청 로고 · 나르미 © 조달청",
                 TextRole.Caption, UiKit.PanelMuted, TextAnchor.UpperCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
 
             SetSound(true);
             titleRoot.gameObject.SetActive(false);
+        }
+
+        // 타이틀 아래 줄의 어두운 버튼 (디자이너 title2 연수 건너뛰기: Panel 바탕 · 테두리 5 · 아래 그림자 4 · 제목체 글자, 색은 ink). box: 글자 · 아이콘이 들어가는 칸
+        static Image TitleButton(Component parent, string label, Color ink, out Image box)
+        {
+            var b = UiKit.Plate(label, parent, UiKit.Panel, 5, 0, raycast: true);
+            UiKit.HardShadow(b, 0, 4);
+            UiKit.Size(b, prefW: 0, flexW: 1, minH: TitleRowH);
+            UiKit.HStack(b, 18, null, TextAnchor.MiddleCenter);
+            UiKit.Text(b, label, TextRole.Heading, ink, TextAnchor.MiddleCenter).horizontalOverflow = HorizontalWrapMode.Overflow;
+            box = b;
+            return b;
+        }
+
+        // 2회차 여부 · 끝내기 유무에 따라 자리를 정한다 (타이틀을 띄울 때마다)
+        void LayoutTitle()
+        {
+            var skip = PlayedBefore;
+            var quit = Quittable;
+            titleSkip.SetActive(skip);
+            titleQuit.SetActive(quit);
+            titleRow.gameObject.SetActive(skip || quit);
+            // 건너뛰기 줄이 있으면 title2 자리, 없으면(처음) title1 자리 — 끝내기만 있는 처음(Windows)도 title1 자리에 끝내기 한 칸
+            var top = TitleBoardTop + (skip ? 0 : TitleFirstShift);
+            titleBoard.anchoredPosition = new Vector2(0, -top);
+            var startTop = top + TitleBoardH + TitleStartGap;
+            titleStart.anchoredPosition = new Vector2(0, -startTop);
+            titleRow.anchoredPosition = new Vector2(0, -(startTop + TitleStartH + TitleRowGap));
+            // 건너뛰기가 없으면 끝내기 한 칸을 시작 버튼과 같은 폭으로 (11/17 사용자 "연수 건너뛰기 버튼이 없을때는 끝내기 버튼의 가로 사이즈를 시작 버튼과 동일하게" — 사용자 확정값)
+            var quitW = skip ? TitleQuitW : TitleStartW;
+            titleQuitSize.preferredWidth = titleQuitSize.minWidth = quitW;
+            titleRow.sizeDelta = new Vector2(skip ? TitleRowW : quitW, TitleRowH);
         }
 
         // 버튼 아래 끝 사선 줄무늬 (압착·낙하 제어반의 가압·당기기 버튼과 같은 무늬). inset: 테두리 두께
@@ -129,7 +184,7 @@ namespace Jodal.PressLab.Room
         static Image DocButton(Component parent, float height, out Text text)
         {
             var b = UiKit.Plate("Button", parent, UiKit.Panel, 5, 0, raycast: true);
-            UiKit.HardShadow(b, 0, 7);
+            UiKit.HardShadow(b, 0, 4);       // 7 → 4 (디자이너 11/14 "버튼 입체감", T-057)
             UiKit.Size(b, prefW: 0, prefH: height, flexW: 1, minW: 0, minH: height);
             UiKit.HStack(b, 14, null, TextAnchor.MiddleCenter);
             text = UiKit.Text(b, "", TextRole.BodyStrong, UiKit.PanelInk, TextAnchor.MiddleCenter);
@@ -146,8 +201,48 @@ namespace Jodal.PressLab.Room
             return b;
         }
 
+        // ---------- 설정 창 (타이틀 — T-065) ----------
+        // 소리 켜기/끄기 · 배경음 · 효과음 막대 (일시정지와 같은 칸 · 같은 저장 값) · 닫기(Esc). 처음 열 때 만든다
+        Doc settings;
+        Text settingsSound;
+        Image settingsSoundIcon;
+        Slider settingsMusic, settingsEffect;
+        bool soundShown = true;
+
+        public bool SettingsOpen => settings != null && settings.Root.activeSelf;
+
+        public void ShowSettings(bool on)
+        {
+            if (on && settings == null) BuildSettings();
+            if (settings == null) return;
+            if (!on)
+            {
+                settings.Root.SetActive(false);
+                Sfx.SaveVolumes();
+                return;
+            }
+            SetSound(soundShown);
+            SetVolumes(Sfx.MusicVolume, Sfx.EffectVolume);
+            OpenDoc(settings, false, true);
+        }
+
+        void BuildSettings()
+        {
+            var d = settings = NewDoc("S01 Settings", Layer.Pause, "설정", BoxW, BoxH, true, true);
+            d.Head.gameObject.SetActive(false);
+            var body = Block(d.Content, spacing: 16, bottom: 4);
+            Clickable(IconButton(body, 84, false, out settingsSound, out settingsSoundIcon), () => SoundToggled?.Invoke());
+            var vol = UiKit.Plate("Volume", body, UiKit.Paper, 4, 0);
+            UiKit.VStack(vol, 6, new RectOffset(18, 24, 10, 10));
+            settingsMusic = VolumeRow(vol, "배경음", true);
+            settingsEffect = VolumeRow(vol, "효과음", false);
+            FootButton(d.Foot, () => ShowSettings(false), out _).text = "닫기" + Key("Esc");
+            d.Root.SetActive(false);
+        }
+
         public void ShowTitle(bool on)
         {
+            if (on) LayoutTitle();
             if (titleRoot.gameObject.activeSelf != on) titleRoot.gameObject.SetActive(on);
             // 타이틀 뒤 사무실의 문패 글자 (11/12 T-055): 방 글자 층을 켠다 — 타이틀 층 아래라 메뉴 뒤에 깔린다.
             // 타이틀을 떠나는 화면 이동(Travel)은 SetRoomMode 로 이 층을 다시 정한다
@@ -159,8 +254,13 @@ namespace Jodal.PressLab.Room
         {
             var t = on ? "소리 켜짐" : "소리 꺼짐";
             var s = on ? soundOn : soundOff;
-            titleSound.text = t;
-            titleSoundIcon.sprite = s;
+            soundShown = on;
+            titleSoundIcon.sprite = s;      // 타이틀 단추는 "설정" 글자만 (아이콘은 숨김 — T-065)
+            if (settingsSound != null)
+            {
+                settingsSound.text = t;
+                settingsSoundIcon.sprite = s;
+            }
             if (pauseSound == null) return;
             pauseSound.text = t;
             pauseSoundIcon.sprite = s;

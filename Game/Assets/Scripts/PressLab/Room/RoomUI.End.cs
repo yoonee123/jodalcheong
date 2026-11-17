@@ -14,7 +14,6 @@ namespace Jodal.PressLab.Room
     {
         static readonly string[] RecordKeys = { "처리", "계약", "불량 적발", "누적 수수료" };
         static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Paper);
-        static readonly Color PlateBase = UiKit.Hex(0x8a6640);
 
         Doc committee, ending;
         Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext, comRetry;
@@ -31,14 +30,14 @@ namespace Jodal.PressLab.Room
             // 제목과 두 줄 밑줄 (시안 .notice-title: 4px 선, 5px 띄고 3px 선)
             var title = UiKit.Node("Title", d.Head);
             UiKit.VStack(title, 0, new RectOffset(0, 0, 0, 4));
-            // 문서 제목 역할(Title)이 한 줄(종이 폭)에 들지 않아 두 줄로 나눈다 (줄을 바꾼다 — 끝 낱말만 넘어가지 않게, Screens 7.1)
-            UiKit.Text(title, "인사위원회 회부\n결과 통지", TextRole.Title, UiKit.PaperInk, TextAnchor.UpperCenter);
+            // 제목은 한 줄 Heading (디자이너 11/14 S05 — 전에는 Title 두 줄 "인사위원회 회부 / 결과 통지", T-057)
+            UiKit.Text(title, "인사위원회 회부 결과 통지", TextRole.Heading, UiKit.PaperInk, TextAnchor.UpperCenter);
             Gap(title, 12);
             UiKit.Line(title, UiKit.PaperInk, 4);
             Gap(title, 5);
             UiKit.Line(title, UiKit.PaperInk, 3);
 
-            var body = Block(d.Content, bottom: 4, spacing: 12);
+            var body = Block(d.Content, bottom: 4, spacing: 16);      // 덩어리 사이 12 → 16 (디자이너 11/14 S05, T-057)
             var meta = UiKit.Node("Meta", body);
             UiKit.HStack(meta, 32, null, TextAnchor.UpperLeft);
             comTo = MetaPair(meta, "수신");
@@ -93,12 +92,12 @@ namespace Jodal.PressLab.Room
             var row = UiKit.Node(head, table);
             UiKit.HStack(row, 0, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
             var th = UiKit.Box("Head", row, ThFill);
-            UiKit.VStack(th, 0, new RectOffset(14, 14, 10, 10), TextAnchor.MiddleLeft);
+            UiKit.VStack(th, 0, new RectOffset(14, 14, 15, 15), TextAnchor.MiddleLeft);     // 칸 위아래 10 → 15 (디자이너 11/14 S05, T-057)
             UiKit.Size(th, prefW: 97, flexW: 0, minW: 97);     // 늘어나지 않게 (세로 묶음은 스스로 늘어나기 1 을 낸다)
             UiKit.Text(th, head, TextRole.Label, UiKit.PaperMuted);      // 표 머리
             UiKit.Size(UiKit.Box("Line", row, UiKit.PaperInk), prefW: 4, minW: 4);
             var td = UiKit.Node("Cell", row);
-            UiKit.VStack(td, 2, new RectOffset(16, 16, 10, 10), TextAnchor.MiddleLeft);
+            UiKit.VStack(td, 2, new RectOffset(16, 16, 15, 15), TextAnchor.MiddleLeft);
             UiKit.Size(td, prefW: 0, flexW: 1);
             return td;
         }
@@ -155,23 +154,14 @@ namespace Jodal.PressLab.Room
             UiKit.Text(d.Head, "5일 근무를 마쳤어요", TextRole.CaptionStrong, UiKit.PaperMuted, TextAnchor.UpperCenter);
             UiKit.Text(d.Head, "최종 직급", TextRole.Title, UiKit.PaperInk, TextAnchor.UpperCenter);
 
-            // 명패 (시안 .nameplate: 어두운 판, 위 10px 금색, 받침 판)
+            // 명패: 어두운 사각형 360×112 · 그림자 4, 글자 Title (디자이너 11/14 S06 — 금색 윗변 · 받침을 빼고 줄였다, T-057. 전에는 Hero 120)
             var holder = UiKit.Node("Nameplate", d.Content);
-            UiKit.HStack(holder, 0, new RectOffset(0, 0, 10, 32), TextAnchor.UpperCenter);
-            var plate = UiKit.Plate("Plate", holder, UiKit.Panel, 5, 7);
-            UiKit.HStack(plate, 0, new RectOffset(55, 55, 26, 15), TextAnchor.MiddleCenter);
-            UiKit.Size(plate, minW: 440);
-            EdgeLine(plate, Gold, 10, true, 0);
-            endRank = UiKit.Text(plate, "", TextRole.Hero, UiKit.Accent, TextAnchor.MiddleCenter);
+            UiKit.HStack(holder, 0, new RectOffset(0, 0, 10, 20), TextAnchor.UpperCenter);
+            var plate = UiKit.Plate("Plate", holder, UiKit.Panel, 5, 4);
+            UiKit.HStack(plate, 0, new RectOffset(40, 40, 19, 19), TextAnchor.MiddleCenter);
+            UiKit.Size(plate, minW: 360, minH: 112);
+            endRank = UiKit.Text(plate, "", TextRole.Title, UiKit.Accent, TextAnchor.MiddleCenter);
             endRank.horizontalOverflow = HorizontalWrapMode.Overflow;
-            var stand = UiKit.Plate("Base", plate, PlateBase, 5, 0);
-            stand.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
-            var srt = stand.rectTransform;
-            srt.anchorMin = Vector2.zero;
-            srt.anchorMax = Vector2.right;
-            srt.pivot = new Vector2(0.5f, 1);
-            srt.anchoredPosition = new Vector2(0, 1);
-            srt.sizeDelta = new Vector2(40, 22);
 
             // 직급 사다리 (시안 .ladder: 지난 것 · 지금(노랑) · 남은 것(흐리게), 사이 짧은 막대)
             endLadder = UiKit.Node("Ladder", d.Content);
@@ -185,6 +175,28 @@ namespace Jodal.PressLab.Room
             d.Root.SetActive(false);
         }
 
+        static readonly Color RankNowFill = UiKit.Mix(UiKit.Accent, 0.4f, UiKit.Paper);
+
+        // 점선 테두리 상자 (남은 직급 — 디자이너 11/14 S06). 레이아웃 밖 점선 넷, 안은 비움
+        static Image DottedBox(string name, Component parent, Color color, float t)
+        {
+            var box = UiKit.Box(name, parent, new Color(0, 0, 0, 0));
+            for (var side = 0; side < 4; side++)
+            {
+                var horizontal = side < 2;
+                var line = horizontal ? UiKit.DottedLine(box, color, t) : UiKit.DottedLineV(box, color, t);
+                line.GetComponent<LayoutElement>().ignoreLayout = true;
+                var rt = line.rectTransform;
+                var far = side % 2 == 1;     // 0 위 · 1 아래 · 2 왼쪽 · 3 오른쪽
+                rt.anchorMin = horizontal ? new Vector2(0, far ? 0 : 1) : new Vector2(far ? 1 : 0, 0);
+                rt.anchorMax = horizontal ? new Vector2(1, far ? 0 : 1) : new Vector2(far ? 1 : 0, 1);
+                rt.pivot = horizontal ? new Vector2(0.5f, far ? 0 : 1) : new Vector2(far ? 1 : 0, 0.5f);
+                rt.anchoredPosition = Vector2.zero;
+                rt.sizeDelta = horizontal ? new Vector2(0, t) : new Vector2(t, 0);
+            }
+            return box;
+        }
+
         public void ShowEnding(Career c)
         {
             var idx = Rules.RankIndex(c.Score);
@@ -192,11 +204,14 @@ namespace Jodal.PressLab.Room
             Clear(endLadder);
             for (var i = 0; i < Rules.RankCount; i++)
             {
-                if (i > 0) UiKit.Size(UiKit.Box("Step", endLadder, i <= idx ? UiKit.PaperInk : UiKit.Rule), prefW: 14, prefH: 5, minW: 14, minH: 5);
+                // 사다리를 약하게 (디자이너 11/14 S06, T-057): 글자 Caption(지금 직급은 CaptionStrong), 테두리 3, 사이 막대 14×3.
+                // 지난 직급 = 회색 테두리 · 진한 글자, 지금 = 옅은 노랑 판(그림자 없음), 남은 직급 = 점선 테두리 · 흐린 글자
+                if (i > 0) UiKit.Size(UiKit.Box("Step", endLadder, i <= idx ? UiKit.PaperInk : UiKit.Rule), prefW: 14, prefH: 3, minW: 14, minH: 3);
                 var now = i == idx;
-                var chip = now ? UiKit.Plate("Rank", endLadder, UiKit.Accent, 4, 4) : UiKit.Ring("Rank", endLadder, i < idx ? UiKit.PaperInk : UiKit.Rule, 4);
-                UiKit.HStack(chip, 0, new RectOffset(12, 12, 10, 10), TextAnchor.MiddleCenter);
-                UiKit.Text(chip, Rules.RankAt(i), TextRole.Label, now ? UiKit.AccentInk : i < idx ? UiKit.PaperInk : UiKit.PaperMuted, TextAnchor.MiddleCenter);
+                var chip = now ? UiKit.Plate("Rank", endLadder, RankNowFill, 3, 0)
+                    : i < idx ? UiKit.Ring("Rank", endLadder, UiKit.PaperMuted, 3) : DottedBox("Rank", endLadder, UiKit.Rule, 3);
+                UiKit.HStack(chip, 0, new RectOffset(12, 12, 6, 6), TextAnchor.MiddleCenter);
+                UiKit.Text(chip, Rules.RankAt(i), now ? TextRole.CaptionStrong : TextRole.Caption, i <= idx ? UiKit.PaperInk : UiKit.PaperMuted, TextAnchor.MiddleCenter);
             }
             var span = Rules.RankSpan(c.Score);
             var ink = UiKit.HexOf(UiKit.PaperInk);
