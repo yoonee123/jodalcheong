@@ -27,8 +27,10 @@ namespace Jodal.PressLab.Room
 
         // 걷기·팩스 (초기값)
         const float WalkSpeed = 72;                 // 압착실과 같다 (GameDesign 3.9 "걸음은 빠르게")
-        const float FirstWait = 1.0f;               // 하루를 시작하고 팩스가 울리기까지
-        const float NextWait = 1.2f;                // 요청서 결과(P04)를 닫고 다음 팩스가 울리기까지
+        // 팩스가 울리기까지: 하루를 시작하고 · 요청서 결과(P04)를 닫고. ⚠ 11/17 사용자 3층 "팩스 울리는 속도가 너무 늦어. 플레이어가 이미 팩스에 도달했는데
+        // 안 울릴 때가 많아" → 1.0 · 1.2초에서 줄였다 (즉석 조정 — 가장 가까운 걸음, 시작 자리 156 → 팩스 122 가 0.47초라 그보다 짧게)
+        const float FirstWait = 0.3f;
+        const float NextWait = 0.3f;
         const float RingFrame = 0.16f;              // 울림 두 프레임이 바뀌는 간격 (시안)
         const float Range = 16;                     // ⚠ 물건 그림 상자 가로 범위에서 양옆 이만큼 안이면 쓸 수 있다 (초기값, 압착실과 같다)
         const float Pad = 4;                        // 물건을 누르는 판정 여유 (압착실과 같다)
