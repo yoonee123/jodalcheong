@@ -370,17 +370,18 @@ function recipeB2(b) {
   for (let i = 0; i < 4; i++)
     b.noise({ t0: 0.2 + i * 0.18, dur: 0.06, type: "bandpass", f: 2600 + i * 300, q: 1.5, gain: 0.5 - i * 0.07, attack: 0.01 });
 }
-// B2 2초 — 11/17 사용자 "B2를 2초 정도로 늘리면 딱 좋을거같네". 딸깍은 B2 그대로, 모터 위잉~을 1.9초로 늘리고 스침을 0.2초 간격 여덟 번으로
+// B2 1.7초 — 11/17 사용자 "B2를 2초 정도로 늘리면 딱 좋을거같네" → 2초판을 듣고 "1.7초로 변경해봐".
+// 딸깍은 B2 그대로, 모터 위잉~을 1.6초로 늘리고 스침을 0.2초 간격 일곱 번으로
 function recipeB2Long(b) {
   // 딸깍
   b.tone({ dur: 0.016, type: "square", f: 1400, f2: 900, gain: 0.2, attack: 0.001 });
   b.tone({ dur: 0.05, type: "triangle", f: 520, f2: 240, gain: 0.25, attack: 0.001 });
   b.noise({ dur: 0.03, type: "bandpass", f: 3200, q: 1, gain: 0.8, attack: 0.001 });
-  // 모터 "위잉~" 1.9초: 높이가 천천히 오르며 줄어든다
-  b.tone({ t0: 0.06, dur: 1.9, type: "square", duty: 0.25, f: 110, f2: 186, gain: 0.06, attack: 0.15, end: 0.012 });
-  b.tone({ t0: 0.06, dur: 1.9, type: "triangle", f: 220, f2: 372, gain: 0.14, attack: 0.15, end: 0.03 });
-  // 스침 여덟 번 (0.2초 간격, 높이 2600 ~ 3500 Hz 를 돌고 뒤로 갈수록 작게)
-  for (let i = 0; i < 8; i++)
+  // 모터 "위잉~" 1.6초: 높이가 천천히 오르며 줄어든다
+  b.tone({ t0: 0.06, dur: 1.6, type: "square", duty: 0.25, f: 110, f2: 186, gain: 0.06, attack: 0.15, end: 0.012 });
+  b.tone({ t0: 0.06, dur: 1.6, type: "triangle", f: 220, f2: 372, gain: 0.14, attack: 0.15, end: 0.03 });
+  // 스침 일곱 번 (0.2초 간격, 높이 2600 ~ 3500 Hz 를 돌고 뒤로 갈수록 작게)
+  for (let i = 0; i < 7; i++)
     b.noise({ t0: 0.2 + i * 0.2, dur: 0.06, type: "bandpass", f: 2600 + (i % 4) * 300, q: 1.5, gain: 0.5 - i * 0.04, attack: 0.01 });
 }
 
@@ -440,7 +441,7 @@ const A_CUTS = {
 const ITEMS = [
   { id: "now", group: "refs", tag: "지금 게임 · fax.ring", name: "지금 팩스 — 잉크젯 B", desc: "11/12 에 고른 소리. 대역 잡음 \"치익\" 세 번 사이마다 종이 한 칸 딸깍.", vol: 0.7, make: () => oneShot(1.02, 7, recipeInkjetB) },
   { id: "click", group: "refs", tag: "지금 게임 · ui.click", name: "버튼 딸깍", desc: "버튼을 누를 때마다 나는 소리. 크기를 견줄 때 기준으로.", vol: 0.4, make: () => oneShot(0.08, 3, recipeClick) },
-  { id: "B2L", label: "B2 2초", picked: true, group: "cands", tag: "코드 합성 · 사용자가 고름", name: "B2 를 2초로", desc: "11/17 사용자가 고른 B2 를 2초로 늘렸다. 딸깍은 그대로, 모터 \"위잉~\"을 1.9초에 걸쳐 천천히 올리며 줄이고, 스침을 0.2초 간격 여덟 번으로.", vol: 0.7, make: () => oneShot(2.0, 17, recipeB2Long) },
+  { id: "B2L", label: "B2 1.7초", picked: true, group: "cands", tag: "코드 합성 · 사용자가 고름", name: "B2 를 1.7초로", desc: "11/17 사용자가 고른 B2 를 늘렸다(2초판을 듣고 1.7초로). 딸깍은 그대로, 모터 \"위잉~\"을 1.6초에 걸쳐 천천히 올리며 줄이고, 스침을 0.2초 간격 일곱 번으로.", vol: 0.7, make: () => oneShot(1.7, 17, recipeB2Long) },
   { id: "A1", group: "cands", tag: "녹음 다듬기", name: "그대로 길이", desc: "녹음 0.99 ~ 2.70초. 탁 · 딸깍 뒤 모터 웅~이 220 → 369 Hz 로 오르는 데까지. 방 웅 소리와 830 Hz 를 거르고 딸깍을 눌렀다.", vol: 0.7, make: rec => trimRecording(rec, A_CUTS.A1) },
   { id: "A2", group: "cands", tag: "녹음 다듬기", name: "짧게", desc: "녹음 1.16 ~ 2.17초. 큰 딸깍 + 모터 웅~ 앞쪽(220 Hz)과 오르기 시작하는 데까지. 거른 것은 A1 과 같다.", vol: 0.7, make: rec => trimRecording(rec, A_CUTS.A2) },
   { id: "B1", group: "cands", tag: "코드 합성", name: "녹음에 가깝게", desc: "탁 · 딸깍, 톱니파 모터 220 Hz → 370 Hz 두 단과 거친 떨림(좁은 대역 잡음), 3 ~ 4.5 kHz 스침 여섯 번. 녹음과 같은 자리에 놓았다.", vol: 0.7, make: () => oneShot(1.75, 11, recipeB1) },
