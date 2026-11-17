@@ -233,21 +233,22 @@ namespace Jodal.PressLab
             // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "종이 질감" → 3차 "전화 진동 같은 전자음" → 11/12 4차 "여전히 맘에 안 든다,
             // 종이 출력하는 소리로" — 초안 다섯 중 B(잉크젯)를 골라 "맨 마지막 종이 빠지는 소리만 제거하고 적용" (사용자가 이 PR 에 넣으라고 직접 정했다).
             // → 11/17 사용자가 녹음한 복사기 스캔 소리 쪽으로 다시(T-056 — Docs/Reviews/2026-11-17_S2_Design_FaxCopierSound.md): 후보 넷 중 B2 를 골라
-            // "2초 정도로 늘리면 딱 좋을거같네" → 2초판을 듣고 "1.7초로 변경해봐". 그 1.7초판 그대로.
-            // 8비트 딸깍 한 번 뒤 모터 "위잉~"(25% 사각파 + 삼각파)이 1.6초에 걸쳐 오르며 줄어들고, 스침이 0.2초마다. 녹음의 3초 뒤 삐 · 끝 탁 소리는 넣지 않는다
-            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 복사기 스캔(8비트): 딸깍 뒤 모터 위잉~ 1.7초", SoundBus.World, 1.7f, (b, k) =>
+            // "2초 정도로 늘리면 딱 좋을거같네" → 2초판을 듣고 "1.7초로 변경해봐" (B2 1.7초판 — PR #175).
+            // → 11/17 2차 초안(T-056 — Docs/Reviews/2026-11-17_S2_Design_FaxCopierSound2.md 5장 · 6장): C · D · E 열여덟 중 사용자 "E4b 로 정해" — 알림 소리 쪽.
+            // "E4 삑삑 뒤 드르륵을 빼고, 삑삑을 넣어. 그럼 4개가 되겠지? 그거를 두번 반복해. 그럼 삑삑 소리가 8번이 될거야"
+            // → "4개 - 4개 사이의 간격을 길게 늘려봐 총 2초정도 소리가 나오게".
+            // 삑삑(라6 25% 사각파 + 라5 삼각파, 0.12초 간격) 한 쌍을 0 · 0.32초에 → 넷, 그 넷을 0 · 1.5초에 → 여덟, 2.01초에 끝난다
+            One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 기기 삑삑 · 삑삑 두 번 (모두 여덟 번, 2초)", SoundBus.World, 2.04f, (b, k) =>
             {
-                // 딸깍
-                b.Tone(dur: 0.016f, type: Wave.Square, f: 1400, f2: 900, gain: 0.2f, attack: 0.001f);
-                b.Tone(dur: 0.05f, type: Wave.Triangle, f: 520, f2: 240, gain: 0.25f, attack: 0.001f);
-                b.Noise(dur: 0.03f, type: FilterType.Bandpass, f: 3200, q: 1, gain: 0.8f, attack: 0.001f);
-                // 모터 "위잉~" 1.6초: 높이가 천천히 오르며 줄어든다
-                b.Tone(t0: 0.06f, dur: 1.6f, type: Wave.Square, f: 110, f2: 186, gain: 0.06f, duty: 0.25f, attack: 0.15f, end: 0.012f);
-                b.Tone(t0: 0.06f, dur: 1.6f, type: Wave.Triangle, f: 220, f2: 372, gain: 0.14f, attack: 0.15f, end: 0.03f);
-                // 스침 일곱 번 (0.2초 간격, 높이 2600 ~ 3500 Hz 를 돌고 뒤로 갈수록 작게)
-                for (var i = 0; i < 7; i++)
-                    b.Noise(t0: 0.2f + i * 0.2f, dur: 0.06f, type: FilterType.Bandpass, f: 2600 + (i % 4) * 300, q: 1.5f, gain: 0.5f - i * 0.04f, attack: 0.01f);
-            }, vol: 0.16f, gap: 0.3f),
+                foreach (var u in new[] { 0f, 1.5f })          // 두 번 되풀이 (묶음 간격 1.5초)
+                    foreach (var p in new[] { 0f, 0.32f })     // 삑삑 · 삑삑
+                        for (var i = 0; i < 2; i++)
+                        {
+                            var t0 = u + p + i * 0.12f;
+                            b.Tone(t0: t0, dur: 0.07f, type: Wave.Square, f: 1760, gain: 0.06f, duty: 0.25f, attack: 0.002f, end: 0.03f);
+                            b.Tone(t0: t0, dur: 0.07f, type: Wave.Triangle, f: 880, gain: 0.08f, attack: 0.002f, end: 0.04f);
+                        }
+            }, vol: 0.22f, gap: 0.3f),
             // 11/10 사용자 3층 3차 "기존에 칙 하는 소리는 다 빼고 상호작용은 다 딸깍으로" (브레인 승인): 크기 0 — 펼침 창 · 서류가 저절로 뜰 때는 소리 없음, 사람이 하는 것은 ui.click
             One("ui.paper", "펼침 창이 열림 · 서류가 내려옴 · 클립보드 열림 (크기 0 — 칙 소리를 뺐다)", SoundBus.Ui, 0.14f, (b, k) =>
                 b.Noise(dur: 0.12f, type: FilterType.Highpass, f: 2500, gain: 0.12f), vol: 0, jitter: 0.04f, gap: 0.06f, variants: 2, yieldTo: "ui.click"),
