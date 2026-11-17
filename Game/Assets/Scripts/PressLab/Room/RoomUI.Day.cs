@@ -23,7 +23,7 @@ namespace Jodal.PressLab.Room
         static readonly Color PlaqueWood = UiKit.Hex(0xcf9d62), PlaqueHi = UiKit.Hex(0xe0b47a), Gold = UiKit.Hex(0xd4a72c);
         static readonly Color NewsPaper = UiKit.Hex(0xe9e3d2), NewsLine = UiKit.Hex(0xb3a888);
         static readonly Color HintFill = UiKit.Hex(0xf7d65c);     // 유의사항 쪽지 진한 노랑 (디자이너 11/14 쪽지 A — 11/17 사용자 "노란색으로", T-057). 전에는 Mix(Accent 26%, Paper)
-        static readonly Color PolicyFill = UiKit.Mix(UiKit.Rule, 0.35f, UiKit.Ledger.Paper);     // 정책 카드 · 상점 이름 칸 (장부 파일 종이 바탕, T-059)
+        static readonly Color PolicyFill = UiKit.Hex(0xe5e5e2);     // 정책 카드 · 상점 이름 칸 — 안 8 시안에서 잰 색(따뜻한 회색, T-059). 전에는 Mix(Rule 35%, Paper) — 푸른빛
         static readonly Color HintBand = UiKit.Mix(HintFill, 0.7f, UiKit.Warn);                 // 쪽지 위 끈끈이 띠 12 (시안 .hint — note 70% · warn)
         internal static readonly Color SecSmall = UiKit.Mix(UiKit.Paper, 0.78f, BoxEdge);
         static readonly Color ScrollTrack = UiKit.Mix(UiKit.Rule, 0.55f, UiKit.Paper);

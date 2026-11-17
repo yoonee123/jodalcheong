@@ -608,15 +608,16 @@ namespace Jodal.PressLab.Room
             var h = new VerdictHead();
             // 문서 번호는 맨 위 줄 오른쪽 — 누름쇠와 같은 높이 (안 8 시안 .meta-line, T-059). 종이 위 여백은 24 로 줄인다
             UseMetaLine(d);
+            // 시안은 번호 줄 아래를 −6 당기지만(.meta-line), 게임의 "오늘 n/m건"은 테두리 있는 칩이라 당기면 번호 글자를 덮는다 — 0 (의도한 차이)
             d.Head.GetComponent<VerticalLayoutGroup>().spacing = 0;
             var metaLine = UiKit.Node("Meta Line", d.Head);
-            UiKit.HStack(metaLine, 0, new RectOffset(0, 6, 0, 0), TextAnchor.UpperRight);
+            UiKit.HStack(metaLine, 0, null, TextAnchor.UpperRight);
             UiKit.Spacer(metaLine);
             h.DocNo = UiKit.Text(metaLine, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperRight);
             var row = UiKit.Node("Item", d.Head);
             UiKit.HStack(row, 24, null, TextAnchor.MiddleLeft);
             var rows = UiKit.Node("Rows", row);
-            UiKit.VStack(rows, 0);
+            UiKit.VStack(rows, 8, new RectOffset(0, 0, 4, 0));     // 품목 · 업체 줄 사이 8 · 위 4 (안 8 .phead dl, T-059)
             UiKit.Size(rows, flexW: 1, prefW: 0);
             h.Item = ItemRow(rows, "품목");
             h.Vendor = ItemRow(rows, "업체");
@@ -646,7 +647,7 @@ namespace Jodal.PressLab.Room
             var wrap = UiKit.Node(key, parent);
             UiKit.VStack(wrap, 0);
             var line = UiKit.Node("Line", wrap);
-            UiKit.HStack(line, 14, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);     // 작은 이름과 값의 아래 끝(글자 바닥)을 맞춘다
+            UiKit.HStack(line, 14, new RectOffset(0, 0, 0, 10), TextAnchor.LowerLeft);     // 작은 이름과 값의 아래 끝(글자 바닥)을 맞춘다. 아래 10 (안 8 .phead dl div, T-059 — 전 위아래 6)
             var k = UiKit.Text(line, key, TextRole.Caption, UiKit.PaperMuted);
             UiKit.Size(k, prefW: 66, minW: 66);
             var value = UiKit.Text(line, "", TextRole.BodyStrong, UiKit.PaperInk);
@@ -661,7 +662,8 @@ namespace Jodal.PressLab.Room
             var wrap = UiKit.Node("Reason", parent);
             UiKit.VStack(wrap, 0);
             var row = UiKit.Node("Row", wrap);
-            UiKit.HStack(row, 18, new RectOffset(0, 0, 6, 6), TextAnchor.LowerLeft);
+            // 목록 줄 위아래 9 (T-059 — 전 6). 안 8 시안은 12 지만, 게임 머리는 "오늘 n/m건" 칩 때문에 시안보다 18 높아 12 면 계약 체결 판정서도 8 넘쳐 넘김 막대가 뜬다 (의도한 차이)
+            UiKit.HStack(row, 18, new RectOffset(0, 0, 9, 9), TextAnchor.LowerLeft);
             var text = UiKit.Text(row, "", TextRole.Body, UiKit.PaperInk);
             UiKit.Size(text, flexW: 1, prefW: 0);
             var pts = UiKit.Text(row, "", TextRole.Number, UiKit.PaperInk, TextAnchor.LowerRight);     // 시안 .reasons b
