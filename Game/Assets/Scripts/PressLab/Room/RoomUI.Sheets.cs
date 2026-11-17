@@ -106,7 +106,10 @@ namespace Jodal.PressLab.Room
 
         void BuildSheets()
         {
+            // P01 만 옛 갈색 보드 (디자이너 새 그림 T-071 이 오면 바꾼다 — 종이 문서 통합 T-059 의 범위 밖)
+            board = true;
             BuildRequest();
+            board = false;
             BuildVerdict();
             BuildResult();
         }
@@ -117,7 +120,7 @@ namespace Jodal.PressLab.Room
 
         void BuildRequest()
         {
-            var d = request = NewDoc("P01 Request", Layer.Sheet, "구매요청서", SheetW, BoxH, true, true);
+            var d = request = NewDoc("P01 Request", Layer.Sheet, "구매요청서", SheetW, BoxH, true, true, isBoard: true);
             d.Raise = true;
             reqPaper = d.Paper.gameObject.AddComponent<CanvasGroup>();
 
@@ -506,7 +509,7 @@ namespace Jodal.PressLab.Room
 
         void BuildVerdict()
         {
-            var d = verdict = NewDoc("P03 Verdict", Layer.Verdict, "판정서", SheetW, BoxH, false, true);
+            var d = verdict = NewDoc("P03 Verdict", Layer.Verdict, "판정서", SheetW, UiKit.Ledger.PopupMaxH, false, true);
             verHead = BuildVerdictHead(d);
 
             // 변화: 실제로 바뀐 평가 점수 · 수수료 · 경고 (한 줄 세 칸, 값은 줄 안 숫자 역할) — 위 두 칸 + 아래 경고 줄은 보통 합격에서도 넘김이 생겨 되돌렸다 (10/30 통합 겹쳐 보기 뒤 브레인 결정)
@@ -563,7 +566,7 @@ namespace Jodal.PressLab.Room
 
         void BuildResult()
         {
-            var d = result = NewDoc("P04 Result", Layer.Sheet, "요청서 결과", SheetW, BoxH, true, true);
+            var d = result = NewDoc("P04 Result", Layer.Sheet, "요청서 결과", SheetW, UiKit.Ledger.PopupMaxH, true, true);
             d.Raise = true;
             resHead = BuildVerdictHead(d);
 
@@ -603,6 +606,13 @@ namespace Jodal.PressLab.Room
         VerdictHead BuildVerdictHead(Doc d)
         {
             var h = new VerdictHead();
+            // 문서 번호는 맨 위 줄 오른쪽 — 누름쇠와 같은 높이 (안 8 시안 .meta-line, T-059). 종이 위 여백은 24 로 줄인다
+            UseMetaLine(d);
+            d.Head.GetComponent<VerticalLayoutGroup>().spacing = 0;
+            var metaLine = UiKit.Node("Meta Line", d.Head);
+            UiKit.HStack(metaLine, 0, new RectOffset(0, 6, 0, 0), TextAnchor.UpperRight);
+            UiKit.Spacer(metaLine);
+            h.DocNo = UiKit.Text(metaLine, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperRight);
             var row = UiKit.Node("Item", d.Head);
             UiKit.HStack(row, 24, null, TextAnchor.MiddleLeft);
             var rows = UiKit.Node("Rows", row);
@@ -616,7 +626,6 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(side, 26, new RectOffset(0, 6, 0, 0), TextAnchor.UpperRight).childForceExpandWidth = false;
             var meta = UiKit.Node("Meta", side);
             UiKit.VStack(meta, 6, null, TextAnchor.UpperRight).childForceExpandWidth = false;
-            h.DocNo = UiKit.Text(meta, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperRight);
             h.Count = Count(meta);
             h.Stamp = BuildStamp(side);
             return h;
@@ -681,7 +690,7 @@ namespace Jodal.PressLab.Room
         // 판정 도장 (시안 .vstamp: 6px 테두리, 옅게 깐 바탕, 8도 기울임, 판정 낱말 역할)
         static Stamp BuildStamp(Component parent)
         {
-            var fill = UiKit.Box("Stamp", parent, UiKit.Paper);
+            var fill = UiKit.Box("Stamp", parent, UiKit.Ledger.Paper);
             UiKit.HStack(fill, 0, new RectOffset(26, 26, 16, 16), TextAnchor.MiddleCenter);
             var ring = UiKit.Ring("Ring", fill, UiKit.Pass, 6);
             ring.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -698,7 +707,7 @@ namespace Jodal.PressLab.Room
             s.Word.text = v.Title;
             s.Word.color = c;
             s.Ring.color = c;
-            s.Fill.color = UiKit.Mix(c, 0.09f, UiKit.Paper);
+            s.Fill.color = UiKit.Mix(c, 0.09f, UiKit.Ledger.Paper);     // 판정서 · 요청서 결과 도장 (장부 파일 종이 바탕, T-059)
         }
 
         // then: 도장이 찍힌 뒤 낼 소리 (요청서 결과의 좋은 · 나쁜 소식)

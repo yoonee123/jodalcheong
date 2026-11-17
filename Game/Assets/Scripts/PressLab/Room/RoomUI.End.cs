@@ -13,7 +13,7 @@ namespace Jodal.PressLab.Room
     public sealed partial class RoomUI
     {
         static readonly string[] RecordKeys = { "처리", "계약", "불량 적발", "누적 수수료" };
-        static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Paper);
+        static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Ledger.Paper);
 
         Doc committee, ending;
         Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext, comRetry;
@@ -45,7 +45,7 @@ namespace Jodal.PressLab.Room
             UiKit.Text(body, "1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.", TextRole.Body, UiKit.PaperInk);
 
             // 사유 · 결과 표 (시안 .notice-box: 4px 칸 선, 머리 칸은 옅게 깐 바탕)
-            var table = UiKit.Plate("Table", body, UiKit.Paper, 4, 0);
+            var table = UiKit.Plate("Table", body, UiKit.Ledger.Paper, 4, 0);
             UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
             var why = TableRow(table, "사유");
             comWhy = UiKit.Text(why, "", TextRole.BodyStrong, UiKit.PaperInk);
@@ -175,7 +175,7 @@ namespace Jodal.PressLab.Room
             d.Root.SetActive(false);
         }
 
-        static readonly Color RankNowFill = UiKit.Mix(UiKit.Accent, 0.4f, UiKit.Paper);
+        static readonly Color RankNowFill = UiKit.Mix(UiKit.Accent, 0.4f, UiKit.Ledger.Paper);
 
         // 점선 테두리 상자 (남은 직급 — 디자이너 11/14 S06). 레이아웃 밖 점선 넷, 안은 비움
         static Image DottedBox(string name, Component parent, Color color, float t)

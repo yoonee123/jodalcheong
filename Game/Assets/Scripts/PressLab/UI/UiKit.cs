@@ -633,20 +633,112 @@ namespace Jodal.PressLab.UI
         }
 
         // 도트 그림 한 장 (줄마다 '#' 은 ink, 'o' 는 fill, 나머지는 비움 — 시안 ICONS 와 같은 꼴). 아이콘·손가락 그림에 쓴다
-        public static Sprite DotSprite(string[] rows, Color ink, Color fill, string name = "Dots")
+        public static Sprite DotSprite(string[] rows, Color ink, Color fill, string name = "Dots") =>
+            DotSprite(rows, ch => ch == '#' ? ink : ch == 'o' ? fill : (Color?)null, name);
+
+        // 도트 그림 한 장 — 글자마다 색 (null 이면 비움). 위 줄부터
+        public static Sprite DotSprite(string[] rows, Func<char, Color?> color, string name = "Dots")
         {
             int w = rows[0].Length, h = rows.Length;
             var px = new Color32[w * h];
             for (var y = 0; y < h; y++)
             for (var x = 0; x < w; x++)
             {
-                var ch = rows[y][x];
-                px[(h - 1 - y) * w + x] = ch == '#' ? (Color32)ink : ch == 'o' ? (Color32)fill : new Color32(0, 0, 0, 0);
+                var c = color(rows[y][x]);
+                px[(h - 1 - y) * w + x] = c.HasValue ? (Color32)c.Value : new Color32(0, 0, 0, 0);
             }
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name };
             tex.SetPixels32(px);
             tex.Apply(false, true);
             return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+        }
+
+        // ---------- 종이 문서 — 안 8 장부 파일 (T-059) ----------
+        // 노란 장부 파일 위에 종이 한 장, 제목은 파일 왼쪽 위 탭, 종이 맨 위에 납작한 누름쇠 둘. 값은 시안(Prototypes/screens/paper-docs.html ?plan=8,
+        // 보고 Docs/Reviews/2026-11-17_S2_Design_PaperDocs.md 2.1)을 여기 한 곳에 옮겼다 — 펼침 창 · 하루 화면 · 설정 창이 모두 따른다.
+        // 그림 파일 없이 코드로 그린다 (브레인 결정 2 — 디자이너 그림이 오면 바꿔 끼운다). 먹(테)은 게임의 Edge 그대로
+        public static class Ledger
+        {
+            // 문서 전체 (탭 포함, 1080p px): 폭 760, 하루 화면 높이 1020, 펼침 창은 내용 높이 · 최대 1064 (전 1024 — 위아래 8 남음)
+            public const float W = 760, DayH = 1020, PopupMaxH = 1064;
+            // 파일은 문서 위 68 부터 (탭 높이 76 이 파일 위 테를 8 덮는다). 탭 여백 위 14 · 왼쪽 34 · 오른쪽 26, 테는 위 · 왼쪽만 4
+            public const float FileTop = 68, TabH = 76, TabPadTop = 14, TabPadLeft = 34, TabPadRight = 26, Line = 4, FileInset = 8;
+            // 곡선 조각 64×76 은 탭 오른쪽 끝에서 4 안으로 겹친다 — 맞닿게만 두면 줄여 볼 때 이음매가 회색 세로선으로 보인다 (11/17 사용자 "얇은 회색 선은 지워서")
+            public const float CurveW = 64, CurveOverlap = 4;
+            // 종이: 문서 안 위 78 · 옆 18 · 아래 18. 종이 안 여백(테 4 안쪽) 위 58 · 옆 28 · 아래 24 — 문서 번호 줄이 있으면 위 24 (그 줄이 누름쇠 높이에 온다)
+            public const float PaperTop = 78, PaperSide = 18, PaperBottom = 18;
+            public const int PadTop = 58, PadTopMeta = 24, PadSide = 28, PadBottom = 24;
+            // 누름쇠: 264×24 가운데, 문서 위 102. 16×4 도트 두 장을 6배로 (96×24, 사이 72)
+            public const float PinTop = 102, PinW = 96, PinH = 24, PinGap = 72;
+            public const float Shadow = 12;     // 딱딱한 그림자 (탭 · 곡선까지 문서 모양 그대로)
+            public const int Gap = 16;          // 칸 사이 · 종이 안 덩어리 사이 · 아래 버튼 줄 위
+            // 칸 띠: 위 4 · 아래 2 먹, 여백 위 12 · 아래 10 · 옆 14. 종이 안 글 격자에 맞춘다 (바깥으로 내밀지 않음)
+            public const int BarTop = 4, BarBottom = 2, BarPadTop = 12, BarPadBottom = 10, BarPadSide = 14;
+
+            // ⚠ #f5cf63 · #e0a93a 는 팔레트 v2 에 없다 — 디자이너가 직접 만든 안 8 이라 그대로 쓴다 (브레인 결정 1, 팔레트에 넣을지 디자이너 확인)
+            public static readonly Color File = Hex(0xf5cf63), FileHi = Hex(0xfbe58a), FileShade = Hex(0xe0a93a);
+            public static readonly Color Paper = Hex(0xf7f6f1), Band = Hex(0xe6e4dc);
+            // 시안 rgba(8,10,14,.6). 이 프로젝트는 선형 색 공간이라 같은 진하기가 알파 약 0.8 (밝기 82 바탕에서 시안 #25 와 같다)
+            public static readonly Color ShadowColor = new Color(8 / 255f, 10 / 255f, 14 / 255f, 0.8f);
+
+            static Sprite curve, pinL, pinR;
+
+            // 탭 곡선: 시안 SVG(채움 M0 0 H8 C36 0 30 70 64 70 V76 H0 Z · 먹 선 M0 2 H8 C36 2 30 70 64 70, 4px)를 1 도트 = 4px 계단으로 (16×19).
+            // 도트가 테 두께(4)와 같다. 17 줄(y 68~72)의 오른쪽 끝이 파일 위 테로 이어진다
+            static readonly string[] CurveDots =
+            {
+                "KKKK............",
+                "YYYKKK..........",
+                "YYYYYK..........",
+                "YYYYYKK.........",
+                "YYYYYYK.........",
+                "YYYYYYKK........",
+                "YYYYYYYK........",
+                "YYYYYYYKK.......",
+                "YYYYYYYYK.......",
+                "YYYYYYYYK.......",
+                "YYYYYYYYKK......",
+                "YYYYYYYYYK......",
+                "YYYYYYYYYKK.....",
+                "YYYYYYYYYYK.....",
+                "YYYYYYYYYYKK....",
+                "YYYYYYYYYYYKK...",
+                "YYYYYYYYYYYYKK..",
+                "YYYYYYYYYYYYYKKK",
+                "YYYYYYYYYYYYYYYY",
+            };
+
+            // 누름쇠 왼쪽 한 장 (시안 data URI 픽셀 그대로 — 구멍은 가운데 쪽, 쇠 띠는 바깥쪽). 오른쪽 장은 좌우 거울
+            static readonly string[] PinDots =
+            {
+                ".aaaaaaaaaaaaee.",
+                "accccccccccccdke",
+                "accccccccccccdke",
+                ".aaaaaaaaaaaaee.",
+            };
+
+            static Color? CurveColor(char ch) => ch == 'K' ? Edge : ch == 'Y' ? File : (Color?)null;
+
+            static Color? PinColor(char ch) => ch switch
+            {
+                'a' => Hex(0x868d96), 'c' => Hex(0xcfd1cf), 'd' => Hex(0xaeb3b8), 'k' => Hex(0x3a3f4a), 'e' => Hex(0x5e6570), _ => (Color?)null,
+            };
+
+            public static Sprite Curve => curve != null ? curve : curve = DotSprite(CurveDots, CurveColor, "Ledger Tab Curve");
+            public static Sprite PinLeft => pinL != null ? pinL : pinL = DotSprite(PinDots, PinColor, "Ledger Pin L");
+            public static Sprite PinRight => pinR != null ? pinR : pinR = DotSprite(Mirror(PinDots), PinColor, "Ledger Pin R");
+
+            static string[] Mirror(string[] rows)
+            {
+                var m = new string[rows.Length];
+                for (var i = 0; i < rows.Length; i++)
+                {
+                    var c = rows[i].ToCharArray();
+                    Array.Reverse(c);
+                    m[i] = new string(c);
+                }
+                return m;
+            }
         }
 
         public static Color Hex(int rgb, float a = 1) =>

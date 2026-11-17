@@ -23,7 +23,8 @@ namespace Jodal.PressLab.Room
         static readonly Color PlaqueWood = UiKit.Hex(0xcf9d62), PlaqueHi = UiKit.Hex(0xe0b47a), Gold = UiKit.Hex(0xd4a72c);
         static readonly Color NewsPaper = UiKit.Hex(0xe9e3d2), NewsLine = UiKit.Hex(0xb3a888);
         static readonly Color HintFill = UiKit.Hex(0xf7d65c);     // 유의사항 쪽지 진한 노랑 (디자이너 11/14 쪽지 A — 11/17 사용자 "노란색으로", T-057). 전에는 Mix(Accent 26%, Paper)
-        static readonly Color PolicyFill = UiKit.Mix(UiKit.Rule, 0.35f, UiKit.Paper);
+        static readonly Color PolicyFill = UiKit.Mix(UiKit.Rule, 0.35f, UiKit.Ledger.Paper);     // 정책 카드 · 상점 이름 칸 (장부 파일 종이 바탕, T-059)
+        static readonly Color HintBand = UiKit.Mix(HintFill, 0.7f, UiKit.Warn);                 // 쪽지 위 끈끈이 띠 12 (시안 .hint — note 70% · warn)
         internal static readonly Color SecSmall = UiKit.Mix(UiKit.Paper, 0.78f, BoxEdge);
         static readonly Color ScrollTrack = UiKit.Mix(UiKit.Rule, 0.55f, UiKit.Paper);
 
@@ -45,12 +46,17 @@ namespace Jodal.PressLab.Room
             public float Y;                 // 상자 가운데의 화면 가운데에서 위로 (1080p px)
             public float X;                 // 상자 가운데의 화면 가운데에서 오른쪽으로 (P01 묶음은 오른쪽 색인 탭과 한 덩어리로 왼쪽으로 옮긴다)
             public bool Raise;              // 0일차에는 대화창 위로 올린다 (P01·P02·P04 — 가운데 y 489, 내용 높이, 최대 910. P03 은 그대로)
+            public bool Board;              // 옛 갈색 보드 (P01 구매요청서만 — 디자이너 새 그림 T-071 이 오면 바꾼다). 아니면 장부 파일 (T-059)
+            public float Chrome;            // 상자 높이 − 종이 높이 (Fit 문서가 내용에 맞출 때): 보드 위 60 · 아래 26, 장부 파일 위 78 · 아래 18
+            public VerticalLayoutGroup PaperStack;
         }
 
         // 0일차 펼침 창 자리 (Screens 2.6, 시안 4판): 가운데 y 489, 최대 높이 910 — 버튼 줄이 대화창 위에 보이고 아래 틀만 대화창에 덮인다.
         // 게임의 업체 선정서는 표가 시안보다 조금 높아(938) 910 이면 표 아래 끝이 넘겨 읽기가 된다 — 최대 940 까지 두고, 그만큼 가운데를 내리되
         // 제목 패가 화면 위로 나가지 않게 상자 위 끝을 26 아래에 둔다 (버튼 줄 아래 12px 가 대화창에 걸린다)
         const float PracticeCenter = 489, PracticeTop = 26, PracticeMaxH = 940;
+        // 장부 파일(T-059)은 상자 위 끝이 탭 위 끝이다 (보드는 제목 패가 상자 위로 24 나갔다) — 보이는 위 끝 · 아래 끝을 보드와 같게 24 올리고 24 늘린다
+        const float PlaqueRise = 24;
 
         Doc current;
 
@@ -104,10 +110,16 @@ namespace Jodal.PressLab.Room
 
             briefTag = Secbar(d.Content, "유의사항", out briefTagDay);
             // 유의사항: 규칙을 적지 않고 귀띔만 하는 노란 쪽지 (시안 .hint, 0.6° 기울임). 판단 근거는 실험실 클립보드의 함정 체크리스트
-            var hb = Block(d.Content, 28, 28, 2, 6);
+            var hb = Block(d.Content, 24, 24, 2, 6);
             briefHintBlock = hb.gameObject;
-            var hint = UiKit.Plate("Hint", hb, HintFill, 4, 3);     // 기울이지 않는다 (10/30 사용자 확정값, 시안 · 디자이너 그림은 0.6°). 그림자 5 → 3 (T-057)
-            UiKit.VStack(hint, 0, new RectOffset(24, 24, 18, 19));
+            // 안 8 붙임쪽지 (T-059): 테두리 없이 진한 노랑 + 위 끈끈이 띠 12, 옅은 그림자 6 (시안 rgba(28,31,39,.35) — 선형 색 공간이라 알파 0.57).
+            // 기울이지 않는다 (10/30 사용자 확정값 · 11/17 "유의사항은 똑바로"). 전에는 테 4 · 먹 그림자 3 (T-057)
+            var hint = UiKit.Box("Hint", hb, HintFill);
+            var hintShadow = hint.gameObject.AddComponent<Shadow>();
+            hintShadow.effectDistance = new Vector2(6, -6);
+            hintShadow.effectColor = new Color(28 / 255f, 31 / 255f, 39 / 255f, 0.57f);
+            UiKit.VStack(hint, 0, new RectOffset(20, 20, 18, 19));     // 시안 .hint 옆 20 (글 격자 폭 그대로 — 둘레 Block 24)
+            EdgeLine(hint, HintBand, 12, true, 0);      // 위 끈끈이 띠 12
             briefHint = UiKit.Text(hint, "", TextRole.Body, UiKit.PaperInk);
             // 사고로 경고 3회: 유의사항 자리에 인사위원회 회부 (시안 .rule-line)
             var ob = Block(d.Content);
@@ -115,7 +127,7 @@ namespace Jodal.PressLab.Room
             briefOut = UiKit.Text(ob, "", TextRole.Body, UiKit.PaperInk);
 
             Secbar(d.Content, "오늘의 일보", out briefCount);
-            briefNewsBar = briefCount.transform.parent.gameObject;
+            briefNewsBar = BarOf(briefCount);
             BuildNews(d.Content);
             var cb = Block(d.Content);
             briefCellsBlock = cb.gameObject;
@@ -135,7 +147,7 @@ namespace Jodal.PressLab.Room
         static void Policy(Component parent, out Text label, out Text text)
         {
             var policy = UiKit.Plate("Policy", parent, PolicyFill, 4, 0);
-            UiKit.VStack(policy, 2, new RectOffset(22, 22, 16, 18));
+            UiKit.VStack(policy, 6, new RectOffset(20, 20, 16, 18));     // 안 8 여백 (시안 .doc.p8 .policy)
             label = UiKit.Text(policy, "", TextRole.CaptionStrong, UiKit.PaperMuted);
             text = UiKit.Text(policy, "", TextRole.Body, UiKit.PaperInk);
         }
@@ -429,40 +441,37 @@ namespace Jodal.PressLab.Room
 
         // ---------- 상자 틀 (시안 .box · .plaque · .paper · .scroll · .foot) ----------
 
-        // 독립 화면: A4 세로 상자, 뒤는 Day2D 가 어둡게 그린 방
-        Doc NewDay(string name, string plaque) => NewDoc(name, Layer.Day, plaque, BoxW, BoxH, false, false);
+        // 독립 화면: 장부 파일 760×1020, 뒤는 Day2D 가 어둡게 그린 방
+        Doc NewDay(string name, string plaque) => NewDoc(name, Layer.Day, plaque, UiKit.Ledger.W, UiKit.Ledger.DayH, false, false);
 
-        // 문서 상자 하나. width × maxH (1080p 기준), fit 이면 높이를 내용에 맞춘다(maxH 까지). dim 이면 뒤의 방을 어둡게 덮는다 (펼침 창, Screens 5장)
-        internal Doc NewDoc(string name, Layer layer, string plaque, float width, float maxH, bool fit, bool dim)
+        // 지금 짓는 문서가 옛 갈색 보드인가 (P01 구매요청서를 짓는 동안만 — 칸 띠 · 칸 바탕이 보드 모양을 따른다)
+        static bool board;
+
+        // 문서 안 종이색 칸의 바탕 (장부 파일 종이 #f7f6f1, 보드는 옛 종이색)
+        internal static Color DocFill => board ? UiKit.Paper : UiKit.Ledger.Paper;
+
+        // 문서 상자 하나. width × maxH (1080p 기준), fit 이면 높이를 내용에 맞춘다(maxH 까지). dim 이면 뒤의 방을 어둡게 덮는다 (펼침 창, Screens 5장).
+        // 재질은 장부 파일(안 8, T-059). isBoard 면 옛 갈색 보드 (P01 구매요청서만)
+        internal Doc NewDoc(string name, Layer layer, string plaque, float width, float maxH, bool fit, bool dim, bool isBoard = false)
         {
             // 화면 전체를 막는 판 (뒤의 방 누르기 판으로 넘어가지 않게)
             var block = UiKit.Box(name, Slot(layer), dim ? UiKit.Dim : new Color(0, 0, 0, 0), raycast: true);
             Cover(block.rectTransform);
-            var d = new Doc { Root = block.gameObject, Group = block.gameObject.AddComponent<CanvasGroup>(), MaxH = maxH, Fit = fit, BaseMaxH = maxH, BaseFit = fit };
+            var d = new Doc { Root = block.gameObject, Group = block.gameObject.AddComponent<CanvasGroup>(), MaxH = maxH, Fit = fit, BaseMaxH = maxH, BaseFit = fit, Board = isBoard };
             // 하루 화면(S02~S06)만 디자이너 11/14 확정 그림의 간격 · 그림자 (T-057): 상자 그림자 12 → 6, 칸 사이 12 → 16, 아래 줄 선 위아래 10 → 16, 넘김 막대는 상자 밖.
-            // 펼침 창(P01~P05)은 일시정지 그림(pause.png)이 상자 12 · 칸 띠 56 그대로라 지금 값
+            // 펼침 창(P01~P05)은 일시정지 그림(pause.png)이 상자 12 · 칸 띠 56 그대로라 지금 값 — 장부 파일은 모두 안 8 값 하나 (그림자 12 · 칸 사이 16)
             var day = layer == Layer.Day;
+            var gap = isBoard ? (day ? 16 : 12) : UiKit.Ledger.Gap;
 
-            // 상자: 갈색 판, 6px 바깥선, 안쪽 6px 테두리, 네 귀퉁이 금색 못 12×12, 12px 딱딱한 그림자 (하루 화면 6)
-            var box = UiKit.Plate("Box", block, BoxBrown, 6, day ? 6 : 12);
-            d.Box = box.rectTransform;
-            UiKit.Anchor(d.Box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, maxH));
-            Fill(UiKit.Ring("Edge", box, BoxEdge, 6).rectTransform, 6);
-            foreach (var c in new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one })
-            {
-                var nail = UiKit.Box("Nail", box, Gold);
-                UiKit.Anchor(nail.rectTransform, c, c, new Vector2(c.x > 0 ? -20 : 20, c.y > 0 ? -20 : 20), new Vector2(12, 12));
-            }
-
-            // 종이: 머리(고정) · 가운데(넘겨 읽기) · 아래(버튼, 고정). 상자 안쪽 여백 위 54 · 옆과 아래 20 (바깥선 6 포함 60 · 26)
-            var paper = UiKit.Plate("Paper", box, UiKit.Paper, 4, 0);
-            var prt = d.Paper = UiKit.Stretch(paper.rectTransform);
-            prt.offsetMin = new Vector2(26, 26);
-            prt.offsetMax = new Vector2(-26, -60);
-            UiKit.VStack(paper, 14, new RectOffset(4, 4, 24, 26));
+            var box = isBoard ? BoardFrame(d, block, plaque, width, maxH, day) : LedgerFrame(d, block, plaque, width, maxH);
+            var paper = d.Paper.GetComponent<Image>();
+            const int inner = 24;       // 머리 · 칸 · 아래 줄의 옆 여백 (Block 기본값) — 장부 파일은 종이 쪽 여백에서 그만큼 뺀다
+            var side = isBoard ? 4 : 4 + UiKit.Ledger.PadSide - inner;
+            d.PaperStack = UiKit.VStack(paper, isBoard ? 14 : gap,
+                isBoard ? new RectOffset(4, 4, 24, 26) : new RectOffset(side, side, 4 + UiKit.Ledger.PadTop, 4 + UiKit.Ledger.PadBottom));
 
             d.Head = UiKit.Node("Head", paper);
-            UiKit.VStack(d.Head, 6, new RectOffset(24, 24, 0, 0));
+            UiKit.VStack(d.Head, 6, new RectOffset(inner, inner, 0, 0));
 
             // 넘김 칸: 자리(Area — 레이아웃 · 넘기기) 안에 가리는 창(Scroll — RectMask2D). 하루 화면의 막대는 가리는 창 밖(상자 바깥 오른쪽)에 두므로 한 겹 감싼다
             var area = UiKit.Node("Scroll Area", paper);
@@ -477,7 +486,7 @@ namespace Jodal.PressLab.Room
             d.Content.pivot = new Vector2(0.5f, 1);
             d.Content.anchoredPosition = Vector2.zero;
             d.Content.sizeDelta = Vector2.zero;
-            UiKit.VStack(d.Content, day ? 16 : 12, new RectOffset(0, 0, 2, 6));
+            UiKit.VStack(d.Content, gap, isBoard ? new RectOffset(0, 0, 2, 6) : new RectOffset(0, 0, 4, 4));
             UiKit.FitHeight(d.Content);
             d.Scroll = area.gameObject.AddComponent<ScrollRect>();
             d.Scroll.content = d.Content;
@@ -485,15 +494,39 @@ namespace Jodal.PressLab.Room
             d.Scroll.horizontal = false;
             d.Scroll.movementType = ScrollRect.MovementType.Clamped;
             d.Scroll.scrollSensitivity = ScrollStep;
-            d.Scroll.verticalScrollbar = day ? OuterScrollBar(area) : ScrollBar(view);
+            d.Scroll.verticalScrollbar = day ? OuterScrollBar(area, isBoard ? 30 : UiKit.Ledger.PaperSide + side) : ScrollBar(view);
             d.Scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
             d.Foot = UiKit.Node("Foot", paper);
-            UiKit.VStack(d.Foot, day ? 16 : 10, new RectOffset(24, 24, 0, 0));
+            UiKit.VStack(d.Foot, isBoard ? (day ? 16 : 10) : gap, new RectOffset(inner, inner, 0, 0));
             UiKit.Line(d.Foot, UiKit.PaperInk, 4);
 
+            // 제목이 맨 위 (탭 · 제목 패가 종이를 덮는다)
+            d.Box.Find("Title").SetAsLastSibling();
+            return d;
+        }
+
+        // 옛 갈색 보드 (P01 구매요청서만): 갈색 판, 6px 바깥선, 안쪽 6px 테두리, 네 귀퉁이 금색 못 12×12, 12px 딱딱한 그림자 (하루 화면 6),
+        // 위 가운데 제목 패. 종이는 상자 안쪽 여백 위 54 · 옆과 아래 20 (바깥선 6 포함 60 · 26)
+        RectTransform BoardFrame(Doc d, Image block, string plaque, float width, float maxH, bool day)
+        {
+            var box = UiKit.Plate("Box", block, BoxBrown, 6, day ? 6 : 12);
+            d.Box = box.rectTransform;
+            UiKit.Anchor(d.Box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, maxH));
+            Fill(UiKit.Ring("Edge", box, BoxEdge, 6).rectTransform, 6);
+            foreach (var c in new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one })
+            {
+                var nail = UiKit.Box("Nail", box, Gold);
+                UiKit.Anchor(nail.rectTransform, c, c, new Vector2(c.x > 0 ? -20 : 20, c.y > 0 ? -20 : 20), new Vector2(12, 12));
+            }
+            var paper = UiKit.Plate("Paper", box, UiKit.Paper, 4, 0);
+            var prt = d.Paper = UiKit.Stretch(paper.rectTransform);
+            prt.offsetMin = new Vector2(26, 26);
+            prt.offsetMax = new Vector2(-26, -60);
+            d.Chrome = 86;
+
             // 제목 패: 상자 위 가운데, 위 끝에 걸침 (밝은 나무색, 위·아래 안쪽 4px 줄, 아래 그림자 3 — 디자이너 11/14 "버튼 입체감" 절반, T-057)
-            var plate = UiKit.Plate("Plaque", box, PlaqueWood, 5, 0);
+            var plate = UiKit.Plate("Title", box, PlaqueWood, 5, 0);
             UiKit.HardShadow(plate, 0, 3);
             UiKit.Anchor(plate.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, 24), Vector2.zero);
             // 상하 가운데는 글자 역할이 맞춘다 (UiKit) — 위아래 여백을 같게 둔다
@@ -502,7 +535,93 @@ namespace Jodal.PressLab.Room
             EdgeLine(plate, PlaqueHi, 4, true, 5);
             EdgeLine(plate, BoxEdge, 4, false, 5);
             UiKit.Text(plate, plaque, TextRole.Heading, UiKit.Ink, TextAnchor.MiddleCenter);
-            return d;
+            return d.Box;
+        }
+
+        // 장부 파일 (안 8, T-059 — 값은 UiKit.Ledger): 상자 = 탭을 포함한 문서 전체 (위 끝 = 탭 위 끝).
+        // 뒤에서부터 그림자(파일 · 탭 · 곡선) → 노란 파일(테 4, 안쪽 왼쪽 빛 · 아래 그늘 8) → 종이(테 4) → 누름쇠 둘 → 탭 · 곡선(파일 위 테를 덮는다)
+        RectTransform LedgerFrame(Doc d, Image block, string plaque, float width, float maxH)
+        {
+            var box = d.Box = UiKit.Node("Box", block);
+            UiKit.Anchor(box, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width, maxH));
+            d.Chrome = UiKit.Ledger.PaperTop + UiKit.Ledger.PaperBottom;
+            const float line = UiKit.Ledger.Line, fileTop = UiKit.Ledger.FileTop, shadow = UiKit.Ledger.Shadow;
+
+            // 탭 글자 폭으로 탭 폭을 정한다 (제목은 바뀌지 않는다). 탭 = 테 4 + 왼쪽 34 + 글자 + 오른쪽 26 (오른쪽 테 없음 — 곡선이 잇는다)
+            var probe = UiKit.Text(box, plaque, TextRole.Heading, UiKit.Ink);
+            var tabW = Mathf.Ceil(line + UiKit.Ledger.TabPadLeft + probe.preferredWidth + UiKit.Ledger.TabPadRight);
+            DestroyImmediate(probe.gameObject);
+            var curveX = tabW - UiKit.Ledger.CurveOverlap;
+
+            // 딱딱한 그림자 12 (문서 모양 그대로 — 파일 · 탭 · 곡선. 겹치는 자리는 파일이 덮는다)
+            var fileShadow = UiKit.Box("Shadow", box, UiKit.Ledger.ShadowColor).rectTransform;
+            UiKit.Stretch(fileShadow);
+            fileShadow.offsetMin = new Vector2(shadow, -shadow);
+            fileShadow.offsetMax = new Vector2(shadow, -fileTop - shadow);
+            TopLeft(UiKit.Box("Shadow Tab", box, UiKit.Ledger.ShadowColor).rectTransform, shadow, shadow, tabW, UiKit.Ledger.TabH);
+            var curveShadow = UiKit.Box("Shadow Curve", box, UiKit.Ledger.ShadowColor);
+            curveShadow.sprite = UiKit.Ledger.Curve;
+            TopLeft(curveShadow.rectTransform, curveX + shadow, shadow, UiKit.Ledger.CurveW, UiKit.Ledger.TabH);
+
+            // 파일: 노랑 · 테 4, 안쪽 왼쪽 8 빛 · 아래 8 그늘 (시안 inset box-shadow — 아래 그늘이 위)
+            var file = UiKit.Plate("File", box, UiKit.Ledger.File, line, 0);
+            var frt = UiKit.Stretch(file.rectTransform);
+            frt.offsetMax = new Vector2(0, -fileTop);
+            var hi = UiKit.Box("Light", file, UiKit.Ledger.FileHi).rectTransform;
+            hi.anchorMin = Vector2.zero;
+            hi.anchorMax = new Vector2(0, 1);
+            hi.offsetMin = new Vector2(line, line);
+            hi.offsetMax = new Vector2(line + UiKit.Ledger.FileInset, -line);
+            var shade = UiKit.Box("Shade", file, UiKit.Ledger.FileShade).rectTransform;
+            shade.anchorMin = Vector2.zero;
+            shade.anchorMax = new Vector2(1, 0);
+            shade.offsetMin = new Vector2(line, line);
+            shade.offsetMax = new Vector2(-line, line + UiKit.Ledger.FileInset);
+
+            // 종이: 파일 안 위 78 · 옆 18 · 아래 18, 테 4
+            var paper = UiKit.Plate("Paper", box, UiKit.Ledger.Paper, line, 0);
+            var prt = d.Paper = UiKit.Stretch(paper.rectTransform);
+            prt.offsetMin = new Vector2(UiKit.Ledger.PaperSide, UiKit.Ledger.PaperBottom);
+            prt.offsetMax = new Vector2(-UiKit.Ledger.PaperSide, -UiKit.Ledger.PaperTop);
+
+            // 누름쇠 둘: 가운데 264 폭, 문서 위 102 (구멍은 가운데 쪽)
+            var pinX = (width - UiKit.Ledger.PinW * 2 - UiKit.Ledger.PinGap) / 2;
+            var pins = UiKit.Node("Pins", box);
+            UiKit.Stretch(pins);
+            foreach (var right in new[] { false, true })
+            {
+                var pin = UiKit.Box(right ? "Pin R" : "Pin L", pins, Color.white);
+                pin.sprite = right ? UiKit.Ledger.PinRight : UiKit.Ledger.PinLeft;
+                TopLeft(pin.rectTransform, pinX + (right ? UiKit.Ledger.PinW + UiKit.Ledger.PinGap : 0), UiKit.Ledger.PinTop, UiKit.Ledger.PinW, UiKit.Ledger.PinH);
+            }
+
+            // 탭: 문서 왼쪽 위, 높이 76 (파일 위 테를 8 덮는다). 테는 위 · 왼쪽만 4, 안쪽 왼쪽 8 빛. 제목은 Heading — 여백 위 14 · 왼쪽 34
+            var title = UiKit.Node("Title", box);
+            UiKit.Stretch(title);
+            var tab = UiKit.Box("Tab", title, UiKit.Ledger.File).rectTransform;
+            TopLeft(tab, 0, 0, tabW, UiKit.Ledger.TabH);
+            TopLeft(UiKit.Box("Light", tab, UiKit.Ledger.FileHi).rectTransform, line, line, UiKit.Ledger.FileInset, UiKit.Ledger.TabH - line);
+            TopLeft(UiKit.Box("Edge Top", tab, UiKit.Edge).rectTransform, 0, 0, tabW, line);
+            TopLeft(UiKit.Box("Edge Left", tab, UiKit.Edge).rectTransform, 0, 0, line, UiKit.Ledger.TabH);
+            var text = UiKit.Text(tab, plaque, TextRole.Heading, UiKit.Ink);
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            TopLeft(text.rectTransform, line + UiKit.Ledger.TabPadLeft, line + UiKit.Ledger.TabPadTop, tabW, UiKit.LineHeight(TextRole.Heading));
+            // 곡선 조각: 탭 오른쪽 끝에서 4 안으로 겹쳐 파일 윗변으로 내려간다
+            var curve = UiKit.Box("Curve", title, Color.white);
+            curve.sprite = UiKit.Ledger.Curve;
+            TopLeft(curve.rectTransform, curveX, 0, UiKit.Ledger.CurveW, UiKit.Ledger.TabH);
+            return box;
+        }
+
+        // 부모의 왼쪽 위에서 (x, y) 아래로, w × h
+        static RectTransform TopLeft(RectTransform rt, float x, float y, float w, float h) =>
+            UiKit.Anchor(rt, new Vector2(0, 1), new Vector2(0, 1), new Vector2(x, -y), new Vector2(w, h));
+
+        // 문서 번호 줄이 있는 문서 (P03 · P04): 종이 위 여백 24 — 번호 줄이 누름쇠 높이에 온다 (시안 .meta-line)
+        static void UseMetaLine(Doc d)
+        {
+            if (d.Board) return;
+            d.PaperStack.padding.top = 4 + UiKit.Ledger.PadTopMeta;
         }
 
         // 갈색 스크롤 막대 (시안 scrollbar-color: --box-edge 손잡이, --rule 55% 바탕). 넘길 것이 없으면 숨는다
@@ -531,9 +650,9 @@ namespace Jodal.PressLab.Room
         // 하루 화면의 넘김 막대 (디자이너 11/14 S03 "스크롤 막대 창 밖"): 상자 바깥선에서 16 띄운 폭 20 — 반투명 흰 홈 · 테두리 3,
         // 손잡이는 제목 패 나무색(위 3px 밝은 줄 · 테두리 3). 세로 범위는 넘김 칸과 같다. 넘길 것이 없으면 숨는다.
         // 모양은 스크롤 표시 시안(T-060)을 고르면 다시 바꾼다 (11/17 사용자). area 의 오른쪽 끝 = 상자 바깥선 − 30 (종이 26 + 종이 안 여백 4)
-        static Scrollbar OuterScrollBar(RectTransform area)
+        static Scrollbar OuterScrollBar(RectTransform area, float fromBox)
         {
-            const float boxGap = 30 + 16, w = 20;
+            float boxGap = fromBox + 16, w = 20;
             var track = UiKit.Box("Scrollbar", area, new Color(1, 1, 1, 0.05f), raycast: true);     // 홈은 흰색 5% (디자이너 그림 #464b53 — 겹쳐 보기 1회차, 전 15%)
             track.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var rt = track.rectTransform;
@@ -581,8 +700,30 @@ namespace Jodal.PressLab.Room
             return big;
         }
 
-        // 갈색 칸 띠 (시안 .secbar): 종이 폭 전체, 위아래 4px 검은 선, 왼쪽 이름(칸 띠 역할) · 오른쪽 작은 글자. 두 글자의 상하 가운데는 글자 역할이 맞춘다
+        // 칸 띠 (시안 .secbar): 왼쪽 이름(칸 띠 역할) · 오른쪽 작은 글자. 두 글자의 상하 가운데는 글자 역할이 맞춘다.
+        // 장부 파일(안 8): 미색 띠, 위 4 · 아래 2 먹, 여백 위 12 · 아래 10 · 옆 14, 먹 글자 — 종이 안 글 격자(칸과 같은 옆 여백 24)에 맞춘다.
+        // 띠를 숨기거나 꾸밀 때는 small 의 부모(띠)가 아니라 그 위 Section 을 다룬다 (BarOf)
         internal static Text Secbar(Component parent, string title, out Text small)
+        {
+            if (board) return BoardSecbar(parent, title, out small);
+            var wrap = UiKit.Node("Section", parent);
+            UiKit.VStack(wrap, 0, new RectOffset(24, 24, 0, 0));
+            var bar = UiKit.Box("Band", wrap, UiKit.Ledger.Band);
+            UiKit.HStack(bar, 12, new RectOffset(UiKit.Ledger.BarPadSide, UiKit.Ledger.BarPadSide,
+                UiKit.Ledger.BarTop + UiKit.Ledger.BarPadTop, UiKit.Ledger.BarBottom + UiKit.Ledger.BarPadBottom), TextAnchor.MiddleLeft);
+            EdgeLine(bar, UiKit.Edge, UiKit.Ledger.BarTop, true, 0);
+            EdgeLine(bar, UiKit.Edge, UiKit.Ledger.BarBottom, false, 0);
+            var t = UiKit.Text(bar, title, TextRole.Label, UiKit.PaperInk, TextAnchor.MiddleLeft);
+            UiKit.Spacer(bar);
+            small = UiKit.Text(bar, "", TextRole.Caption, UiKit.PaperMuted, TextAnchor.MiddleRight);
+            return t;
+        }
+
+        // 칸 띠 한 줄 전체 (숨길 때)
+        internal static GameObject BarOf(Text small) => small.transform.parent.parent.gameObject;
+
+        // 옛 갈색 칸 띠 (P01 구매요청서): 종이 폭 전체, 위아래 4px 검은 선, 종이색 글자
+        static Text BoardSecbar(Component parent, string title, out Text small)
         {
             var bar = UiKit.Box("Section", parent, BoxEdge);
             UiKit.HStack(bar, 12, new RectOffset(24, 24, secPad, secPad), TextAnchor.MiddleLeft);
@@ -607,7 +748,7 @@ namespace Jodal.PressLab.Room
         // (숫자 칸 하나만 숫자로 바꿀 때는 UiKit.Apply(값, TextRole.Number))
         internal static Text[] Cells(Component parent, string[] keys, bool record, int cols = 2, bool delta = false)
         {
-            var box = UiKit.Plate("Cells", parent, UiKit.Paper, 4, 0);
+            var box = UiKit.Plate("Cells", parent, DocFill, 4, 0);
             UiKit.VStack(box, 0, new RectOffset(4, 4, 4, 4));
             var values = new Text[keys.Length];
             for (var r = 0; r * cols < keys.Length; r++)
@@ -621,7 +762,9 @@ namespace Jodal.PressLab.Room
                     if (c > 0) UiKit.DottedLineV(row, UiKit.Rule, 4);
                     var cell = UiKit.Node(keys[i], row);
                     // 근무 기록(S05 · S06)은 칸을 높이고 값을 오른쪽에 (디자이너 11/14 확정 그림, T-057)
-                    UiKit.VStack(cell, record ? 6 : 2, record ? new RectOffset(14, 18, 14, 15) : new RectOffset(14, 14, 9, 10));
+                    // 장부 파일(안 8)은 모든 칸 여백 위 14 · 옆 16 · 아래 15, 줄 사이 6 (시안 .doc.p8 .cells > div)
+                    if (board) UiKit.VStack(cell, record ? 6 : 2, record ? new RectOffset(14, 18, 14, 15) : new RectOffset(14, 14, 9, 10));
+                    else UiKit.VStack(cell, 6, new RectOffset(16, 16, 14, 15));
                     UiKit.Size(cell, prefW: 0, flexW: 1);
                     UiKit.Text(cell, keys[i], TextRole.Caption, UiKit.PaperMuted);
                     values[i] = UiKit.Text(cell, "", record || delta ? TextRole.NumberLarge : TextRole.BodyStrong, UiKit.PaperInk,
@@ -688,7 +831,7 @@ namespace Jodal.PressLab.Room
             d.Root.SetActive(true);
             PlaceDoc(d);
             FitDoc(d);
-            if (d.Raise && Practice) d.Y = RefH / 2 - Mathf.Max(PracticeCenter, PracticeTop + d.Box.sizeDelta.y / 2);
+            if (d.Raise && Practice) d.Y = RefH / 2 - Mathf.Max(PracticeCenter, PracticeTop - (d.Board ? 0 : PlaqueRise) + d.Box.sizeDelta.y / 2);
             if (top)
             {
                 d.Scroll.StopMovement();
@@ -712,7 +855,7 @@ namespace Jodal.PressLab.Room
         {
             var up = d.Raise && Practice;
             d.Y = 0;
-            d.MaxH = up ? PracticeMaxH : d.BaseMaxH;
+            d.MaxH = up ? PracticeMaxH + (d.Board ? 0 : PlaqueRise) : d.BaseMaxH;
             d.Fit = up || d.BaseFit;
             if (d.Fit) return;
             d.View.preferredHeight = -1;
@@ -728,7 +871,7 @@ namespace Jodal.PressLab.Room
             if (!d.Fit) return;
             d.View.preferredHeight = LayoutUtility.GetPreferredHeight(d.Content);
             LayoutRebuilder.ForceRebuildLayoutImmediate(d.Paper);
-            var h = LayoutUtility.GetPreferredHeight(d.Paper) + 86;
+            var h = LayoutUtility.GetPreferredHeight(d.Paper) + d.Chrome;
             // 넘치면 가운데 칸은 남는 높이만 가져가 넘겨 읽는다 (머리·아래 버튼은 줄지 않게)
             if (h > d.MaxH) { d.View.preferredHeight = -1; h = d.MaxH; }
             d.Box.sizeDelta = new Vector2(d.Box.sizeDelta.x, Mathf.Ceil(h));     // 내리면 가운데 칸이 모자라 스크롤 막대가 뜬다

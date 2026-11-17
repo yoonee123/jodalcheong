@@ -228,11 +228,11 @@ namespace Jodal.PressLab.Room
 
         void BuildSettings()
         {
-            var d = settings = NewDoc("S01 Settings", Layer.Pause, "설정", BoxW, BoxH, true, true);
+            var d = settings = NewDoc("S01 Settings", Layer.Pause, "설정", UiKit.Ledger.W, UiKit.Ledger.PopupMaxH, true, true);
             d.Head.gameObject.SetActive(false);
             var body = Block(d.Content, spacing: 16, bottom: 4);
             Clickable(IconButton(body, 84, false, out settingsSound, out settingsSoundIcon), () => SoundToggled?.Invoke());
-            var vol = UiKit.Plate("Volume", body, UiKit.Paper, 4, 0);
+            var vol = UiKit.Plate("Volume", body, UiKit.Ledger.Paper, 4, 0);
             UiKit.VStack(vol, 6, new RectOffset(18, 24, 10, 10));
             settingsMusic = VolumeRow(vol, "배경음", true);
             settingsEffect = VolumeRow(vol, "효과음", false);

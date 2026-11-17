@@ -26,7 +26,7 @@ namespace Jodal.PressLab.Room
 
         void BuildPause()
         {
-            var d = pause = NewDoc("P05 Pause", Layer.Pause, "일시정지", BoxW, BoxH, true, true);
+            var d = pause = NewDoc("P05 Pause", Layer.Pause, "일시정지", UiKit.Ledger.W, UiKit.Ledger.PopupMaxH, true, true);
             d.Head.gameObject.SetActive(false);     // 머리·아래 버튼 줄이 없다 (모두 가운데 칸)
             d.Foot.gameObject.SetActive(false);
 
@@ -55,7 +55,7 @@ namespace Jodal.PressLab.Room
 
             // 소리 크기: 배경음 · 효과음 막대 (끌거나 눌러 맞춘다 — 0 = 끔 · 끝 = 원래 크기, 껐다 켜도 기억). 일시정지가 이 게임의 설정 자리다.
             // 디자이너 pause 그림에 없는 칸 — 의도한 차이(사용자 요청 "설정에서 배경음 효과음 조절" · 3층 "버튼 형식 말고 바 형식으로", 브레인 덧붙임 5 · T-064). 크기는 ⚠ 3층에서
-            var vol = UiKit.Plate("Volume", menu, UiKit.Paper, 4, 0);
+            var vol = UiKit.Plate("Volume", menu, UiKit.Ledger.Paper, 4, 0);
             UiKit.VStack(vol, 6, new RectOffset(18, 24, 10, 10));
             musicSlider = VolumeRow(vol, "배경음", true);
             effectSlider = VolumeRow(vol, "효과음", false);
@@ -150,17 +150,18 @@ namespace Jodal.PressLab.Room
         // 조작 안내 표 (시안 .ctl-table: 4px 테두리, 열 104 · 나머지 · 168, 칸 사이 점선, 머리는 이름 띠, 키는 작은 키 모양 46)
         static void BuildControls(Component parent)
         {
-            var table = UiKit.Plate("Table", parent, UiKit.Paper, 4, 0);
+            var table = UiKit.Plate("Table", parent, UiKit.Ledger.Paper, 4, 0);
             UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
             CtlRow(table, null, "", "손가락 · 마우스", null, true);
             CtlRow(table, false, "걷기", "바닥을 누르면 걸어가요", new[] { "A", "D" });
             CtlRow(table, false, "물건", "물건을 누르면 열어요", new[] { "E" });
             CtlRow(table, false, "닫기", "닫기 버튼", new[] { "Esc" });
-            // 칸 띠 "시험" (시안 .tsec: 갈색 바탕 · 위 4px 선)
+            // 칸 띠 "시험" (안 8: 미색 바탕 · 위 4px · 아래 2px 먹 · 먹 글자 — 칸 띠와 같은 재질, T-059)
             UiKit.Line(table, UiKit.PaperInk, 4);
-            var sec = UiKit.Box("Section", table, BoxEdge);
-            UiKit.HStack(sec, 0, new RectOffset(14, 14, 6, 6), TextAnchor.MiddleLeft);
-            UiKit.Text(sec, "시험", TextRole.Label, UiKit.Paper, TextAnchor.MiddleLeft);
+            var sec = UiKit.Box("Section", table, UiKit.Ledger.Band);
+            UiKit.HStack(sec, 0, new RectOffset(14, 14, 6, 6 + UiKit.Ledger.BarBottom), TextAnchor.MiddleLeft);
+            EdgeLine(sec, UiKit.Edge, UiKit.Ledger.BarBottom, false, 0);
+            UiKit.Text(sec, "시험", TextRole.Label, UiKit.PaperInk, TextAnchor.MiddleLeft);
             CtlRow(table, true, "압착", "핸들을 원 그리며 돌리기", null);
             CtlRow(table, false, "낙하", "누르고 있다가 띠에서 떼기", new[] { "Space" });
             CtlRow(table, false, "내열", "▲▼로 불꽃을 구역에 붙이기", new[] { "↑", "↓" });
