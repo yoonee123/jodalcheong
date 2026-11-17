@@ -49,8 +49,10 @@ namespace Jodal.PressLab
         public const float CreakRate = 7;       // 삐걱 빈도: 초당 CreakRate × r³ 번 (시제품)
         public const float HumRise = 0.7f;      // 웅웅 높이: 하중 비율 0 → 1 에서 1 → 1.7배 (시제품 46 → 80 Hz)
         public const float HumLow = 0.6f, HumHigh = 0.85f;     // 웅웅 크기: 하중 비율 0 → 1 (시제품 0.1 → 0.28 을 압축기로 누른 꼴, 파괴와 겹칠 때 여유를 두고)
+        public const float HumPeak = 0.3f;      // 웅웅 고리의 표본 최고값 (전 0.2) — 11/17 사용자 3층 "압착하는 소리 … 더 크게" ⚠ (사용자 확정값, T-057)
         public const float TorchOut = 0.75f;    // 토치 분사: 구역 밖이면 이 배 (구역 안 1)
-        public const float TorchPeak = 0.13f;   // 토치 분사 고리의 게임 출력 최고값 (구역 안, Bus 를 곱한 뒤) — 11/10 사용자 3층 3차 "불소리가 너무 커" (전 약 0.23) ⚠
+        public const float TorchPeak = 0.2f;    // 토치 분사 고리의 게임 출력 최고값 (구역 안, Bus 를 곱한 뒤) — 11/10 사용자 3층 3차 "불소리가 너무 커" (전 약 0.23 → 0.13) →
+                                                // 11/17 사용자 3층 "실험실 다 효과음이 낮아 … 불쏘는 소리 … 더 크게" → 0.2 ⚠ (사용자 확정값, T-057)
 
         public static readonly SoundDef[] All =
         {
@@ -110,9 +112,10 @@ namespace Jodal.PressLab
             One("drop.reel", "감개를 당기는 동안 5 cm 마다", SoundBus.World, 0.08f, (b, k) =>
             {
                 var f = b.Rand(1700, 2100);
-                b.Noise(dur: 0.04f, type: FilterType.Bandpass, f: f, q: 8, gain: 0.16f);
-                b.Noise(t0: 0.02f, dur: 0.03f, type: FilterType.Bandpass, f: f * 1.3f, q: 10, gain: 0.1f);
-            }, vol: 0.8f, jitter: 0.04f, gap: 0.05f, variants: 4),
+                // 11/17 사용자 3층 "낙하실에서 줄 당기는 소리 … 더 크게" (사용자 확정값, T-057): 세기 0.16 · 0.1 → 0.3 · 0.2, 크기 0.8 → 1
+                b.Noise(dur: 0.04f, type: FilterType.Bandpass, f: f, q: 8, gain: 0.3f);
+                b.Noise(t0: 0.02f, dur: 0.03f, type: FilterType.Bandpass, f: f * 1.3f, q: 10, gain: 0.2f);
+            }, vol: 1f, jitter: 0.04f, gap: 0.05f, variants: 4),
 
             One("drop.release", "손을 떼 추가 떨어지기 시작", SoundBus.World, 0.32f, (b, k) =>
                 b.Noise(dur: 0.3f, type: FilterType.Bandpass, f: 500, f2: 2600, q: 2, gain: 0.35f, attack: 0.12f), gap: 0.2f),
@@ -212,14 +215,18 @@ namespace Jodal.PressLab
 
             // 11/17 사용자 "사건 사고 발생했을 때 효과음을 더 길고 강하게" (T-061 — 브레인이 아침 브리핑의 사고 소식으로 읽었다): 부드러운 사인 두 음(392 → 330 Hz 0.75초, 0.18) →
             // 낮게 내려가는 경보 두 번 1.4초 ⚠ — 25% 사각파 + 한 옥타브 아래 삼각파가 440→370 · 370→277 Hz 로 내려가고, 울릴 때마다 낮은 쿵. 장을 넘기면 앞 소리를 끊는다(cut)
-            One("news", "아침 브리핑의 사고 소식 — 낮게 내려가는 경보 두 번", SoundBus.Ui, 1.4f, (b, k) =>
+            // → 11/17 사용자 3층 "사건 사고 비프음을 3번으로 나눠서" (사용자 확정값, T-057): 경보 세 번 1.5초 ⚠ — 440→392 · 392→330 · 330→262 Hz, 울릴 때마다 낮은 쿵
+            One("news", "아침 브리핑의 사고 소식 — 낮게 내려가는 경보 세 번", SoundBus.Ui, 1.5f, (b, k) =>
             {
-                b.Tone(dur: 0.55f, type: Wave.Square, f: 440, f2: 370, gain: 0.16f, duty: 0.25f, attack: 0.01f);
-                b.Tone(dur: 0.6f, type: Wave.Triangle, f: 220, f2: 185, gain: 0.48f, attack: 0.01f);
-                b.Tone(dur: 0.3f, type: Wave.Sine, f: 90, f2: 55, gain: 0.55f, attack: 0.004f);
-                b.Tone(t0: 0.5f, dur: 0.88f, type: Wave.Square, f: 370, f2: 277, gain: 0.16f, duty: 0.25f, attack: 0.01f);
-                b.Tone(t0: 0.5f, dur: 0.9f, type: Wave.Triangle, f: 185, f2: 139, gain: 0.48f, attack: 0.01f);
-                b.Tone(t0: 0.5f, dur: 0.36f, type: Wave.Sine, f: 80, f2: 45, gain: 0.55f, attack: 0.004f);
+                var fs = new[] { 440f, 392f, 330f, 262f };
+                for (var i = 0; i < 3; i++)
+                {
+                    var t0 = i * 0.42f;
+                    var last = i == 2;
+                    b.Tone(t0: t0, dur: last ? 0.62f : 0.36f, type: Wave.Square, f: fs[i], f2: fs[i + 1], gain: 0.16f, duty: 0.25f, attack: 0.01f);
+                    b.Tone(t0: t0, dur: last ? 0.66f : 0.38f, type: Wave.Triangle, f: fs[i] / 2, f2: fs[i + 1] / 2, gain: 0.48f, attack: 0.01f);
+                    b.Tone(t0: t0, dur: 0.26f, type: Wave.Sine, f: 90 - i * 8, f2: 50, gain: 0.55f, attack: 0.004f);
+                }
             }, gap: 0.3f, cut: true),
 
             // ---------- 방 · 버튼 ----------
@@ -308,7 +315,7 @@ namespace Jodal.PressLab
             b.FilteredTone(0, 3, Wave.Square, 46, 1, FilterType.Lowpass, 240, 4);
             b.FilteredTone(0, 3, Wave.Square, 92, 0.25f, FilterType.Lowpass, 240, 4);
             var o = b.Slice(1, 1);
-            Normalize(o, 0.2f);
+            Normalize(o, HumPeak);
             return o;
         }
 
