@@ -24,6 +24,7 @@ namespace Jodal.PressLab
             public int Turn;
             public float Last = -99;
             public int Frame = -1;      // 마지막으로 난 프레임 (YieldTo)
+            public AudioSource Voice;   // 마지막으로 낸 목소리 (Cut — 다시 나면 앞 소리를 끊는다)
             // 계속 나는 소리
             public AudioSource Source;
             public float Vol, Pitch = 1, TargetVol, TargetPitch = 1;
@@ -226,6 +227,8 @@ namespace Jodal.PressLab
             AudioSource s;
             if (d.Bus == SoundBus.Ui) { s = ui[uiNext]; uiNext = (uiNext + 1) % ui.Length; }
             else { s = world[worldNext]; worldNext = (worldNext + 1) % world.Length; }
+            if (d.Cut && e.Voice != null && e.Voice != s && e.Voice.isPlaying && System.Array.IndexOf(e.Clips, e.Voice.clip) >= 0) e.Voice.Stop();     // 앞 소리를 끊는다 (긴 소리가 겹치지 않게)
+            e.Voice = s;
             s.Stop();
             s.clip = clip;
             s.volume = Mathf.Min(1, vol);

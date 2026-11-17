@@ -20,6 +20,7 @@ namespace Jodal.PressLab
         public Action<SynthBuffer, int> Recipe;     // (버퍼, 갈래). 변형은 버퍼의 씨앗만 다르다
         public Func<float[]> Make;      // 계속 나는 소리 (고리) — 다 그린 표본을 돌려준다
         public string YieldTo;          // 같은 프레임에 이 소리가 났으면 내지 않는다 (버튼으로 창을 열 때 종이 소리가 딸깍에 섞이지 않게 — 11/10 사용자 3층)
+        public bool Cut;                // 같은 소리가 다시 나면 앞 소리를 끊는다 (긴 소리를 장마다 낼 때 — 사고 소식, T-061)
         public bool Loop => Make != null;
     }
 
@@ -122,10 +123,19 @@ namespace Jodal.PressLab
                 b.Noise(dur: 0.04f, type: FilterType.Lowpass, f: 900, gain: 0.12f);
             }, gap: 0.2f),
 
-            One("drop.impact", "추가 시료에 부딪힘", SoundBus.World, 0.3f, (b, k) =>
+            // 11/17 사용자 "낙하실에서 낙하하고 모자와 닿을때 소리를 더 격렬하고 크게" (T-061): 낮은 쿵을 두껍게(삼각파 + 한 옥타브 아래 사각파) · 몸통 잡음을 밝고 길게 ·
+            // 쇠가 부딪는 짧은 쨍(대역 잡음 + 맞지 않는 높이 사각파 둘) · 되튐 딸깍 둘. 길이 0.3 → 0.45초 (뒤따르는 금 · 깨짐과 겹치므로 짧게).
+            // 클립은 끝값 누르기(0.7)를 지나므로 최고값이 아니라 밀도로 커진다 — 전에는 삼각파 120→40 Hz 0.28초(0.85) + 저역 잡음 0.16초(0.5)
+            One("drop.impact", "추가 시료에 부딪힘 — 쇠가 세게 부딪는 쾅", SoundBus.World, 0.45f, (b, k) =>
             {
-                b.Tone(dur: 0.28f, type: Wave.Triangle, f: 120, f2: 40, gain: 0.85f);
-                b.Noise(dur: 0.16f, type: FilterType.Lowpass, f: 2200, f2: 300, gain: 0.5f);
+                b.Tone(dur: 0.34f, type: Wave.Triangle, f: 130, f2: 38, gain: 1.0f, attack: 0.001f);                 // 쿵
+                b.Tone(dur: 0.24f, type: Wave.Square, f: 66, f2: 30, gain: 0.3f, attack: 0.001f);                    // 쿵 아래 옥타브
+                b.Noise(dur: 0.3f, type: FilterType.Lowpass, f: 6000, f2: 350, gain: 0.85f, attack: 0.001f);        // 몸통 (밝게 · 길게)
+                b.Noise(dur: 0.09f, type: FilterType.Bandpass, f: 3400, q: 2.5f, gain: 0.9f, attack: 0.001f);       // 쨍
+                b.Tone(dur: 0.2f, type: Wave.Square, f: 1870, f2: 1720, gain: 0.07f, attack: 0.001f);                // 쇠 울림 (맞지 않는 높이 둘)
+                b.Tone(dur: 0.15f, type: Wave.Square, f: 2630, f2: 2420, gain: 0.05f, attack: 0.001f);
+                b.Noise(t0: 0.06f, dur: 0.03f, type: FilterType.Highpass, f: 2500, gain: 0.45f);                      // 되튐 딸깍
+                b.Noise(t0: 0.11f, dur: 0.025f, type: FilterType.Highpass, f: 2900, gain: 0.3f);
             }, gap: 0.2f),
 
             One("drop.crack", "시료에 금이 감 (넘김 · 미달 금)", SoundBus.World, 0.25f, (b, k) =>
@@ -194,11 +204,17 @@ namespace Jodal.PressLab
                 b.Tone(t0: 0.2f, dur: 0.3f, f: 2637, gain: 0.1f);
             }, gap: 0.3f),
 
-            One("news", "아침 브리핑의 사고 소식", SoundBus.Ui, 0.75f, (b, k) =>
+            // 11/17 사용자 "사건 사고 발생했을 때 효과음을 더 길고 강하게" (T-061 — 브레인이 아침 브리핑의 사고 소식으로 읽었다): 부드러운 사인 두 음(392 → 330 Hz 0.75초, 0.18) →
+            // 낮게 내려가는 경보 두 번 1.4초 ⚠ — 25% 사각파 + 한 옥타브 아래 삼각파가 440→370 · 370→277 Hz 로 내려가고, 울릴 때마다 낮은 쿵. 장을 넘기면 앞 소리를 끊는다(cut)
+            One("news", "아침 브리핑의 사고 소식 — 낮게 내려가는 경보 두 번", SoundBus.Ui, 1.4f, (b, k) =>
             {
-                b.Tone(dur: 0.35f, type: Wave.Sine, f: 392, gain: 0.18f);
-                b.Tone(t0: 0.22f, dur: 0.5f, type: Wave.Sine, f: 330, gain: 0.18f);
-            }, gap: 0.3f),
+                b.Tone(dur: 0.55f, type: Wave.Square, f: 440, f2: 370, gain: 0.16f, duty: 0.25f, attack: 0.01f);
+                b.Tone(dur: 0.6f, type: Wave.Triangle, f: 220, f2: 185, gain: 0.48f, attack: 0.01f);
+                b.Tone(dur: 0.3f, type: Wave.Sine, f: 90, f2: 55, gain: 0.55f, attack: 0.004f);
+                b.Tone(t0: 0.5f, dur: 0.88f, type: Wave.Square, f: 370, f2: 277, gain: 0.16f, duty: 0.25f, attack: 0.01f);
+                b.Tone(t0: 0.5f, dur: 0.9f, type: Wave.Triangle, f: 185, f2: 139, gain: 0.48f, attack: 0.01f);
+                b.Tone(t0: 0.5f, dur: 0.36f, type: Wave.Sine, f: 80, f2: 45, gain: 0.55f, attack: 0.004f);
+            }, gap: 0.3f, cut: true),
 
             // ---------- 방 · 버튼 ----------
             // 11/10 사용자 3층 1차 "벨소리 같은데 종이 출력되는 느낌으로" → 2차 "종이 질감" → 3차 "전화 진동 같은 전자음" → 11/12 4차 "여전히 맘에 안 든다,
@@ -329,8 +345,8 @@ namespace Jodal.PressLab
         // ---------- 표 줄 만들기 ----------
 
         static SoundDef One(string id, string moment, SoundBus bus, float length, Action<SynthBuffer, int> recipe,
-            float vol = 1, float jitter = 0, float gap = 0.03f, int kinds = 1, int variants = 1, string yieldTo = null) =>
-            new SoundDef { Id = id, Moment = moment, Bus = bus, Length = length, Recipe = recipe, Volume = vol, Jitter = jitter, Gap = gap, Kinds = kinds, Variants = variants, YieldTo = yieldTo };
+            float vol = 1, float jitter = 0, float gap = 0.03f, int kinds = 1, int variants = 1, string yieldTo = null, bool cut = false) =>
+            new SoundDef { Id = id, Moment = moment, Bus = bus, Length = length, Recipe = recipe, Volume = vol, Jitter = jitter, Gap = gap, Kinds = kinds, Variants = variants, YieldTo = yieldTo, Cut = cut };
 
         static SoundDef Loop(string id, string moment, SoundBus bus, Func<float[]> make, float vol = 1) =>
             new SoundDef { Id = id, Moment = moment, Bus = bus, Make = make, Volume = vol };
