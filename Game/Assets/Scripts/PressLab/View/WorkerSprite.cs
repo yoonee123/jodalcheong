@@ -326,6 +326,9 @@ namespace Jodal.PressLab
         // 지금 칸의 번호 (WorkerSprite.CelAt — 시작 · 걷기 · 멈춤을 한 줄로), 서 있으면 −1
         public int Index { get; private set; } = -1;
 
+        // 걸음소리를 내지 않는다 (타이틀 뒤 직원 — 11/17 사용자 "타이틀 직원은 걷는 소리 빼", T-074). 발먼지는 그대로
+        public bool Quiet { get; set; }
+
         // dt: 실제 시간, moving: 이번 프레임에 발이 움직였는지, faceLeft: 가는 쪽, can: 걷기 칸을 써도 되는지 (장비를 잡거나 힘줄 때는 바로 앞모습),
         // foot: 발 가운데 x (부모 좌표), ground: 직원 마지막 줄 y (부모 좌표 — 발먼지가 나는 줄)
         public void Tick(float dt, bool moving, bool faceLeft, bool can, float foot, int ground)
@@ -350,7 +353,7 @@ namespace Jodal.PressLab
                 key = k;
                 if (index >= 0 && WorkerSprite.CelAt(index).Land)
                 {
-                    Sfx.Play("room.step");     // 발이 닿는 칸 (발먼지와 같은 때)
+                    if (!Quiet) Sfx.Play("room.step");     // 발이 닿는 칸 (발먼지와 같은 때)
                     var dir = FaceLeft ? -1 : 1;
                     var fx = Mathf.FloorToInt(foot + 0.5f);
                     foreach (var p in WorkerSprite.DustPuffs)

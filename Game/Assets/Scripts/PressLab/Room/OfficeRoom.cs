@@ -194,6 +194,7 @@ namespace Jodal.PressLab.Room
                     break;
             }
             if (titlePhase != TitlePhase.Walk) walker.Step(0, false, out _, keys: false);     // 걷기 칸을 멈춤 → 서 있음으로
+            worker.Quiet = true;        // 11/17 사용자 "타이틀 직원은 걷는 소리 빼" — 발먼지는 그대로
             worker.FootX = walker.Foot;
             worker.FaceLeft = walker.FaceLeft;
             worker.Walking = walker.Walking;
@@ -359,6 +360,7 @@ namespace Jodal.PressLab.Room
 
         void DrawWorker(float dt)
         {
+            worker.Quiet = false;       // 하루 사무실에서는 걸음소리 (타이틀 뒤만 끈다)
             worker.FootX = walker.Foot;
             worker.FaceLeft = walker.FaceLeft;
             worker.Walking = walker.Walking;
