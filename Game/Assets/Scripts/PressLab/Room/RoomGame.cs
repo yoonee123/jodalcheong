@@ -607,6 +607,12 @@ namespace Jodal.PressLab.Room
             }
             if (PauseState.On) return;      // 방금 닫았다 (이 프레임 끝에 다시 돈다)
             if (Training) Tutorial.Tick(Mathf.Min(Time.unscaledDeltaTime, 1f / 20f));
+            // 타이틀 설정 창이 떠 있으면 Esc 로 닫고 다른 키(Enter = 시작)는 받지 않는다 (T-065)
+            if (hud.SettingsOpen)
+            {
+                if (kb != null && kb.escapeKey.wasPressedThisFrame) hud.ShowSettings(false);
+                return;
+            }
             if (kb == null || Busy || Where != Place.Day) return;
             if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) { DayPrimary(); return; }
             if (Showing != DayScreen.Shop) return;

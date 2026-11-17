@@ -110,11 +110,14 @@ namespace Jodal.PressLab.Room
             Clickable(quit, () => QuitPressed?.Invoke());
             titleQuit = quit.gameObject;
 
-            // 소리: 오른쪽 위 210×80 · 그림자 4, "소리" 뒤에 켜짐/꺼짐 아이콘 (디자이너 title1·2)
+            // 설정: 오른쪽 위 210×80 · 그림자 4 (디자이너 title1·2 의 "소리" 자리). 누르면 설정 창 — 소리 켜기/끄기 · 배경음 · 효과음 막대
+            // (11/17 사용자 3층 "타이틀 화면에서 소리 버튼을 설정 버튼으로" — 브레인 덧붙임 6, T-065)
             var sound = IconButton(titleRoot, TitleSoundH, true, out titleSound, out titleSoundIcon);
             UiKit.Anchor(sound.rectTransform, Vector2.one, Vector2.one, new Vector2(-TitleSoundRight, -TitleSoundTop), new Vector2(TitleSoundW, TitleSoundH));
             ((Shadow)sound.GetComponent<Shadow>()).effectDistance = new Vector2(0, -4);
-            Clickable(sound, () => SoundToggled?.Invoke());
+            titleSound.text = "설정";
+            titleSoundIcon.gameObject.SetActive(false);
+            Clickable(sound, () => ShowSettings(true));
 
             // 아래 표기: 가상 표기 (디자이너 그림 — 판 없이 흰 글자) + 글꼴 · 나르미 출처 줄 (티몬 몬소리체 라이선스가 출처 표기를 요구한다 — 디자이너 그림에 없어 작게 남긴다)
             var notes = UiKit.Node("Notes", titleRoot);
@@ -198,6 +201,45 @@ namespace Jodal.PressLab.Room
             return b;
         }
 
+        // ---------- 설정 창 (타이틀 — T-065) ----------
+        // 소리 켜기/끄기 · 배경음 · 효과음 막대 (일시정지와 같은 칸 · 같은 저장 값) · 닫기(Esc). 처음 열 때 만든다
+        Doc settings;
+        Text settingsSound;
+        Image settingsSoundIcon;
+        Slider settingsMusic, settingsEffect;
+        bool soundShown = true;
+
+        public bool SettingsOpen => settings != null && settings.Root.activeSelf;
+
+        public void ShowSettings(bool on)
+        {
+            if (on && settings == null) BuildSettings();
+            if (settings == null) return;
+            if (!on)
+            {
+                settings.Root.SetActive(false);
+                Sfx.SaveVolumes();
+                return;
+            }
+            SetSound(soundShown);
+            SetVolumes(Sfx.MusicVolume, Sfx.EffectVolume);
+            OpenDoc(settings, false, true);
+        }
+
+        void BuildSettings()
+        {
+            var d = settings = NewDoc("S01 Settings", Layer.Pause, "설정", BoxW, BoxH, true, true);
+            d.Head.gameObject.SetActive(false);
+            var body = Block(d.Content, spacing: 16, bottom: 4);
+            Clickable(IconButton(body, 84, false, out settingsSound, out settingsSoundIcon), () => SoundToggled?.Invoke());
+            var vol = UiKit.Plate("Volume", body, UiKit.Paper, 4, 0);
+            UiKit.VStack(vol, 6, new RectOffset(18, 24, 10, 10));
+            settingsMusic = VolumeRow(vol, "배경음", true);
+            settingsEffect = VolumeRow(vol, "효과음", false);
+            FootButton(d.Foot, () => ShowSettings(false), out _).text = "닫기" + Key("Esc");
+            d.Root.SetActive(false);
+        }
+
         public void ShowTitle(bool on)
         {
             if (on) LayoutTitle();
@@ -212,8 +254,13 @@ namespace Jodal.PressLab.Room
         {
             var t = on ? "소리 켜짐" : "소리 꺼짐";
             var s = on ? soundOn : soundOff;
-            titleSound.text = "소리";      // 타이틀은 "소리" + 켜짐/꺼짐 아이콘 (디자이너 title1·2)
-            titleSoundIcon.sprite = s;
+            soundShown = on;
+            titleSoundIcon.sprite = s;      // 타이틀 단추는 "설정" 글자만 (아이콘은 숨김 — T-065)
+            if (settingsSound != null)
+            {
+                settingsSound.text = t;
+                settingsSoundIcon.sprite = s;
+            }
             if (pauseSound == null) return;
             pauseSound.text = t;
             pauseSoundIcon.sprite = s;

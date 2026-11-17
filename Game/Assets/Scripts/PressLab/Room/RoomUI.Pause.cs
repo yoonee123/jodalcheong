@@ -123,6 +123,8 @@ namespace Jodal.PressLab.Room
         {
             musicSlider.SetValueWithoutNotify(music);
             effectSlider.SetValueWithoutNotify(effect);
+            if (settingsMusic != null) settingsMusic.SetValueWithoutNotify(music);      // 타이틀 설정 창 (T-065)
+            if (settingsEffect != null) settingsEffect.SetValueWithoutNotify(effect);
         }
 
         // 같은 창 안의 확인 (시안 처음부터 확인): 칸 띠 질문 · 한 줄 설명 · 빨간 예 · 취소(메뉴로)
@@ -222,6 +224,7 @@ namespace Jodal.PressLab.Room
             pauseQuit.SetActive(v == PauseView.QuitConfirm);
             pauseHelp.SetActive(v == PauseView.Menu);     // 조작 안내 표는 메뉴 아래에 늘 (확인 화면에서는 숨김)
             SetPausePressed(true);
+            SetVolumes(Sfx.MusicVolume, Sfx.EffectVolume);     // 타이틀 설정 창에서 바꾼 값도 막대에 (T-065)
             OpenDoc(pause, false, true);
         }
     }
