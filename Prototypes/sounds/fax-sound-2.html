@@ -108,7 +108,7 @@ details[open] summary { margin-bottom: 14px; }
   <header>
     <div class="eyebrow">조달 압축시험실 · 소리 fax.ring · 2차 초안 · 2026-11-17</div>
     <h1>팩스 소리 2차 초안</h1>
-    <p class="lead">팩스에 새 요청서가 올 때 나는 소리입니다. 맨 위가 <b>알림 소리로 다시 뽑은 초안 여섯(E)</b>이고, 그 아래에 참고 영상의 팩스 접속음을 본뜬 초안(D)과 결이 다른 초안(C)이 있습니다. 모든 소리는 게임에서 날 크기로 나고, <b>100% 가 지금 팩스와 같은 귀 크기</b>입니다.</p>
+    <p class="lead"><b>고른 안: E4b 삑삑 · 삑삑 × 2 (2초)</b> — 11/17 사용자 "E4b 로 정해". 팩스에 새 요청서가 올 때 나는 소리입니다. 맨 위가 <b>알림 소리로 다시 뽑은 초안 여섯(E)</b>이고, 그 아래에 참고 영상의 팩스 접속음을 본뜬 초안(D)과 결이 다른 초안(C)이 있습니다. 모든 소리는 게임에서 날 크기로 나고, <b>100% 가 지금 팩스와 같은 귀 크기</b>입니다.</p>
     <div class="bar">
       <button type="button" class="toggle" id="bgm" aria-pressed="false">배경음(업무 곡) 같이 틀기</button>
       <label class="field" for="twiceGap">두 번 울릴 때 간격
@@ -805,7 +805,7 @@ function card(item) {
   el.className = "card" + (draft ? "" : " ref") + (item.cls ? " " + item.cls : "");
   const len = (item.data.length / RATE).toFixed(2);
   const label = item.group === "refs" ? item.name : `<b>${item.id}</b>${item.name}`;
-  const tag = item.cls === "asked" ? "사용자 요청으로 고친 판" : { cands: "결이 다른 초안", dees: "참고 영상 초안", ees: "알림 소리 초안" }[item.group] || item.tag;
+  const tag = item.cls === "asked" ? "사용자가 고른 안 · 11/17" : { cands: "결이 다른 초안", dees: "참고 영상 초안", ees: "알림 소리 초안" }[item.group] || item.tag;
   const chips = item.chips ? `<div class="chips"><span class="chip k">${len}초</span>${item.chips.map(c => `<span class="chip">${c}</span>`).join("")}</div>` : "";
   el.innerHTML = `
     <div class="card-top"><span class="tag">${tag}</span><span class="len">${len}초 · vol ${item.vol.toFixed(2)}</span></div>
