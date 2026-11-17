@@ -69,15 +69,17 @@ namespace Jodal.PressLab.Room
             titleBoard = UiKit.Anchor(board.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(TitleBoardW, TitleBoardH));
             if (logoArt != null)
             {
-                // 디자이너 그림의 로고 자리: 판 왼쪽 위에서 (222, 29), 96×35 — 그림이 1080p 1:1 이라 그대로 붙인다
+                // 로고: 판 가운데, 위에서 29 (11/17 사용자 "조달청 로고는 가운데 정렬 해줘", T-067). 디자이너 그림은 판 왼쪽 위에서 (222, 29) · 96×35 —
+                // 그림이 1080p 1:1 이라 그대로 붙인다
                 var logo = UiKit.Box("Logo PPS", board, Color.white);
                 logo.sprite = Sprite.Create(logoArt, new Rect(0, 0, logoArt.width, logoArt.height), new Vector2(0, 1), 1);
-                UiKit.Anchor(logo.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(222, -29), new Vector2(logoArt.width, logoArt.height));
+                UiKit.Anchor(logo.rectTransform, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -29), new Vector2(logoArt.width, logoArt.height));
             }
             // 게임 제목 "검수왕 김조달" (11/17 사용자 결정, T-011). Hero — 글자 가운데가 판 가운데보다 9 아래 (디자이너 그림)
             var title = UiKit.Text(board, "검수왕 김조달", TextRole.Hero, UiKit.Hex(0x000000), TextAnchor.MiddleCenter, "Game Title");
             title.horizontalOverflow = HorizontalWrapMode.Overflow;
             UiKit.Anchor(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -9), new Vector2(TitleBoardW, UiKit.LineHeight(TextRole.Hero)));
+            BuildTitleMascots(board);
 
             // 시작: 노란 줄무늬 568×122 (테두리 5 · 아래 그림자 5 — 디자이너 "큰 버튼 5") + [Enter] 키 모양 (터치 기기에서는 숨긴다)
             var start = UiKit.Plate("Start", titleRoot, UiKit.Accent, 5, 0, raycast: true);
@@ -130,6 +132,110 @@ namespace Jodal.PressLab.Room
 
             SetSound(true);
             titleRoot.gameObject.SetActive(false);
+        }
+
+        // ---------- 제목판의 나르미 · 달이 (T-067) ----------
+        // 시안 Prototypes/screens/S01_title-mascots.html (B 아래 테두리 위로 빼꼼 · 4배 · 움직임 켜기), 값은 Docs/Reviews/2026-11-17_S2_Design_TitleMascots.md 3장.
+        // 판 안쪽 아래 두 모서리에서 얼굴과 손만 테두리 위로 내민다 — 나르미 왼쪽, 달이 오른쪽. 그림은 디자이너 픽셀만 (T-058 시트의 칸):
+        // 나르미 손 = "기쁨" 칸의 21~24 줄(든 두 날개, 21 줄 부리 14 · 15 칸은 그 칸 그대로), 달이 손 = 발(41~43 줄, 8~11 칸)을 위아래로 뒤집어 턱 앞(30~32 줄, 5 · 17 칸)에.
+        // ⚠ 1 도트 = 4px (방은 6px — 6배면 나르미 키 264 로 판에 안 들어간다. 사용자 "기존 디자인 그대로 작게" · "4배"에 따른 의도한 차이)
+        [SerializeField] Texture2D dariArt;     // 달이 3칸 시트 spr_dari_emote 78×46 (보통 · 깜빡임 · 기쁨, T-058 — 씬 메뉴가 연결)
+
+        const int MascotScale = 4;
+        const int NarumiPeekRows = 25;                                          // 판 안에 보이는 줄 (턱 아래까지) — 나머지는 테두리 뒤
+        const int DariCutX = 3, DariCutY = 19, DariPeekW = 23, DariPeekRows = 14, DariW = 26, DariIdle = 0, DariBlink = 1, DariJoy = 2;
+        static readonly Vector2 NarumiPeekAt = new Vector2(29, 199), DariPeekAt = new Vector2(871, 243);    // 판 왼쪽 위에서 (1080p px) — 판 안쪽 옆에서 24, 아래 끝 = 판 안쪽 아래 끝
+
+        Image narumiPeek, dariPeek;
+        Sprite[] narumiPeekCels, dariPeekCels;      // 나르미: 보통 · 깜빡임 / 달이: 보통 · 깜빡임 · 기쁨
+        float titleClock;
+
+        void BuildTitleMascots(Image board)
+        {
+            var n = Narumi2D.Art;       // BuildDialog 가 먼저 넣는다 (6칸 시트)
+            if (n != null && n.Frames >= Narumi2D.ArtCels)
+            {
+                narumiPeekCels = new[] { NarumiPeek(n, Narumi2D.ArtIdle), NarumiPeek(n, Narumi2D.ArtBlink) };
+                narumiPeek = PeekImage("Narumi Peek", board, narumiPeekCels[0], NarumiPeekAt);
+            }
+            var d = dariArt != null && dariArt.width % DariW == 0 ? DotSheet.Of(dariArt, dariArt.width / DariW) : null;
+            if (d != null && d.Frames >= 3)
+            {
+                dariPeekCels = new[] { DariPeek(d, DariIdle), DariPeek(d, DariBlink), DariPeek(d, DariJoy) };
+                dariPeek = PeekImage("Dari Peek", board, dariPeekCels[0], DariPeekAt);
+            }
+        }
+
+        static Image PeekImage(string name, Image board, Sprite cel, Vector2 at)
+        {
+            var img = UiKit.Box(name, board, Color.white);
+            img.sprite = cel;
+            UiKit.Anchor(img.rectTransform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(at.x, -at.y),
+                new Vector2(cel.texture.width * MascotScale, cel.texture.height * MascotScale));
+            return img;
+        }
+
+        // 나르미 한 칸 + "기쁨" 칸의 든 날개 (21~24 줄, 부리 21 줄 14 · 15 칸은 그대로), 위 25 줄
+        static Sprite NarumiPeek(DotSheet s, int frame)
+        {
+            var px = Frame(s, frame);
+            for (var y = 21; y <= 24; y++)
+                for (var x = 0; x < s.FrameW; x++)
+                    if (!(y == 21 && (x == 14 || x == 15))) px[y, x] = s.At(Narumi2D.ArtJoy, x, y);
+            return Cut(px, 0, 0, s.FrameW, NarumiPeekRows, "Narumi Peek");
+        }
+
+        // 달이 한 칸 + 앞발 (보통 칸의 발 41~43 줄 · 8~11 칸을 위아래로 뒤집어 30~32 줄의 5 · 17 칸에), 왼쪽 3 칸 · 위 19 줄을 뺀 23×14
+        static Sprite DariPeek(DotSheet s, int frame)
+        {
+            var px = Frame(s, frame);
+            foreach (var at in new[] { 5, 17 })
+                for (var yy = 0; yy < 3; yy++)
+                    for (var xx = 0; xx < 4; xx++)
+                    {
+                        var c = s.At(DariIdle, 8 + xx, 43 - yy);
+                        if (c.a > 0) px[30 + yy, at + xx] = c;
+                    }
+            return Cut(px, DariCutX, DariCutY, DariPeekW, DariPeekRows, "Dari Peek");
+        }
+
+        // 시트 한 칸의 픽셀 [줄, 칸] (위 줄부터)
+        static Color32[,] Frame(DotSheet s, int frame)
+        {
+            var px = new Color32[s.H, s.FrameW];
+            for (var y = 0; y < s.H; y++)
+                for (var x = 0; x < s.FrameW; x++)
+                    px[y, x] = s.At(frame, x, y);
+            return px;
+        }
+
+        static Sprite Cut(Color32[,] px, int x0, int y0, int w, int h, string name)
+        {
+            var flat = new Color32[w * h];
+            for (var y = 0; y < h; y++)
+                for (var x = 0; x < w; x++)
+                    flat[(h - 1 - y) * w + x] = px[y0 + y, x0 + x];
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = name };
+            tex.SetPixels32(flat);
+            tex.Apply(false, true);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0, 1), 100, 0, SpriteMeshType.FullRect);
+        }
+
+        // 움직임 (⚠ 시안 값, 디자이너 칸만): 나르미 3.3초마다 0.15초 깜빡임, 달이 8초마다 1초 기쁨 · 그 밖에는 3.9초마다 0.15초 깜빡임.
+        // 시안의 박자(나르미 +1.6초, 달이 +3초 · 깜빡임 +2.2초)를 그대로 쓴다. 타이틀이 떠 있을 때만 흐른다
+        void TickTitleMascots()
+        {
+            if (!titleRoot.gameObject.activeInHierarchy) return;
+            titleClock += Time.unscaledDeltaTime;
+            var t = titleClock;
+            if (narumiPeek != null) SetCel(narumiPeek, narumiPeekCels[Mathf.Repeat(t + 1.6f, 3.3f) < 0.15f ? 1 : 0]);
+            if (dariPeek != null)
+                SetCel(dariPeek, dariPeekCels[Mathf.Repeat(t + 3f, 8f) < 1f ? DariJoy : Mathf.Repeat(t + 5.2f, 3.9f) < 0.15f ? DariBlink : DariIdle]);
+        }
+
+        static void SetCel(Image img, Sprite cel)
+        {
+            if (img.sprite != cel) img.sprite = cel;
         }
 
         // 타이틀 아래 줄의 어두운 버튼 (디자이너 title2 연수 건너뛰기: Panel 바탕 · 테두리 5 · 아래 그림자 4 · 제목체 글자, 색은 ink). box: 글자 · 아이콘이 들어가는 칸

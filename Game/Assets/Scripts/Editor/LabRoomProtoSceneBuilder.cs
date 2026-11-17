@@ -58,6 +58,8 @@ namespace Jodal.PressLab.EditorTools
             Assign(labUi, "clipboardArt", Art("ui_clipboard", UiArt));
             // 0일차 연수 나르미 (디자이너 6칸 시트 — 보통 · 말하기 · 깜빡임 · 인사 · 가리키기 · 기쁨, T-058. 전에는 보통 한 칸 spr_narumi_idle)
             Assign(hud, "narumiArt", Art("spr_narumi_emote"));
+            // 타이틀 제목판의 빼꼼 달이 (디자이너 3칸 시트 — 보통 · 깜빡임 · 기쁨, T-067. 나르미는 위 6칸 시트를 같이 쓴다)
+            Assign(hud, "dariArt", Art("spr_dari_emote"));
             // 타이틀 제목판의 조달청 로고 (디자이너 title1 에서 잘라 낸 96×35 — T-057, 운영사무국 명칭 사용 허용 11/17)
             Assign(hud, "logoArt", Art("ui_logo_pps", UiArt));
             var es = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));

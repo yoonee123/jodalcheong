@@ -115,6 +115,7 @@ namespace Jodal.PressLab.Room
         void Update()
         {
             FitToView();
+            TickTitleMascots();
             if (bubbleT > 0 && !PauseState.On)
             {
                 bubbleT -= Time.unscaledDeltaTime;
