@@ -29,6 +29,8 @@ namespace Jodal.PressLab
         public bool Flinching => flinchT > 0;
         public string Status { get; protected set; } = "";  // 제어반 상태 한 줄
         public int Used { get; protected set; }             // 이 시험에서 실패한 시도 수 (낙하는 띠 밖에서 뗀 수 — 11/06 T-053)
+        // 그만둔 시험을 다시 시작할 때 앞서 쓴 시도를 잇는다 (BeginTest 뒤에 — 브레인 덧붙임 6, T-066)
+        public void ResumeUsed(int used) => Used = Mathf.Clamp(used, 0, Tries - 1);
 
         public event Action<bool, string> Judged;   // 판정이 났다: 합격인가, 시험 도장 아래 글
         public event Action<string> GaveUp;         // 시도를 다 써서 시험 실패: 직원 말풍선 글

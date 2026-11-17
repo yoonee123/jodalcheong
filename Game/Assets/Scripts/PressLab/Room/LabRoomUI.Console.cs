@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // 시험 제어반 셋 (왼쪽 아래 여백 40 · 폭 620 — 세 시험이 같은 자리·크기). 같은 틀: 머리(실험실 색 제목 상자 · 남은 시험) · 품목·합격기준 ·
-    // 큰 숫자 · 상태 한 줄 · 그만두기(Esc). 시험마다 다른 칸:
+    // 큰 숫자 · 상태 한 줄 · 그만두기(버튼으로만 — Esc 는 일시정지, T-066). 시험마다 다른 칸:
     //  - T01 압착 (시안 T01_press_pump.html 6판): 하중 막대(끝 = 기준 1.5배, 기준선 2/3) · 오른쪽 가압 속도 계기(반원 바늘, 초록 띠, 과부하 막대,
     //    그 아래 벗어남 막대 — 초록 띠 밖이 이어진 시간, 느리면 회색 · 빠르면 주황 (11/06 T-053, 시안에 없다)) ·
     //    밸브 핸들 칸(누른 채 원을 그리며 돌린다, 둘레의 속도 안내 점)
@@ -576,7 +576,7 @@ namespace Jodal.PressLab.Room
             c.Quit.interactable = canQuit;
             c.QuitImg.color = canQuit ? UiKit.Panel2 : UiKit.Panel;
             c.QuitText.color = canQuit ? UiKit.PanelInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
-            SetText(c.QuitText, quit + (canQuit ? Key("Esc") : ""));
+            SetText(c.QuitText, quit);     // Esc 는 일시정지 — 그만두기는 버튼으로만 (T-066)
         }
 
         // 가로 막대는 2% 계단으로 찬다 (시안 width 50단계)

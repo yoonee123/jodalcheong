@@ -669,7 +669,7 @@ namespace Jodal.PressLab.Room
         // 열 때는 고른 업체(없으면 첫 업체)의 장이 앞, 열린 채 업체를 고르면 그 장으로 갈아 끼운다.
         // 장비가 없는 실험실의 요청서는 맡을 수 없으므로 클립보드는 늘 장비가 있는 방에서 열린다 (T-047 · 11/05 덮개 걷기)
         public void FillClipboard(Round round, int n, int of, int chosen, bool locked, int day, int testsLeft, int testsPerDay, int warnings,
-            int aiUses, IReadOnlyList<Finding> marks)
+            int aiUses, IReadOnlyList<Finding> marks, bool resume = false)
         {
             EndSwap();      // 갈아 끼우는 도중에 내용이 바뀌면(AI 분석 등) 남은 움직임은 건너뛴다
             var opening = !ClipboardOpen;
@@ -699,7 +699,9 @@ namespace Jodal.PressLab.Room
             approveText.color = chosen >= 0 ? UiKit.PanelInk : new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
 
             // 시험하기: 업체를 고르고 남은 시험이 있으면 강조색 주 버튼. 아니면 흐리게 두되 눌리기는 한다 — 누르면 왜 못 하는지 알려 준다 (LabRoom.TestFromClipboard)
-            var canTest = chosen >= 0 && (testsLeft > 0 || practice);
+            // resume: 그만둔 시험이 있어 횟수를 더 쓰지 않고 이어서 한다 (T-066) — 둘째 줄도 "이어서 · 횟수 그대로"
+            var canTest = chosen >= 0 && (testsLeft > 0 || practice || resume);
+            testRuleText.text = resume ? "이어서 · 횟수 그대로" : "남은 시험 −1";
             ((Image)testButton.targetGraphic).color = canTest ? UiKit.Accent : UiKit.Panel;
             var dim = new Color(UiKit.PanelInk.r, UiKit.PanelInk.g, UiKit.PanelInk.b, 0.35f);
             testText.color = canTest ? UiKit.AccentInk : dim;

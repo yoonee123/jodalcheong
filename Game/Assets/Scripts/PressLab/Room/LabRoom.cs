@@ -65,6 +65,12 @@ namespace Jodal.PressLab.Room
         bool doorOpen;              // 사무실로 나가며 문을 열었다 (사무실 문처럼 지나갈 때만 열림 칸)
 
         Round round;                // 이 방이 맡은 요청서. 사무실에서 새 요청서를 받아 들어오면 바뀐다
+        // 그만둔 시험은 이어서 한다 (11/17 사용자 3층 "실험 하다가 손 뗐다고 실험을 못하는게 아니잖아" — 브레인 덧붙임 6, T-066):
+        // 이 요청서의 시험 횟수는 처음 시작할 때 한 번만 쓰고(paid), 그만둔 뒤 다시 시작하면 횟수를 더 쓰지 않고 쓴 시도(carried)를 잇는다.
+        // 시도를 다 써 시험 실패가 나면 지금처럼 무효 — 다시 하려면 새 횟수 (11/06 사용자 "3번 안에 못 맞추면 시험 횟수가 까이게").
+        // 그만둘 때 횟수를 돌려주지 않는 이유: 돌려주면 시도 2번을 놓친 뒤 그만두고 새로 시작해 시도 3번을 다시 받을 수 있다
+        bool paid;
+        int carried;
         int variant;                // 이 요청서의 시료 모습 번호 (보도블록 색 — 새 요청서를 맡을 때 한 번 고른다, LabTest.Variant)
         SampleSpec spec;
         Phase phase;
@@ -225,6 +231,8 @@ namespace Jodal.PressLab.Room
             variant = Random.Range(0, 720);     // 그림만 고르는 난수라 판의 난수(Career)와 따로 둔다. 720 은 색 수(6)로 나뉘는 아무 수
             locked = false;
             goTest = false;
+            paid = false;
+            carried = 0;
             marks.Clear();
             ReleaseAll();
             StopResult();
@@ -275,7 +283,7 @@ namespace Jodal.PressLab.Room
         }
 
         void FillClipboard() => ui.FillClipboard(round, Career.RequestInDay, Career.Plan.Requests, round.Chosen != null ? round.Vendors.IndexOf(round.Chosen) : -1, locked,
-            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks);
+            Career.Day, Career.TestsLeft, Career.TestsPerDay, Career.Warnings, Career.AiOwned ? Career.AiUses : -1, marks, paid);
 
         // AI 분석기 (상점에서 산 뒤, 하루 2회): 함정 업체의 단서 칸 중 아직 표시하지 않은 하나를 노랗게 칠하고 이유를 붙인다.
         // 미리 정한 규칙(Rules.Findings)으로 동작하고 생성형 AI 를 부르지 않는다. 옛 씬 PressLabGame.UseAi 와 같다 (GameDesign 3.2)
@@ -316,7 +324,7 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Clipboard) return;
             if (!game.Lets(DayZero.Act.TestButton)) { game.Nudge(); return; }
             var why = round.Chosen == null ? "먼저 업체를 고르세요"
-                : Career.TestsLeft <= 0 && !Career.Practice ? "오늘 시험 횟수를 다 썼어요" : null;
+                : Career.TestsLeft <= 0 && !Career.Practice && !paid ? "오늘 시험 횟수를 다 썼어요" : null;     // 그만둔 시험은 횟수 없이 이어서 (T-066)
             if (why != null) { hud.Toast(why); return; }
             ShutClipboard();
             goTest = true;
@@ -342,7 +350,13 @@ namespace Jodal.PressLab.Room
 
         void StartTest()
         {
-            if (!Career.UseTest()) return;      // 시작할 때 1 줄고, 그만두거나 시험 실패여도 돌아오지 않는다
+            // 처음 시작할 때 1 줄고(시험 실패여도 돌아오지 않는다), 그만둔 시험을 다시 시작하면 더 쓰지 않는다 (T-066)
+            if (!paid)
+            {
+                if (!Career.UseTest()) return;
+                paid = true;
+                carried = 0;
+            }
             locked = true;
             round.Tested = true;
             round.TestStarted = true;           // 긴급 건은 이것으로 납기가 늦는다 (그만두고 시험 없이 승인해도 — GameDesign 3.12)
@@ -352,6 +366,7 @@ namespace Jodal.PressLab.Room
             atEquip = true;
             test.Variant = variant;
             test.BeginTest(spec, round.Chosen.Breaking);
+            test.ResumeUsed(carried);           // 그만두기 전에 쓴 시도를 잇는다 (시도 n/3)
             phase = Phase.Test;
             goTest = false;
             hud.HideBubble();
@@ -389,10 +404,11 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Test || !test.CanQuit) return;
             if (!game.Lets(DayZero.Act.Other)) { game.Nudge(); return; }      // 0일차는 시험을 그만두지 않는다
             ReleaseAll();
+            carried = test.Used;                // 다시 시작하면 횟수를 더 쓰지 않고 이 시도부터 (T-066)
             test.Clear();
             ui.HideConsole();
             phase = Phase.Walk;
-            hud.Say("시험을 그만뒀어요. 횟수는 돌아오지 않아요");
+            hud.Say("시험을 그만뒀어요. 장비에서 다시 시작하면 횟수를 더 쓰지 않고 이어서 해요");
         }
 
         // 판정이 났다: 점수·경고는 바로 반영하고, 시험 도장 → 직원 기쁨(합격)·우울(미달) 2초 → 판정서 (세 시험 모두)
@@ -401,6 +417,8 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Test || round == null) return;
             phase = Phase.Result;
             ReleaseAll();
+            paid = false;
+            carried = 0;
             ui.SetResult(pass);
             ui.ShowStamp(pass, caption);
             lastVerdict = Rules.Judge(round, true, pass);
@@ -415,6 +433,8 @@ namespace Jodal.PressLab.Room
             if (phase != Phase.Test || round == null) return;
             phase = Phase.Result;
             ReleaseAll();
+            paid = false;                       // 시험 실패는 무효 — 다시 하려면 새 횟수 (11/06 사용자, T-066 에서도 그대로)
+            carried = 0;
             var r = round;
             resultRoutine = StartCoroutine(Mood(false, () =>
             {
@@ -576,7 +596,7 @@ namespace Jodal.PressLab.Room
                     if (phase == Phase.Done && test.StillGoing) OpenBreak();
                     else if (phase == Phase.Done) hud.Say("이 요청서는 끝났어요");
                     else if (round.Chosen == null) hud.Say("먼저 업체를 골라야 해요");
-                    else if (Career.TestsLeft <= 0 && !Career.Practice) hud.Say("오늘 시험 횟수를 다 썼어요");
+                    else if (Career.TestsLeft <= 0 && !Career.Practice && !paid) hud.Say("오늘 시험 횟수를 다 썼어요");
                     else StartTest();
                     break;
             }
@@ -688,8 +708,8 @@ namespace Jodal.PressLab.Room
                     keyPull = lab == Labs.Drop && kb.spaceKey.isPressed;
                     keyAim = lab != Labs.Heat ? 0
                         : (kb.downArrowKey.isPressed || kb.sKey.isPressed ? 1 : 0) - (kb.upArrowKey.isPressed || kb.wKey.isPressed ? 1 : 0);
-                    if (esc && test.CanQuit) Quit();
-                    else if (esc) game.OpenPause();     // 결과가 나는 중이라 그만둘 수 없으면 일시정지
+                    // Esc = 일시정지 (다른 화면과 같게 — 11/17 사용자 3층, T-066). 그만두기는 제어반 버튼으로만
+                    if (esc) game.OpenPause();
                     break;
 
                 // Esc 는 닫을 것(클립보드 · 시험 · 부숴 보기 제어반)이 있으면 그것을 닫고, 없으면 일시정지 (11/03 사용자, Screens P05). P03 은 Esc 로 닫지 않는다
