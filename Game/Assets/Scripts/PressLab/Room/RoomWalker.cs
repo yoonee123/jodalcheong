@@ -73,10 +73,11 @@ namespace Jodal.PressLab.Room
 
         // free: 지금 걸을 수 있는가 (창·시험·화면 전환 중이면 아니다).
         // 물건까지 닿으면 그 물건 번호를, 아니면 None 을 돌려준다. moved 는 이번 프레임에 발이 움직였는지.
-        public int Step(float dt, bool free, out bool moved)
+        // keys: 키보드 A·D 를 받는가 (타이틀 뒤 저절로 걷는 직원은 받지 않는다 — T-074)
+        public int Step(float dt, bool free, out bool moved, bool keys = true)
         {
             moved = false;
-            var dir = free ? KeyDir() : 0;
+            var dir = free && keys ? KeyDir() : 0;
             if (dir != 0)
             {
                 goal = null;
@@ -107,6 +108,9 @@ namespace Jodal.PressLab.Room
             Walking = moved;
             return None;
         }
+
+        // 가는 곳이 있는가 (WalkTo · GoTo 뒤, 닿기 전)
+        public bool Going => goal.HasValue;
 
         public void SetFoot(float x)
         {
