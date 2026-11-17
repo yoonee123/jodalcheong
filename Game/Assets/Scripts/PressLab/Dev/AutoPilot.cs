@@ -45,6 +45,7 @@ namespace Jodal.PressLab.Dev
         bool letGo;
         readonly System.Collections.Generic.HashSet<Round> gaveUp = new System.Collections.Generic.HashSet<Round>();   // 시험 실패한 요청서는 다시 시험하지 않는다
         readonly System.Collections.Generic.HashSet<Bundle> shotBundle = new System.Collections.Generic.HashSet<Bundle>();
+        readonly System.Collections.Generic.HashSet<(RequestResult, bool)> shotDoc = new System.Collections.Generic.HashSet<(RequestResult, bool)>();     // 찍은 판정서(false) · 요청서 결과(true)
 
         void Start()
         {
@@ -135,6 +136,14 @@ namespace Jodal.PressLab.Dev
                 if (room.Busy || room.Paused) continue;
                 if (room.Training)
                 {
+                    // 찍을 때는 0일차 판정서 · 요청서 결과도 도장이 다 찍힌 뒤 한 장 찍고 넘긴다 (대화창 위로 올린 자리 — 종이 문서 겹쳐 보기, T-059)
+                    var doc = room.Hud.VerdictOpen ? (bool?)false : room.Hud.ResultOpen ? true : null;
+                    if (doc.HasValue && !string.IsNullOrEmpty(shotDir) && shotDoc.Add((room.Last, doc.Value)))
+                    {
+                        Shot(doc.Value ? "d0_p04" : "d0_p03", 1.0f);
+                        yield return new WaitForSecondsRealtime(1.4f);
+                        continue;
+                    }
                     DriveTraining();
                     continue;
                 }
@@ -191,7 +200,17 @@ namespace Jodal.PressLab.Dev
                             PickPage();
                         }
                         else if (hud.RequestOpen) room.CloseRequest();
-                        else if (hud.ResultOpen) room.ConfirmResult();
+                        else if (hud.ResultOpen)
+                        {
+                            // 찍을 때는 도장이 다 찍힌 뒤 한 장 찍고 넘긴다 (P04 — 종이 문서 겹쳐 보기, T-059)
+                            if (!string.IsNullOrEmpty(shotDir) && shotDoc.Add((room.Last, true)))
+                            {
+                                Shot($"p04_{c.Day}-{c.RequestInDay}", 1.0f);
+                                yield return new WaitForSecondsRealtime(1.4f);
+                                break;
+                            }
+                            room.ConfirmResult();
+                        }
                         else if (room.Now == RoomGame.Step.Ringing) room.Office.UseNow(OfficeRoom.Spot.Fax);
                         else if (room.Now == RoomGame.Step.ToLab) room.Office.UseNow(OfficeRoom.Spot.Door0 + room.Lab);
                         break;
@@ -201,6 +220,13 @@ namespace Jodal.PressLab.Dev
                         var lab = room.ActiveLab;
                         if (hud.VerdictOpen)
                         {
+                            // 찍을 때는 도장이 다 찍힌 뒤 한 장 찍고 넘긴다 (P03 — 종이 문서 겹쳐 보기, T-059)
+                            if (!string.IsNullOrEmpty(shotDir) && shotDoc.Add((room.Last, false)))
+                            {
+                                Shot($"p03_{c.Day}-{c.RequestInDay}", 1.0f);
+                                yield return new WaitForSecondsRealtime(1.4f);
+                                break;
+                            }
                             Log.Append($"→ {room.Last.Verdict.Title} {room.Last.ScoreDelta:+0;-0;0}점 [{string.Join(" / ", room.Last.Verdict.Lines.Where(l => !l.Fee).Select(l => l.Text + (l.Points.HasValue ? $" {l.Points:+0;-0}" : "")))}] 점수 {c.Score} 경고 {c.Warnings} 수수료 {c.Fee}\n");
                             room.VerdictNext();
                             break;

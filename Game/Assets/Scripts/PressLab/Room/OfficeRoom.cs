@@ -61,6 +61,7 @@ namespace Jodal.PressLab.Room
         // fromLab: 실험실 문으로 돌아왔다 (그 문 앞에서 왼쪽을 본다). 아니면 하루 시작 자리
         public void Enter(bool fromLab)
         {
+            title = false;      // 타이틀 뒤에서 걷던 중이어도 하루 시작 자리로
             walker.Place(fromLab ? DoorX[game.Lab] : StartX, fromLab);
             opening = -1;
             hud.ShowPlates(true);
@@ -96,6 +97,10 @@ namespace Jodal.PressLab.Room
         public void ShowTitle()
         {
             walker.Place(DeskX, false);
+            title = true;
+            titlePhase = TitlePhase.Rest;       // 책상 앞에 서 있다가 걷기 시작한다
+            titleT = TitleRestMax;
+            titleRight = false;
             opening = -1;
             hud.HidePrompt();
             hud.HideBubble();
@@ -109,6 +114,93 @@ namespace Jodal.PressLab.Room
             }
             hud.ShowPlates(true);
             DrawWorker(0);
+        }
+
+        // ---------- 타이틀 뒤 직원 (T-074 — 브레인 덧붙임 3 · 8-2) ----------
+        // 11/17 사용자 "타이틀 배경에 있는 플레이어 캐릭터 좌우로 왔다갔다 걸어다니게" · "걷다가 보이는곳에 캐릭터 멈춰세우고 … 정장 애니메이션 재생하면 딱 좋을거 같아"
+        // · 멈춤 동작 "1 사진의 3번째, 2사진의 5번째만 빼고(빨간 얼굴, 권고 사직) 순서 섞어서 1번씩 애니메이션 재생하면 될거같아".
+        // 메뉴(제목판 · 버튼)에 가려지지 않는 왼쪽(책상 앞 75)과 오른쪽(제목판 오른쪽 끝 1456px = 도트 243 에 몸 반 폭을 더한 바깥, 낙하실 문 앞) 사이를
+        // 평소 걸음(72)으로 오간다. 가운데 메뉴 뒤는 지나가기만 한다. 멈추면 정장 표정 · 동작 14칸 중 힘주기 3 안간힘 · 짐 상자를 뺀 12칸을 섞은 순서로
+        // 하나씩 보여 주고(12칸을 다 쓰면 다시 섞는다 — 바퀴 이음에서 같은 칸이 연달아 나오지 않게), 대기 칸으로 쉬었다가 반대쪽으로 걷는다.
+        // 값은 ⚠ 브레인 기본값 (3층에서 사용자가 바꿀 수 있다 — 즉석 조정 D). 걷기 칸 · 발먼지 · 걸음소리는 하루와 같다
+        const float TitleLeftX = DeskX, TitleRightX = 264;
+        const float TitleEmoteTime = 1.2f, TitleRestMin = 1f, TitleRestMax = 2f;
+        static readonly int[] TitleEmotes =
+        {
+            WorkerEmote.Force1, WorkerEmote.Force2, WorkerEmote.RopePull, WorkerEmote.RopeLet, WorkerEmote.Flinch, WorkerEmote.Surprise,
+            WorkerEmote.Joy1, WorkerEmote.Joy2, WorkerEmote.Sad1, WorkerEmote.Sad2, WorkerEmote.Torch1, WorkerEmote.Torch2,
+        };
+
+        enum TitlePhase { Walk, Emote, Rest }
+
+        bool title;
+        TitlePhase titlePhase;
+        float titleT;
+        bool titleRight;        // 지금 가는(간) 쪽이 오른쪽인가
+        int titleCel = -1, titleLast = -1;
+        readonly System.Collections.Generic.List<int> titleBag = new System.Collections.Generic.List<int>();
+
+        // 다음 표정 칸: 섞은 12칸에서 하나씩. 다 쓰면 다시 섞고, 새 바퀴의 첫 칸이 방금 칸이면 다른 칸과 바꾼다
+        int NextTitleEmote()
+        {
+            if (titleBag.Count == 0)
+            {
+                titleBag.AddRange(TitleEmotes);
+                for (var i = titleBag.Count - 1; i > 0; i--)
+                {
+                    var j = Random.Range(0, i + 1);
+                    (titleBag[i], titleBag[j]) = (titleBag[j], titleBag[i]);
+                }
+                if (titleBag[0] == titleLast)
+                {
+                    var j = Random.Range(1, titleBag.Count);
+                    (titleBag[0], titleBag[j]) = (titleBag[j], titleBag[0]);
+                }
+            }
+            titleLast = titleBag[0];
+            titleBag.RemoveAt(0);
+            return titleLast;
+        }
+
+        void TitleTick(float dt)
+        {
+            switch (titlePhase)
+            {
+                case TitlePhase.Walk:
+                    walker.Step(dt, true, out _, keys: false);
+                    if (!walker.Going)
+                    {
+                        titlePhase = TitlePhase.Emote;
+                        titleT = TitleEmoteTime;
+                        titleCel = NextTitleEmote();
+                    }
+                    break;
+                case TitlePhase.Emote:
+                    titleT -= dt;
+                    if (titleT <= 0)
+                    {
+                        titlePhase = TitlePhase.Rest;
+                        titleT = Random.Range(TitleRestMin, TitleRestMax);
+                    }
+                    break;
+                default:
+                    titleT -= dt;
+                    if (titleT <= 0)
+                    {
+                        titleRight = !titleRight;
+                        titlePhase = TitlePhase.Walk;
+                        walker.WalkTo(titleRight ? TitleRightX : TitleLeftX);
+                    }
+                    break;
+            }
+            if (titlePhase != TitlePhase.Walk) walker.Step(0, false, out _, keys: false);     // 걷기 칸을 멈춤 → 서 있음으로
+            worker.Quiet = true;        // 11/17 사용자 "타이틀 직원은 걷는 소리 빼" — 발먼지는 그대로
+            worker.FootX = walker.Foot;
+            worker.FaceLeft = walker.FaceLeft;
+            worker.Walking = walker.Walking;
+            if (titlePhase == TitlePhase.Emote && worker.Has(WorkerArt.Emote))
+                worker.Draw(new WorkerLook { Pose = WorkerPose.Idle, Eff = 0, Art = WorkerArt.Emote, Cel = titleCel }, 1, dt);
+            else worker.Draw(WorkerPose.Idle, Vector2Int.zero, false, false, 1, dt);
         }
 
         // 0일차 연수: 직원이 그 물건의 범위 안에 서 있다 (팩스까지 걷기 줄)
@@ -248,9 +340,14 @@ namespace Jodal.PressLab.Room
 
         void Update()
         {
-            // 일시정지 동안은 멈추고, 타이틀 뒤에 깔린 동안은 그림만 둔다
-            if (PauseState.On || game.Where != RoomGame.Place.Office) return;
+            // 일시정지 동안은 멈추고, 타이틀 뒤에 깔린 동안은 직원만 저절로 오간다 (T-074)
             var dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+            if (title && game.Where == RoomGame.Place.Day && game.Showing == RoomGame.DayScreen.Title)
+            {
+                TitleTick(dt);
+                return;
+            }
+            if (PauseState.On || game.Where != RoomGame.Place.Office) return;
             clock += dt;
             Tick(dt);
             ReadKeyboard();
@@ -263,6 +360,7 @@ namespace Jodal.PressLab.Room
 
         void DrawWorker(float dt)
         {
+            worker.Quiet = false;       // 하루 사무실에서는 걸음소리 (타이틀 뒤만 끈다)
             worker.FootX = walker.Foot;
             worker.FaceLeft = walker.FaceLeft;
             worker.Walking = walker.Walking;

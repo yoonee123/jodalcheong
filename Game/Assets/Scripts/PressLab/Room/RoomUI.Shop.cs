@@ -19,7 +19,7 @@ namespace Jodal.PressLab.Room
             "낙하실에서 낙하·충격 시험을 할 수 있어요. 안전모 같은 품목을 시험해요.",
             "내열실에서 내열·화재 시험을 할 수 있어요. 방화복 같은 품목을 시험해요.",
         };
-        static readonly Color SoonFill = UiKit.Mix(UiKit.Rule, 0.45f, UiKit.Paper);
+        static readonly Color SoonFill = UiKit.Mix(UiKit.Rule, 0.45f, UiKit.Ledger.Paper);
         // 디자이너 11/14 확정 S04 (T-057): 고른 칸은 이름 · 가격 칸을 노랑으로 칠하고 6 위로, 다른 칸은 흐리게.
         // 그림의 흐림은 sRGB 55% — 선형 색 공간이라 같은 모습이 알파 약 0.77 (⚠ 즉석 조정 대상). 고른 칸 가격 글자 = AccentInk 75% · Accent
         const float SlotH = 255, SlotLift = 6, SlotDim = 0.6f;     // 흐림 0.77 → 0.6 (겹쳐 보기 1회차 — 그림보다 덜 흐렸다)
@@ -104,7 +104,7 @@ namespace Jodal.PressLab.Room
             UiKit.VStack(specs, 2);
             for (var i = 0; i < shopSpecs.Length; i++) shopSpecs[i] = UiKit.Text(specs, "", TextRole.BodyStrong, UiKit.Pass);
             // 알림 띠 (시안 .alert: 모자람 빨강 · 보유 파랑 · 준비 중 주황, 4px 테두리와 글자가 같은 색)
-            shopAlertFill = UiKit.Box("Alert", det, UiKit.Paper);
+            shopAlertFill = UiKit.Box("Alert", det, UiKit.Ledger.Paper);
             UiKit.HStack(shopAlertFill, 0, new RectOffset(20, 20, 12, 12));
             shopAlertRing = UiKit.Ring("Edge", shopAlertFill, UiKit.Fail, 4);
             shopAlertRing.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
@@ -133,7 +133,7 @@ namespace Jodal.PressLab.Room
             // 칸 자리(레이아웃) 안에 판을 꽉 채워 두고, 고르면 판만 6 위로 옮긴다 (레이아웃이 판 자리를 덮어쓰지 않게 한 겹)
             var slot = UiKit.Node("Slot", parent);
             UiKit.Size(slot, prefW: 0, flexW: 1, prefH: SlotH, minH: SlotH);
-            var s = new GearSlot { Plate = UiKit.Plate("Plate", slot, UiKit.Paper, 4, 0, raycast: true) };
+            var s = new GearSlot { Plate = UiKit.Plate("Plate", slot, UiKit.Ledger.Paper, 4, 0, raycast: true) };
             UiKit.Stretch(s.Plate.rectTransform);
             UiKit.HardShadow(s.Plate, 0, 3);
             UiKit.VStack(s.Plate, 0, new RectOffset(4, 4, 4, 4));
@@ -165,7 +165,7 @@ namespace Jodal.PressLab.Room
             rt.offsetMin = new Vector2(-6, -6);
             rt.offsetMax = new Vector2(6, 6);
             s.Selected = sel.gameObject;
-            s.Own = SlotStamp(s.Plate, "보유", UiKit.Mix(UiKit.Pass, 0.14f, UiKit.Paper), UiKit.Pass, false);
+            s.Own = SlotStamp(s.Plate, "보유", UiKit.Mix(UiKit.Pass, 0.14f, UiKit.Ledger.Paper), UiKit.Pass, false);
             s.Soon = SlotStamp(s.Plate, "준비 중", UiKit.Warn, UiKit.AccentInk, true);
             return s;
         }
@@ -218,7 +218,7 @@ namespace Jodal.PressLab.Room
                 var st = c.StateOf(g);
                 var s = gearSlots[i];
                 s.Icon.sprite = st == GearState.Soon ? iconSoon?[i] : st == GearState.Poor ? iconPoor?[i] : iconNormal?[i];
-                s.Plate.color = st == GearState.Soon ? SoonFill : UiKit.Paper;
+                s.Plate.color = st == GearState.Soon ? SoonFill : UiKit.Ledger.Paper;
                 // 가격은 숫자, "준비 중"·"보유" 같은 한글 문구는 작은 글 역할 (Screens 7.1 — 숫자 역할에는 숫자·기호·단위만)
                 var priced = st != GearState.Soon && st != GearState.Owned;
                 UiKit.Apply(s.Price, priced ? TextRole.Number : TextRole.Caption);
@@ -252,8 +252,8 @@ namespace Jodal.PressLab.Room
 
             shopAlertFill.gameObject.SetActive(state != GearState.Buy);
             var tone = state == GearState.Poor ? UiKit.Fail : state == GearState.Owned ? UiKit.Pass : UiKit.Mix(UiKit.Warn, 0.7f, UiKit.PaperInk);
-            shopAlertFill.color = state == GearState.Poor ? UiKit.Mix(UiKit.Fail, 0.1f, UiKit.Paper)
-                : state == GearState.Owned ? UiKit.Mix(UiKit.Pass, 0.09f, UiKit.Paper) : UiKit.Mix(UiKit.Warn, 0.16f, UiKit.Paper);
+            shopAlertFill.color = state == GearState.Poor ? UiKit.Mix(UiKit.Fail, 0.1f, UiKit.Ledger.Paper)
+                : state == GearState.Owned ? UiKit.Mix(UiKit.Pass, 0.09f, UiKit.Ledger.Paper) : UiKit.Mix(UiKit.Warn, 0.16f, UiKit.Ledger.Paper);
             shopAlertRing.color = tone;
             shopAlert.color = tone;
             shopAlert.text = state == GearState.Poor ? $"가격 {Rules.Won(price)} · 보유 수수료가 {Rules.Won(price - c.Fee)} 모자라요"

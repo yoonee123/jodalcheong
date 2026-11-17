@@ -76,6 +76,13 @@ namespace Jodal.PressLab
         public bool Walking { get; set; }
         public bool FaceLeft { get; set; }
 
+        // 걸음소리를 내지 않는다 (타이틀 뒤 직원 — 11/17 사용자 "타이틀 직원은 걷는 소리 빼", T-074)
+        public bool Quiet
+        {
+            get => walk.Quiet;
+            set => walk.Quiet = value;
+        }
+
         // floor: 부모 좌표의 바닥 선. 2D 시험실·압착실 시험장은 144, 낙하실·내열실은 방 바닥 134 를 그대로 쓴다
         public void Build(Material material, int floor = PressBay2D.FloorY)
         {
@@ -131,7 +138,7 @@ namespace Jodal.PressLab
             var floor = floorY;
             // 걷기: 두 박자로 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
             var stride = Walking && eff == 0 && !o.Front.HasValue ? (Mathf.FloorToInt(t * 8) % 2 == 0 ? 1 : -1) : 0;
-            if (stride != 0 && stride != lastStride) Sfx.Play("room.step");     // 코드 그림 직원: 다리를 바꿀 때마다 발이 닿는다
+            if (stride != 0 && stride != lastStride && !Quiet) Sfx.Play("room.step");     // 코드 그림 직원: 다리를 바꿀 때마다 발이 닿는다
             lastStride = stride;
             if (o.Lean.HasValue) lean = o.Lean.Value;
             else
