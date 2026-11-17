@@ -6,13 +6,13 @@
 - 1차 기록: 요청서 `Docs/Design/Briefs/2026-11-17_FaxCopierSound.md`, 보고 `Docs/Reviews/2026-11-17_S2_Design_FaxCopierSound.md`
 - 브랜치: `docs/design-fax-sound-2` (`origin/main` 9f02bf4 에서 땀)
 - 명세 · `task_guard` · S3 없음 (하네스 바인딩 H6 디자인 시안 순환)
-- 상태: **사용자 선택을 기다린다** (6장). C 초안 여섯을 낸 뒤 사용자가 참고 영상을 주어 D 초안 여섯을 더했다(3-2장)
+- 상태: **사용자 선택을 기다린다** (6장). C 초안 여섯을 낸 뒤 사용자가 참고 영상을 주어 D 초안 여섯을 더했고(3-2장), D 가 섬뜩하다고 해 알림 소리 쪽 E 초안 여섯을 더했다(3-3장)
 
 ## 1. 산출물
 
 | 무엇 | 경로 · 링크 |
 |---|---|
-| 미리 듣기 (아티팩트) | https://claude.ai/artifact/AgdeZokeqfVPbPhpdH5oV2 — 비공개로 게시했고, 그 뒤 사용자가 "링크가 있으면 누구나"로 공유를 바꿨다. 1판 = C 초안, 2판 = D 초안을 더함 |
+| 미리 듣기 (아티팩트) | https://claude.ai/artifact/AgdeZokeqfVPbPhpdH5oV2 — 비공개로 게시했고, 그 뒤 사용자가 "링크가 있으면 누구나"로 공유를 바꿨다. 1판 = C 초안, 2판 = D 초안을 더함, 3판 = E 초안을 맨 위에 더함 |
 | 미리 듣기 (로컬) | `Prototypes/sounds/fax-sound-2.html` — 파일을 그대로 열어도 된다(녹음을 base64 로 품고 있다. 1차 페이지와 같은 블록). 글꼴만 인터넷에서 받는다 |
 | 녹음 다듬기 초안 C5 WAV | `Prototypes/sounds/out/fax_copier_C5.wav` (44.1 kHz · 16비트 · 모노 · 0.64초, 게임 압축 · 끝값 누르기를 거친 표본) |
 
@@ -78,6 +78,30 @@
 - D5 는 첫 안에서 "드르륵"이 앞보다 10 ~ 16 dB 작아 키웠다(걸음 음 0.09 → 0.25, 틱 0.3 → 0.7, 접속 신호 0.2 → 0.15). 지금은 드르륵이 접속 신호보다 6 ~ 8 dB 작다
 - 지난 차례에 사용자가 "전화 진동 같은 전자음"을 싫다고 했지만, 이번 참고 영상이 전자음(팩스 접속음)이라 D 는 그 결을 따랐다. D2 는 가장 전화 같은 "삐"를 뺀 안이다
 
+## 3-3. 알림 소리로 다시 뽑은 초안 — E 여섯
+
+사용자(11/17, 이 세션 채팅, D 초안을 게시한 뒤): "지금 안은 너무 섬뜩하니까, 약간 알림 소리로 만든다고 생각하고 게임하고 어울리게 뽑아봐"
+
+**섬뜩하게 들린 까닭으로 본 것** (짐작 — 사용자가 이유를 말하지는 않았다): ① 높은 사인 한 음(2100 Hz)이 0.25 ~ 0.6초 고르게 이어진다(시험음 · 경보 같다) ② 1650 / 1850 Hz 두 음은 두 반음 거리라 붙어 울리면 거칠다 ③ 게임의 다른 소리와 음색 · 음계가 따로 논다.
+
+**그래서 E 는**
+- 게임 효과음과 같은 25% 사각파 · 삼각파(사인 없음)로, 짧게 퉁기고 사라지는 꼴(끝으로 갈수록 줄어드는 소리)
+- 업무 곡(가단조 — Am · F · Dm · E · G 화음)의 음계 음만: 솔5 784 · 라5 880 · 도6 1046.5 · 미6 1318.5 · 솔6 1568 · 라6 1760 · 도7 2093 Hz
+- 0.52 ~ 0.82초로 짧게(지금 1.7초)
+- 게임의 다른 알림과 같은 가락은 쓰지 않았다 — 좋은 소식 미5 · 라5 · 미6, 합격 라5 → 미6, 승진 미6 · 라6 · 미7, 상점 솔6 → 도7. 다만 E3 의 끝 두 음(솔6 → 도7)은 상점 소리, E5 의 끝 두 음(미6 → 라6)은 승진 소리의 앞 두 음과 같다(상점 · 승진은 하루 화면에서만 나고 앞 가락이 달라 헷갈릴 일은 적다고 봤다)
+
+| 초안 | 무엇 (들리는 것) | 길이 | 결 | 높이 | 무게중심 | 소리 표 vol |
+|---|---|---|---|---|---|---|
+| **E1** 띠리링 | 도 · 미 · 솔이 0.078초(업무 곡 96 BPM 의 32분음표) 간격으로 오르고 끝 음이 퉁기듯 사라짐. 한 옥타브 아래 삼각파로 받침 | 0.52초 | 8비트 | 높음 | 2.2 kHz | 0.24 |
+| **E2** 띠링 · 드르륵 | 솔 → 도 "띠링" 뒤 종이가 나오는 부드러운 "드르륵" 두 번(삼각파 걸음) | 0.82초 | 8비트 + 잡음 | 가운데 | 1.3 kHz | 0.30 |
+| **E3** 또로로롱 | 팩스 "치르르"를 음으로 — 미 · 솔을 0.032초씩 오가다 높은 도로 끝 | 0.62초 | 8비트 | 높음 | 2.6 kHz | 0.17 |
+| **E4** 삑삑 · 드르륵 | 사무기기가 받을 때 내는 짧은 "삑삑"(라6 두 번) 뒤 종이 "드르륵" 두 번 | 0.76초 | 8비트 + 잡음 | 높음 → 가운데 | 1.6 kHz | 0.25 |
+| **E5** 라도미라 (곡 음색) | 업무 곡 아르페지오와 같은 25% 사각파로 라 · 도 · 미 · 라, 0.18초 뒤 작은 메아리 | 0.68초 | 8비트 | 높음 | 2.4 kHz | 0.25 |
+| **E6** 띠릭 · 스윽 (조성 맞춤) | C1 을 곡 조성에 맞춤 — 도 → 솔 두 음 뒤 부드러운 스캔 "스윽"(900 → 2200 Hz) | 0.62초 | 8비트 + 잡음 | 가운데 ~ 높음 | 2.3 kHz | 0.28 |
+
+- E5 는 첫 안에서 곡의 가락 음색(12.5% 사각파)을 썼더니 3 kHz 위가 59% 로 날카로워, 곡의 아르페지오 음색(25%)으로 바꾸고 끝 음 아래에 삼각파를 받쳤다(→ 3 kHz 위 24%)
+- 무게중심이 모두 1.3 ~ 2.6 kHz 로 업무 곡(435 Hz)보다 위라, 곡 위에서도 묻히지 않는다(2장)
+
 ## 4. 크기 맞춤
 
 - 게임과 같은 식: 효과음 = 조리법 → `Compress` → `Limit` → vol × 효과음 전체(`SoundTable.Bus` 0.8). 배경음 = 최고값 1 로 맞춘 곡 × `BgmVolume` 0.22
@@ -89,9 +113,113 @@
 ## 5. 게임에 넣을 때 (다음 통합 · 브레인 결정)
 
 - **합성 초안(C1 · C2 · C3 · C4 · C6)을 고르면**: `SoundTable.cs` 의 `fax.ring` 줄(PR #175 의 B2 1.7초판)을 아래 조리법으로 바꾸면 된다. 새 파일 · 새 API 없음. `Docs/Credits.md` 변경도 필요 없다. 잡음 씨앗이 달라 게임과 미리 듣기가 표본 하나하나까지 같지는 않다
+- **E 초안(E1 ~ E6)을 고르면**: C 와 같이 `fax.ring` 한 줄만 아래 조리법으로 바꾼다. 도우미 · 새 파일 · 새 API 없음, `Docs/Credits.md` 그대로
 - **D 초안(D1 ~ D6)을 고르면**: `fax.ring` 줄과 함께 `SoundTable` 안에 도우미(비트 열 상수 둘 · `Flags` · `Fsk`)를 한 번 둔다(아래 "D 공통"). 새 파일 · 공개 API 없음. 영상은 높이 · 박자를 재는 데만 썼고 소리를 옮기지 않았으므로 `Docs/Credits.md` 는 그대로다 — 다만 "참고한 영상"을 남길지는 브레인이 정한다. 비트 열이 고정이라 D 는 잡음을 쓰는 D5 · D6 의 잡음 말고는 게임과 미리 듣기가 같다
 - **C5(녹음 다듬기)를 고르면** — 1차 보고서 5장 "A 를 고르면"과 같다: 게임에 처음으로 소리 파일이 들어간다. 지금 `SoundDef` 는 `Recipe`(합성) · `Make`(고리) 뿐이라 파일 클립을 쓰는 길이 필요하다(`Game/Assets/Scripts/PressLab/Audio/SoundTable.cs` 9 ~ 24줄 `SoundDef`, `Sfx.cs` 의 클립 만들기). WAV(`Prototypes/sounds/out/fax_copier_C5.wav`)는 **이미 `Compress` · `Limit` 을 거친 표본**이므로 다시 압축하지 않고 vol 0.24 만 곱하면 미리 듣기와 같다. `Docs/Credits.md` 에 "직접 녹음(사용자, 2026-11-17)"을 적는 일과 파일을 둘 자리(디자이너 폴더 `Game/Assets/Art/` 인지 개발 쪽인지)는 브레인이 정한다
 - 길이가 1.7초보다 짧은 초안은 `gap: 0.3f` 그대로 두면 된다(지금보다 덜 겹친다)
+
+### E1 띠리링 (소리 표 꼴)
+
+```csharp
+// 11/17 사용자 "지금 안은 너무 섬뜩하니까, 약간 알림 소리로 만든다고 생각하고 게임하고 어울리게" — 도 · 미 · 솔이 빠르게 오른다 (업무 곡 가단조 음계, 32분음표 간격)
+One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 알림 띠리링 (도 · 미 · 솔)", SoundBus.World, 0.52f, (b, k) =>
+{
+    float[] notes = { 1046.5f, 1318.5f, 1568 };     // 도6 · 미6 · 솔6
+    for (var i = 0; i < notes.Length; i++)
+    {
+        var last = i == notes.Length - 1;
+        var dur = last ? 0.36f : 0.1f;
+        b.Tone(t0: i * 0.078f, dur: dur, type: Wave.Square, f: notes[i], gain: 0.08f, duty: 0.25f, attack: 0.003f, end: last ? 0.004f : 0.0001f);
+        b.Tone(t0: i * 0.078f, dur: dur, type: Wave.Triangle, f: notes[i] / 2, gain: 0.1f, attack: 0.003f);
+    }
+}, vol: 0.24f, gap: 0.3f),
+```
+
+### E2 띠링 · 드르륵 (소리 표 꼴)
+
+```csharp
+One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 알림 띠링 (솔 → 도) 뒤 종이 드르륵 두 번", SoundBus.World, 0.82f, (b, k) =>
+{
+    // 띠링: 솔5 → 도6, 도6 아래 삼각파
+    b.Tone(dur: 0.1f, type: Wave.Square, f: 784, gain: 0.08f, duty: 0.25f, attack: 0.003f);
+    b.Tone(t0: 0.09f, dur: 0.3f, type: Wave.Square, f: 1046.5f, gain: 0.08f, duty: 0.25f, attack: 0.003f, end: 0.004f);
+    b.Tone(t0: 0.09f, dur: 0.3f, type: Wave.Triangle, f: 523.25f, gain: 0.1f, attack: 0.003f);
+    // 종이 드르륵 두 번 (0.22초 간격), 한 번에 걸음 다섯 (0.03초 간격) — 삼각파 걸음 + 잡음 틱
+    for (var r = 0; r < 2; r++)
+        for (var i = 0; i < 5; i++)
+        {
+            var t0 = 0.42f + r * 0.22f + i * 0.03f;
+            b.Tone(t0: t0, dur: 0.02f, type: Wave.Triangle, f: 520 - r * 40, f2: 380 - r * 40, gain: 0.2f, attack: 0.001f);
+            b.Noise(t0: t0, dur: 0.012f, type: FilterType.Bandpass, f: b.Rand(1600, 2200), q: 2, gain: 0.3f, attack: 0.001f);
+        }
+}, vol: 0.30f, gap: 0.3f),
+```
+
+### E3 또로로롱 (소리 표 꼴)
+
+```csharp
+One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 알림 또로로롱 (미 · 솔을 오가다 높은 도)", SoundBus.World, 0.62f, (b, k) =>
+{
+    // 또로로: 미6 · 솔6 을 0.032초씩 여덟 번, 조금씩 커진다
+    for (var i = 0; i < 8; i++)
+        b.Tone(t0: i * 0.032f, dur: 0.04f, type: Wave.Square, f: i % 2 == 1 ? 1568 : 1318.5f, gain: 0.06f + i * 0.004f, duty: 0.25f, attack: 0.002f, end: 0.03f);
+    // 롱: 도7 + 한 옥타브 아래 삼각파
+    b.Tone(t0: 0.26f, dur: 0.34f, type: Wave.Square, f: 2093, gain: 0.08f, duty: 0.25f, attack: 0.003f, end: 0.003f);
+    b.Tone(t0: 0.26f, dur: 0.34f, type: Wave.Triangle, f: 1046.5f, gain: 0.1f, attack: 0.003f, end: 0.003f);
+}, vol: 0.17f, gap: 0.3f),
+```
+
+### E4 삑삑 · 드르륵 (소리 표 꼴)
+
+```csharp
+One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 기기 삑삑 (높은 라 두 번) 뒤 종이 드르륵 두 번", SoundBus.World, 0.76f, (b, k) =>
+{
+    // 삑삑: 라6 두 번 (0.12초 간격) + 한 옥타브 아래 삼각파
+    for (var i = 0; i < 2; i++)
+    {
+        b.Tone(t0: i * 0.12f, dur: 0.07f, type: Wave.Square, f: 1760, gain: 0.06f, duty: 0.25f, attack: 0.002f, end: 0.03f);
+        b.Tone(t0: i * 0.12f, dur: 0.07f, type: Wave.Triangle, f: 880, gain: 0.08f, attack: 0.002f, end: 0.04f);
+    }
+    // 종이 드르륵 두 번 (0.24초 간격), 한 번에 걸음 여섯 (0.028초 간격)
+    for (var r = 0; r < 2; r++)
+        for (var i = 0; i < 6; i++)
+        {
+            var t0 = 0.32f + r * 0.24f + i * 0.028f;
+            b.Tone(t0: t0, dur: 0.02f, type: Wave.Square, f: 620 - r * 30, f2: 460 - r * 30, gain: 0.12f, attack: 0.001f);
+            b.Noise(t0: t0, dur: 0.014f, type: FilterType.Bandpass, f: b.Rand(1600, 2200), q: 2, gain: 0.35f, attack: 0.001f);
+        }
+}, vol: 0.25f, gap: 0.3f),
+```
+
+### E5 라도미라 곡 음색 (소리 표 꼴)
+
+```csharp
+One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 알림 라 · 도 · 미 · 라 (업무 곡 아르페지오 음색) + 메아리", SoundBus.World, 0.68f, (b, k) =>
+{
+    float[] notes = { 880, 1046.5f, 1318.5f, 1760 };     // 라5 · 도6 · 미6 · 라6
+    foreach (var (delay, g) in new[] { (0f, 0.08f), (0.18f, 0.027f) })     // 본음 · 메아리
+        for (var i = 0; i < notes.Length; i++)
+        {
+            var last = i == notes.Length - 1;
+            b.Tone(t0: delay + i * 0.06f, dur: last ? 0.3f : 0.08f, type: Wave.Square, f: notes[i], gain: g, duty: 0.25f, attack: 0.003f, end: last ? g * 0.05f : 0.0001f);
+            if (last) b.Tone(t0: delay + i * 0.06f, dur: 0.3f, type: Wave.Triangle, f: notes[i] / 2, gain: g * 1.2f, attack: 0.003f);
+        }
+}, vol: 0.25f, gap: 0.3f),
+```
+
+### E6 띠릭 · 스윽 조성 맞춤 (소리 표 꼴)
+
+```csharp
+One("fax.ring", "팩스에 새 요청서가 옴 (한 번) — 알림 띠릭 (도 → 솔) 뒤 스캔 스윽", SoundBus.World, 0.62f, (b, k) =>
+{
+    // 띠 · 릭: 도6 → 솔6, 솔 아래 삼각파
+    b.Tone(dur: 0.07f, type: Wave.Square, f: 1046.5f, gain: 0.07f, duty: 0.25f, attack: 0.002f, end: 0.02f);
+    b.Tone(t0: 0.075f, dur: 0.22f, type: Wave.Square, f: 1568, gain: 0.07f, duty: 0.25f, attack: 0.002f, end: 0.004f);
+    b.Tone(t0: 0.075f, dur: 0.22f, type: Wave.Triangle, f: 784, gain: 0.09f, attack: 0.002f);
+    // 부드러운 스캔 "스윽": 대역 잡음 900 → 2200 Hz
+    b.Noise(t0: 0.2f, dur: 0.4f, type: FilterType.Bandpass, f: 900, f2: 2200, q: 1.2f, gain: 0.22f, attack: 0.14f);
+}, vol: 0.28f, gap: 0.3f),
+```
 
 ### D 공통 — 소리 표 안에 한 번 (도우미)
 

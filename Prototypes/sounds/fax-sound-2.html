@@ -107,7 +107,7 @@ details[open] summary { margin-bottom: 14px; }
   <header>
     <div class="eyebrow">조달 압축시험실 · 소리 fax.ring · 2차 초안 · 2026-11-17</div>
     <h1>팩스 소리 2차 초안</h1>
-    <p class="lead">팩스에 새 요청서가 올 때 나는 소리입니다. 참고 영상의 팩스 접속음("삐— 치르르륵")을 본뜬 초안 여섯(D)과, 지금 게임 소리(B2 1.7초)와 결이 다른 초안 여섯(C)이 있습니다. 모든 소리는 게임에서 날 크기로 나고, <b>100% 가 지금 팩스와 같은 귀 크기</b>입니다.</p>
+    <p class="lead">팩스에 새 요청서가 올 때 나는 소리입니다. 맨 위가 <b>알림 소리로 다시 뽑은 초안 여섯(E)</b>이고, 그 아래에 참고 영상의 팩스 접속음을 본뜬 초안(D)과 결이 다른 초안(C)이 있습니다. 모든 소리는 게임에서 날 크기로 나고, <b>100% 가 지금 팩스와 같은 귀 크기</b>입니다.</p>
     <div class="bar">
       <button type="button" class="toggle" id="bgm" aria-pressed="false">배경음(업무 곡) 같이 틀기</button>
       <label class="field" for="twiceGap">두 번 울릴 때 간격
@@ -128,6 +128,14 @@ details[open] summary { margin-bottom: 14px; }
       <p>게임 코드의 소리 표와 같은 조리법 · 크기로 그렸습니다. 첫 칸이 지금 게임에 들어간 팩스 소리입니다.</p>
     </div>
     <div class="grid three" id="refs"></div>
+  </section>
+
+  <section aria-labelledby="h-ees">
+    <div class="sec-head">
+      <h2 id="h-ees">알림 소리로 다시 뽑은 초안 여섯</h2>
+      <p>D 가 섬뜩하다는 말씀에 따라 알림 소리 쪽으로 다시 만들었습니다. 섬뜩하게 들린 까닭은 높은 사인 한 음(2100 Hz)이 길게 이어지는 것과, 두 반음 붙은 두 음(1650 / 1850 Hz)이 거칠게 부딪히는 것으로 봤습니다. 그래서 E 는 게임 효과음처럼 사각파 · 삼각파로 짧게 퉁기고, 업무 곡 조성(가단조)에 맞는 음만 썼습니다. 합격 · 좋은 소식(미 · 라 · 미)과 헷갈리지 않게 음을 달리 했습니다.</p>
+    </div>
+    <div class="grid" id="ees"></div>
   </section>
 
   <section aria-labelledby="h-dees">
@@ -456,6 +464,68 @@ function recipeD6(b) {
   b.noise({ dur: 1.13, type: "bandpass", f: 1800, q: 0.7, gain: 0.025, attack: 0.02, hold: true });
 }
 
+// ================= 알림 소리로 다시 (E) — 11/17 사용자 "지금 안은 너무 섬뜩하니까, 약간 알림 소리로 만든다고 생각하고 게임하고 어울리게" =================
+// 게임 효과음과 같은 사각파(25 · 12.5%) · 삼각파로 짧게 퉁기고, 업무 곡(가단조 — Am · F · Dm · E · G 화음) 음계의 음만 쓴다.
+// 합격(라 → 미) · 좋은 소식(미 · 라 · 미) · 승진(미 · 라 · 미) · 상점(솔 → 도, 높은 옥타브)과 겹치지 않게 음을 고른다
+const NOTE = { G5: 784, A5: 880, C6: 1046.5, E6: 1318.5, G6: 1568, A6: 1760, C7: 2093 };
+// E1 띠리링: 도 · 미 · 솔 세 음이 빠르게 오른다 (32분음표 — 업무 곡 96 BPM 의 0.078초)
+function recipeE1(b) {
+  [NOTE.C6, NOTE.E6, NOTE.G6].forEach((f, i) => {
+    const last = i === 2, dur = last ? 0.36 : 0.1;
+    b.tone({ t0: i * 0.078, dur, type: "square", duty: 0.25, f, gain: 0.08, attack: 0.003, end: last ? 0.004 : FLOOR });
+    b.tone({ t0: i * 0.078, dur, type: "triangle", f: f / 2, gain: 0.1, attack: 0.003 });
+  });
+}
+// E2 띠링 · 드르륵: 솔 → 도 알림 뒤 종이가 나오는 부드러운 드르륵 두 번 (삼각파 걸음)
+function recipeE2(b) {
+  b.tone({ dur: 0.1, type: "square", duty: 0.25, f: NOTE.G5, gain: 0.08, attack: 0.003 });
+  b.tone({ t0: 0.09, dur: 0.3, type: "square", duty: 0.25, f: NOTE.C6, gain: 0.08, attack: 0.003, end: 0.004 });
+  b.tone({ t0: 0.09, dur: 0.3, type: "triangle", f: NOTE.C6 / 2, gain: 0.1, attack: 0.003 });
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < 5; i++) {
+      const t0 = 0.42 + r * 0.22 + i * 0.03;
+      b.tone({ t0, dur: 0.02, type: "triangle", f: 520 - r * 40, f2: 380 - r * 40, gain: 0.2, attack: 0.001 });
+      b.noise({ t0, dur: 0.012, type: "bandpass", f: b.rand(1600, 2200), q: 2, gain: 0.3, attack: 0.001 });
+    }
+}
+// E3 또로로롱: 팩스 신호의 "치르르"를 음으로 — 미 · 솔을 빠르게 오가다(0.032초씩) 높은 도로 끝난다
+function recipeE3(b) {
+  for (let i = 0; i < 8; i++)
+    b.tone({ t0: i * 0.032, dur: 0.04, type: "square", duty: 0.25, f: i % 2 ? NOTE.G6 : NOTE.E6, gain: 0.06 + i * 0.004, attack: 0.002, end: 0.03 });
+  b.tone({ t0: 0.26, dur: 0.34, type: "square", duty: 0.25, f: NOTE.C7, gain: 0.08, attack: 0.003, end: 0.003 });
+  b.tone({ t0: 0.26, dur: 0.34, type: "triangle", f: NOTE.C6, gain: 0.1, attack: 0.003, end: 0.003 });
+}
+// E4 삑삑 · 드르륵: 사무기기가 받을 때 내는 짧은 "삑삑"(높은 라 두 번) 뒤 종이 드르륵 두 번
+function recipeE4(b) {
+  for (let i = 0; i < 2; i++) {
+    b.tone({ t0: i * 0.12, dur: 0.07, type: "square", duty: 0.25, f: NOTE.A6, gain: 0.06, attack: 0.002, end: 0.03 });
+    b.tone({ t0: i * 0.12, dur: 0.07, type: "triangle", f: NOTE.A5, gain: 0.08, attack: 0.002, end: 0.04 });
+  }
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < 6; i++) {
+      const t0 = 0.32 + r * 0.24 + i * 0.028;
+      b.tone({ t0, dur: 0.02, type: "square", f: 620 - r * 30, f2: 460 - r * 30, gain: 0.12, attack: 0.001 });
+      b.noise({ t0, dur: 0.014, type: "bandpass", f: b.rand(1600, 2200), q: 2, gain: 0.35, attack: 0.001 });
+    }
+}
+// E5 업무 곡 음색 아르페지오: 곡의 아르페지오와 같은 25% 사각파로 라 · 도 · 미 · 라, 끝 음 아래 삼각파, 0.18초 뒤 작은 메아리
+function recipeE5(b) {
+  const notes = [NOTE.A5, NOTE.C6, NOTE.E6, NOTE.A6];
+  for (const [delay, g] of [[0, 0.08], [0.18, 0.027]])
+    notes.forEach((f, i) => {
+      const last = i === notes.length - 1;
+      b.tone({ t0: delay + i * 0.06, dur: last ? 0.3 : 0.08, type: "square", duty: 0.25, f, gain: g, attack: 0.003, end: last ? g * 0.05 : FLOOR });
+      if (last) b.tone({ t0: delay + i * 0.06, dur: 0.3, type: "triangle", f: f / 2, gain: g * 1.2, attack: 0.003 });
+    });
+}
+// E6 띠릭 · 스윽: C1 을 곡 조성에 맞춤 — 도 → 솔(5도 위) 두 음 뒤 부드러운 스캔 "스윽"
+function recipeE6(b) {
+  b.tone({ dur: 0.07, type: "square", duty: 0.25, f: NOTE.C6, gain: 0.07, attack: 0.002, end: 0.02 });
+  b.tone({ t0: 0.075, dur: 0.22, type: "square", duty: 0.25, f: NOTE.G6, gain: 0.07, attack: 0.002, end: 0.004 });
+  b.tone({ t0: 0.075, dur: 0.22, type: "triangle", f: NOTE.G5, gain: 0.09, attack: 0.002 });
+  b.noise({ t0: 0.2, dur: 0.4, type: "bandpass", f: 900, f2: 2200, q: 1.2, gain: 0.22, attack: 0.14 });
+}
+
 // ================= 1차 후보 (fax-copier.html 그대로) =================
 function recipeB1(b) {
   b.noise({ t0: 0.02, dur: 0.07, type: "bandpass", f: 650, q: 1, gain: 0.9 });
@@ -546,6 +616,19 @@ const ITEMS = [
   { id: "now", group: "refs", cls: "now", tag: "지금 게임 · fax.ring", name: "지금 팩스 — B2 1.7초", desc: "11/17 1차에서 고른 소리(PR #175). 8비트 딸깍 뒤 모터 \"위잉~\"이 1.6초 동안 오르며 줄고, 스침이 0.2초마다.", vol: 0.16, make: () => oneShot(1.7, 17, recipeB2Long) },
   { id: "inkjet", group: "refs", tag: "그 전 게임 · 11/12", name: "잉크젯 B", desc: "그 전에 고른 소리. 대역 잡음 \"치익\" 세 번 사이마다 종이 한 칸 딸깍.", vol: 0.7, make: () => oneShot(1.02, 7, recipeInkjetB) },
   { id: "click", group: "refs", tag: "지금 게임 · ui.click", name: "버튼 딸깍", desc: "버튼을 누를 때마다 나는 소리. 크기를 견줄 때 기준으로.", vol: 0.4, make: () => oneShot(0.08, 3, recipeClick) },
+
+  { id: "E1", group: "ees", name: "띠리링", chips: ["8비트", "알림 세 음", "높음"],
+    desc: "도 · 미 · 솔이 빠르게 오르고 끝 음이 퉁기듯 사라진다. 가장 단순한 알림.", vol: null, make: () => oneShot(0.52, 41, recipeE1) },
+  { id: "E2", group: "ees", name: "띠링 · 드르륵", chips: ["8비트", "알림 두 음 + 종이", "가운데"],
+    desc: "솔 → 도 \"띠링\" 뒤 종이가 나오는 부드러운 \"드르륵\" 두 번. 알림과 종이 출력을 함께.", vol: null, make: () => oneShot(0.82, 42, recipeE2) },
+  { id: "E3", group: "ees", name: "또로로롱", chips: ["8비트", "팩스 신호를 음으로", "높음"],
+    desc: "팩스의 \"치르르\"를 미 · 솔이 빠르게 오가는 음으로 바꾸고 높은 도로 끝냈다. 팩스 느낌을 남긴 알림.", vol: null, make: () => oneShot(0.62, 43, recipeE3) },
+  { id: "E4", group: "ees", name: "삑삑 · 드르륵", chips: ["8비트", "기기 삑삑 + 종이", "높음 → 가운데"],
+    desc: "사무기기가 받을 때 내는 짧은 \"삑삑\"(높은 라 두 번) 뒤 종이 \"드르륵\" 두 번.", vol: null, make: () => oneShot(0.76, 44, recipeE4) },
+  { id: "E5", group: "ees", name: "라도미라 (곡 음색)", chips: ["8비트", "아르페지오 + 메아리", "높음"],
+    desc: "업무 곡 아르페지오와 같은 음색(25% 사각파)으로 라 · 도 · 미 · 라, 뒤에 작은 메아리. 곡에 가장 잘 섞이는 쪽.", vol: null, make: () => oneShot(0.68, 45, recipeE5) },
+  { id: "E6", group: "ees", name: "띠릭 · 스윽 (조성 맞춤)", chips: ["8비트 + 잡음", "알림 두 음 + 스캔", "가운데 ~ 높음"],
+    desc: "C1 을 곡 조성에 맞췄다: 도 → 솔 두 음 뒤 부드러운 스캔 \"스윽\". C1 보다 둥글다.", vol: null, make: () => oneShot(0.62, 46, recipeE6) },
 
   { id: "D1", group: "dees", name: "삐— 치르르 (짧게)", chips: ["영상 본뜸", "삐 + 접속 신호", "높음"],
     desc: "2100 Hz \"삐—\" 0.35초 뒤 1650 / 1850 Hz 가 \"브르르르 · 치르륵\" 오간다. 영상의 세 마디를 그대로 줄였다.", vol: null, make: () => oneShot(1.16, 31, recipeD1) },
@@ -703,11 +786,11 @@ function tick() {
 // ================= 화면 만들기 =================
 function card(item) {
   const el = document.createElement("article");
-  const draft = item.group === "cands" || item.group === "dees";
+  const draft = item.group === "cands" || item.group === "dees" || item.group === "ees";
   el.className = "card" + (draft ? "" : " ref") + (item.cls ? " " + item.cls : "");
   const len = (item.data.length / RATE).toFixed(2);
   const label = item.group === "refs" ? item.name : `<b>${item.id}</b>${item.name}`;
-  const tag = item.group === "cands" ? "결이 다른 초안" : item.group === "dees" ? "참고 영상 초안" : item.tag;
+  const tag = { cands: "결이 다른 초안", dees: "참고 영상 초안", ees: "알림 소리 초안" }[item.group] || item.tag;
   const chips = item.chips ? `<div class="chips"><span class="chip k">${len}초</span>${item.chips.map(c => `<span class="chip">${c}</span>`).join("")}</div>` : "";
   el.innerHTML = `
     <div class="card-top"><span class="tag">${tag}</span><span class="len">${len}초 · vol ${item.vol.toFixed(2)}</span></div>
