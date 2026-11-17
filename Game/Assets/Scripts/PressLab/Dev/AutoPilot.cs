@@ -136,6 +136,14 @@ namespace Jodal.PressLab.Dev
                 if (room.Busy || room.Paused) continue;
                 if (room.Training)
                 {
+                    // 찍을 때는 0일차 판정서 · 요청서 결과도 도장이 다 찍힌 뒤 한 장 찍고 넘긴다 (대화창 위로 올린 자리 — 종이 문서 겹쳐 보기, T-059)
+                    var doc = room.Hud.VerdictOpen ? (bool?)false : room.Hud.ResultOpen ? true : null;
+                    if (doc.HasValue && !string.IsNullOrEmpty(shotDir) && shotDoc.Add((room.Last, doc.Value)))
+                    {
+                        Shot(doc.Value ? "d0_p04" : "d0_p03", 1.0f);
+                        yield return new WaitForSecondsRealtime(1.4f);
+                        continue;
+                    }
                     DriveTraining();
                     continue;
                 }
