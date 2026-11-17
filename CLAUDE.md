@@ -150,7 +150,7 @@
 - 에디터 연결: MCP for Unity (이 폴더 전용 `UnityMCP`, `http://127.0.0.1:8080/mcp`). 자동 시작이 꺼져 있어 Unity 를 켜면 `Window > MCP for Unity` 에서 Start Server 를 눌러야 하고, 서버가 뜬 뒤 연 세션에서만 도구가 보인다
 - 워크트리에는 에디터가 없다. 배치모드 컴파일: `"C:/Program Files/Unity/Hub/Editor/6000.0.66f2/Editor/Unity.exe" -batchmode -quit -nographics -projectPath <워크트리>/Game -logFile <로그>` 뒤 로그에서 `error CS` 검색 (첫 실행은 임포트에 수 분)
 - 조작감·화면은 워크트리에서 볼 수 없다 → 통합이 메인 트리 Play Mode 에서 본다
-- **2층 도구**(홈 규약 4장 E): 에디터 Play Mode(MCP), 자동 플레이(`Game/Assets/Scripts/PressLab/Dev/AutoPilot.cs`), `ScreenCapture.CaptureScreenshot` (MCP 스크린샷은 Play 중 오류). Play 시험용 `runInBackground` 는 끝나면 되돌린다
+- **2층 도구**(홈 규약 4장 E): 에디터 Play Mode(MCP), 자동 플레이(`Game/Assets/Scripts/PressLab/Dev/AutoPilot.cs`), `ScreenCapture.CaptureScreenshot` (MCP 스크린샷은 Play 중 오류). Play 시험용 `runInBackground` 는 끝나면 되돌린다. 함정과 방법은 `Docs/Setup/UnityMCP_Testing.md`
 - 씬은 텍스트로 고치지 않고 `Tools > 조달 검수 > …` 에디터 메뉴로 다시 만든다
 - **3층 전 겹쳐 보기 (2026-10-30 사용자 결정).** 화면이 바뀐 통합은 사용자에게 3층을 부탁하기 **전에** 바뀐 화면마다 아래를 하고, 사용자에게는 정렬·글꼴을 봐 달라고 하지 않는다(사용자는 느낌만 — 홈 규약 4장 E)
   1. 게임에서 그 화면을 띄워 Game 창 1920×1080 으로 찍는다(`ScreenCapture.CaptureScreenshot`)
