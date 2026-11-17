@@ -19,7 +19,6 @@ namespace Jodal.PressLab.Room
         const float TitleBoardTop = 259, TitleFirstShift = 41, TitleBoardW = 992, TitleBoardH = 304;
         const float TitleStartGap = 55, TitleStartW = 568, TitleStartH = 122, TitleRowGap = 31, TitleRowW = 562, TitleRowH = 122, TitleRowSpace = 24, TitleQuitW = 200;     // 건너뛰기 칸(338)에 흐린 제목체 글자 + ▶▶ 가 들어가게 끝내기를 200 으로
         const float TitleNoteTop = 984, TitleSoundW = 210, TitleSoundH = 80, TitleSoundTop = 64, TitleSoundRight = 80;
-        static readonly Color TitleMuted = UiKit.Hex(0x606068);     // 연수 건너뛰기 · 끝내기 글자 (디자이너 title2)
 
         // 연수 건너뛰기를 보이는가: 한 번이라도 1일차에 들어갔다 (PlayerPrefs 키 하나 — 웹은 브라우저 저장소에 남는다). RoomGame.BeginDay 가 켠다
         const string PlayedKey = "jodal.played-day1";
@@ -92,19 +91,20 @@ namespace Jodal.PressLab.Room
             titleKey.gameObject.SetActive(showKeys);
             Clickable(start, () => TitleStarted?.Invoke());
 
-            // 그 아래 줄: 연수 건너뛰기 · 끝내기 (어두운 판 · 테두리 5 · 아래 그림자 4, 제목체 글자 — 건너뛰기는 흐린 회색, 끝내기는 흰색 — 디자이너 title2 · 사용자 배치 그림)
+            // 그 아래 줄: 연수 건너뛰기 · 끝내기 (어두운 판 · 테두리 5 · 아래 그림자 4, 흰 제목체 글자 — 디자이너 title2 · 사용자 배치 그림, 글자색은 11/17 사용자 확정값)
             var row = UiKit.Node("Row", titleRoot);
             titleRow = UiKit.Anchor(row, new Vector2(0.5f, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(TitleRowW, TitleRowH));
             UiKit.HStack(row, TitleRowSpace, null, TextAnchor.MiddleCenter).childForceExpandHeight = true;
 
             // 연수 건너뛰기 + ▶▶ (1일차 아침 브리핑으로). 2회차부터 (LayoutTitle)
-            var skip = TitleButton(row, "연수 건너뛰기", TitleMuted, out var skipBox);
-            Icon(skipBox, SkipDots, TitleMuted, 36, 28);
+            // 글자 · ▶▶ 흰색 (11/17 사용자 3층 "연수 건너뛰기도 흰 글자로" — 사용자 확정값. 디자이너 title2 는 흐린 회색 #606068)
+            var skip = TitleButton(row, "연수 건너뛰기", UiKit.PanelInk, out var skipBox);
+            Icon(skipBox, SkipDots, UiKit.PanelInk, 36, 28);
             Clickable(skip, () => TitleSkipped?.Invoke());
             titleSkip = skip.gameObject;
 
             // 끝내기 (Windows 판만). 확인 없이 끈다 — 타이틀에는 잃을 진행이 없다
-            // 끝내기 글자는 흰색 (11/17 사용자 "끝내기 글자 흰색으로 다시 해" — 사용자 확정값. 디자이너 그림의 흐린 회색은 연수 건너뛰기만)
+            // 끝내기 글자는 흰색 (11/17 사용자 "끝내기 글자 흰색으로 다시 해" — 사용자 확정값)
             var quit = TitleButton(row, "끝내기", UiKit.PanelInk, out _);
             titleQuitSize = UiKit.Size(quit, prefW: TitleQuitW, minW: TitleQuitW, minH: TitleRowH);
             Clickable(quit, () => QuitPressed?.Invoke());
