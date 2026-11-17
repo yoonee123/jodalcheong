@@ -86,6 +86,11 @@ canvas.wave { display: block; width: 100%; height: 64px; }
 .vol input { flex: 1; accent-color: var(--accent); min-width: 0; }
 .vol output { font-family: var(--f-mono); font-variant-numeric: tabular-nums; width: 4.5ch; text-align: right; color: var(--fg); }
 
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 560px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 13px; }
+td.t { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .avoid { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
 .avoid .chip { text-decoration: line-through; color: var(--muted); }
 details { display: flex; flex-direction: column; gap: 14px; }
@@ -102,7 +107,7 @@ details[open] summary { margin-bottom: 14px; }
   <header>
     <div class="eyebrow">조달 압축시험실 · 소리 fax.ring · 2차 초안 · 2026-11-17</div>
     <h1>팩스 소리 2차 초안</h1>
-    <p class="lead">팩스에 새 요청서가 올 때 나는 소리입니다. 지금 게임 소리(B2 1.7초)와 결이 서로 다른 초안 여섯을 만들었습니다. 길이 · 결(8비트 / 실물 / 녹음) · 중심 소리 · 높이를 서로 다르게 했습니다. 모든 소리는 게임에서 날 크기로 나고, <b>100% 가 지금 팩스와 같은 귀 크기</b>입니다.</p>
+    <p class="lead">팩스에 새 요청서가 올 때 나는 소리입니다. 참고 영상의 팩스 접속음("삐— 치르르륵")을 본뜬 초안 여섯(D)과, 지금 게임 소리(B2 1.7초)와 결이 다른 초안 여섯(C)이 있습니다. 모든 소리는 게임에서 날 크기로 나고, <b>100% 가 지금 팩스와 같은 귀 크기</b>입니다.</p>
     <div class="bar">
       <button type="button" class="toggle" id="bgm" aria-pressed="false">배경음(업무 곡) 같이 틀기</button>
       <label class="field" for="twiceGap">두 번 울릴 때 간격
@@ -125,9 +130,27 @@ details[open] summary { margin-bottom: 14px; }
     <div class="grid three" id="refs"></div>
   </section>
 
+  <section aria-labelledby="h-dees">
+    <div class="sec-head">
+      <h2 id="h-dees">참고 영상을 본뜬 초안 여섯</h2>
+      <p>보내 주신 영상(유튜브 "Fax Sound Effect", 4.1초)은 팩스끼리 처음 이어질 때 나는 접속음입니다. 영상 소리는 받지 않고 브라우저에서 흘려 높이 · 박자만 쟀고, 그 값으로 게임 합성기에서 새로 그렸습니다. 영상은 3.6초라 게임용으로 줄였습니다.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>영상 구간</th><th>들리는 것 (잰 값)</th><th>초안에서</th></tr></thead>
+        <tbody>
+          <tr><td class="t">0.05 ~ 1.0초</td><td>"삐—" 2100 Hz 사인 한 음 (−18 dB)</td><td>0.25 ~ 0.6초로 줄임. D2 는 뺌</td></tr>
+          <tr><td class="t">1.0 ~ 2.0초</td><td>"브르르르" 1650 Hz 20 ms · 1850 Hz 6.7 ms 가 되풀이 (−13 dB)</td><td>0.16 ~ 0.43초</td></tr>
+          <tr><td class="t">2.0 ~ 3.6초</td><td>"치르륵" 1650 / 1850 Hz 를 3.3 ms 단위로 고르지 않게 오감</td><td>0.21 ~ 0.84초</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid" id="dees"></div>
+  </section>
+
   <section aria-labelledby="h-cand">
     <div class="sec-head">
-      <h2 id="h-cand">새 초안 여섯</h2>
+      <h2 id="h-cand">결이 다른 초안 여섯</h2>
       <p>마음에 드는 초안 이름(예: C2)과 크기를 채팅으로 알려 주세요. 둘을 섞고 싶으면 "C1 의 앞 + C4 의 모터"처럼 말해도 됩니다. <b>두 번</b>은 팩스가 연달아 울릴 때 겹치는 소리이고, 간격은 위에서 고릅니다.</p>
       <div class="avoid"><span>지난번에 싫다고 한 것은 뺐습니다:</span><span class="chip">벨소리</span><span class="chip">전화 진동 같은 전자음</span><span class="chip">끝에 종이 빠지는 소리</span><span class="chip">녹음의 삐 · 끝 탁/쾅</span></div>
     </div>
@@ -376,6 +399,63 @@ function recipeC6(b) {
     b.noise({ t0: 0.18 + i * 0.18, dur: 0.05, type: "bandpass", f: 3000 + i * 400, q: 1.5, gain: 0.45 - i * 0.08, attack: 0.01 });
 }
 
+// ================= 참고 영상(유튜브 "Fax Sound Effect")을 본뜬 초안 =================
+// 영상에서 잰 값: 0.05 ~ 1.0초 2100 Hz 사인 한 음(−18 dB) → 1.0 ~ 3.6초 1650 / 1850 Hz 를 300 보(한 칸 3.33 ms)로 오가는 신호(−13 dB).
+// 1.0 ~ 2.0초는 "01111110" 이 되풀이(1650 Hz 20 ms · 1850 Hz 6.7 ms — "브르르르"), 2.0초부터 고르지 않게 오간다("치르륵")
+const FLAG = "01111110";
+// 치르륵 구간의 비트 열 (영상 값이 아니라 같은 꼴로 지어낸 것 — 1 이 다섯 넘게 이어지지 않는다). 게임과 미리 듣기가 같게 고정
+const FAXDATA = "110100010011011110010100011101101011110001000110100101101110001011010011100101101000111100101100100110101110011010001101011001";
+// 비트 열을 조각 음으로: 같은 비트가 이어지는 동안 음 하나('1' = f1, '0' = f0), 앞뒤 2 ms 를 겹쳐 이음매를 메운다. 끝 시각을 돌려준다
+function fsk(b, t, bits, f1, f0, gain, type = "sine", duty = 0.5) {
+  for (let i = 0; i < bits.length;) {
+    let j = i; while (j < bits.length && bits[j] === bits[i]) j++;
+    const len = (j - i) / 300;
+    b.tone({ t0: Math.max(0, t - 0.002), dur: len + 0.004, type, duty, f: bits[i] === "1" ? f1 : f0, gain, attack: 0.002, end: gain });
+    t += len; i = j;
+  }
+  return t;
+}
+// D1 삐— 치르르 (짧게): 영상의 세 마디를 1.15초로 줄였다
+function recipeD1(b) {
+  b.tone({ dur: 0.35, type: "sine", f: 2100, gain: 0.06, attack: 0.01, end: 0.06 });     // 삐— 2100 Hz
+  const t = fsk(b, 0.39, FLAG.repeat(12), 1650, 1850, 0.2);                                // 브르르르
+  fsk(b, t, FAXDATA, 1650, 1850, 0.2);                                                      // 치르륵
+}
+// D2 치르르륵 (삐 없이): 영상의 뒤쪽 신호만 0.65초
+function recipeD2(b) {
+  const t = fsk(b, 0, FLAG.repeat(8), 1650, 1850, 0.2);
+  fsk(b, t, FAXDATA, 1650, 1850, 0.2);
+}
+// D3 삐— 치르르륵 (길게): 영상 결 그대로 1.95초 — 지금 소리(1.7초)와 비슷한 길이
+function recipeD3(b) {
+  b.tone({ dur: 0.6, type: "sine", f: 2100, gain: 0.06, attack: 0.01, end: 0.06 });
+  const t = fsk(b, 0.65, FLAG.repeat(16), 1650, 1850, 0.2);
+  fsk(b, t, FAXDATA + FAXDATA, 1650, 1850, 0.2);
+}
+// D4 8비트 삐— 치르르 (한 옥타브 아래): 25% 사각파로 1050 Hz 삐 뒤 825 / 925 Hz 를 오간다 — 덜 날카롭고 게임 소리 결
+function recipeD4(b) {
+  b.tone({ dur: 0.3, type: "square", duty: 0.25, f: 1050, gain: 0.035, attack: 0.01, end: 0.035 });
+  const t = fsk(b, 0.34, FLAG.repeat(12), 825, 925, 0.1, "square", 0.25);
+  fsk(b, t, FAXDATA, 825, 925, 0.1, "square", 0.25);
+}
+// D5 삐 · 치르륵 · 드르륵: 짧은 접속음 뒤 종이가 나오는 드르륵 두 번 (C3 의 걸음)
+function recipeD5(b) {
+  b.tone({ dur: 0.25, type: "sine", f: 2100, gain: 0.06, attack: 0.01, end: 0.06 });
+  const t = fsk(b, 0.29, FLAG.repeat(6), 1650, 1850, 0.15);
+  fsk(b, t, FAXDATA.slice(0, 63), 1650, 1850, 0.15);
+  for (let r = 0; r < 2; r++)
+    for (let i = 0; i < 6; i++) {
+      const t0 = 0.76 + r * 0.26 + i * 0.028;
+      b.tone({ t0, dur: 0.02, type: "square", f: 640 - r * 30, f2: 470 - r * 30, gain: 0.25, attack: 0.001 });
+      b.noise({ t0, dur: 0.014, type: "bandpass", f: b.rand(1600, 2200), q: 2, gain: 0.7, attack: 0.001 });
+    }
+}
+// D6 삐— 치르르 (전화선 너머): D1 아래에 전화선 잡음 "쉬—"를 깔았다 — 팩스 스피커로 듣는 듯 덜 깨끗하게
+function recipeD6(b) {
+  recipeD1(b);
+  b.noise({ dur: 1.13, type: "bandpass", f: 1800, q: 0.7, gain: 0.025, attack: 0.02, hold: true });
+}
+
 // ================= 1차 후보 (fax-copier.html 그대로) =================
 function recipeB1(b) {
   b.noise({ t0: 0.02, dur: 0.07, type: "bandpass", f: 650, q: 1, gain: 0.9 });
@@ -466,6 +546,19 @@ const ITEMS = [
   { id: "now", group: "refs", cls: "now", tag: "지금 게임 · fax.ring", name: "지금 팩스 — B2 1.7초", desc: "11/17 1차에서 고른 소리(PR #175). 8비트 딸깍 뒤 모터 \"위잉~\"이 1.6초 동안 오르며 줄고, 스침이 0.2초마다.", vol: 0.16, make: () => oneShot(1.7, 17, recipeB2Long) },
   { id: "inkjet", group: "refs", tag: "그 전 게임 · 11/12", name: "잉크젯 B", desc: "그 전에 고른 소리. 대역 잡음 \"치익\" 세 번 사이마다 종이 한 칸 딸깍.", vol: 0.7, make: () => oneShot(1.02, 7, recipeInkjetB) },
   { id: "click", group: "refs", tag: "지금 게임 · ui.click", name: "버튼 딸깍", desc: "버튼을 누를 때마다 나는 소리. 크기를 견줄 때 기준으로.", vol: 0.4, make: () => oneShot(0.08, 3, recipeClick) },
+
+  { id: "D1", group: "dees", name: "삐— 치르르 (짧게)", chips: ["영상 본뜸", "삐 + 접속 신호", "높음"],
+    desc: "2100 Hz \"삐—\" 0.35초 뒤 1650 / 1850 Hz 가 \"브르르르 · 치르륵\" 오간다. 영상의 세 마디를 그대로 줄였다.", vol: null, make: () => oneShot(1.16, 31, recipeD1) },
+  { id: "D2", group: "dees", name: "치르르륵 (삐 없이)", chips: ["영상 본뜸", "접속 신호만", "높음"],
+    desc: "\"삐—\"를 빼고 뒤쪽의 \"브르르 · 치르륵\"만. 삐가 전화 전자음처럼 들리면 이쪽.", vol: null, make: () => oneShot(0.66, 32, recipeD2) },
+  { id: "D3", group: "dees", name: "삐— 치르르륵 (길게)", chips: ["영상 본뜸", "삐 + 접속 신호", "높음"],
+    desc: "영상 결 그대로 길게: \"삐—\" 0.6초, \"브르르르\" 0.43초, \"치르륵\" 0.84초. 지금 소리와 비슷한 길이.", vol: null, make: () => oneShot(1.95, 33, recipeD3) },
+  { id: "D4", group: "dees", name: "8비트 삐— 치르르 (낮게)", chips: ["8비트", "삐 + 접속 신호", "가운데"],
+    desc: "D1 을 25% 사각파로, 한 옥타브 아래(삐 1050 Hz, 신호 825 / 925 Hz)로. 덜 날카롭고 게임 소리 결에 가깝다.", vol: null, make: () => oneShot(1.1, 34, recipeD4) },
+  { id: "D5", group: "dees", name: "삐 · 치르륵 · 드르륵", chips: ["영상 본뜸 + 8비트", "접속 신호 + 종이 이송", "높음 → 가운데"],
+    desc: "짧은 \"삐 · 치르륵\" 0.65초 뒤 종이가 나오는 \"드르륵\" 두 번. 팩스가 이어지고 종이가 나오는 순서.", vol: null, make: () => oneShot(1.2, 35, recipeD5) },
+  { id: "D6", group: "dees", name: "삐— 치르르 (전화선 너머)", chips: ["영상 본뜸", "삐 + 신호 + 잡음", "높음"],
+    desc: "D1 아래에 전화선 잡음 \"쉬—\"를 작게 깔았다. 팩스 스피커로 듣는 듯 덜 깨끗하다.", vol: null, make: () => oneShot(1.16, 31, recipeD6) },
 
   { id: "C1", group: "cands", name: "띠릭 · 스윽", chips: ["8비트", "알림 두 음 + 짧은 스캔", "가볍고 높음"],
     desc: "짧은 두 음(띠 · 릭)으로 \"왔다\"를 알리고, 대역 잡음이 1.2 → 3 kHz 로 짧게 훑는다. 가장 짧은 알림 쪽.", vol: null, make: () => oneShot(0.72, 21, recipeC1) },
@@ -610,10 +703,11 @@ function tick() {
 // ================= 화면 만들기 =================
 function card(item) {
   const el = document.createElement("article");
-  el.className = "card" + (item.group === "cands" ? "" : " ref") + (item.cls ? " " + item.cls : "");
+  const draft = item.group === "cands" || item.group === "dees";
+  el.className = "card" + (draft ? "" : " ref") + (item.cls ? " " + item.cls : "");
   const len = (item.data.length / RATE).toFixed(2);
   const label = item.group === "refs" ? item.name : `<b>${item.id}</b>${item.name}`;
-  const tag = item.group === "cands" ? "2차 초안" : item.tag;
+  const tag = item.group === "cands" ? "결이 다른 초안" : item.group === "dees" ? "참고 영상 초안" : item.tag;
   const chips = item.chips ? `<div class="chips"><span class="chip k">${len}초</span>${item.chips.map(c => `<span class="chip">${c}</span>`).join("")}</div>` : "";
   el.innerHTML = `
     <div class="card-top"><span class="tag">${tag}</span><span class="len">${len}초 · vol ${item.vol.toFixed(2)}</span></div>
