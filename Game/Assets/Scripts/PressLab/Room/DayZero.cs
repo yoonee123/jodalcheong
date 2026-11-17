@@ -170,6 +170,16 @@ namespace Jodal.PressLab.Room
         // 막혔다: 대화창을 0.3초 흔든다
         public void Nudge() => shake = ShakeTime;
 
+        // "approve" 줄에서 시험 없이 승인을 눌렀다: 승인은 하지 않고(연수는 그대로 시험으로) 다음 줄(시험하기 안내)로 — 글자 흘림 중이어도 바로.
+        // 그 줄이 아니면 false (지금처럼 막는다). 누름 소리는 버튼이 낸다
+        // (11/17 사용자 3층 "0일차 승인 줄에서 시험 없이 승인 눌러도 다음 탭으로(시험하기 가이드)로 넘어가게 해주면 끝날듯" — 브레인 결정, T-070)
+        public bool ApproveToNext()
+        {
+            if (retry || Current.Id != "approve") return false;
+            Go(index + 1);
+            return true;
+        }
+
         // 누르기 · Enter · Space: 넘기는 줄이면 (글자를 다 보인 뒤) 다음 줄. 넘기는 줄이 아니면 false
         public bool PressNext()
         {

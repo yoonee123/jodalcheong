@@ -331,10 +331,12 @@ namespace Jodal.PressLab.Room
             goTest = true;
         }
 
-        // 0일차의 시험 없이 승인은 보이기만 하고 누르면 막는다 (연수는 시험해 보는 날 — 11/03 브레인 결정)
+        // 0일차의 시험 없이 승인은 보이기만 하고 누르면 막는다 (연수는 시험해 보는 날 — 11/03 브레인 결정).
+        // 다만 그 버튼을 소개하는 "approve" 줄에서 누르면 승인하지 않고 다음 줄로 넘어간다 (11/17 사용자 3층 — 브레인 결정, T-070)
         public void ApproveWithoutTest()
         {
             if (phase != Phase.Clipboard || round.Chosen == null) return;
+            if (game.Training && game.Tutorial != null && game.Tutorial.ApproveToNext()) return;
             if (!game.Lets(DayZero.Act.Other)) { game.Nudge(); return; }
             ui.CloseClipboard();
             test.Preview(null);     // 시험 없이 승인은 시료를 올리지 않던 그대로 (T-063)
