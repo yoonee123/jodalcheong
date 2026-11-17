@@ -20,14 +20,19 @@ namespace Jodal.PressLab.Room
             "내열실에서 내열·화재 시험을 할 수 있어요. 방화복 같은 품목을 시험해요.",
         };
         static readonly Color SoonFill = UiKit.Mix(UiKit.Rule, 0.45f, UiKit.Paper);
+        // 디자이너 11/14 확정 S04 (T-057): 고른 칸은 이름 · 가격 칸을 노랑으로 칠하고 6 위로, 다른 칸은 흐리게.
+        // 그림의 흐림은 sRGB 55% — 선형 색 공간이라 같은 모습이 알파 약 0.77 (⚠ 즉석 조정 대상). 고른 칸 가격 글자 = AccentInk 75% · Accent
+        const float SlotH = 255, SlotLift = 6, SlotDim = 0.77f;
+        static readonly Color ChosenPrice = UiKit.Mix(UiKit.AccentInk, 0.75f, UiKit.Accent);
 
         public event Action<Gear> GearPicked;   // 장비 칸을 골랐다
         public event Action GearBuy;            // 구입 버튼
 
         sealed class GearSlot
         {
-            public Image Plate, Icon;
-            public Text Price;
+            public Image Plate, Icon, Info;
+            public Text Name, Price;
+            public CanvasGroup Group;
             public GameObject Selected, Own, Soon;
         }
 
@@ -54,12 +59,15 @@ namespace Jodal.PressLab.Room
         {
             var d = shop = NewDay("S04 Shop", "장비 상점");
 
-            // 머리: 일차 · 직급과 점수 | 보유 수수료 (시안 .shop-who · .wallet)
+            // 머리: 일차 · 직급과 점수 | 보유 수수료 (시안 .shop-who · .wallet). 왼쪽 윗줄은 판의 "보유 수수료" 줄에, 아랫줄은 판의 값 줄 아래 끝에 맞춘다
+            // (디자이너 11/14 S04, T-057) — 왼쪽 칸을 판 높이로 늘이고 위 · 아래 여백을 판과 같게, 글자 모양 끝 차이(InkInset)만큼 더 띄운다
             var row = UiKit.Node("Row", d.Head);
-            UiKit.HStack(row, 16, null, TextAnchor.LowerLeft);
+            UiKit.HStack(row, 16, null, TextAnchor.LowerLeft).childForceExpandHeight = true;
             var who = UiKit.Node("Who", row);
-            UiKit.VStack(who, 4, new RectOffset(0, 0, 0, 4));
+            var whoBottom = Mathf.Max(0, Mathf.RoundToInt(15 + UiKit.InkInset(TextRole.NumberLarge) - UiKit.InkInset(TextRole.Heading)));
+            UiKit.VStack(who, 0, new RectOffset(0, 0, 15, whoBottom));
             shopKicker = UiKit.Text(who, "", TextRole.CaptionStrong, UiKit.PaperMuted);
+            UiKit.Size(UiKit.Node("Gap", who)).flexibleHeight = 1;
             shopRank = UiKit.Text(who, "", TextRole.Heading, UiKit.PaperInk);
             UiKit.Spacer(row);
             var wallet = UiKit.Plate("Wallet", row, UiKit.Panel, 4, 3);     // 그림자 5 → 3 (디자이너 11/14 S04, T-057)
@@ -69,7 +77,7 @@ namespace Jodal.PressLab.Room
 
             Secbar(d.Content, "장비", out var tip);
             tip.text = "칸을 누르면 아래에 설명이 나와요";
-            var sb = Block(d.Content, 28, 28, 4, 10);       // 고른 칸의 노란 고리(4px)와 그림자가 칸 밖으로 나온다
+            var sb = Block(d.Content, 28, 28, 14, 10);      // 고른 칸의 노란 고리(6px)와 6 올림 · 그림자가 칸 밖으로 나온다
             var grid = UiKit.Node("Slots", sb);
             UiKit.HStack(grid, 12, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
             for (var i = 0; i < gearSlots.Length; i++) gearSlots[i] = BuildSlot(grid, (Gear)i);
@@ -78,7 +86,11 @@ namespace Jodal.PressLab.Room
             var det = Block(d.Content, bottom: 6, spacing: 8);
             var head = UiKit.Node("Head", det);
             UiKit.HStack(head, 14, null, TextAnchor.MiddleLeft);
-            shopName = UiKit.Text(head, "", TextRole.Heading, UiKit.PaperInk);
+            // 고른 장비 이름: 옅은 회색 테두리 상자 안의 Label (디자이너 11/14 S04 — 전에는 Heading 맨 글자, T-057)
+            var nameBox = UiKit.Plate("Name", head, PolicyFill, 4, 0);
+            UiKit.HStack(nameBox, 0, new RectOffset(20, 20, 9, 9), TextAnchor.MiddleCenter);
+            shopName = UiKit.Text(nameBox, "", TextRole.Label, UiKit.PaperInk);
+            shopName.horizontalOverflow = HorizontalWrapMode.Overflow;
             // 실험실 꼬리표 (시안 .lab-tag: 실험실 색 칸 + 작은 문 그림)
             shopLabTag = UiKit.Plate("Lab", head, Labs.Color[Labs.Drop], 4, 0);
             UiKit.HStack(shopLabTag, 8, new RectOffset(12, 16, 8, 8), TextAnchor.MiddleLeft);
@@ -98,7 +110,8 @@ namespace Jodal.PressLab.Room
             shopAlert = UiKit.Text(shopAlertFill, "", TextRole.BodyStrong, UiKit.Fail);
 
             // 아래 고정 줄: 구입 · 다음 날
-            UiKit.Text(d.Foot, "사지 않고 넘어가도 돼요", TextRole.Caption, UiKit.PaperMuted);
+            // 안내 글은 아래 선 위에 (디자이너 11/14 S04, T-057 — 선은 NewDoc 이 Foot 맨 앞에 둔다)
+            UiKit.Text(d.Foot, "사지 않고 넘어가도 돼요", TextRole.Caption, UiKit.PaperMuted).transform.SetAsFirstSibling();
             var buttons = UiKit.Node("Buttons", d.Foot);
             UiKit.HStack(buttons, 14);
             shopBuy = FootButton(buttons, () => GearBuy?.Invoke(), out shopBuyButton);
@@ -115,10 +128,14 @@ namespace Jodal.PressLab.Room
         // 장비 칸 (시안 .slot): 아이콘 칸(어두운 바탕 112) · 이름 · 가격. 고르면 테두리 바깥에 노란 고리
         GearSlot BuildSlot(Component parent, Gear g)
         {
-            var s = new GearSlot { Plate = UiKit.Plate("Slot", parent, UiKit.Paper, 4, 0, raycast: true) };
+            // 칸 자리(레이아웃) 안에 판을 꽉 채워 두고, 고르면 판만 6 위로 옮긴다 (레이아웃이 판 자리를 덮어쓰지 않게 한 겹)
+            var slot = UiKit.Node("Slot", parent);
+            UiKit.Size(slot, prefW: 0, flexW: 1, prefH: SlotH, minH: SlotH);
+            var s = new GearSlot { Plate = UiKit.Plate("Plate", slot, UiKit.Paper, 4, 0, raycast: true) };
+            UiKit.Stretch(s.Plate.rectTransform);
             UiKit.HardShadow(s.Plate, 0, 3);
-            UiKit.Size(s.Plate, prefW: 0, flexW: 1);
-            UiKit.VStack(s.Plate, 6, new RectOffset(4, 4, 4, 12));
+            UiKit.VStack(s.Plate, 0, new RectOffset(4, 4, 4, 4));
+            s.Group = s.Plate.gameObject.AddComponent<CanvasGroup>();
             var b = s.Plate.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
             var nav = b.navigation;
@@ -133,17 +150,18 @@ namespace Jodal.PressLab.Room
             s.Icon = UiKit.Box("Icon", tile, Color.white);
             UiKit.Anchor(s.Icon.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 2), new Vector2(112, 96));   // 도트 1 = 4px
             // 이름 · 가격은 아이콘 칸 아래 남는 칸의 상하 가운데 — 이름이 두 줄인 칸이 있으면 네 칸이 같이 높아진다
-            var info = UiKit.Node("Info", s.Plate);
-            UiKit.VStack(info, 6, null, TextAnchor.MiddleCenter);
+            var info = s.Info = UiKit.Box("Info", s.Plate, new Color(0, 0, 0, 0));
+            UiKit.VStack(info, 6, new RectOffset(0, 0, 6, 8), TextAnchor.MiddleCenter);
             UiKit.Size(info).flexibleHeight = 1;
-            UiKit.Text(info, GearNames[(int)g], TextRole.Label, UiKit.PaperInk, TextAnchor.UpperCenter);      // 시안 .slot .nm (제목 글꼴)
+            s.Name = UiKit.Text(info, GearNames[(int)g], TextRole.Label, UiKit.PaperInk, TextAnchor.UpperCenter);      // 시안 .slot .nm (제목 글꼴)
             s.Price = UiKit.Text(info, "", TextRole.Number, UiKit.PaperMuted, TextAnchor.UpperCenter);     // 시안 .slot .pr
 
-            var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 4);
+            // 고른 칸: 테두리 바로 바깥에 노란 고리 6 (틈 없음 — 디자이너 11/14 S04)
+            var sel = UiKit.Ring("Selected", s.Plate, UiKit.Accent, 6);
             sel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             var rt = UiKit.Stretch(sel.rectTransform);
-            rt.offsetMin = new Vector2(-8, -8);
-            rt.offsetMax = new Vector2(8, 8);
+            rt.offsetMin = new Vector2(-6, -6);
+            rt.offsetMax = new Vector2(6, 6);
             s.Selected = sel.gameObject;
             s.Own = SlotStamp(s.Plate, "보유", UiKit.Mix(UiKit.Pass, 0.14f, UiKit.Paper), UiKit.Pass, false);
             s.Soon = SlotStamp(s.Plate, "준비 중", UiKit.Warn, UiKit.AccentInk, true);
@@ -203,8 +221,13 @@ namespace Jodal.PressLab.Room
                 var priced = st != GearState.Soon && st != GearState.Owned;
                 UiKit.Apply(s.Price, priced ? TextRole.Number : TextRole.Caption);
                 s.Price.text = !priced ? (st == GearState.Soon ? "준비 중" : "보유") : Rules.Won(c.PriceOf(g));
-                s.Price.color = st == GearState.Poor ? UiKit.Fail : UiKit.PaperMuted;
-                s.Selected.SetActive(g == pick);
+                var chosen = g == pick;
+                s.Price.color = st == GearState.Poor ? UiKit.Fail : chosen ? ChosenPrice : UiKit.PaperMuted;
+                s.Info.color = chosen ? UiKit.Accent : new Color(0, 0, 0, 0);
+                s.Name.color = chosen ? UiKit.AccentInk : UiKit.PaperInk;
+                s.Plate.rectTransform.anchoredPosition = new Vector2(0, chosen ? SlotLift : 0);
+                s.Group.alpha = chosen ? 1 : SlotDim;
+                s.Selected.SetActive(chosen);
                 s.Own.SetActive(st == GearState.Owned);
                 s.Soon.SetActive(st == GearState.Soon);
             }
