@@ -663,7 +663,7 @@ namespace Jodal.PressLab.Room
                     else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) ChooseVendor(0);
                     else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) ChooseVendor(1);
                     else if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) ChooseVendor(2);
-                    else if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) ApproveWithoutTest();
+                    // 0(시험 없이 승인)은 쓰지 않는다 — 디자이너 메모 "단축키를 쓰고 싶으면 0 말고 다른 걸로" · 11/17 사용자 (T-057). 버튼으로만
                     else if (kb.aKey.wasPressedThisFrame) UseAi();
                     else if (enter) TestFromClipboard();
                     // 업체 장 넘기기 (T-051 B 안 — P01 묶음과 같은 ←↑ 앞 장 · →↓ 다음 장, 끝 장에서 멈춘다)

@@ -63,7 +63,9 @@ namespace Jodal.PressLab.Room
             // (디자이너 11/14 S04, T-057) — 왼쪽 칸을 판 높이로 늘이고 위 · 아래 여백을 판과 같게, 글자 모양 끝 차이(InkInset)만큼 더 띄운다
             var row = UiKit.Node("Row", d.Head);
             UiKit.HStack(row, 16, null, TextAnchor.LowerLeft).childForceExpandHeight = true;
+            UiKit.Size(row).flexibleHeight = 0;     // 늘이기를 켠 묶음은 스스로 늘어남 1 을 내므로 0 으로 묶는다 — 머리 줄이 종이의 남는 높이를 가져가지 않게
             var who = UiKit.Node("Who", row);
+            UiKit.Size(who).flexibleHeight = 0;     // 안의 늘어나는 빈칸이 머리 줄을 늘리지 않게 (종이의 남는 높이는 넘김 칸이 갖는다)
             var whoBottom = Mathf.Max(0, Mathf.RoundToInt(15 + UiKit.InkInset(TextRole.NumberLarge) - UiKit.InkInset(TextRole.Heading)));
             UiKit.VStack(who, 0, new RectOffset(0, 0, 15, whoBottom));
             shopKicker = UiKit.Text(who, "", TextRole.CaptionStrong, UiKit.PaperMuted);

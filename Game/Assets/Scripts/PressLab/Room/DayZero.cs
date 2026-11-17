@@ -91,7 +91,7 @@ namespace Jodal.PressLab.Room
             new Line { Id = "sheet1", Text = "맨 위는 요청서 요약이에요. 예정가격은 미리 정해 둔 구매 금액, 합격기준은 시험에서 넘어야 할 선이에요.",
                 Marks = Mark(G(LabRoomUI.Part.Name, LabRoomUI.Part.Budget, LabRoomUI.Part.Criterion)) },
             // 세로 클립보드 B 안 (T-051): 남은 시험 · 경고는 집게 양옆 칩 둘, 업체는 한 장씩이라 % 를 견주는 줄 · 장을 넘겨야 하는 줄은 색인 탭도 짚는다
-            new Line { Id = "sheet2", Text = "집게 양옆은 남은 시험 횟수와 경고예요. 연수 날에는 줄거나 쌓이지 않아요.", Marks = Mark(G(LabRoomUI.Part.Status), G(LabRoomUI.Part.Warn)) },
+            new Line { Id = "sheet2", Text = "왼쪽 위는 남은 시험 횟수와 경고예요. 연수 날에는 줄거나 쌓이지 않아요.", Marks = Mark(G(LabRoomUI.Part.Status), G(LabRoomUI.Part.Warn)) },
             new Line { Id = "sheet3", Text = "아래는 업체 세 곳의 서류예요. 입찰가는 업체가 써낸 가격이고, %는 예정가격에 견준 비율이에요.",
                 Marks = Mark(G(LabRoomUI.Part.Bid), G(LabRoomUI.Part.Tabs)) },
             new Line { Id = "sheet4", Text = "제시 성능은 업체가 서류에 적은 성능, 생산 방식은 직접 만드는지 사다 파는지예요.",

@@ -27,7 +27,6 @@ namespace Jodal.PressLab
         public const float DriftTime = 1.5f;    // 처음 초록 띠에 든 뒤로 띠 밖이 이만큼 이어지면 그 시도 실패 (⚠ 11/06 초기값 — 통합 3층에서 사용자가 해 보고 정한다)
         public const float RamAtTarget = 32;    // 목표 속도로 돌릴 때 램이 내려오는 도트/초 (시료에 닿기 전)
         const float Follow = 14;                // 방 핸들이 제어반 핸들을 뒤따르는 빠르기 (/초)
-        const float DeadZone = 0.2f;            // 손가락이 핸들 반지름의 이 비율 안이면 각도를 세지 않는다
         const float ReloadWait = 1.3f;          // 과부하 뒤 시료를 다시 올리기까지
 
         public static float BandLo => Target * (1 - Width);
@@ -47,8 +46,7 @@ namespace Jodal.PressLab
         float ramTop = PressBay2D.RamRest, ramVel, afterSlam, leverP;
         bool slammed, firstContact, held, ended;
         float rate, turnAcc, turnAvg, spanAvg = 1f / 60, uiAng, roomAng, pacer, over, approach, overT, drift;
-        bool roomGrab, steady, drifted;      // steady: 이 시료로 초록 띠에 한 번 들었다 · drifted: 마지막 실패가 벗어남이다 (아니면 과부하)
-        float? grabLast;
+        bool steady, drifted;      // steady: 이 시료로 초록 띠에 한 번 들었다 · drifted: 마지막 실패가 벗어남이다 (아니면 과부하)
         float valveClick;                    // 밸브 딸깍까지 남은 바퀴 (소리 — SoundTable.ValveStep 마다)
         float redT;                          // 가압 속도가 빨강 칸에 이어서 있은 시간 (경고음)
         int lastEff;                         // 지난 프레임의 힘주기 단계 (오르면 직원 힘주는 소리)
@@ -108,7 +106,7 @@ namespace Jodal.PressLab
             bay.ClearDebris();
             spec = null;
             Load = 0; Passed = false; ended = false;
-            rate = 0; turnAcc = 0; turnAvg = 0; over = 0; drift = 0; steady = false; roomGrab = false;
+            rate = 0; turnAcc = 0; turnAvg = 0; over = 0; drift = 0; steady = false;
             CancelJudge();
             ResetTime();
             Current = State.Idle;
@@ -135,36 +133,8 @@ namespace Jodal.PressLab
             Sfx.Play("press.valve");
         }
 
-        // 방의 밸브 핸들을 직접 잡고 돌리기 (시험 중 방 어디를 눌러도 밸브 가운데를 기준으로 잰 각도가 변한 만큼 돈다)
-        public override void RoomDown(Vector2 dot)
-        {
-            if (!Valve) return;
-            roomGrab = true;
-            grabLast = GrabAngle(dot);
-        }
-
-        public override void RoomDrag(Vector2 dot)
-        {
-            if (!roomGrab) return;
-            var a = GrabAngle(dot);
-            if (a == null) { grabLast = null; return; }
-            if (grabLast != null)
-            {
-                var d = Mathf.DeltaAngle(grabLast.Value * Mathf.Rad2Deg, a.Value * Mathf.Rad2Deg) * Mathf.Deg2Rad;
-                Turn(Mathf.Min(d, Mathf.PI / 2));
-            }
-            grabLast = a;
-        }
-
-        public override void RoomUp() => roomGrab = false;
-
-        // 방 도트에서 밸브 가운데를 본 각도 (아래로 +y 라 시계 방향이 +). 가운데에 너무 가까우면 null
-        float? GrabAngle(Vector2 dot)
-        {
-            var c = bay.ValveCenter + RoomOffset;
-            var d = dot - new Vector2(c.x + 0.5f, c.y + 0.5f);
-            return d.magnitude < Mathf.Max(1, PressBay2D.ValveR * DeadZone) ? (float?)null : Mathf.Atan2(d.y, d.x);
-        }
+        // 방의 밸브 핸들은 직접 잡아 돌리지 않는다 — 돌리는 조작은 제어반 핸들에서만, 방 밸브는 직원이 따라 돌리는 그림 (디자이너 11/14 "밸브는 여기서만 돌림" ·
+        // "직원이 따라 돌리기만", 11/17 사용자 "제어반만" — 브레인 결정, T-057. 전에는 방 어디를 눌러도 밸브 가운데 기준 각도로 돌았다)
 
         // ---------- 매 프레임 ----------
 
@@ -269,8 +239,8 @@ namespace Jodal.PressLab
             spanAvg += (spanDt - spanAvg) * 0.05f;
             turnAvg += (turns - turnAvg) * (1 - Mathf.Exp(-spanAvg / Smooth));
             rate = turnAvg / spanAvg;
-            // 방 핸들을 직접 잡고 있으면 방 핸들은 손가락을 바로 따르고, 아니면 제어반 핸들을 14/초로 뒤따른다
-            roomAng = roomGrab ? uiAng : roomAng + (uiAng - roomAng) * Mathf.Min(1, realDt * Follow);
+            // 방 핸들은 제어반 핸들을 14/초로 뒤따른다
+            roomAng = roomAng + (uiAng - roomAng) * Mathf.Min(1, realDt * Follow);
             if (CanTurn) pacer = (pacer + spanDt * Target) % 1;     // 안내 점도 실제 시간으로 (느린 프레임에서 목표보다 느리게 돌지 않게)
 
             var pumping = Current == State.Ready || Current == State.Contact;
