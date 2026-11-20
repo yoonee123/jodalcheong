@@ -80,7 +80,7 @@ namespace Jodal.PressLab.Room
         Image[] reqDots, reqDotRings;
         LabTag reqLab;
         Image reqLabCell;
-        GameObject reqPager, reqNote, reqPickRow, reqCloseOnly, reqTakeLock, reqTakeStripes, reqTakeLockedEdge, reqUrgent, reqBids;
+        GameObject reqPager, reqNote, reqPickRow, reqCloseOnly, reqTakeLock, reqTakeLockedEdge, reqUrgent, reqBids;
         Button reqTake;
         RectTransform reqTabs, reqBackSheets;
         IndexTab[] reqTabItems;
@@ -172,14 +172,12 @@ namespace Jodal.PressLab.Room
             reqCriterion = UiKit.Text(key, "", TextRole.Heading, UiKit.PaperInk);
             BuildLabBox(test);
 
-            // 아래 버튼 — 고르는 동안: 이 요청서 맡기(노랑 + 아래 줄무늬, Enter) · 닫기 260(Esc). 맡은 뒤: 닫기 하나. 높이는 다른 문서 버튼과 같은 84 (Screens P01 결정 ①)
+            // 아래 버튼 — 고르는 동안: 이 요청서 맡기(노랑, Enter) · 닫기 260(Esc). 맡은 뒤: 닫기 하나. 높이는 다른 문서 버튼과 같은 84 (Screens P01 결정 ①)
             var row = UiKit.Node("Pick", d.Foot);
             UiKit.HStack(row, 14);
             reqPickRow = row.gameObject;
             reqTakeText = FootButton(row, () => PageTaken?.Invoke(), out reqTake);
             UiKit.Size(reqTake, prefW: 0, prefH: 84, flexW: 1, minH: 84);
-            reqTakeStripes = Stripes((Image)reqTake.targetGraphic, 5).gameObject;
-            reqTakeStripes.transform.SetAsFirstSibling();
             reqTakeLockedEdge = UiKit.Stretch(UiKit.Ring("Locked Edge", reqTake, UiKit.Hex(0x9a9e93), 4).rectTransform).gameObject;
             reqTakeLock = LockIcon(reqTake).gameObject;
             UiKit.Anchor((RectTransform)reqTakeLock.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(32, 36));
@@ -502,7 +500,6 @@ namespace Jodal.PressLab.Room
             var img = (Image)reqTake.targetGraphic;
             img.color = locked ? UiKit.Hex(0xdedfd6) : UiKit.Accent;
             img.GetComponent<Shadow>().enabled = !locked;
-            reqTakeStripes.SetActive(!locked);
             reqTakeLockedEdge.SetActive(locked);
             reqTakeText.color = locked ? UiKit.Hex(0x4e5347) : UiKit.AccentInk;
             reqTakeText.text = locked ? "맡을 수 없어요" : "이 요청서 맡기" + Key("Enter", TakeKey);
