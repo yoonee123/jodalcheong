@@ -6,9 +6,9 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // S05 인사위원회 · S06 엔딩 (Screens S05·S06, 시안 S05·S06). 상자는 다른 독립 화면과 같은 가운데이고, 직원(Day2D)은 그 왼쪽 바닥에 선다.
-    // S05 는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 끝. · 위원장 직인), S06 은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
-    // S05 의 직원은 짐 상자를 들고 화면 밖으로 걸어 나가고(Day2D), 다 나가면 다시 하기 버튼이 강조색이 된다 (T-041, 초기안).
+    // S05 인사위원회 · S06 엔딩 (Screens S05·S06). 문서는 가운데에 있고 그 뒤의 엘리베이터·사무실은 Day2D가 그린다.
+    // S05는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 위원장 직인), S06은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
+    // S05의 객실 페이드가 끝나면 다시 하기 버튼이 강조색이 된다 (T-075).
     // 다시 하기는 타이틀(S01)로 간다 (T-028).
     public sealed partial class RoomUI
     {
@@ -16,9 +16,10 @@ namespace Jodal.PressLab.Room
         static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Ledger.Paper);
 
         Doc committee, ending;
-        Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext, comRetry;
+        Text comNo, comTo, comWhen, comWhy, comAccidentDetail, endRank, endNext, comRetry;
         Image comRetryImg;
         Text[] comRecord, endRecord;
+        RectTransform comRecords, comSignature, comButtonRule;
         RectTransform endLadder;
 
         // ---------- S05 인사위원회 ----------
@@ -26,50 +27,92 @@ namespace Jodal.PressLab.Room
         void BuildCommittee()
         {
             var d = committee = NewDay("S05 Committee", "인사위원회");
+            // 시안의 근무 기록 높이와 위원장 직인이 한 화면에 들어가도록 S05의 종이 높이를 확보한다.
+            d.BaseMaxH = UiKit.Ledger.PopupMaxH;
+            d.PaperStack.spacing = 8;
+            d.PaperStack.padding.top = 50;
+            d.PaperStack.padding.bottom = 18;
+            d.Head.GetComponent<VerticalLayoutGroup>().spacing = 4;
             comNo = UiKit.Text(d.Head, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperCenter);
-            // 제목과 두 줄 밑줄 (시안 .notice-title: 4px 선, 5px 띄고 3px 선)
+            // 제목과 두 줄 밑줄 (4px 선, 5px 띄고 3px 선)
             var title = UiKit.Node("Title", d.Head);
             UiKit.VStack(title, 0, new RectOffset(0, 0, 0, 4));
             // 제목은 한 줄 Heading (디자이너 11/14 S05 — 전에는 Title 두 줄 "인사위원회 회부 / 결과 통지", T-057)
             UiKit.Text(title, "인사위원회 회부 결과 통지", TextRole.Heading, UiKit.PaperInk, TextAnchor.UpperCenter);
-            Gap(title, 12);
+            Gap(title, 8);
             UiKit.Line(title, UiKit.PaperInk, 4);
             Gap(title, 5);
             UiKit.Line(title, UiKit.PaperInk, 3);
 
-            var body = Block(d.Content, bottom: 4, spacing: 16);      // 덩어리 사이 12 → 16 (디자이너 11/14 S05, T-057)
+            var body = Block(d.Content, bottom: 4, spacing: 12);
             var meta = UiKit.Node("Meta", body);
-            UiKit.HStack(meta, 32, null, TextAnchor.UpperLeft);
+            UiKit.HStack(meta, 32);
             comTo = MetaPair(meta, "수신");
             comWhen = MetaPair(meta, "회부");
-            UiKit.Text(body, "1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.", TextRole.Body, UiKit.PaperInk);
+            UiKit.Text(body, "1. 인사위원회 결정 사항을 아래와 같이 알립니다.", TextRole.Body, UiKit.PaperInk);
 
             // 사유 · 결과 표 (시안 .notice-box: 4px 칸 선, 머리 칸은 옅게 깐 바탕)
             var table = UiKit.Plate("Table", body, UiKit.Ledger.Paper, 4, 0);
             UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
             var why = TableRow(table, "사유");
             comWhy = UiKit.Text(why, "", TextRole.BodyStrong, UiKit.PaperInk);
-            comWhySmall = UiKit.Text(why, "", TextRole.Caption, UiKit.PaperMuted);
+            comAccidentDetail = UiKit.Text(why, "", TextRole.Caption, UiKit.PaperMuted);
             UiKit.Line(table, UiKit.PaperInk, 4);
             UiKit.Text(TableRow(table, "결과"), "권고사직", TextRole.Heading, UiKit.Fail);      // 판정 낱말 (시안 .dismiss)
 
-            UiKit.Text(body, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
-            comRecord = Cells(body, RecordKeys, true);
+            var records = comRecords = UiKit.Node("Records", body);
+            UiKit.VStack(records, 16, new RectOffset(0, 0, 12, 0));
+            UiKit.Text(records, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
+            comRecord = Cells(records, RecordKeys, true);
+            // 디자이너 11/14 확정 컷 cmp_s05의 표는 233px (테두리 4, 행 110·111, 구분선 4).
+            for (var i = 0; i < comRecord.Length; i++)
+            {
+                var cell = comRecord[i].rectTransform.parent;
+                var stack = cell.GetComponent<VerticalLayoutGroup>();
+                stack.spacing = 7;
+                stack.padding = new RectOffset(15, 16, 13, 19);
+                var size = cell.GetComponent<LayoutElement>();
+                size.minHeight = size.preferredHeight = i < 2 ? 110 : 111;
+            }
 
             var end = UiKit.Node("End", body);
-            UiKit.HStack(end, 18, new RectOffset(0, 6, 4, 4), TextAnchor.MiddleLeft);
-            UiKit.Text(end, "끝.", TextRole.Body, UiKit.PaperInk);
-            UiKit.Spacer(end);
-            UiKit.Text(end, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk);       // 시안 .sign (제목 글꼴)
-            Seal(end);
+            comSignature = UiKit.Stretch(UiKit.Node("Signature", end));
+            UiKit.HStack(comSignature, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleRight);
+            UiKit.Text(comSignature, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk, TextAnchor.MiddleLeft);
+            var endHeight = Seal(comSignature);
+            UiKit.Size(end, prefH: endHeight, minH: endHeight);
 
+            comButtonRule = (RectTransform)d.Foot.GetChild(0);
             comRetry = FootButton(d.Foot, () => DayNext?.Invoke(), out var retry);
             comRetry.text = "다시 하기" + Key("Enter");
             comRetryImg = (Image)retry.targetGraphic;
             d.Root.SetActive(false);
         }
 
-        // 직원이 다 걸어 나가면 다시 하기 버튼을 강조색으로 (시안 .sheet-btn:hover 와 같은 색). 그 전에도 누를 수 있다
+        void LateUpdate()
+        {
+            if (current == null || current != committee || !committee.Root.activeInHierarchy) return;
+            // 등장할 때도 문서 상단이 화면 안에 들어오도록 한다.
+            var box = committee.Box;
+            var pos = box.anchoredPosition;
+            var maxY = (RefH - box.rect.height) * 0.5f;
+            if (pos.y > maxY) box.anchoredPosition = new Vector2(pos.x, maxY);
+
+            var scroll = committee.Scroll;
+            if (scroll.content.rect.height > scroll.viewport.rect.height)
+            {
+                comSignature.anchoredPosition = Vector2.zero;
+                return;
+            }
+
+            // 사유의 줄 수가 달라도 서명과 직인은 근무 기록 아래와 버튼 위 구분선 사이의 가운데에 둔다.
+            var recordsBottom = comRecords.TransformPoint(0, comRecords.rect.yMin, 0);
+            var ruleTop = comButtonRule.TransformPoint(0, comButtonRule.rect.yMax, 0);
+            var center = comSignature.parent.InverseTransformPoint((recordsBottom + ruleTop) * 0.5f);
+            comSignature.anchoredPosition = new Vector2(0, center.y);
+        }
+
+        // 객실 페이드가 끝나면 다시 하기 버튼을 강조색으로 바꾼다. 그 전에도 누를 수 있다.
         public void SetCommitteeReady(bool ready)
         {
             comRetryImg.color = ready ? UiKit.Accent : UiKit.Panel;
@@ -81,9 +124,9 @@ namespace Jodal.PressLab.Room
         static Text MetaPair(Component parent, string key)
         {
             var p = UiKit.Node(key, parent);
-            UiKit.HStack(p, 12, null, TextAnchor.UpperLeft);
-            UiKit.Text(p, key, TextRole.Body, UiKit.PaperMuted);
-            return UiKit.Text(p, "", TextRole.BodyStrong, UiKit.PaperInk);
+            UiKit.HStack(p, 12);
+            UiKit.Text(p, key, TextRole.Body, UiKit.PaperMuted, TextAnchor.MiddleLeft);
+            return UiKit.Text(p, "", TextRole.BodyStrong, UiKit.PaperInk, TextAnchor.MiddleLeft);
         }
 
         // 표 한 줄: 머리 칸(3.6em) | 4px 선 | 값 칸. 값 칸을 돌려준다
@@ -92,21 +135,23 @@ namespace Jodal.PressLab.Room
             var row = UiKit.Node(head, table);
             UiKit.HStack(row, 0, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
             var th = UiKit.Box("Head", row, ThFill);
-            UiKit.VStack(th, 0, new RectOffset(14, 14, 15, 15), TextAnchor.MiddleLeft);     // 칸 위아래 10 → 15 (디자이너 11/14 S05, T-057)
+            UiKit.VStack(th, 0, new RectOffset(14, 14, 6, 6), TextAnchor.MiddleLeft);
             UiKit.Size(th, prefW: 97, flexW: 0, minW: 97);     // 늘어나지 않게 (세로 묶음은 스스로 늘어나기 1 을 낸다)
             UiKit.Text(th, head, TextRole.Label, UiKit.PaperMuted);      // 표 머리
             UiKit.Size(UiKit.Box("Line", row, UiKit.PaperInk), prefW: 4, minW: 4);
             var td = UiKit.Node("Cell", row);
-            UiKit.VStack(td, 2, new RectOffset(16, 16, 15, 15), TextAnchor.MiddleLeft);
+            UiKit.VStack(td, 2, new RectOffset(16, 16, 6, 6), TextAnchor.MiddleLeft);
             UiKit.Size(td, prefW: 0, flexW: 1);
             return td;
         }
 
         // 붉은 네모 직인 (시안 .seal: 86×86, 5px 테두리 · 4px 띄고 3px 안쪽 테두리, −6°). 글자는 작은 도장 역할(Label) 두 줄
-        static void Seal(Component parent)
+        static float Seal(Component parent)
         {
+            const float rotation = 6, scale = 0.8f;
             var seal = UiKit.Node("Seal", parent);
-            seal.localRotation = Quaternion.Euler(0, 0, 6);
+            seal.localRotation = Quaternion.Euler(0, 0, rotation);
+            seal.localScale = new Vector3(scale, scale, 1);
             seal.gameObject.AddComponent<CanvasGroup>().alpha = 0.9f;
             UiKit.Stretch(UiKit.Ring("Outer", seal, UiKit.Fail, 5).rectTransform);
             Fill(UiKit.Ring("Inner", seal, UiKit.Fail, 3).rectTransform, 9);
@@ -115,6 +160,9 @@ namespace Jodal.PressLab.Room
             // 두 줄이 안쪽 테두리 안에 들게 직인을 글자에 맞춰 키운다 (시안 86 은 글자 25px 기준 — 글자를 줄이지 않고 칸을 넓힌다, Screens 7.1)
             var side = Mathf.Max(86, Mathf.Ceil(Mathf.Max(t.preferredWidth, 2 * UiKit.LineHeight(TextRole.Label))) + 28);
             UiKit.Size(seal, prefW: side, prefH: side, minW: side, minH: side);
+            // 회전·축소된 직인의 실제 높이로 여백을 계산한다.
+            var radians = rotation * Mathf.Deg2Rad;
+            return Mathf.Ceil(side * scale * (Mathf.Cos(radians) + Mathf.Sin(radians)));
         }
 
         public void ShowCommittee(Career c, RoomGame.Referral at)
@@ -127,9 +175,10 @@ namespace Jodal.PressLab.Room
             if (c.Audits > 0) why.Add($"감사 지적 {c.Audits}건");
             if (c.Accidents > 0) why.Add($"납품 뒤 사고 {c.Accidents}건");
             comWhy.text = string.Join(" · ", why);
-            comWhySmall.text = c.Accidents == 0 ? $"경고 3회 · 함정 업체를 {Times(c.Audits)} 골랐어요"
-                : c.Audits == 0 ? $"경고 3회 · 시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "경고 3회";
-            Record(comRecord, c);
+            var showAccidentDetail = c.Accidents > 0 && c.Audits == 0;
+            comAccidentDetail.text = showAccidentDetail ? $"시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "";
+            comAccidentDetail.gameObject.SetActive(showAccidentDetail);
+            Record(comRecord, c, unitSpacing: "");
             SetCommitteeReady(false);
             OpenDay(committee, true, true);
         }
@@ -137,9 +186,9 @@ namespace Jodal.PressLab.Room
         static string Times(int n) => n == 1 ? "한 번" : n == 2 ? "두 번" : n == 3 ? "세 번" : n == 4 ? "네 번" : $"{n}번";
 
         // 큰 숫자 뒤 작은 단위 (시안 .record .num small)
-        static void Record(Text[] cells, Career c)
+        static void Record(Text[] cells, Career c, string unitSpacing = " ")
         {
-            static string Unit(string u) => UiKit.Sized(" " + u, TextRole.Caption);
+            string Unit(string u) => UiKit.Sized(unitSpacing + u, TextRole.Caption);
             cells[0].text = c.Processed + Unit("건");
             cells[1].text = c.Contracts + Unit("건");
             cells[2].text = c.Caught + Unit("건");

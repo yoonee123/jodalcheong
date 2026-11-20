@@ -538,15 +538,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   material: {fileID: 2100000, guid: ceff86b9711ccb04f96dc6825f7b4c38, type: 2}
   worker: {fileID: 2800000, guid: 1dc9195f308b22341acc5769fd218be3, type: 3}
-  dari: {fileID: 2800000, guid: 828380ad21cb4734a8d0e535b913f556, type: 3}
-  walkArt: {fileID: 2800000, guid: 6dbf4e2993e8c1c4194a29134319a25f, type: 3}
   emoteArt: {fileID: 2800000, guid: 5d90611cbb890854eb1df59589b2ed85, type: 3}
-  boxArt: {fileID: 2800000, guid: daa4028176bec0640938af3c6ec5d153, type: 3}
+  dari: {fileID: 2800000, guid: 828380ad21cb4734a8d0e535b913f556, type: 3}
   iconArts:
   - {fileID: 2800000, guid: af7c64716bda4814abe2a23d1cff572e, type: 3}
   - {fileID: 2800000, guid: 26b7ca719854598449c52e9f599cc73c, type: 3}
   - {fileID: 2800000, guid: 88662a3e75599a546b7e48a7bb94a85a, type: 3}
   - {fileID: 2800000, guid: db4f7e32bcc294242802ad613c29ddd7, type: 3}
+  departureIdleArt: {fileID: 2800000, guid: 3625c63d4f7fc8447b6523fe2f9d4e0c, type: 3}
+  departureWalkArt: {fileID: 2800000, guid: 38a82131e0462424bbae220d75598613, type: 3}
+  departureEmoteArt: {fileID: 2800000, guid: 30246570369b412498d4b2419440a43b, type: 3}
+  boxArt: {fileID: 2800000, guid: daa4028176bec0640938af3c6ec5d153, type: 3}
 --- !u!4 &585917413
 Transform:
   m_ObjectHideFlags: 0
