@@ -43,7 +43,7 @@ namespace Jodal.PressLab.Room
 
             var body = Block(d.Content, bottom: 4, spacing: 5);
             var meta = UiKit.Node("Meta", body);
-            UiKit.HStack(meta, 32, null, TextAnchor.UpperLeft);
+            UiKit.HStack(meta, 32);
             comTo = MetaPair(meta, "수신");
             comWhen = MetaPair(meta, "회부");
             UiKit.Text(body, "1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.", TextRole.Body, UiKit.PaperInk);
@@ -91,9 +91,9 @@ namespace Jodal.PressLab.Room
         static Text MetaPair(Component parent, string key)
         {
             var p = UiKit.Node(key, parent);
-            UiKit.HStack(p, 12, null, TextAnchor.UpperLeft);
-            UiKit.Text(p, key, TextRole.Body, UiKit.PaperMuted);
-            return UiKit.Text(p, "", TextRole.BodyStrong, UiKit.PaperInk);
+            UiKit.HStack(p, 12);
+            UiKit.Text(p, key, TextRole.Body, UiKit.PaperMuted, TextAnchor.MiddleLeft);
+            return UiKit.Text(p, "", TextRole.BodyStrong, UiKit.PaperInk, TextAnchor.MiddleLeft);
         }
 
         // 표 한 줄: 머리 칸(3.6em) | 4px 선 | 값 칸. 값 칸을 돌려준다
@@ -117,6 +117,7 @@ namespace Jodal.PressLab.Room
         {
             var seal = UiKit.Node("Seal", parent);
             seal.localRotation = Quaternion.Euler(0, 0, 6);
+            seal.localScale = new Vector3(0.8f, 0.8f, 1);
             seal.gameObject.AddComponent<CanvasGroup>().alpha = 0.9f;
             UiKit.Stretch(UiKit.Ring("Outer", seal, UiKit.Fail, 5).rectTransform);
             Fill(UiKit.Ring("Inner", seal, UiKit.Fail, 3).rectTransform, 9);
@@ -137,8 +138,9 @@ namespace Jodal.PressLab.Room
             if (c.Audits > 0) why.Add($"감사 지적 {c.Audits}건");
             if (c.Accidents > 0) why.Add($"납품 뒤 사고 {c.Accidents}건");
             comWhy.text = string.Join(" · ", why);
-            comWhySmall.text = c.Accidents == 0 ? $"경고 3회 · 함정 업체를 {Times(c.Audits)} 골랐어요"
-                : c.Audits == 0 ? $"경고 3회 · 시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "경고 3회";
+            comWhySmall.text = c.Audits > 0 && c.Accidents == 0 ? $"함정 업체를 {Times(c.Audits)} 골랐어요"
+                : c.Accidents > 0 && c.Audits == 0 ? $"시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "";
+            comWhySmall.gameObject.SetActive(comWhySmall.text.Length > 0);
             Record(comRecord, c);
             SetCommitteeReady(false);
             OpenDay(committee, true, true);
