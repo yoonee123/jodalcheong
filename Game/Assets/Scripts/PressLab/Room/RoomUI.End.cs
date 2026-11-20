@@ -26,18 +26,22 @@ namespace Jodal.PressLab.Room
         void BuildCommittee()
         {
             var d = committee = NewDay("S05 Committee", "인사위원회");
+            // 공문 한 장에 위원장 직인까지 들어가도록 S05의 세로 여백을 줄인다.
+            d.PaperStack.spacing = 8;
+            d.PaperStack.padding.bottom = 18;
+            d.Head.GetComponent<VerticalLayoutGroup>().spacing = 4;
             comNo = UiKit.Text(d.Head, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperCenter);
-            // 제목과 두 줄 밑줄 (시안 .notice-title: 4px 선, 5px 띄고 3px 선)
+            // 제목과 두 줄 밑줄 (4px 선, 5px 띄고 3px 선)
             var title = UiKit.Node("Title", d.Head);
             UiKit.VStack(title, 0, new RectOffset(0, 0, 0, 4));
             // 제목은 한 줄 Heading (디자이너 11/14 S05 — 전에는 Title 두 줄 "인사위원회 회부 / 결과 통지", T-057)
             UiKit.Text(title, "인사위원회 회부 결과 통지", TextRole.Heading, UiKit.PaperInk, TextAnchor.UpperCenter);
-            Gap(title, 12);
+            Gap(title, 8);
             UiKit.Line(title, UiKit.PaperInk, 4);
             Gap(title, 5);
             UiKit.Line(title, UiKit.PaperInk, 3);
 
-            var body = Block(d.Content, bottom: 4, spacing: 16);      // 덩어리 사이 12 → 16 (디자이너 11/14 S05, T-057)
+            var body = Block(d.Content, bottom: 4, spacing: 5);
             var meta = UiKit.Node("Meta", body);
             UiKit.HStack(meta, 32, null, TextAnchor.UpperLeft);
             comTo = MetaPair(meta, "수신");
@@ -55,9 +59,15 @@ namespace Jodal.PressLab.Room
 
             UiKit.Text(body, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
             comRecord = Cells(body, RecordKeys, true);
+            foreach (var value in comRecord)
+            {
+                var cell = value.rectTransform.parent.GetComponent<VerticalLayoutGroup>();
+                cell.spacing = 3;
+                cell.padding.top = cell.padding.bottom = 4;
+            }
 
             var end = UiKit.Node("End", body);
-            UiKit.HStack(end, 18, new RectOffset(0, 6, 4, 4), TextAnchor.MiddleLeft);
+            UiKit.HStack(end, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleLeft);
             UiKit.Text(end, "끝.", TextRole.Body, UiKit.PaperInk);
             UiKit.Spacer(end);
             UiKit.Text(end, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk);       // 시안 .sign (제목 글꼴)
@@ -92,12 +102,12 @@ namespace Jodal.PressLab.Room
             var row = UiKit.Node(head, table);
             UiKit.HStack(row, 0, null, TextAnchor.UpperLeft).childForceExpandHeight = true;
             var th = UiKit.Box("Head", row, ThFill);
-            UiKit.VStack(th, 0, new RectOffset(14, 14, 15, 15), TextAnchor.MiddleLeft);     // 칸 위아래 10 → 15 (디자이너 11/14 S05, T-057)
+            UiKit.VStack(th, 0, new RectOffset(14, 14, 6, 6), TextAnchor.MiddleLeft);
             UiKit.Size(th, prefW: 97, flexW: 0, minW: 97);     // 늘어나지 않게 (세로 묶음은 스스로 늘어나기 1 을 낸다)
             UiKit.Text(th, head, TextRole.Label, UiKit.PaperMuted);      // 표 머리
             UiKit.Size(UiKit.Box("Line", row, UiKit.PaperInk), prefW: 4, minW: 4);
             var td = UiKit.Node("Cell", row);
-            UiKit.VStack(td, 2, new RectOffset(16, 16, 15, 15), TextAnchor.MiddleLeft);
+            UiKit.VStack(td, 2, new RectOffset(16, 16, 6, 6), TextAnchor.MiddleLeft);
             UiKit.Size(td, prefW: 0, flexW: 1);
             return td;
         }
