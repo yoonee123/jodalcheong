@@ -67,7 +67,7 @@ P01_fax-urgent,P01_request-pick.html,P01,urgent,,P01 구매요청서 팩스 용�
 P01_fax-taken,P01_request-pick.html,P01,taken,,P01 구매요청서 팩스 용지,맡은 뒤 한 장
 P01_fax-owned,P01_request-pick.html,P01,owned,,P01 구매요청서 팩스 용지,방화복 · 내열 토치 구입 뒤
 P01_fax-roll,P01_request-pick.html,P01,paper-roll,,P01 구매요청서 팩스 용지,롤 감열지
-P01_fax-form,P01_request-pick.html,P01,paper-form,,P01 구매요청서 팩스 용지,낱장 수신 양식
+P01_fax-form,P01_request-pick.html,P01,paper-form,,P01 구매요청서 팩스 용지,낱장 수신 양식 확정본
 P02_clipboard-a_open,P02_clipboard-vertical.html,a,open,,P02 업체 선정서 (세로 클립보드 초안),A 표를 좁게 · 업체 고르기 전
 P02_clipboard-b_open,P02_clipboard-vertical.html,b,open,,P02 업체 선정서 (세로 클립보드 B — 11/05 결정),B 업체마다 한 장 · 업체 고르기 전
 P02_clipboard-b_picked,P02_clipboard-vertical.html,b,picked,,P02 업체 선정서 (세로 클립보드 B — 11/05 결정),B 업체마다 한 장 · 업체 고른 뒤 (AI 표시 하나)

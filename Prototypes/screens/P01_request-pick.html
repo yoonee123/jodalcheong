@@ -7,7 +7,7 @@
 <!--
   P01 팩스 용지 시안 · 2026-11-20
   찍기: ?shot=P01&state=tabs | tabs-locked | urgent | taken | owned
-  용지 시안: &paper=roll | form. SVG 찍기 상태: paper-roll | paper-form.
+  확정: 낱장 수신 양식. 비교: &paper=roll | original.
   열린 장 · 잠긴 장은 open · locked로도 찍을 수 있다.
   이전 넘김 방식의 찍기 주소(swipe, cut, flip, stack, grid)도 유지한다.
   1920×1080. 방은 320×180 기준, 좌우 여유는 게임의 420×200 배경을 쓴다.
@@ -706,7 +706,7 @@ const TAB_SHIFT = -130;    // D: 문서+탭을 한 덩어리로 가운데에 —
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
 const P = { state: 'open', b: 'd1', cur: 0, taken: false, closed: false, drag: 0, mode: 'tabs', view: 'detail',
-  paper: SHOT ? 'original' : 'form', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+  paper: 'form', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
 const bundle = () => BUNDLES[P.b];
 const nPages = () => bundle().pages.length;
 const page = (i) => bundle().pages[i];
@@ -896,8 +896,11 @@ function buildTabs(on) {
     t.addEventListener('click', () => selectPage(k));
     wrap.append(t);
   });
-  const keys = el('div', 'tabs-key'); keys.append(vc('kbd', 'key t-code', '↑'), vc('kbd', 'key t-code', '↓'));
-  wrap.append(keys);
+  if (P.paper !== 'form') {
+    const keys = el('div', 'tabs-key');
+    keys.append(vc('kbd', 'key t-code', '↑'), vc('kbd', 'key t-code', '↓'));
+    wrap.append(keys);
+  }
   return wrap;
 }
 

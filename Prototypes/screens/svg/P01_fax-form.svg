@@ -255,18 +255,6 @@
        <text font-family="DotGothic16" font-size="14" fill="#5d6872" xml:space="preserve"><tspan x="651.2" y="406.21">77%</tspan></text>
       </g>
      </g>
-     <g>
-      <g>
-       <rect x="619" y="430" width="23.5" height="17.5" fill="#0a0c10"/>
-       <rect x="617.75" y="428.75" width="22" height="16" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
-       <text font-family="DotGothic16" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="623.5" y="440.56">↑</tspan></text>
-      </g>
-      <g>
-       <rect x="647.5" y="430" width="23.5" height="17.5" fill="#0a0c10"/>
-       <rect x="646.25" y="428.75" width="22" height="16" fill="#1b1f28" stroke="#0a0c10" stroke-width="1.5"/>
-       <text font-family="DotGothic16" font-size="10.5" fill="#eef1f4" xml:space="preserve"><tspan x="652" y="440.56">↓</tspan></text>
-      </g>
-     </g>
     </g>
    </g>
   </g>
