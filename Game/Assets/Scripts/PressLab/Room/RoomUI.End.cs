@@ -27,7 +27,8 @@ namespace Jodal.PressLab.Room
         void BuildCommittee()
         {
             var d = committee = NewDay("S05 Committee", "인사위원회");
-            // 공문 한 장에 위원장 직인까지 들어가도록 S05의 세로 여백을 줄인다.
+            // 시안의 근무 기록 높이와 위원장 직인이 한 화면에 들어가도록 S05의 종이 높이를 확보한다.
+            d.BaseMaxH = UiKit.Ledger.PopupMaxH;
             d.PaperStack.spacing = 8;
             d.PaperStack.padding.top = 50;
             d.PaperStack.padding.bottom = 18;
@@ -60,21 +61,25 @@ namespace Jodal.PressLab.Room
             UiKit.Text(TableRow(table, "결과"), "권고사직", TextRole.Heading, UiKit.Fail);      // 판정 낱말 (시안 .dismiss)
 
             var records = comRecords = UiKit.Node("Records", body);
-            UiKit.VStack(records, 8, new RectOffset(0, 0, 12, 0));
+            UiKit.VStack(records, 16, new RectOffset(0, 0, 12, 0));
             UiKit.Text(records, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
             comRecord = Cells(records, RecordKeys, true);
-            foreach (var value in comRecord)
+            // 디자이너 11/14 확정 컷 cmp_s05의 표는 233px (테두리 4, 행 110·111, 구분선 4).
+            for (var i = 0; i < comRecord.Length; i++)
             {
-                var cell = value.rectTransform.parent.GetComponent<VerticalLayoutGroup>();
-                cell.spacing = 3;
-                cell.padding.top = cell.padding.bottom = 4;
+                var cell = comRecord[i].rectTransform.parent;
+                var stack = cell.GetComponent<VerticalLayoutGroup>();
+                stack.spacing = 7;
+                stack.padding = new RectOffset(15, 16, 13, 19);
+                var size = cell.GetComponent<LayoutElement>();
+                size.minHeight = size.preferredHeight = i < 2 ? 110 : 111;
             }
 
             var end = UiKit.Node("End", body);
             comSignature = UiKit.Stretch(UiKit.Node("Signature", end));
             UiKit.HStack(comSignature, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleRight);
             UiKit.Text(comSignature, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk, TextAnchor.MiddleLeft);
-            var endHeight = Seal(comSignature) + 4;
+            var endHeight = Seal(comSignature);
             UiKit.Size(end, prefH: endHeight, minH: endHeight);
 
             comButtonRule = (RectTransform)d.Foot.GetChild(0);
@@ -87,6 +92,12 @@ namespace Jodal.PressLab.Room
         void LateUpdate()
         {
             if (current == null || current != committee || !committee.Root.activeInHierarchy) return;
+            // 등장할 때도 문서 상단이 화면 안에 들어오도록 한다.
+            var box = committee.Box;
+            var pos = box.anchoredPosition;
+            var maxY = (RefH - box.rect.height) * 0.5f;
+            if (pos.y > maxY) box.anchoredPosition = new Vector2(pos.x, maxY);
+
             var scroll = committee.Scroll;
             if (scroll.content.rect.height > scroll.viewport.rect.height)
             {
@@ -137,9 +148,10 @@ namespace Jodal.PressLab.Room
         // 붉은 네모 직인 (시안 .seal: 86×86, 5px 테두리 · 4px 띄고 3px 안쪽 테두리, −6°). 글자는 작은 도장 역할(Label) 두 줄
         static float Seal(Component parent)
         {
+            const float rotation = 6, scale = 0.8f;
             var seal = UiKit.Node("Seal", parent);
-            seal.localRotation = Quaternion.Euler(0, 0, 6);
-            seal.localScale = new Vector3(0.8f, 0.8f, 1);
+            seal.localRotation = Quaternion.Euler(0, 0, rotation);
+            seal.localScale = new Vector3(scale, scale, 1);
             seal.gameObject.AddComponent<CanvasGroup>().alpha = 0.9f;
             UiKit.Stretch(UiKit.Ring("Outer", seal, UiKit.Fail, 5).rectTransform);
             Fill(UiKit.Ring("Inner", seal, UiKit.Fail, 3).rectTransform, 9);
@@ -148,7 +160,9 @@ namespace Jodal.PressLab.Room
             // 두 줄이 안쪽 테두리 안에 들게 직인을 글자에 맞춰 키운다 (시안 86 은 글자 25px 기준 — 글자를 줄이지 않고 칸을 넓힌다, Screens 7.1)
             var side = Mathf.Max(86, Mathf.Ceil(Mathf.Max(t.preferredWidth, 2 * UiKit.LineHeight(TextRole.Label))) + 28);
             UiKit.Size(seal, prefW: side, prefH: side, minW: side, minH: side);
-            return side;
+            // 회전·축소된 직인의 실제 높이로 여백을 계산한다.
+            var radians = rotation * Mathf.Deg2Rad;
+            return Mathf.Ceil(side * scale * (Mathf.Cos(radians) + Mathf.Sin(radians)));
         }
 
         public void ShowCommittee(Career c, RoomGame.Referral at)
@@ -164,7 +178,7 @@ namespace Jodal.PressLab.Room
             var showAccidentDetail = c.Accidents > 0 && c.Audits == 0;
             comAccidentDetail.text = showAccidentDetail ? $"시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "";
             comAccidentDetail.gameObject.SetActive(showAccidentDetail);
-            Record(comRecord, c);
+            Record(comRecord, c, unitSpacing: "");
             SetCommitteeReady(false);
             OpenDay(committee, true, true);
         }
@@ -172,9 +186,9 @@ namespace Jodal.PressLab.Room
         static string Times(int n) => n == 1 ? "한 번" : n == 2 ? "두 번" : n == 3 ? "세 번" : n == 4 ? "네 번" : $"{n}번";
 
         // 큰 숫자 뒤 작은 단위 (시안 .record .num small)
-        static void Record(Text[] cells, Career c)
+        static void Record(Text[] cells, Career c, string unitSpacing = " ")
         {
-            static string Unit(string u) => UiKit.Sized(" " + u, TextRole.Caption);
+            string Unit(string u) => UiKit.Sized(unitSpacing + u, TextRole.Caption);
             cells[0].text = c.Processed + Unit("건");
             cells[1].text = c.Contracts + Unit("건");
             cells[2].text = c.Caught + Unit("건");
