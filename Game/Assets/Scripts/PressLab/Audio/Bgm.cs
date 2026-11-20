@@ -2,10 +2,9 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // 배경음 세 곡 (T-023 — 지시서 1-2 의 5, 11/10 사용자 3층 1차 "한 곡만 진행되니까 물림 — 연수날하고 실제 플레이때하고 브금이 달랐으면",
+    // 배경음 (T-023 — 지시서 1-2 의 5, 11/10 사용자 3층 1차 "한 곡만 진행되니까 물림 — 연수날하고 실제 플레이때하고 브금이 달랐으면",
     // 2차 "연수날 브금은 좋아. 대신 타이틀 브금도 새로 하나 만들어서 타이틀화면에 적용해" — 브레인 승인: 타이틀 = 타이틀 곡, 0일차 연수 = 연수 곡, 1일차부터 = 업무 곡).
-    // 둘 다 코드로 만든 조용한 8비트 루프이고, 고리 버퍼에 그려 끝을 넘는 소리는 처음에 감아 더하므로 이음새에서 딱 소리가 나지 않는다.
-    // 감동 · 비장 연출을 하지 않는다 (기획 원칙). 값은 모두 ⚠ — 크기 · 시험 중 작아지는 배율은 SoundTable 에 있다.
+    // 배경음은 코드로 만든 8비트 루프다. 루프 끝을 넘는 소리는 처음에 감아 더한다. 크기와 시험 중 작아지는 배율은 SoundTable에 있다.
     //  - Title (타이틀 곡): 타이틀 화면에서만. 첫인상 — 라단조(도리안 빛 G 장화음), 한 박 걷는 행진 박(1 · 3 둥, 2 · 4 착, 8분 칙)에
     //    50% 사각파 가락이 처음부터 끝까지 이어지는 짧은 곡. 끝 화음(A)이 처음(Dm)으로 돌아간다. 100 BPM 8마디 = 19.2초 (메모리 때문에 짧게 — 브레인 결정)
     //  - Office (업무 곡, 사용자가 3층에서 "마음에 든다"): 1~5일차 · 하루 화면. "조용한 사무실의 가벼운 긴장" — 가단조, 시계처럼 째깍이는 박,
@@ -14,9 +13,9 @@ namespace Jodal.PressLab
     //    째깍 대신 낮은 "둥" 과 사락거리는 박, 가락은 5마디부터 쉬운 오르내림. 끝 화음(C)이 처음(F)으로 풀린다. 112 BPM 16마디 ≈ 34초
     public static class Bgm
     {
-        public const int Rate = 22050;          // 8비트 느낌이고 길어서 효과음의 절반 표본율 (메모리 · 시작 비용 — 세 곡 모두, 브레인 결정)
+        public const int Rate = 22050;          // 8비트 느낌과 합성 비용을 고려해 효과음의 절반 표본율을 쓴다.
 
-        public enum Track { Office, Training, Title }     // Sfx.SetBgm 의 곡 (Songs 순서)
+        public enum Track { Office, Training, Title, Committee, Ending }     // Sfx.SetBgm 의 곡 (Songs 순서)
 
         // 박 종류: 째깍(업무 곡) · 둥사락(연수 곡) · 행진(타이틀 곡)
         public enum Drums { Clock, Bounce, March }
@@ -127,7 +126,49 @@ namespace Jodal.PressLab
             BassGain = 0.22f, ArpGain = 0.045f, LeadGain = 0.07f, TickGain = 0.025f, TockGain = 0.17f,
         };
 
-        public static readonly Song[] Songs = { Office, Training, Title };     // Track 순서
+        // 권고사직 — 느린 미단조. 여린 박 위에서 낮은 가락이 내려오고, 대기부터 하강까지 한 곡으로 이어진다.
+        public static readonly Song Committee = new Song
+        {
+            Name = "bgm.committee", Bpm = 72, Bars = 8, Seed = 72, Drum = Drums.Bounce,
+            // Em · C · Am · B
+            Roots = new[] { 40, 36, 33, 35 },
+            Chords = new[] { new[] { 52, 55, 59 }, new[] { 48, 52, 55 }, new[] { 45, 48, 52 }, new[] { 47, 51, 54 } },
+            BassSteps = new[] { 0, 0, 7, 0 },
+            ArpA = new[] { 2, 1, 0, 1, 2, 1, 0, 1 },
+            ArpB = new[] { 2, 0, 1, 0, 1, 0, 1, 0 },
+            ArpDuty = 0.5f, LeadDuty = 0.5f,
+            Lead = new float[,]
+            {
+                { 0, 64, 1.5f }, { 1.5f, 62, 0.5f }, { 2, 59, 1.5f }, { 4, 55, 2.5f },
+                { 8, 64, 1 }, { 9, 60, 1 }, { 10, 59, 0.5f }, { 10.5f, 55, 1.5f }, { 13, 52, 2.5f },
+                { 16, 60, 1.5f }, { 17.5f, 59, 0.5f }, { 18, 57, 1.5f }, { 20, 52, 3 },
+                { 24, 59, 1.5f }, { 25.5f, 57, 0.5f }, { 26, 54, 1.5f }, { 28, 51, 2 }, { 30.5f, 59, 1 },
+            },
+            BassGain = 0.17f, ArpGain = 0.035f, LeadGain = 0.09f, TickGain = 0.011f, TockGain = 0.025f,
+        };
+
+        // 직급 결과 — 사장조. 첫 마디부터 가락이 위로 오르고 통통 튀는 박으로 마무리한다.
+        public static readonly Song Ending = new Song
+        {
+            Name = "bgm.ending", Bpm = 120, Bars = 8, Seed = 120, Drum = Drums.Bounce,
+            // G · Em · C · D
+            Roots = new[] { 43, 40, 36, 38 },
+            Chords = new[] { new[] { 67, 71, 74 }, new[] { 64, 67, 71 }, new[] { 60, 64, 67 }, new[] { 62, 66, 69 } },
+            BassSteps = new[] { 0, 7, 12, 7 },
+            ArpA = new[] { 0, 1, 2, 1, 0, 1, 2, 1 },
+            ArpB = new[] { 1, 2, 1, 0, 1, 2, 1, 0 },
+            ArpDuty = 0.5f, LeadDuty = 0.25f,
+            Lead = new float[,]
+            {
+                { 0, 67, 0.5f }, { 0.5f, 71, 0.5f }, { 1, 74, 1 }, { 2, 79, 1.5f }, { 4, 76, 0.5f }, { 4.5f, 74, 0.5f }, { 5, 71, 1 }, { 6, 74, 1.5f },
+                { 8, 67, 0.5f }, { 8.5f, 71, 0.5f }, { 9, 76, 1.5f }, { 10.5f, 74, 0.5f }, { 11, 71, 1 }, { 12, 67, 1 }, { 13, 71, 1 }, { 14, 76, 1.5f },
+                { 16, 67, 0.5f }, { 16.5f, 72, 0.5f }, { 17, 76, 1 }, { 18, 79, 1.5f }, { 20, 76, 0.5f }, { 20.5f, 74, 0.5f }, { 21, 72, 1.5f }, { 23, 67, 0.75f },
+                { 24, 69, 0.5f }, { 24.5f, 74, 0.5f }, { 25, 78, 1.5f }, { 26.5f, 76, 0.5f }, { 27, 74, 1 }, { 28, 69, 1 }, { 29, 74, 1 }, { 30, 78, 1.5f },
+            },
+            BassGain = 0.19f, ArpGain = 0.045f, LeadGain = 0.095f, TickGain = 0.027f, TockGain = 0.10f,
+        };
+
+        public static readonly Song[] Songs = { Office, Training, Title, Committee, Ending };     // Track 순서
 
         static float Hz(float midi) => 440 * Mathf.Pow(2, (midi - 69) / 12f);
 

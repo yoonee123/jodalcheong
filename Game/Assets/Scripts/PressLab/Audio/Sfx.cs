@@ -40,7 +40,7 @@ namespace Jodal.PressLab
         readonly List<Entry> loops = new List<Entry>();
         AudioSource[] world, ui;
         int worldNext, uiNext;
-        readonly AudioSource[] songs = new AudioSource[Bgm.Songs.Length];     // 배경음 세 곡 (Bgm.Track 순서: 업무 · 연수 · 타이틀)
+        readonly AudioSource[] songs = new AudioSource[Bgm.Songs.Length];     // Bgm.Track 순서의 배경음
         readonly float[] songFade = new float[Bgm.Songs.Length];
         int song = (int)Bgm.Track.Title;     // 지금 곡 — 게임은 타이틀에서 시작한다
         float duck = 1;
@@ -209,7 +209,7 @@ namespace Jodal.PressLab
             e.TargetPitch = pitch;
         }
 
-        // 배경음 곡 바꾸기 (RoomGame — 방 · 화면을 바꿀 때): 타이틀 곡 · 연수 곡 · 업무 곡. 새 곡은 처음부터, SoundTable.BgmSwap 초에 걸쳐 넘어간다
+        // 배경음 곡 바꾸기 (RoomGame — 방 · 화면을 바꿀 때). 새 곡은 처음부터, SoundTable.BgmSwap 초에 걸쳐 넘어간다.
         public static void SetBgm(Bgm.Track track)
         {
             if (inst == null) return;
@@ -354,15 +354,22 @@ namespace Jodal.PressLab
                     }
                 }
             }
-            // 배경음 세 곡을 5초씩 (타이틀 곡 → 연수 곡 → 업무 곡), 끝나면 들어 보기 전 곡으로
+            // 타이틀·연수·업무·엔딩 배경음을 5초씩 들려준 뒤 들어 보기 전 곡으로 돌아간다.
             var was = (Bgm.Track)song;
             auditioning = false;
-            string[] where = { "업무 배경음 (1~5일차 · 하루 화면)", "연수 배경음 (0일차 연수 동안)", "타이틀 배경음 (타이틀 화면)" };
-            foreach (var tr in new[] { Bgm.Track.Title, Bgm.Track.Training, Bgm.Track.Office })
+            var tracks = new[]
+            {
+                (Bgm.Track.Title, "타이틀 배경음"),
+                (Bgm.Track.Training, "0일차 연수 배경음"),
+                (Bgm.Track.Office, "1~5일차 업무 배경음"),
+                (Bgm.Track.Committee, "권고사직 배경음"),
+                (Bgm.Track.Ending, "직급 결과 배경음"),
+            };
+            foreach (var (track, where) in tracks)
             {
                 i++;
-                Debug.Log($"[소리 들어 보기 {i}] {Bgm.Songs[(int)tr].Name} — {where[(int)tr]} 5초");
-                SetBgm(tr);
+                Debug.Log($"[소리 들어 보기 {i}] {Bgm.Songs[(int)track].Name} — {where} 5초");
+                SetBgm(track);
                 yield return new WaitForSecondsRealtime(5);
             }
             SetBgm(was);
