@@ -11,12 +11,12 @@
   <g id="equipment-slot" data-name="장비 칸">
    <g id="doc-box" data-name="문서 상자">
     <g>
-     <rect x="212" y="58" width="396" height="444" fill="#161710" fill-opacity="0.27"/>
-     <rect x="210.75" y="55.75" width="394.5" height="442.5" fill="#cfd1cf" stroke="#1f262c" stroke-width="1.5"/>
+     <rect x="207" y="63" width="396" height="444" fill="#161710" fill-opacity="0.27"/>
+     <rect x="205.75" y="60.75" width="394.5" height="442.5" fill="#cfd1cf" stroke="#1f262c" stroke-width="1.5"/>
     </g>
     <g>
-     <rect x="225" y="55" width="396" height="444" fill="#161710" fill-opacity="0.27"/>
-     <rect x="223.75" y="52.75" width="394.5" height="442.5" fill="#e6e4dc" stroke="#1f262c" stroke-width="1.5"/>
+     <rect x="213" y="57" width="396" height="444" fill="#161710" fill-opacity="0.27"/>
+     <rect x="211.75" y="54.75" width="394.5" height="442.5" fill="#e6e4dc" stroke="#1f262c" stroke-width="1.5"/>
     </g>
     <g id="paper" data-name="종이">
      <rect x="221" y="53" width="396" height="444" fill="#1c1f27" fill-opacity="0.36"/>

@@ -54,3 +54,4 @@
 | 2026-11-20 | 개발 | Codex | 구매요청서 팩스 용지 HTML 시안, 사무실 도트 자산 합성, Figma용 960×540 SVG 다섯 장, 데스크톱·가로 모바일 브라우저 확인 | `Prototypes/screens/P01_request-pick.html`, `Docs/Reviews/2026-11-20_S2_Design_RequestPick.md` |
 | 2026-11-20 | 개발 | Codex | 업체 선정서 기준으로 구매요청서의 금일 건수 배치 수정, 팩스 용지 채색 시안 세 가지와 비교 캡처, 편집용 SVG | `Prototypes/screens/P01_request-pick.html`, `Docs/Reviews/2026-11-20_S2_Design_RequestPick.md` |
 | 2026-11-20 | 개발 | Codex | 구매요청서 흰 팩스 용지 구조 시안 두 가지, 11/18 시안과 비교 캡처, 편집용 SVG | `Prototypes/screens/P01_request-pick.html`, `Docs/Reviews/2026-11-20_S2_Design_RequestPick.md` |
+| 2026-11-20 | 개발 | Codex | 낱장 수신 구매요청서 세 장의 왼쪽 아래 겹침 수정과 시안 캡처·SVG 갱신 | `Prototypes/screens/P01_request-pick.html`, `Prototypes/screens/svg/P01_fax-form.svg` |
