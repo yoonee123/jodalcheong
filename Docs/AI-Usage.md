@@ -60,3 +60,4 @@
 | 2026-11-20 | 개발 | Codex | 구매요청서 팩스 수신 양식을 Unity에 적용했다. 0일차 연수와 입력을 검증하고 사용자가 요청한 맡기 버튼 사선 제거를 픽셀로 확인했다. | `Docs/Reviews/2026-11-20_Integration_RequestFaxForm.md` |
 | 2026-11-20 | 개발 | Codex | 승인 시안의 연한 아이보리를 노란 장부 파일 속지에 적용하고 아홉 화면의 적용 전후를 픽셀 단위로 대조했다. | `Docs/Reviews/2026-11-20_Integration_LedgerPaperTone.md` |
 | 2026-11-20 | 개발 | Codex | 기존 8비트 합성기로 권고사직과 직급 결과의 배경음 두 곡을 만들고, 엔딩 전환·루프·볼륨을 Unity 믹스로 검증했다. | `Game/Assets/Scripts/PressLab/Audio/Bgm.cs`, `Docs/Reviews/2026-11-20_Integration_HeatEndingAudio.md` |
+| 2026-11-20 | 개발 | Codex | 사용자가 직접 녹화한 플레이에서 예고편에 쓸 장면과 컷 길이를 정했다. FFmpeg로 구도·영상 전환과 기존 게임 음악·효과음의 페이드를 편집하고 1080p 출력과 재생을 확인했다. | `Docs/Submission/Video_Storyboard.md`, 작업 보드 T-025 |
