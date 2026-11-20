@@ -143,9 +143,15 @@ namespace Jodal.PressLab.Room
             Music();
         }
 
-        // 배경음 (11/10 사용자 3층 1 · 2차, 브레인 승인): 타이틀 화면은 타이틀 곡, 0일차 연수 동안은 연수 곡, 1일차부터는 업무 곡.
+        // 타이틀과 두 엔딩은 각각 전용 곡을 쓴다. 업무는 0일차 연수와 1~5일차로 나눈다.
         // 방 · 화면을 바꿀 때 어두워진 사이에 고른다 (곡이 바뀌면 Sfx 가 0.5초에 걸쳐 넘어간다)
-        void Music() => Sfx.SetBgm(Showing == DayScreen.Title ? Bgm.Track.Title : Training ? Bgm.Track.Training : Bgm.Track.Office);
+        void Music() => Sfx.SetBgm(Showing switch
+        {
+            DayScreen.Title => Bgm.Track.Title,
+            DayScreen.Committee => Bgm.Track.Committee,
+            DayScreen.Ending => Bgm.Track.Ending,
+            _ => Training ? Bgm.Track.Training : Bgm.Track.Office,
+        });
 
         void NewCareer() => NewCareer(1);
 
