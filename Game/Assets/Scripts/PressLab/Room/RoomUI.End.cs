@@ -19,6 +19,7 @@ namespace Jodal.PressLab.Room
         Text comNo, comTo, comWhen, comWhy, comAccidentDetail, endRank, endNext, comRetry;
         Image comRetryImg;
         Text[] comRecord, endRecord;
+        RectTransform comRecords, comSignature, comButtonRule;
         RectTransform endLadder;
 
         // ---------- S05 인사위원회 ----------
@@ -28,6 +29,7 @@ namespace Jodal.PressLab.Room
             var d = committee = NewDay("S05 Committee", "인사위원회");
             // 공문 한 장에 위원장 직인까지 들어가도록 S05의 세로 여백을 줄인다.
             d.PaperStack.spacing = 8;
+            d.PaperStack.padding.top = 50;
             d.PaperStack.padding.bottom = 18;
             d.Head.GetComponent<VerticalLayoutGroup>().spacing = 4;
             comNo = UiKit.Text(d.Head, "", TextRole.Code, UiKit.PaperMuted, TextAnchor.UpperCenter);
@@ -57,8 +59,8 @@ namespace Jodal.PressLab.Room
             UiKit.Line(table, UiKit.PaperInk, 4);
             UiKit.Text(TableRow(table, "결과"), "권고사직", TextRole.Heading, UiKit.Fail);      // 판정 낱말 (시안 .dismiss)
 
-            var records = UiKit.Node("Records", body);
-            UiKit.VStack(records, 8);
+            var records = comRecords = UiKit.Node("Records", body);
+            UiKit.VStack(records, 8, new RectOffset(0, 0, 12, 0));
             UiKit.Text(records, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
             comRecord = Cells(records, RecordKeys, true);
             foreach (var value in comRecord)
@@ -69,14 +71,34 @@ namespace Jodal.PressLab.Room
             }
 
             var end = UiKit.Node("End", body);
-            UiKit.HStack(end, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleRight);
-            UiKit.Text(end, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk);       // 시안 .sign (제목 글꼴)
-            Seal(end);
+            comSignature = UiKit.Stretch(UiKit.Node("Signature", end));
+            UiKit.HStack(comSignature, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleRight);
+            UiKit.Text(comSignature, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk, TextAnchor.MiddleLeft);
+            var endHeight = Seal(comSignature) + 4;
+            UiKit.Size(end, prefH: endHeight, minH: endHeight);
 
+            comButtonRule = (RectTransform)d.Foot.GetChild(0);
             comRetry = FootButton(d.Foot, () => DayNext?.Invoke(), out var retry);
             comRetry.text = "다시 하기" + Key("Enter");
             comRetryImg = (Image)retry.targetGraphic;
             d.Root.SetActive(false);
+        }
+
+        void LateUpdate()
+        {
+            if (current == null || current != committee || !committee.Root.activeInHierarchy) return;
+            var scroll = committee.Scroll;
+            if (scroll.content.rect.height > scroll.viewport.rect.height)
+            {
+                comSignature.anchoredPosition = Vector2.zero;
+                return;
+            }
+
+            // 사유의 줄 수가 달라도 서명과 직인은 근무 기록 아래와 버튼 위 구분선 사이의 가운데에 둔다.
+            var recordsBottom = comRecords.TransformPoint(0, comRecords.rect.yMin, 0);
+            var ruleTop = comButtonRule.TransformPoint(0, comButtonRule.rect.yMax, 0);
+            var center = comSignature.parent.InverseTransformPoint((recordsBottom + ruleTop) * 0.5f);
+            comSignature.anchoredPosition = new Vector2(0, center.y);
         }
 
         // 객실 페이드가 끝나면 다시 하기 버튼을 강조색으로 바꾼다. 그 전에도 누를 수 있다.
@@ -113,7 +135,7 @@ namespace Jodal.PressLab.Room
         }
 
         // 붉은 네모 직인 (시안 .seal: 86×86, 5px 테두리 · 4px 띄고 3px 안쪽 테두리, −6°). 글자는 작은 도장 역할(Label) 두 줄
-        static void Seal(Component parent)
+        static float Seal(Component parent)
         {
             var seal = UiKit.Node("Seal", parent);
             seal.localRotation = Quaternion.Euler(0, 0, 6);
@@ -126,6 +148,7 @@ namespace Jodal.PressLab.Room
             // 두 줄이 안쪽 테두리 안에 들게 직인을 글자에 맞춰 키운다 (시안 86 은 글자 25px 기준 — 글자를 줄이지 않고 칸을 넓힌다, Screens 7.1)
             var side = Mathf.Max(86, Mathf.Ceil(Mathf.Max(t.preferredWidth, 2 * UiKit.LineHeight(TextRole.Label))) + 28);
             UiKit.Size(seal, prefW: side, prefH: side, minW: side, minH: side);
+            return side;
         }
 
         public void ShowCommittee(Career c, RoomGame.Referral at)
