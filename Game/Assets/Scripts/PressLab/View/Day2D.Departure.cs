@@ -1,8 +1,9 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Jodal.PressLab
 {
-    // S05 엘리베이터. 배경과 직원은 월드에서 그리고 공문은 RoomUI의 캔버스에서 그린다.
+    // S05 엘리베이터. 객실은 화면 픽셀 단위로 움직이고 공문은 RoomUI의 캔버스에 고정한다.
     public sealed partial class Day2D
     {
         const int EndingMargin = 160, EndingWidth = W + 2 * EndingMargin;
@@ -13,7 +14,7 @@ namespace Jodal.PressLab
         const float DarkAt = 7.28f, DarkFullAt = 7.68f, CabinAt = 7.81f, CabinClearAt = 8.25f;
         const int WorkerSize = WorkerSprite.Size, HeadHeight = 32, BoxTop = 29;
         const int StandCels = 5, WalkCels = 4, PassengerCel = StandCels + WalkCels;
-        const float PassengerScale = 0.8f;
+        const int PassengerX = 32, CabinPadding = 24;
         static readonly Color32 EndingInk = C(0x1c1f27);
         static readonly Color32 LiftGold = C(0xf2c12e);
         static readonly RectInt LowerBody = new RectInt(0, HeadHeight, WorkerSize, WorkerSize - HeadHeight);
@@ -22,7 +23,9 @@ namespace Jodal.PressLab
         [SerializeField] Texture2D departureIdleArt, departureWalkArt, departureEmoteArt, boxArt;
 
         GameObject liftStage;
-        PixelLayer liftLobby, liftDoors, liftCall, liftCabin, liftWorker, liftShadow, liftFade;
+        PixelLayer liftLobby, liftDoors, liftCall, liftWorker, liftShadow, liftFade;
+        Canvas cabinCanvas;
+        RawImage cabinBackdrop, cabinPassenger, cabinShadow, cabinFade;
         DotSheet departureIdle, departureWalk, departureEmote, luggage;
         double departureStart;
         int doorGap = -1, workerCel = -1;
@@ -52,11 +55,6 @@ namespace Jodal.PressLab
             liftCall.R(88, 91, 3, 4, C(0xfbe58a));
             liftCall.Apply();
 
-            // 위아래 한 줄을 더 그려 객실이 흔들려도 카메라에 빈 줄이 보이지 않게 한다.
-            liftCabin = PixelLayer.Create("Elevator Cabin", stage, -EndingMargin, -1, EndingWidth, H + 2, 0, material);
-            PaintLiftCabin(liftCabin);
-            liftCabin.Apply();
-
             departureIdle = WorkerSprite.Sheet(departureIdleArt, 1);
             departureWalk = WorkerSprite.Sheet(departureWalkArt, WorkerSprite.WalkCels);
             departureEmote = WorkerSprite.Sheet(departureEmoteArt, WorkerEmote.Count);
@@ -71,6 +69,40 @@ namespace Jodal.PressLab
             liftFade.Apply();
             liftFade.transform.localPosition = new Vector3(-EndingMargin, H, 0);
             liftFade.transform.localScale = new Vector3(EndingWidth, H, 1);
+
+            var cabin = PixelLayer.Create("Elevator Cabin", stage, -EndingMargin, -CabinPadding, EndingWidth, H + 2 * CabinPadding, 0, material);
+            PaintLiftCabin(cabin);
+            cabin.Apply();
+            cabin.Renderer.enabled = false;
+            BuildCabinCanvas(stage, cabin.Texture);
+        }
+
+        void BuildCabinCanvas(Transform stage, Texture backdrop)
+        {
+            // 320×180 렌더 텍스처의 한 도트는 1080p에서 여섯 픽셀이다. 객실 진동은 확대 뒤의 픽셀에 맞춘다.
+            var root = new GameObject("Cabin View", typeof(RectTransform), typeof(Canvas));
+            root.transform.SetParent(stage, false);
+            cabinCanvas = root.GetComponent<Canvas>();
+            cabinCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            cabinCanvas.pixelPerfect = true;
+            cabinCanvas.sortingOrder = 0; // 공문을 그리는 RoomUI(10) 뒤
+            cabinBackdrop = CabinImage("Background", backdrop);
+            cabinShadow = CabinImage("Shadow", liftShadow.Texture);
+            cabinPassenger = CabinImage("Passenger", liftWorker.Texture);
+            cabinFade = CabinImage("Fade", liftFade.Texture);
+        }
+
+        RawImage CabinImage(string name, Texture texture)
+        {
+            var child = new GameObject(name, typeof(RectTransform), typeof(RawImage));
+            var image = child.GetComponent<RawImage>();
+            var rect = image.rectTransform;
+            rect.SetParent(cabinCanvas.transform, false);
+            rect.anchorMin = rect.anchorMax = Vector2.one * 0.5f;
+            rect.pivot = new Vector2(0, 1);
+            image.texture = texture;
+            image.raycastTarget = false;
+            return image;
         }
 
         void DrawDeparture(float t)
@@ -78,15 +110,11 @@ namespace Jodal.PressLab
             var inCabin = t >= CabinAt;
             liftLobby.Renderer.enabled = liftDoors.Renderer.enabled = !inCabin;
             liftCall.Renderer.enabled = t < 2.44f;
-            liftCabin.Renderer.enabled = inCabin;
-            float opacity;
+            cabinCanvas.gameObject.SetActive(inCabin);
             if (inCabin)
             {
-                var ride = t - CabinAt;
-                var dy = 0.4f * Mathf.Sin(ride / 0.065f) + 0.13f * Mathf.Sin(ride / 0.031f);
-                liftCabin.transform.localPosition = new Vector3(-EndingMargin, H + 1 + Mathf.Round(dy), 0);
-                PlaceDepartureWorker(PassengerCel, 32, FloorY - Mathf.Round(WorkerSize * PassengerScale), 1, PassengerScale);
-                opacity = 1 - Ease((t - CabinAt) / (CabinClearAt - CabinAt));
+                liftWorker.Renderer.enabled = liftShadow.Renderer.enabled = liftFade.Renderer.enabled = false;
+                DrawCabin(t - CabinAt);
             }
             else
             {
@@ -99,16 +127,42 @@ namespace Jodal.PressLab
                 var bow = 3 * Ease((t - 0.46f) / 0.56f) + Ease((t - 1.78f) / 0.62f);
                 var cel = walk > 0 ? StandCels + Mathf.FloorToInt(walk / WalkStep) % WalkCels : Mathf.FloorToInt(bow + 0.5f);
                 var visible = 1 - Ease((threshold - 0.25f) / 0.75f);
-                PlaceDepartureWorker(cel, center - WorkerSprite.FootX, FloorY - 46 - Mathf.Round(threshold * 4), visible, 1);
-                opacity = Mathf.InverseLerp(DarkAt, DarkFullAt, t);
+                PlaceDepartureWorker(cel, center - WorkerSprite.FootX, FloorY - 46 - Mathf.Round(threshold * 4), visible);
+                var opacity = Mathf.InverseLerp(DarkAt, DarkFullAt, t);
+                liftFade.Renderer.enabled = opacity > 0;
+                liftFade.Renderer.color = new Color(1, 1, 1, opacity);
             }
-            liftFade.Renderer.enabled = opacity > 0;
-            liftFade.Renderer.color = new Color(1, 1, 1, opacity);
             if (t >= CabinClearAt && !departureReady)
             {
                 departureReady = true;
                 DepartureFinished?.Invoke();
             }
+        }
+
+        void DrawCabin(float ride)
+        {
+            SetDepartureCel(PassengerCel);
+            var view = PixelCamera.ViewRect(Screen.width, Screen.height);
+            var zoom = view.height / H;
+            var origin = new Vector2(view.xMin - Screen.width * 0.5f, view.yMax - Screen.height * 0.5f);
+            var dy = 0.4f * Mathf.Sin(ride / 0.065f) + 0.13f * Mathf.Sin(ride / 0.031f);
+            var backdropOrigin = origin + new Vector2(-EndingMargin * zoom, CabinPadding * zoom + Mathf.Round(zoom * dy));
+            PlaceCabinImage(cabinBackdrop, backdropOrigin, zoom);
+            PlaceCabinImage(cabinShadow, origin + new Vector2((PassengerX + 16) * zoom, -FloorY * zoom), zoom);
+            // 승인 시안의 객실 캔버스는 기준 화면의 15%(48도트)다. 시트 한 도트를 그대로 한 도트에 찍는다.
+            PlaceCabinImage(cabinPassenger, origin + new Vector2(PassengerX * zoom, (WorkerSize - FloorY) * zoom), zoom);
+
+            var opacity = 1 - Ease(ride / (CabinClearAt - CabinAt));
+            cabinFade.enabled = opacity > 0;
+            cabinFade.color = new Color(1, 1, 1, opacity);
+            cabinFade.rectTransform.anchoredPosition = new Vector2(-Screen.width * 0.5f, Screen.height * 0.5f);
+            cabinFade.rectTransform.sizeDelta = new Vector2(Screen.width, Screen.height);
+        }
+
+        static void PlaceCabinImage(RawImage image, Vector2 pos, float zoom)
+        {
+            image.rectTransform.anchoredPosition = pos;
+            image.rectTransform.sizeDelta = new Vector2(image.texture.width * zoom, image.texture.height * zoom);
         }
 
         static float Ease(float t)
@@ -117,28 +171,32 @@ namespace Jodal.PressLab
             return t * t * (3 - 2 * t);
         }
 
-        void PlaceDepartureWorker(int cel, float x, float y, float opacity, float scale)
+        void PlaceDepartureWorker(int cel, float x, float y, float opacity)
         {
             liftWorker.Renderer.enabled = liftShadow.Renderer.enabled = opacity > 0;
             if (opacity <= 0) return;
 
-            if (cel != workerCel)
-            {
-                workerCel = cel;
-                PaintDepartureWorker(cel);
-            }
+            SetDepartureCel(cel);
             x = Mathf.Floor(x + 0.5f);
             liftWorker.transform.localPosition = new Vector3(x, H - y, 0);
-            liftWorker.transform.localScale = new Vector3(scale, scale, 1);
             liftWorker.Renderer.color = liftShadow.Renderer.color = new Color(1, 1, 1, opacity);
             liftShadow.transform.localPosition = new Vector3(x + 16, H - FloorY, 0);
         }
 
-        void PaintDepartureWorker(int cel)
+        void SetDepartureCel(int cel)
         {
+            if (cel == workerCel) return;
+            workerCel = cel;
             liftWorker.Clear();
+            var boxY = BoxTop;
             if (cel == PassengerCel) liftWorker.Blit(departureIdle, 0, 0, 0);
-            else if (cel >= StandCels) WorkerSprite.PaintCel(liftWorker, departureWalk ?? departureIdle, cel - StandCels + 2, 0, 0, true);
+            else if (cel >= StandCels)
+            {
+                var walkFrame = cel - StandCels + 2;
+                WorkerSprite.PaintCel(liftWorker, departureWalk ?? departureIdle, walkFrame, 0, 0, true);
+                // 모음 칸에서 몸과 손이 한 도트 올라간다. 상자·짐도 같이 움직인다.
+                if (departureWalk != null) boxY += WorkerSprite.WalkBobAt(walkFrame);
+            }
             else if (departureEmote != null)
             {
                 liftWorker.Blit(departureIdle, 0, LowerBody, 0, HeadHeight);
@@ -151,7 +209,7 @@ namespace Jodal.PressLab
                     }
             }
             else liftWorker.Blit(departureIdle, 0, 0, 0);
-            liftWorker.Blit(luggage, 0, Luggage, 0, BoxTop);
+            liftWorker.Blit(luggage, 0, Luggage, 0, boxY);
             liftWorker.Apply();
         }
 
@@ -245,8 +303,8 @@ namespace Jodal.PressLab
 
         static void PaintLiftCabin(PixelLayer g)
         {
-            g.R(-EndingMargin, -1, EndingWidth, H + 2, C(0xaeb3b8));
-            g.R(-EndingMargin, -1, EndingWidth, 33, C(0x5e6570));
+            g.R(-EndingMargin, 0, EndingWidth, H, C(0xaeb3b8));
+            g.R(-EndingMargin, -CabinPadding, EndingWidth, 32 + CabinPadding, C(0x5e6570));
             g.R(-EndingMargin, 31, EndingWidth, 3, C(0x3a3f4a));
             g.R(16, 34, 288, 98, C(0xaeb3b8));
             g.R(16, 44, 288, 15, C(0xc1c5c3));
@@ -271,9 +329,10 @@ namespace Jodal.PressLab
             g.R(-EndingMargin, 128, EndingWidth, 6, C(0x5e6570));
             g.R(-EndingMargin, 129, EndingWidth, 1, C(0xcfd1cf));
             PaintEndingFloor(g, C(0x7d8791), C(0x727b85));
+            g.R(-EndingMargin, H, EndingWidth, CabinPadding, C(0x727b85));
             g.R(-EndingMargin, 135, EndingWidth, 1, C(0xcfd1cf));
             PaintCabinFixtures(g);
-            g.R(-EndingMargin, -1, EndingWidth, H + 2, C(0x1c1f27, 32f / 255f));
+            g.R(-EndingMargin, -CabinPadding, EndingWidth, H + 2 * CabinPadding, C(0x1c1f27, 32f / 255f));
         }
 
         static void PaintCabinFixtures(PixelLayer g)

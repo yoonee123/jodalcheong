@@ -406,13 +406,7 @@ namespace Jodal.PressLab
                 g.R(232, 89, 6, 1, C(0xfbe58a));
             }
             if (rank >= 3) PaintBriefcase(g);
-            if (rank == 4)
-            {
-                Frame(g, 230, 71, 8, 10, C(0xf7f6f1), C(0x94603c));
-                g.R(232, 73, 4, 1, C(0x5e6570));
-                g.R(232, 76, 4, 1, C(0xaeb3b8));
-                Frame(g, 271, 101, 14, 3, C(0xf5cf63), C(0x5b3a2c));
-            }
+            if (rank == 4) Frame(g, 271, 101, 14, 3, C(0xf5cf63), C(0x5b3a2c));
             var chair = rank >= 3 ? C(0x3a3f4a) : C(0x5e6570);
             var chairX = rank >= 3 ? 250 : 252;
             var chairWidth = rank >= 3 ? 21 : 16;
