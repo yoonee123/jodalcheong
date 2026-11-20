@@ -7,7 +7,7 @@
 <!--
   P01 팩스 용지 시안 · 2026-11-20
   찍기: ?shot=P01&state=tabs | tabs-locked | urgent | taken | owned
-  색 시안: &paper=blue | thermal | rust. SVG 찍기 상태는 paper-blue | paper-thermal | paper-rust.
+  용지 시안: &paper=roll | form. SVG 찍기 상태: paper-roll | paper-form.
   열린 장 · 잠긴 장은 open · locked로도 찍을 수 있다.
   이전 넘김 방식의 찍기 주소(swipe, cut, flip, stack, grid)도 유지한다.
   1920×1080. 방은 320×180 기준, 좌우 여유는 게임의 420×200 배경을 쓴다.
@@ -334,60 +334,21 @@
     --fax-ink: #66695b;
     --fax-line: #a4a193;
     --fax-band: #e8e7df;
-    --fax-band-text: var(--paper-ink);
-    --fax-urgent: #922d22;
     --fax-panel: #ebe9e0;
     --fax-tab: #d7d8ce;
     --fax-tab-locked: #c8cac2;
     --fax-close: #efede3;
     isolation: isolate; padding: 0; border: 0; background: none; box-shadow: none;
   }
-  [data-paper="blue"] .box.fax-sheet {
-    --paper: #f1f7f6;
-    --paper-ink: #172f3c;
-    --paper-muted: #465c67;
-    --rule: #a7c3cc;
-    --fax-paper-edge: #a4c2cb;
-    --fax-shade: #d6e9ea;
-    --fax-ink: #184858;
-    --fax-line: #658e9d;
-    --fax-band: #badce5;
-    --fax-panel: #dfedf0;
-    --fax-tab: #b8cfd7;
-    --fax-tab-locked: #b2bec6;
-    --fax-close: #d8e9ed;
-  }
-  [data-paper="thermal"] .box.fax-sheet {
-    --paper: #fff5db;
-    --paper-ink: #382614;
-    --paper-muted: #62513a;
-    --rule: #d8b978;
-    --fax-paper-edge: #d9bb7c;
-    --fax-shade: #efdcac;
-    --fax-ink: #70451e;
-    --fax-line: #a9793d;
-    --fax-band: #f4ce79;
-    --fax-panel: #f9e6b5;
-    --fax-tab: #e7ce95;
-    --fax-tab-locked: #d4cab7;
-    --fax-close: #faebc4;
-  }
-  [data-paper="rust"] .box.fax-sheet {
-    --paper: #faf0e6;
-    --paper-ink: #351e18;
-    --paper-muted: #614d45;
-    --rule: #d8b2a2;
-    --fax-paper-edge: #d4a491;
-    --fax-shade: #eed6c8;
-    --fax-ink: #8b3827;
-    --fax-line: #ae6552;
-    --fax-band: #a5442f;
-    --fax-band-text: #fff4e6;
-    --fax-urgent: #fff0ca;
-    --fax-panel: #f3dfd4;
-    --fax-tab: #e7c2af;
-    --fax-tab-locked: #cbbfba;
-    --fax-close: #f5e1d5;
+  .box.fax-roll, .box.fax-form {
+    --paper-ink: #1f262c;
+    --paper-muted: #5d6872;
+    --rule: #cfd1cf;
+    --fax-ink: #1f262c;
+    --fax-paper-edge: #d3d4ce;
+    --fax-shade: #e8e7e0;
+    --fax-tab: #d9dcdb;
+    --fax-tab-locked: #c1c6c7;
   }
   .fax-sheet .paper {
     position: relative; z-index: 1; gap: 14px; padding: 24px 34px 24px;
@@ -423,11 +384,12 @@
   }
   .fax-sheet .meta { min-height: 48px; }
   .fax-sheet .scroll { margin: 0; padding: 0; gap: 12px; scrollbar-color: var(--fax-line) var(--paper); }
+  .fax-section { display: grid; gap: 12px; }
   .fax-sheet .secbar {
-    margin: 0; padding: 9px 12px; color: var(--fax-band-text);
+    margin: 0; padding: 9px 12px; color: var(--paper-ink);
     background: var(--fax-band); border-block: 2px solid var(--fax-line);
   }
-  .fax-sheet .urgent-note { color: var(--fax-urgent); }
+  .fax-sheet .urgent-note { color: #922d22; }
   .fax-sheet .cells { border: 2px solid var(--fax-line); }
   .fax-sheet .cells div { padding: 8px 15px 9px; }
   .fax-sheet .cells div:nth-child(even) { border-left: 2px solid var(--rule); }
@@ -476,16 +438,72 @@
     position: absolute; right: 8px; top: -6px; transform: rotate(-6deg);
     padding: 0 7px 2px; border: 3px solid #a83c2f; color: #a83c2f; background: #f5e8dc;
   }
-  /* 색과 인쇄 흔적을 함께 비교한다. 칸 치수와 글자 역할은 같은 값을 쓴다. */
-  [data-paper="blue"] .fax-head {
-    box-shadow: inset 0 -4px 0 var(--paper), inset 0 -6px 0 var(--fax-line);
+  /* 감열 롤을 잘라 받은 종이. 안쪽 칸을 얇은 인쇄선으로 구분하고 아랫단은 말려 올라온다. */
+  .box.fax-roll { width: 744px; --fax-line: #969b98; --fax-close: #f7f6f1; }
+  .fax-roll .paper { padding: 22px 36px 30px; gap: 10px; overflow: visible; }
+  .fax-roll .fax-back { inset: 20px 0 8px; }
+  .fax-roll .fax-back.farthest { transform: translate(-10px, 5px); }
+  .fax-roll .fax-back.nearest { transform: translate(8px, 12px); }
+  .fax-roll .fax-edge.top {
+    height: 6px;
+    background: repeating-linear-gradient(90deg, #777c77 0 7px, var(--fax-shade) 7px 21px, var(--paper) 21px 29px);
   }
-  [data-paper="thermal"] .fax-edge {
-    background: repeating-linear-gradient(90deg, var(--edge-print) 0 6px, var(--fax-shade) 6px 16px, var(--paper) 16px 22px);
+  .fax-roll .fax-edge.bottom {
+    height: 20px; left: 4px; right: 4px; bottom: -8px;
+    border-inline: 4px solid #b1b2a8;
+    border-bottom: 2px solid #858780;
+    box-shadow: 4px 6px 0 #16171055;
+    background: linear-gradient(180deg, #deded6 0 4px, #adada2 4px 7px, #e2e1d7 7px 10px, #f7f6f1 10px 16px, #cecec2 16px 100%);
   }
-  [data-paper="thermal"] .fax-sheet .paper { border-inline-style: dashed; }
-  [data-paper="rust"] .fax-head { border-bottom-width: 4px; }
-  [data-paper="rust"] .fax-mark { padding: 2px 7px; border: 2px solid var(--fax-ink); }
+  .fax-roll .meta { min-height: 42px; padding-bottom: 4px; border-bottom: 2px dashed var(--fax-line); }
+  .fax-roll .fax-head { padding: 8px 0 12px; border-bottom-width: 4px; }
+  .fax-roll .fax-section { gap: 0; }
+  .fax-roll .secbar { padding: 6px 0; border: 0; background: transparent; }
+  .fax-roll .cells { border-inline: 0; border-color: var(--fax-line); }
+  .fax-roll .cells div { padding-inline: 10px; }
+  .fax-roll .cells div:nth-child(even) { border-left-style: dotted; }
+  .fax-roll .keybox {
+    min-height: 68px; padding: 6px 10px; border: 0; border-block: 2px solid var(--fax-ink);
+  }
+  .fax-roll .labbox {
+    margin-top: 12px; border-inline: 0; border-top: 0; background: transparent;
+  }
+  .fax-roll .labbox > div:not(.bids) { padding: 4px 10px 12px; }
+  .fax-roll .labbox > .bids, .fax-roll .lock-note { padding-inline: 10px; }
+  .fax-roll .foot { padding-top: 16px; }
+  .fax-roll .tabs { top: 116px; }
+
+  /* 낱장 급지 팩스. 수신 띠와 백상지 테두리, 게임의 서류 상자와 같은 네모 칸. */
+  .box.fax-form { width: 792px; --fax-line: #1f262c; --fax-band: #e6e4dc; }
+  .fax-form .paper {
+    border: 4px solid var(--paper-ink); padding: 22px 28px 26px;
+    background: var(--paper); box-shadow: 8px 10px 0 #1c1f275c;
+  }
+  .fax-form .fax-back.farthest { transform: translate(-14px, 14px); background: #cfd1cf; }
+  .fax-form .fax-back.nearest { transform: translate(12px, 8px); background: #e6e4dc; }
+  .fax-form .fax-edge { display: none; }
+  .fax-form .meta {
+    min-height: 52px; padding: 6px 12px; border: 2px solid var(--fax-line); background: #e6e4dc;
+  }
+  .fax-form .fax-mark { padding: 2px 8px; border: 0; background: var(--panel); color: var(--panel-ink); }
+  .fax-form .pager { gap: 6px; }
+  .fax-form .fax-head { padding: 2px 0 4px; border-bottom: 0; }
+  .fax-form .fax-section { gap: 0; border: 4px solid var(--fax-line); }
+  .fax-form .secbar { padding: 6px 12px; border: 0; border-bottom: 2px solid var(--fax-line); }
+  .fax-form .cells, .fax-form .keybox { border: 0; }
+  .fax-form .keybox { min-height: 78px; }
+  .fax-form .labbox {
+    border: 0; border-top: 4px solid var(--line); background: var(--panel); color: var(--panel-ink);
+  }
+  .fax-form .labbox dt, .fax-form .bid-title, .fax-form .bid-hint { color: #a3adb9; }
+  .fax-form .labbox > .fee, .fax-form .labbox > .bids, .fax-form .lock-note { border-color: #454b57; }
+  .fax-form .fee .amt, .fax-form .lock-note .gear { color: var(--accent); }
+  .fax-form .labbox.is-locked .lab-cell { background: #272c36; }
+  .fax-form .lock-note { color: var(--panel-ink); }
+  .fax-form .foot { border-top-style: solid; }
+  .fax-form .sheet-btn:not(.take) { background: var(--panel); color: var(--panel-ink); }
+  .fax-form .sheet-btn:not(.take):hover { background: var(--panel-2); }
+  .fax-form .tabs { top: 106px; }
 
   /* ---------- 시안 보기 도구 (게임 UI 가 아니다 — 1920 틀 밖의 작은 도구라 역할 표를 쓰지 않는다. 찍기 모드에서는 숨긴다) ---------- */
   .tool {
@@ -577,7 +595,7 @@ const $ = (s) => document.querySelector(s);
 const QS = new URLSearchParams(location.search);
 const SHOT = (QS.get('shot') || '').toLowerCase() || null;
 const SHOT_STATE = (QS.get('state') || '').toLowerCase() || null;
-const PAPERS = { blue: '청색 인쇄', thermal: '호박색 감열지', rust: '주홍 수신 도장', original: '기존 톤' };
+const PAPERS = { roll: '롤 감열지', form: '낱장 수신 양식', original: '흰 종이 초안' };
 if (SHOT) document.documentElement.dataset.shot = SHOT;
 
 /* ---------- Pixel canvas: 320x180 buffer scaled by whole pixels (same helpers as the artifact and PixelLayer.cs) ---------- */
@@ -688,7 +706,7 @@ const TAB_SHIFT = -130;    // D: 문서+탭을 한 덩어리로 가운데에 —
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
 const P = { state: 'open', b: 'd1', cur: 0, taken: false, closed: false, drag: 0, mode: 'tabs', view: 'detail',
-  paper: SHOT ? 'original' : 'blue', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+  paper: SHOT ? 'original' : 'roll', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
 const bundle = () => BUNDLES[P.b];
 const nPages = () => bundle().pages.length;
 const page = (i) => bundle().pages[i];
@@ -740,20 +758,21 @@ function buildSheet(i) {
   const B = bundle(), I = pageItem(i), L = LABS[I.lab], locked = isLocked(i), taken = P.taken;
   const [, doc, , low, few, urgent] = page(i);
   const fax = P.mode === 'tabs' || taken;
-  const box = el('article', fax ? 'box fax-sheet' : 'box');
+  const printedLayout = fax && P.paper !== 'original';
+  const box = el('article', fax ? `box fax-sheet fax-${P.paper}` : 'box');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', taken ? '구매요청서' : `구매요청서 ${i + 1}/${B.pages.length}`);
   const paper = el('div', 'paper');
+  const head = fax ? el('header', 'fax-head') : null;
   if (fax) {
     if (!taken) box.append(el('i', 'fax-back farthest'), el('i', 'fax-back nearest'));
-    const head = el('header', 'fax-head');
     head.append(vc('h1', 't-heading', '구매요청서'), vc('span', 'fax-day-count t-body', `금일 ${B.n}/${B.of}건`));
-    paper.append(el('i', 'fax-edge top'), head, el('i', 'fax-edge bottom'));
+    paper.append(el('i', 'fax-edge top'), el('i', 'fax-edge bottom'));
   } else {
     box.append(vc('span', 'plaque t-heading', '구매요청서'));
   }
 
-  // 팩스 용지의 제목 줄은 P02와 같은 건수 표기. 다음 줄에 수신 표시와 문서 번호를 둔다.
+  // 새 용지는 맨 위에 받은 팩스의 인쇄 정보를 찍고 그 아래에 제목 줄을 둔다.
   const meta = el('div', 'meta');
   const documentNumber = el('span', 'docno t-code', `No. QA-2026-${doc}`);
   if (fax) {
@@ -816,7 +835,16 @@ function buildSheet(i) {
   }
   const reqHeading = vc('div', 'secbar t-label', '요청 내용');
   if (urgent) reqHeading.append(vc('span', 'urgent-note t-caption', '긴급 — 시험하면 −3 · 넘긴 불량은 사고 ×2'));
-  scroll.append(reqHeading, cells, vc('div', 'secbar t-label', '합격기준'), key, lab);
+  const criterionHeading = vc('div', 'secbar t-label', '합격기준');
+  if (printedLayout) {
+    const requestForm = el('section', 'fax-section');
+    const testForm = el('section', 'fax-section');
+    requestForm.append(reqHeading, cells);
+    testForm.append(criterionHeading, key, lab);
+    scroll.append(requestForm, testForm);
+  } else {
+    scroll.append(reqHeading, cells, criterionHeading, key, lab);
+  }
 
   // 아래: 고르는 동안 맡기 · 닫기(E 는 세 장 보기) / 맡은 뒤 닫기
   const foot = el('div', 'foot');
@@ -837,7 +865,10 @@ function buildSheet(i) {
     row.append(take, closeBtn());
     foot.append(row);
   }
-  paper.append(meta, scroll, foot);
+  if (printedLayout) paper.append(meta, head);
+  else if (fax) paper.append(head, meta);
+  else paper.append(meta);
+  paper.append(scroll, foot);
   box.append(paper);
 
   // C 서류 더미: 뒤에 있을 때만 보이는 가장자리 띠 · 자물쇠
@@ -1196,7 +1227,10 @@ function choosePaper(paper) {
   P.paper = paper;
   document.documentElement.dataset.paper = paper;
   if (P.mode !== 'tabs' && !P.taken) setMode('tabs');
-  else refreshTool();
+  else {
+    build();
+    refreshTool();
+  }
 }
 function refreshTool() {
   const group = (label, opts, isOn, pick, keys) => {
