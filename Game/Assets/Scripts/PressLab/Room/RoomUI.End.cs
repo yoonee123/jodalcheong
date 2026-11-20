@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Jodal.PressLab.Room
 {
     // S05 인사위원회 · S06 엔딩 (Screens S05·S06). 문서는 가운데에 있고 그 뒤의 엘리베이터·사무실은 Day2D가 그린다.
-    // S05 는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 끝. · 위원장 직인), S06 은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
+    // S05는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 위원장 직인), S06은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
     // S05의 객실 페이드가 끝나면 다시 하기 버튼이 강조색이 된다 (T-075).
     // 다시 하기는 타이틀(S01)로 간다 (T-028).
     public sealed partial class RoomUI
@@ -16,7 +16,7 @@ namespace Jodal.PressLab.Room
         static readonly Color ThFill = UiKit.Mix(UiKit.PaperInk, 0.07f, UiKit.Ledger.Paper);
 
         Doc committee, ending;
-        Text comNo, comTo, comWhen, comWhy, comWhySmall, endRank, endNext, comRetry;
+        Text comNo, comTo, comWhen, comWhy, comAccidentDetail, endRank, endNext, comRetry;
         Image comRetryImg;
         Text[] comRecord, endRecord;
         RectTransform endLadder;
@@ -41,24 +41,26 @@ namespace Jodal.PressLab.Room
             Gap(title, 5);
             UiKit.Line(title, UiKit.PaperInk, 3);
 
-            var body = Block(d.Content, bottom: 4, spacing: 5);
+            var body = Block(d.Content, bottom: 4, spacing: 12);
             var meta = UiKit.Node("Meta", body);
             UiKit.HStack(meta, 32);
             comTo = MetaPair(meta, "수신");
             comWhen = MetaPair(meta, "회부");
-            UiKit.Text(body, "1. 아래 사유로 인사위원회에 회부되어 다음과 같이 결정되었음을 알립니다.", TextRole.Body, UiKit.PaperInk);
+            UiKit.Text(body, "1. 인사위원회 결정 사항을 아래와 같이 알립니다.", TextRole.Body, UiKit.PaperInk);
 
             // 사유 · 결과 표 (시안 .notice-box: 4px 칸 선, 머리 칸은 옅게 깐 바탕)
             var table = UiKit.Plate("Table", body, UiKit.Ledger.Paper, 4, 0);
             UiKit.VStack(table, 0, new RectOffset(4, 4, 4, 4));
             var why = TableRow(table, "사유");
             comWhy = UiKit.Text(why, "", TextRole.BodyStrong, UiKit.PaperInk);
-            comWhySmall = UiKit.Text(why, "", TextRole.Caption, UiKit.PaperMuted);
+            comAccidentDetail = UiKit.Text(why, "", TextRole.Caption, UiKit.PaperMuted);
             UiKit.Line(table, UiKit.PaperInk, 4);
             UiKit.Text(TableRow(table, "결과"), "권고사직", TextRole.Heading, UiKit.Fail);      // 판정 낱말 (시안 .dismiss)
 
-            UiKit.Text(body, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
-            comRecord = Cells(body, RecordKeys, true);
+            var records = UiKit.Node("Records", body);
+            UiKit.VStack(records, 8);
+            UiKit.Text(records, "2. 근무 기록", TextRole.Body, UiKit.PaperInk);
+            comRecord = Cells(records, RecordKeys, true);
             foreach (var value in comRecord)
             {
                 var cell = value.rectTransform.parent.GetComponent<VerticalLayoutGroup>();
@@ -67,9 +69,7 @@ namespace Jodal.PressLab.Room
             }
 
             var end = UiKit.Node("End", body);
-            UiKit.HStack(end, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleLeft);
-            UiKit.Text(end, "끝.", TextRole.Body, UiKit.PaperInk);
-            UiKit.Spacer(end);
+            UiKit.HStack(end, 18, new RectOffset(0, 6, 2, 2), TextAnchor.MiddleRight);
             UiKit.Text(end, "인사위원회 위원장", TextRole.Label, UiKit.PaperInk);       // 시안 .sign (제목 글꼴)
             Seal(end);
 
@@ -138,9 +138,9 @@ namespace Jodal.PressLab.Room
             if (c.Audits > 0) why.Add($"감사 지적 {c.Audits}건");
             if (c.Accidents > 0) why.Add($"납품 뒤 사고 {c.Accidents}건");
             comWhy.text = string.Join(" · ", why);
-            comWhySmall.text = c.Audits > 0 && c.Accidents == 0 ? $"함정 업체를 {Times(c.Audits)} 골랐어요"
-                : c.Accidents > 0 && c.Audits == 0 ? $"시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "";
-            comWhySmall.gameObject.SetActive(comWhySmall.text.Length > 0);
+            var showAccidentDetail = c.Accidents > 0 && c.Audits == 0;
+            comAccidentDetail.text = showAccidentDetail ? $"시험 없이 승인한 불량이 {Times(c.Accidents)} 드러났어요" : "";
+            comAccidentDetail.gameObject.SetActive(showAccidentDetail);
             Record(comRecord, c);
             SetCommitteeReady(false);
             OpenDay(committee, true, true);
