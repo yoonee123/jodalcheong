@@ -61,6 +61,11 @@ P01_pick-stack,P01_request-pick.html,P01,stack,,P01 구매요청서 고르기,�
 P01_pick-tabs,P01_request-pick.html,P01,tabs,,P01 구매요청서 고르기,넘김 D 색인 탭 (1/3)
 P01_pick-tabs-locked,P01_request-pick.html,P01,tabs-locked,,P01 구매요청서 고르기,넘김 D 색인 탭 (2/3 잠긴 장)
 P01_pick-grid,P01_request-pick.html,P01,grid,,P01 구매요청서 고르기,넘김 E 세 장 한눈에 (요약 카드)
+P01_fax-tabs,P01_request-pick.html,P01,tabs,,P01 구매요청서 팩스 용지,보도블록 · 색인 탭
+P01_fax-locked,P01_request-pick.html,P01,tabs-locked,,P01 구매요청서 팩스 용지,안전모 · 낙하 시험대 잠김
+P01_fax-urgent,P01_request-pick.html,P01,urgent,,P01 구매요청서 팩스 용지,긴급 레미콘 · 색인 탭 도장
+P01_fax-taken,P01_request-pick.html,P01,taken,,P01 구매요청서 팩스 용지,맡은 뒤 한 장
+P01_fax-owned,P01_request-pick.html,P01,owned,,P01 구매요청서 팩스 용지,방화복 · 내열 토치 구입 뒤
 P02_clipboard-a_open,P02_clipboard-vertical.html,a,open,,P02 업체 선정서 (세로 클립보드 초안),A 표를 좁게 · 업체 고르기 전
 P02_clipboard-b_open,P02_clipboard-vertical.html,b,open,,P02 업체 선정서 (세로 클립보드 B — 11/05 결정),B 업체마다 한 장 · 업체 고르기 전
 P02_clipboard-b_picked,P02_clipboard-vertical.html,b,picked,,P02 업체 선정서 (세로 클립보드 B — 11/05 결정),B 업체마다 한 장 · 업체 고른 뒤 (AI 표시 하나)
