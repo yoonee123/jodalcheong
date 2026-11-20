@@ -585,6 +585,10 @@ namespace Jodal.PressLab.Room
 
             // 종이: 파일 안 위 78 · 옆 18 · 아래 18, 테 4
             var paper = UiKit.Plate("Paper", box, UiKit.Ledger.Paper, line, 0);
+            // 속지를 별도로 채워 프레임 테두리의 픽셀 색을 유지한다.
+            var paperFill = UiKit.Box("Paper Fill", paper, UiKit.Hex(0xf6f1e5));
+            Fill(paperFill.rectTransform, line);
+            UiKit.Size(paperFill).ignoreLayout = true;
             var prt = d.Paper = UiKit.Stretch(paper.rectTransform);
             prt.offsetMin = new Vector2(UiKit.Ledger.PaperSide, UiKit.Ledger.PaperBottom);
             prt.offsetMax = new Vector2(-UiKit.Ledger.PaperSide, -UiKit.Ledger.PaperTop);
