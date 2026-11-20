@@ -56,3 +56,4 @@
 | 2026-11-20 | 개발 | Codex | 구매요청서 흰 팩스 용지 구조 시안 두 가지, 11/18 시안과 비교 캡처, 편집용 SVG | `Prototypes/screens/P01_request-pick.html`, `Docs/Reviews/2026-11-20_S2_Design_RequestPick.md` |
 | 2026-11-20 | 개발 | Codex | 낱장 수신 구매요청서 세 장의 왼쪽 아래 겹침 수정과 시안 캡처·SVG 갱신 | `Prototypes/screens/P01_request-pick.html`, `Prototypes/screens/svg/P01_fax-form.svg` |
 | 2026-11-20 | 개발 | Codex | 구매요청서 낱장 수신 확정본의 화살표 표시 제거, 상태 캡처·SVG 갱신 | `Prototypes/screens/P01_request-pick.html`, `Docs/Reviews/2026-11-20_S2_Design_RequestPick.md` |
+| 2026-11-20 | 개발 | Codex | 직급별 사무실과 권고사직 엘리베이터 HTML 시안을 Unity 도트 코드로 옮기고 화면 상태를 연결했다. 자동 플레이, 시안과 Unity 캡처 대조, 인사위원회 공문 여백 측정으로 검증했다. | `Docs/Reviews/2026-11-20_Integration_EndingScenes.md` |
