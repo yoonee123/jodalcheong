@@ -1,77 +1,15 @@
-<title>구매요청서 고르기 시안</title>
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>구매요청서 · 팩스 용지 시안</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <!--
-  P01 구매요청서 고르기 (3장 묶음에서 1장 맡기) — 디자인 시안 (임시 그림, 2026-11-03)
-  요청서: Docs/Design/Briefs/2026-11-03_RequestPick.md · 규칙: Docs/Design/GameDesign.md 3.11 · 화면: Docs/Design/Screens.md P01 (11/03 결정 줄) · 글자: 7.1
-  가져다 쓴 것 (다시 그리지 않음): 사무실 배경·문·문패·팩스·책상·직원 R01_office.html (S01-P05-D0_title-tutorial.html 에 옮겨 둔 판 그대로)
-                                   · 문서 상자·제목 패·칸 띠·칸·합격기준 칸·아래 버튼 P01-P04_popups.html 4판 (자간만 뺀 S01-P05-D0 판)
-                                   · 글자 역할 블록·상하 가운데 보정(measureVc)·찍기 모드 S01-P05-D0_title-tutorial.html · 큰 노란 버튼 = S01 시작·제어반 가압 버튼 꼴
-  새로 그린 것: 넘기기 ◀ ▶ (문서 양옆) · 몇째 장 표시(점 셋 + 1/3) · 사용할 실험실 칸(실험실 색 꼬리표, 잠김이면 자물쇠) · 예상 수수료 · "이 요청서 맡기" 버튼
-  디자이너 그림이 오면 그 그림이 우선한다. 노란 하이라이트(물건 빛남)는 쓰지 않는다 (10/30 사용자). 업체명·기관명 뒤 "(가상)" 은 쓰지 않는다 (11/03 사용자).
-
-  2판 (11/03 사용자 피드백 1회차 "화면은 괜찮은데 슬라이드 느낌이 별로다. 그냥 넘겨도 될 것 같다. 괜찮은 방식 여러 개"):
-  문서 화면은 그대로 두고 **넘기는 방식** 다섯을 만들었다 — 시안 보기 도구의 "넘김 방식"(숫자키 1~6)으로 바꿔 가며 직접 해 본다. 기본은 D.
-    A 바로 바꾸기  · 문서는 제자리, 종이만 바뀐다 (0.16초 두 계단 깜빡임 + 6px 내려앉음). ◀▶ · ←→ · 문서를 옆으로 튕기기(끌어도 문서는 안 움직인다)
-    B 위로 넘기기  · 클립보드처럼 맨 위 장이 위로 젖혀져 넘어가고 바로 아래 장이 드러난다. 앞 장으로 가면 위에서 다시 내려온다. 입력은 A 와 같다
-    C 서류 더미    · 세 장이 옆으로 56 · 아래로 24 씩 어긋나 쌓이고, 뒤 장의 오른쪽 가장자리에 실험실 색 띠(잠긴 장은 자물쇠)가 보인다.
-                     넘기면 맨 위 장이 오른쪽으로 빠졌다가 맨 뒤로 들어간다(한 바퀴 돈다). 뒤 장 가장자리를 눌러도 앞으로 온다
-    D 색인 탭      · 문서 오른쪽에 장마다 색인 탭(실험실 꼬리표 · 품목 · 예상 수수료, 잠긴 장은 자물쇠). 탭을 누르면 A 처럼 바로 바뀐다.
-                     ◀▶ 대신 탭이 넘기기를 맡는다(↑↓ · ←→ 보조). 문서와 탭을 한 덩어리로 가운데에 둔다
-    E 세 장 한눈에 · 팩스를 쓰면 세 장의 요약 카드(실험실 · 품목 · 수요기관 · 예상 수수료 · 잠김)가 나란히 뜨고, 카드를 눌러 펼친 장에서 맡는다.
-                     펼친 장의 "세 장 보기"(Esc)로 돌아간다. 고르는 데 한 번 더 누른다
-    1판 옆으로 밀기 (비교용) — 1판 그대로
-  1판 브레인 결정(Screens P01, 11/03)도 반영했다: 맡기·닫기 버튼 높이 84(1판 120) · 칩 글자 "수수료 1.5배"(1판 "1.5배") · 끝 장에서 멈춤(C 서류 더미만 한 바퀴 — 더미의 성질)
-
-  ── 상태 id (찍기 모드 ?shot=p01&state=<상태>, * 기본) ───────────────────────────────────────
-  open*   · 1일차 둘째 묶음 1/3 — 보도블록 · 폭신구청 공원녹지과 · 압착실 (열림) · 맡기 강조
-  locked  · 같은 묶음 2/3 — 안전모 · 단단시 안전총괄과 · 낙하실 (잠김: 자물쇠·흐림·"장비가 필요해요 — 상점에서 낙하 시험대", 맡기 흐림)
-  owned   · 3일차 둘째 묶음 3/3 — 방화복 · 후끈군 소방서 · 내열실 (내열 토치를 산 뒤 — 잠김 없음), 예상 수수료 1.5배
-  taken   · 1일차 둘째 묶음에서 1/3 을 맡은 뒤 — 그 한 장만 지금의 P01 처럼 (머리 "오늘 2/2건", 닫기). 넘기기·맡기 없음
-  swipe   · 1판 — 손가락으로 끌어 넘기는 중간 (터치 기기 — 1/3 이 왼쪽으로 밀려나고 2/3 이 오른쪽에서 들어온다, 45%)
-  (위 다섯은 찍기 모드에서 1판 "옆으로 밀기" 모습 — 1판 SVG 와 같은 꼴)
-  cut     · A 바로 바꾸기 — 1/3 (멈춘 모습은 1판과 같다. 다른 것은 바뀌는 순간뿐)
-  flip    · B 위로 넘기기 — 1/3 이 위로 젖혀지는 중간(42%), 아래에 2/3
-  stack   · C 서류 더미 — 1/3 이 맨 위, 뒤에 2/3(낙하, 자물쇠) · 3/3(압착)
-  tabs    · D 색인 탭 — 1/3 을 펼친 모습, 탭 셋
-  tabs-locked · D 색인 탭 — 2/3 (잠긴 장) 을 펼친 모습
-  grid    · E 세 장 한눈에 — 요약 카드 셋
-  찍기 모드는 1920×1080 1:1, 움직임을 멈춘다. swipe 는 터치 기기 모습(키 표시 숨김), 나머지는 키보드 기기 모습. 글꼴이 다 오면 <html data-ready="1">.
-
-  ── 크기 · 칸 (1080p 기준 px, 도트 1 = 6px. 1920×1080 틀 하나를 방과 같은 배율 = 정수배 ÷ 6 으로 키운다) ─────────
-  이름                     · 자리                          · 크기                · 메모
-  문서 상자 (넘기는 장)       · 가운데 (960, 540)              · 760 × 내용 높이       · 고르기 약 875 (잠긴 장 약 927), 맡은 뒤 약 875. 1024 를 넘지 않는다
-  넘기기 ◀ ▶ (1판 · A · B · C) · 상자 양옆 28 바깥, y 가운데 540   · 120 × 120           · x 432 · 1368 (C 는 더미를 피해 392 · 1424). 일시정지 버튼과 같은 꼴. 끝 장에서는 흐림(C 는 없음)
-                                                                                 화살표 6×9 도트(36×54). 아래 14 에 키 표시 [←] [→] (키보드 기기만)
-  넘김 거리 (1판)             · 장과 장 사이                    · 900                · 끄는 동안 옆 장이 900 옆에서 따라 들어온다. 120 넘게 끌면 넘어가고, 끝 장에서는 30% 만 따라간다
-  튕기기 (A · B · C · D)      · 문서 위                        · 80 넘게 옆으로        · 문서는 따라 움직이지 않고, 손을 떼면 넘어간다
-  더미 (C)                   · 맨 위 장 (−56, −24), 뒤 장 (0, 0) · (56, 24)            · 뒤 장은 72% 밝기. 오른쪽 가장자리 띠 22 × (높이 − 172), 실험실 색 · 3px 선, 잠긴 장은 띠 위에 자물쇠
-  색인 탭 (D)                 · 상자 오른쪽 바깥, 위에서 70       · 260 × 약 150, 사이 14 · 문서+탭을 가운데로 — 상자를 왼쪽으로 130. 고른 탭은 종이 색으로 상자 테두리를 덮고(6 더 길다), 나머지는 회색 종이
-                                                                                 탭 안: 실험실 꼬리표(Label) · 품목(BodyStrong) · 약 n원(Body·Number). 아래 키 표시 [↑] [↓]
-  요약 카드 (E)               · 위 270, 가운데                   · 500 × 약 400, 사이 36 · 갈색 틀 + 종이: 실험실 꼬리표 · n/3 · 품목(Heading) · 수요기관(Body) · 예상 수수료 · (잠김 한 줄) · "펼쳐 보기"
-                                                                                 머리: 제목 패 "구매요청서 3장" · 오늘 n/m건 칩 (위 150). 아래 닫기 260 × 84 (위 760)
-  머리                      · 종이 맨 위                      · 한 줄               · 문서 번호(Code) · 몇째 장(점 셋 16×16 + "1/3" Number) · 오늘 n/m건 칩(Label)
-  요청 내용 칸               · 칸 띠 아래                      · 2×2                · 수요기관 · 품명·규격 · 수량 · 예정가격 (지금 P01 그대로)
-  합격기준 칸                · 칸 띠 "합격기준" 아래            · 한 줄               · 합격기준만 (11/03 — 칸 띠에서 실험실을 뺐다). Heading
-  사용할 실험실 · 예상 수수료  · 합격기준 칸 아래 (칸 띠 없음)      · 어두운 칸 두 단       · 왼쪽 "사용할 실험실" + 실험실 색 꼬리표(문패와 같은 색·윗줄 밝은 색) / 오른쪽 "예상 수수료" + 약 n원
-                                                                                 (낙하·내열이면 실험실 색 "수수료 1.5배" 칩). 잠긴 장은 꼬리표가 회색 + 자물쇠, 칸 아래에 한 줄 "장비가 필요해요 — 상점에서 ○○"
-  아래 버튼                  · 종이 아래 고정                  · 높이 84             · 고르는 동안: 이 요청서 맡기(노랑 + 아래 줄무늬, [Enter]) · 닫기 260 ([Esc]) — E 는 닫기 자리에 "세 장 보기".
-                                                                                 잠긴 장의 맡기는 흐리게 "맡을 수 없어요" — 누르면 문서가 살짝 흔들린다. 맡은 뒤: 닫기 하나
-  오른쪽 위 일차 · 일시정지   · 여백 24                        · 120 / 120 × 120     · 펼침 창 위에 남는다
-
-  ── 새로 만든 색 ──────────────────────────────────────────────────────────────────────────────
-  없음. 실험실 색(압착 #d99f0c · 낙하 #3fa39a · 내열 #d8662f, 밝은 줄 #f2c25a · #6cc7bd · #f08a50)과 잠긴 문패 회색(#3a4250 · #4b5567),
-  자물쇠 빨강(#e24b4a · #f09595)은 사무실 문·문패 그림의 색 그대로다. 나머지는 앞 시안의 CSS 변수.
-
-  ── 값 (모두 예시) ─────────────────────────────────────────────────────────────────────────────
-  묶음 구성은 GameDesign 3.11 초기안 표(1일차 둘째: 압착 2 + 낙하 1 · 3일차 둘째: 압착 1 + 낙하 1 + 내열 1), 품목·수요기관은 5.2 (11/03 가상 지역명),
-  예정가격·수량은 지금 게임 값. 예상 수수료 = 예정가격 × 요율 (압착 0.5% · 낙하·내열 0.75%, 게임 값 — 화면에 요율은 쓰지 않는다).
-  합격기준 글은 한 줄에 드는 줄인 꼴 — 안전모 "100 cm 낙하에 깨짐·금 없음", 방화복 "5초 가열에 타지·녹지 않음" (11/03 브레인 결정 ④)
-
-  ── 글자 (Screens 7.1) ─────────────────────────────────────────────────────────────────────────
-  글자의 글꼴·크기·굵기·줄 간격은 역할 클래스 열세 개(.t-hero … .t-code, .t-tag · .t-dialog 포함)로만 정한다. 자간 없음. 줄 바꿈은 띄어쓰기에서만(word-break: keep-all).
-  가운데 맞춤 글자(버튼·제목 패·칸 띠·칩·꼬리표·키)는 .vc 로 글자 모양의 위아래 가운데를 칸 가운데에 맞춘다 — 역할마다 실제 글꼴을 재서 한 곳(measureVc)에서 보정한다.
-  숫자 역할(.t-number·.t-code)에는 숫자·기호·단위만 둔다 — "약" 은 Body, "원·개" 같은 붙는 한 글자는 둔다.
-  글꼴: 제목 = 티몬 몬소리체(저장소 Game/Assets/Art/Fonts/font_tmonmonsori.otf, 없으면 Do Hyeon — 게시본은 Do Hyeon) · 본문 = IBM Plex Sans KR 400·700 · 숫자 = DotGothic16
+  P01 팩스 용지 시안 · 2026-11-20
+  찍기: ?shot=P01&state=tabs | tabs-locked | urgent | taken | owned
+  열린 장 · 잠긴 장은 open · locked로도 찍을 수 있다.
+  이전 넘김 방식의 찍기 주소(swipe, cut, flip, stack, grid)도 유지한다.
+  1920×1080. 방은 320×180 기준, 좌우 여유는 게임의 420×200 배경을 쓴다.
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,6 +18,12 @@
   /* Layout: the dimmed 320x180 office drawn by whole-pixel scaling behind one 1920x1080 UI frame; three request sheets sit in per-page layers that each paging mode places differently (slide track, same spot, stacked pile, index tabs, or an overview of three summary cards); day chip and pause kept above; dashed design-sheet tool at the bottom outside the frame */
   /* 제목 글꼴: 저장소의 티몬 몬소리체를 상대 경로로 먼저 쓴다. 게시본에는 이 파일을 올리지 않는다(라이선스) → 그때는 Do Hyeon */
   @font-face { font-family: "TmonMonsori"; src: url("../../Game/Assets/Art/Fonts/font_tmonmonsori.otf") format("opentype"); font-display: swap; }
+  @font-face { font-family: "IBM Plex Sans KR"; src: url("../../Game/Assets/Fonts/font_ibmplexsanskr_regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+  @font-face { font-family: "IBM Plex Sans KR"; src: url("../../Game/Assets/Fonts/font_ibmplexsanskr_bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+  @font-face {
+    font-family: DotGothic16; src: url("../../Game/Assets/Fonts/font_dotgothic16.ttf") format("truetype"); font-display: swap;
+    unicode-range: U+0020-007E, U+00B0, U+00B2-00B3, U+00D7, U+2190-2193, U+2212, U+33A1, U+33A5;
+  }
   :root {
     --bg: #141821;
     --panel: #1b1f28;
@@ -104,7 +48,7 @@
     --gold: #d4a72c;
     --font-display: "TmonMonsori", "Do Hyeon", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
     --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-    --font-data: "DotGothic16", "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", ui-monospace, monospace;   /* 숫자 글꼴에 없는 한글은 본문 글꼴로 */
+    --font-data: DotGothic16, var(--font-body);
     color-scheme: dark;
   }
   [hidden] { display: none !important; }
@@ -114,6 +58,7 @@
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button { touch-action: manipulation; }
   button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- 글자 역할 (정본: Docs/Design/Screens.md 7.1) ----------
@@ -148,8 +93,11 @@
 
   /* ---------- 사무실 (R01 그대로): 문패 글자 · 어둡게 덮기 · 오른쪽 위 일차·일시정지 ---------- */
   .plate { transform: translate(-50%, -50%); color: var(--ink); white-space: nowrap; }
-  .plate.is-locked { color: var(--muted); }
-  .dim { inset: -6000px; z-index: 4; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+  .dim { inset: -6000px; z-index: 4; background: #14182182; }
+  .room-source {
+    z-index: 5; pointer-events: auto; padding: 0; background: transparent; cursor: pointer;
+    border: 4px solid var(--accent); box-shadow: 0 0 0 4px #1f262cb0;
+  }
   .hud { right: 24px; top: 24px; z-index: 9; display: flex; gap: 16px; align-items: stretch; }
   .day {
     display: grid; place-items: center; height: 120px; box-sizing: border-box; padding: 0 30px;
@@ -196,11 +144,11 @@
     background: var(--plaque); color: var(--ink); border: 5px solid var(--line); box-shadow: inset 0 4px 0 var(--plaque-hi), inset 0 -4px 0 var(--box-edge), 0 6px 0 var(--line);
   }
   .paper {
-    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden;
+    flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 14px; overflow: hidden; touch-action: pan-y;
     padding: 20px 24px 22px; background: var(--paper); color: var(--paper-ink); border: 4px solid var(--line);
   }
   .scroll {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px;
+    flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 12px;
     margin: 0 -24px; padding: 2px 24px 6px; scrollbar-width: auto; scrollbar-color: var(--box-edge) color-mix(in srgb, var(--rule) 55%, var(--paper));
   }
   .scroll > * { flex: none; }
@@ -245,6 +193,7 @@
   .labbox > div + div { border-left: 4px dotted var(--panel-2); }
   .labbox dt { color: var(--muted); }
   .labbox dd { margin: 0; display: flex; align-items: center; gap: 12px; min-width: 0; white-space: nowrap; }
+  .lab-pair { display: grid; gap: 6px; margin: 0; }
   /* 실험실 꼬리표: 사무실 문패와 같은 색 (실험실 색 · 윗줄 밝은 색 · 검은 테두리) */
   .lab-plate {
     --c: #d99f0c; --hi: #f2c25a;
@@ -254,7 +203,6 @@
   .lab-plate.is-locked { --c: #3a4250; --hi: #4b5567; color: var(--muted); }
   .lab-plate svg { flex: none; display: block; }
   .fee .amt { color: var(--accent); }
-  .mult { padding: 2px 10px; white-space: nowrap; background: var(--c, var(--accent)); color: var(--ink); border: 3px solid var(--line); }
   .lock-note {
     grid-column: 1 / -1; margin: 0; padding: 9px 18px 11px; display: flex; align-items: center; gap: 12px;
     border-top: 4px dotted var(--panel-2); color: var(--panel-ink);
@@ -262,6 +210,16 @@
   .lock-note .gear { color: var(--accent); }
   /* 잠김: 실험실 단은 흐리게 */
   .labbox.is-locked .lab-cell { background: color-mix(in srgb, var(--panel-2) 70%, var(--panel)); }
+  .labbox > .bids {
+    grid-column: 1 / -1; border-left: 0; border-top: 4px dotted var(--panel-2);
+    gap: 4px; padding-block: 10px 12px;
+  }
+  .bid-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 20px; }
+  .bid-line > span { white-space: nowrap; }
+  .bid-title, .bid-hint { color: var(--muted); }
+  .bid-hint { margin: 0; }
+  .tab .bid-low { display: flex; align-items: baseline; gap: 6px; }
+  .urgent-note { color: #fff1d6; }
 
   /* ---------- 아래 버튼 줄 — 이 요청서 맡기 (S01 시작·가압 버튼과 같은 노랑 + 아래 줄무늬) · 닫기 (높이 84 — 11/03 브레인 결정 ①) ---------- */
   .foot-row { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; }
@@ -364,11 +322,99 @@
   /* 터치 기기 (도구의 "입력 표시: 터치" 또는 hover 없는 기기): 키 표시를 숨긴다 (0일차 시안과 같은 꼴) */
   html[data-input="touch"] .key { display: none; }
 
-  /* ---------- 토스트 (버튼을 누르면 어떻게 되는지 잠깐 알린다 — 시안 전용) ---------- */
-  .toast {
-    left: 50%; top: 40px; transform: translateX(-50%); z-index: 10; pointer-events: none;
-    background: var(--accent); color: var(--accent-ink); border: 4px solid var(--line); box-shadow: 6px 6px 0 var(--line);
-    padding: 13px 36px; white-space: nowrap;
+  /* 확정 색인 탭과 맡은 장. 장부 안 8의 종이색에서 시작해 팩스 인쇄 농담을 얹는다. */
+  .box.fax-sheet {
+    --paper: #f7f6f1;
+    --paper-ink: #262923;
+    --paper-muted: #5e6159;
+    --rule: #cecdc1;
+    --fax-paper-edge: #d8d5c8;
+    isolation: isolate; padding: 0; border: 0; background: none; box-shadow: none;
+  }
+  .fax-sheet .paper {
+    position: relative; z-index: 1; gap: 14px; padding: 24px 34px 24px;
+    border: 0; border-inline: 4px solid var(--fax-paper-edge);
+    box-shadow: 6px 8px 0 #1617104a;
+    background:
+      repeating-linear-gradient(0deg, #72694b06 0 1px, transparent 1px 6px),
+      linear-gradient(90deg, #ece9de 0, var(--paper) 40px, var(--paper) calc(100% - 36px), #edeade 100%);
+  }
+  .fax-edge {
+    position: absolute; z-index: 2; left: 0; right: 0; height: 4px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, #a4a090 0 12px, #e7e3d6 12px 29px, #a4a090 29px 34px, #e7e3d6 34px 50px);
+  }
+  .fax-edge.top { top: 0; }
+  .fax-edge.bottom { bottom: 0; height: 6px; }
+  .fax-back {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    border: 3px solid #999788; background: #d1cfc2; box-shadow: 4px 6px 0 #16171044;
+  }
+  .fax-back.farthest { transform: translate(-12px, 16px); background: #bcbcae; }
+  .fax-back.nearest { transform: translate(10px, 8px); background: #e1ded2; }
+  .fax-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 22px; padding: 6px 0 14px; border-bottom: 2px solid #6b6c62;
+  }
+  .fax-head h1 { margin: 0; }
+  .fax-mark { display: flex; align-items: baseline; gap: 12px; color: var(--paper-muted); white-space: nowrap; }
+  .fax-mark b { color: var(--paper-ink); }
+  .fax-sheet .meta { min-height: 48px; }
+  .fax-sheet .count {
+    background: #e8e7dc; color: var(--paper-ink); border-color: #b6b4a6; padding: 3px 12px;
+  }
+  .fax-sheet .scroll { margin: 0; padding: 0; gap: 12px; scrollbar-color: #a6a293 var(--paper); }
+  .fax-sheet .secbar {
+    margin: 0; padding: 9px 12px; color: var(--paper-ink);
+    background: #e8e7df; border-block: 2px solid #a9a99e;
+  }
+  .fax-sheet .urgent-note { color: #922d22; }
+  .fax-sheet .cells { border: 2px solid #9d9f94; }
+  .fax-sheet .cells div { padding: 8px 15px 9px; }
+  .fax-sheet .cells div:nth-child(even) { border-left: 2px solid var(--rule); }
+  .fax-sheet .cells div:nth-child(n + 3) { border-top: 2px solid var(--rule); }
+  .fax-sheet .keybox {
+    display: grid; align-items: center; min-height: 76px; box-sizing: border-box;
+    padding: 8px 16px; border: 2px solid #a4a193; border-left: 6px solid #66695b;
+  }
+  .fax-sheet .labbox {
+    background: #ebe9e0; color: var(--paper-ink); border: 2px solid #a4a193;
+  }
+  .fax-sheet .labbox > div:not(.bids) { padding: 10px 15px 12px; }
+  .fax-sheet .labbox dt, .fax-sheet .bid-title, .fax-sheet .bid-hint { color: var(--paper-muted); }
+  .fax-sheet .labbox > .fee { border-left: 2px solid var(--rule); }
+  .fax-sheet .fee .amt { color: var(--paper-ink); }
+  .fax-sheet .labbox > .bids, .fax-sheet .lock-note { border-top: 2px dashed #b6b2a4; padding-inline: 15px; }
+  .fax-sheet .labbox.is-locked .lab-cell { background: #e0dfd7; }
+  .fax-sheet .lock-note { color: var(--paper-ink); }
+  .fax-sheet .lock-note .gear { color: #922d22; }
+  .fax-sheet .foot { padding-top: 14px; border-top: 2px dashed #a4a193; }
+  .fax-sheet .sheet-btn { border-width: 4px; box-shadow: 0 4px 0 #262923; }
+  .fax-sheet .sheet-btn:active:not(.is-off) { transform: translateY(4px); box-shadow: none; }
+  .fax-sheet .sheet-btn:not(.take) {
+    background: #efede3; color: var(--paper-ink); border-color: #626357; box-shadow: 0 4px 0 #626357;
+  }
+  .fax-sheet .sheet-btn:not(.take):hover { background: #fefcf3; }
+  .fax-sheet .sheet-btn.is-off {
+    transform: none; box-shadow: none; background: #dedfd6; border-color: #9a9e93; color: #4e5347;
+  }
+  .fax-sheet .sheet-btn .key { border: 0; padding-inline: 2px; opacity: .78; }
+  .fax-sheet .tabs { top: 76px; z-index: 2; left: calc(100% - 6px); gap: 12px; }
+  .fax-sheet .tab {
+    position: relative; margin-left: 14px; width: 254px; gap: 4px; padding: 13px 16px 14px;
+    border: 3px solid #95978b; border-left: 0; background: #d7d8ce; color: var(--paper-ink);
+    box-shadow: inset 0 -4px 0 #b6b9ac, 5px 6px 0 #15191270;
+  }
+  .fax-sheet .tab:hover { background: #e6e6dc; }
+  .fax-sheet .tab.is-on {
+    width: 268px; margin-left: 0; padding-left: 30px; background: var(--paper);
+    box-shadow: inset 0 -4px 0 #dbd8cb, 5px 6px 0 #15191270;
+  }
+  .fax-sheet .tab.is-locked:not(.is-on) { background: #c8cac2; }
+  .fax-sheet .tab.is-locked .bid-low { color: var(--paper-muted); }
+  .fax-sheet .bid-low { color: var(--paper-muted); }
+  .urgent-stamp {
+    position: absolute; right: 8px; top: -6px; transform: rotate(-6deg);
+    padding: 0 7px 2px; border: 3px solid #a83c2f; color: #a83c2f; background: #f5e8dc;
   }
 
   /* ---------- 시안 보기 도구 (게임 UI 가 아니다 — 1920 틀 밖의 작은 도구라 역할 표를 쓰지 않는다. 찍기 모드에서는 숨긴다) ---------- */
@@ -412,13 +458,14 @@
   }
 </style>
 
-<canvas id="stage" aria-label="어둡게 깔린 도트 사무실. 그 위에 구매요청서 묶음이 떠 있다"></canvas>
+<canvas id="stage" aria-label="조달 사무실"></canvas>
 
 <div class="frame" id="frame">
   <span class="plate t-label" data-door="0"><span class="vc">압착실</span></span>
   <span class="plate t-label" data-door="1"><span class="vc">낙하실</span></span>
   <span class="plate t-label" data-door="2"><span class="vc">내열실</span></span>
   <div class="dim" id="dim"></div>
+  <button class="room-source" id="roomSource" type="button" hidden></button>
 
   <!-- 넘기기 ◀ ▶ : 문서 상자 밖 양옆 (1판 · A · B · C. 키 표시는 키보드 기기만) -->
   <div class="pg pg-prev" id="pgPrev">
@@ -435,13 +482,12 @@
   <div class="grid" id="grid" hidden></div>
 
   <div class="hud"><span class="day t-heading"><span class="vc" id="hudDay">1일차</span></span><button class="pause" type="button" aria-label="일시정지"><i></i><i></i></button></div>
-  <div class="toast t-heading" id="toast" hidden><span class="vc" id="toastText"></span></div>
 </div>
 
 <aside class="tool" id="tool" aria-label="시안 보기 도구">
   <div class="tool-box" id="toolBox">
     <div class="tool-head">
-      <h2>시안 보기<small>넘김 방식과 상태를 바꿔 보는 도구 (게임 조작 아님) · 숫자키 1~6 넘김 방식</small></h2>
+      <h2>시안 보기<small>상태 및 이전 넘김 방식 비교</small></h2>
       <button class="seg" id="toolToggle" type="button" aria-expanded="true">접기</button>
     </div>
     <div class="tool-body">
@@ -466,210 +512,88 @@ if (SHOT) document.documentElement.dataset.shot = SHOT;
 const W = 320, H = 180;
 const INK = '#11141a';
 const ACC = '#f2c94c';
-const FLOOR_Y = 134;
 const REF = 6; // UI 틀: 1080p 기준에서 도트 1 = 6px
 
 const canvas = $('#stage');
 const ctx = canvas.getContext('2d');
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-const buf = makeCanvas(W, H);
+const buf = makeCanvas(420, 200);
 const bufCtx = buf.getContext('2d');
-const bgCanvas = makeCanvas(W, H), edgeCanvas = makeCanvas(1, H);
-let g = bufCtx;
 
-function R(x, y, w, h, c) { if (w <= 0 || h <= 0) return; g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
-function OR(x, y, w, h, c) { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c); }
-function thick(x0, y0, x1, y1, t, c) {
-  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
-  const dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
-  let err = dx + dy; const o = Math.floor(t / 2);
-  g.fillStyle = c;
-  for (let guard = 0; guard < 400; guard++) {
-    g.fillRect(x0 - o, y0 - o, t, t);
-    if (x0 === x1 && y0 === y1) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) { err += dy; x0 += sx; }
-    if (e2 <= dx) { err += dx; y0 += sy; }
-  }
-}
-function disc(cx, cy, r, c) { g.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const dx = Math.floor(Math.sqrt(r * r - dy * dy)); g.fillRect(cx - dx, cy + dy, dx * 2 + 1, 1); } }
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function vc(tag, cls, text) { const e = el(tag, cls); e.append(el('span', 'vc', text)); return e; }
 
-/* ====================================================================================================
-   사무실 R01 — R01_office.html 의 그리기 함수 그대로 (S01-P05-D0 에 옮긴 판, 빛남 상태 없음)
-   ==================================================================================================== */
+/* ---------- 게임 사무실 도트 자산과 좌표 (Office2D.cs · OfficeRoom.cs) ---------- */
 const LABS = [
-  { name: '압착실', c: '#d99f0c', hi: '#f2c25a', gear: null },
+  { name: '압착실', c: '#d99f0c', hi: '#f2c25a', gear: '' },
   { name: '낙하실', c: '#3fa39a', hi: '#6cc7bd', gear: '낙하 시험대' },
   { name: '내열실', c: '#d8662f', hi: '#f08a50', gear: '내열 토치' },
 ];
-const ODOOR = { xs: [194, 242, 290], y: 90, w: 24, h: 44 };
-const PLATE = { dx: -2, y: 77, w: 28, h: 9 };
-const FAX = { x: 20, y: 88, w: 24, h: 20 };
-const DESK = { x: 70, y: 95, w: 50, h: 39 };
-const OSPOTS = { fax: 58 };
+const BG_X = 50, BG_Y = 10;
+const DOORS = [194, 242, 290];
+const FAX = { x: 84, y: 88, w: 24, h: 20 };
+const DESK = { x: 18, y: 95, w: 50, h: 39 };
 
-function drawOfficeBg() {
-  g = bgCanvas.getContext('2d');
-  R(0, 0, W, FLOOR_Y, '#273041');
-  R(0, 0, W, 4, '#1b2130');
-  for (const lx of [64, 172, 276]) { R(lx - 14, 4, 28, 3, '#3d475a'); R(lx - 12, 7, 24, 2, '#f1efd2'); }
-  for (let x = 0; x < W; x += 32) { R(x, 9, 1, 103, '#212938'); R(x + 1, 9, 1, 103, '#303b50'); }
-  R(0, 54, W, 1, '#212938'); R(0, 55, W, 1, '#303b50');
-  R(0, 112, W, 22, '#1f2633'); R(0, 112, W, 2, '#3a4559');
-  R(0, FLOOR_Y, W, H - FLOOR_Y, '#3a4250'); R(0, FLOOR_Y, W, 2, '#4b5567');
-  for (let x = 14; x < W; x += 28) R(x, FLOOR_Y + 2, 1, H - FLOOR_Y - 2, '#333a47');
-  R(0, 158, W, 1, '#333a47');
-  edgeCanvas.getContext('2d').drawImage(bgCanvas, 2, 0, 1, H, 0, 0, 1, H);
-
-  const leaves = [[2, 110], [14, 107], [8, 104]];
-  for (const [lx, ly] of leaves) thick(8, 122, lx, ly, 4, INK);
-  leaves.forEach(([lx, ly], i) => thick(8, 122, lx, ly, 2, i === 2 ? '#79c27a' : '#4f9a5a'));
-  OR(2, 122, 12, 3, '#b9704f'); OR(3, 125, 10, 9, '#d08566'); R(4, 125, 2, 8, '#e3a383');
-
-  const wx = 14;
-  OR(wx, 28, 36, 36, '#c9d1d9');
-  R(wx + 2, 30, 32, 32, '#5a7fa0');
-  R(wx + 6, 50, 9, 2, '#8fb3cf'); R(wx + 8, 48, 5, 2, '#8fb3cf'); R(wx + 22, 55, 7, 2, '#8fb3cf');
-  for (let i = 0; i < 6; i++) R(wx + 2, 30 + i * 3, 32, 2, '#cfd6dc');
-  R(wx + 2, 48, 32, 1, '#9aa5b1');
-  R(wx + 17, 30, 2, 32, '#c9d1d9');
-  R(wx + 31, 30, 1, 24, '#9aa5b1'); R(wx + 30, 54, 3, 2, '#9aa5b1');
-  OR(wx - 2, 64, 40, 2, '#9aa5b1'); R(wx - 2, 64, 40, 1, '#cfd6dc');
-
-  const cx = 18;
-  OR(cx, 108, 28, 26, '#4b5567'); R(cx, 108, 28, 1, '#5a6578');
-  for (const dy of [110, 122]) { R(cx + 2, dy, 24, 10, '#3d475a'); R(cx + 2, dy, 24, 1, '#4b5567'); R(cx + 11, dy + 4, 6, 1, '#9aa5b1'); R(cx + 5, dy + 3, 4, 2, '#edf1f3'); }
-
-  const bx = 72;
-  OR(bx, 46, 44, 28, '#7a5531'); R(bx + 2, 48, 40, 24, '#b88a52');
-  OR(bx + 5, 51, 10, 13, '#edf1f3'); for (let i = 0; i < 3; i++) R(bx + 7, 54 + i * 2, i === 2 ? 4 : 6, 1, '#9aa5b1'); R(bx + 9, 50, 2, 2, '#e24b4a');
-  OR(bx + 19, 50, 9, 9, ACC); R(bx + 21, 53, 5, 1, '#a8770a'); R(bx + 21, 55, 3, 1, '#a8770a'); R(bx + 23, 49, 2, 2, '#3d7dff');
-  OR(bx + 31, 52, 9, 14, '#edf1f3'); R(bx + 33, 60, 1, 4, '#3d7dff'); R(bx + 35, 58, 1, 6, '#3d7dff'); R(bx + 37, 56, 1, 8, '#3d7dff'); R(bx + 35, 51, 2, 2, '#e24b4a');
-  OR(bx + 17, 62, 11, 7, '#7cc4de'); R(bx + 19, 64, 7, 1, '#1f2633'); R(bx + 19, 66, 5, 1, '#1f2633');
-
-  disc(156, 32, 7, INK); disc(156, 32, 6, '#eef1f2');
-  for (const [tx, ty] of [[156, 27], [161, 32], [156, 37], [151, 32]]) R(tx, ty, 1, 1, '#5d6872');
-  thick(156, 32, 156, 28, 1, INK); thick(156, 32, 153, 32, 1, INK); R(156, 32, 1, 1, '#d63a2b');
-
-  const sx = 278, sy = 50;
-  for (let i = 0; i < 15; i++) { const hw = Math.floor(i * 0.62); R(sx - hw - 1, sy + i, hw * 2 + 3, 1, INK); }
-  for (let i = 1; i < 14; i++) { const hw = Math.floor((i - 1) * 0.62); R(sx - hw, sy + i, hw * 2 + 1, 1, ACC); }
-  R(sx, sy + 4, 1, 6, INK); R(sx, sy + 12, 1, 1, INK);
-  g = bufCtx;
+// spr_*.png 원본을 인라인으로 담아 HTML 하나만 옮겨도 방 그림이 보인다.
+const sources = {
+  bg_office: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAADICAYAAACnDZWgAAAFgElEQVR42u3dv2rbQADA4bxJ36DdTcBDh4AfoUOGQvbMeQAPpVnzGKGQJWML3UX2DhnS0tUd7KGDWxkOFFnyX+lOkr/ho8ZxjHOX+sdJJ+fs18uPJQCkdmYQABAkABAkAAQJAAQJAEECAEECQJAAQJAAECQAECQAehWkxXy2BIDUBAkAQQIAQQKgW0FyIi2u2BNszM2P+TE/dtlRKXvKojLm5sf8mB9Bwn8o82N+zA+C5NCDMTY/5sf8CBIACBIAggQAggSAIAGAIAEgSAAgSAAIEgAIEgCCBACCBIAgAYAgASBIACBIAAgSAAgSwHaj8WSNcREkgCQhyv/U+PT2bvWvMAkSQPQY5QGqI0qCBJAkRnX3iZIgAbQWpLoVUd39xk2QAKIdqtt0vygJEkCU1dGmIFklCRJAK0EKu+nKni/O13behd13giRIANFWSNt23Bk/QQKIut3bOSRBAujkKkmMBGmQDjlUEJM5wirJ6kiQTkT2lHXW/cOjOUKUxEiQBEmQIFWUfJadIJ10kPI3/y4RJITJp30LkiAJEoAgCZIgAYIkSIIEIEiCJEiAIAmSIAEIkiAJEiBICBKAIAmSIAGChCABCJIgCRIgSAgSgCAJkiABgmQQBAlAkARJkAAESZAABEmQBAlAkA4KUv6XKbtEkABBEiRBAhCkdEHKff7++yghJsc+T/EwojkCBEmQBAlAkPoZpKafR5AAQRIkQQIQJEESJECQBEmQAASpm0FazGeDClLx522boAKC1FCQ9olRn4L07uOXKAQJEKQGgrRvjHYJ0q7PGStI+eupI0iAIA30HNIhh/6skABBEqTBbmrIn3fTyqhJggQIkiBtDdIhmxRCaKq+9mZ8sxY7QQIESZB2ClIxMHW3L6+uV+oeUyRIgCAJUmtBqrtd/vtNggQIkiAlOWRnhQQIUo8vFO3ChaV1K6Tni/MVKyRAkASpV0EKt//+/LSSb2oIt3OCBAiSIEXdZZfH58+3t68IEiBIO4h1DU5bYmxqCBe2lm9XvZ7iqsgKCRAkQYq6y06QAEESpE4csvNJDYAgNaC8O6xvmv75qz5/Lhc2OQTF7xmNJ6+0+XoBQcJmjqMZZ0CQABAkABAkAAQJAAQJAEECAEECQJAAQJD+m379sGZ8837FxAMIUrIYFYMkSgCCFEUxPHVMPoAgRQlSVZyqvg6AIAkSAIJk8gEEKdn5JLvvAASpEysmu+8ABCnpNUe77LoTJQBBav2ao3Jstt3vFwNAkBq/3kiQAHoSpPuHx2VfhYAUbxdVPWbbY/s8HgB9dlJBKn9f+bEACNJRUdoUmXA+qXhuycQDCFLrq6WgvMGharODXwAAQWpV1Y67ut13fgkABKlz55YAECRB6ojFfBaVMQcGHSRbvI8LUvaURWG8gZMIki3eggQIUjLeGJsNUtUhNkECBEmQBAkQpKGelPemePghu8ur640ECRAkQYoSpNF4spEgAYIkSDY1AIIkSIIkSIAgCZIgAYIkSIIkSIAgCZIgAYIkSMMNUoxrxow3IEiCZIUECJIgCZIgAYIkSHsFyUcHAYIkSIIECJIgCZLPsgMESZB6EySfZQcIkiDZ1AAIkiAJkiABgiRIggQIkiAJkiABgiRIggQI0pCj5A1RkABBEiRBMv7AepCmt3dLAEhNkAAQJAAQJAAECQAECQBBAgBBAkCQAECQABAkABAkAAQJAAQJAEECAEECQJAAQJAAECQAECQABAkABAkAQQIAQQJAkABAkAAQJAAQJAAECQAECQBBAgBBAkCQAECQAECQABAkABAkAAQJAAQJAEECAEECQJAAQJAAECQAECQABAkABAkAQQIAQQJAkABAkAAQJAAQJAAECQAECQBBAoAW/QP57ZF815D/0gAAAABJRU5ErkJggg==',
+  fax: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAUCAYAAAByKzjvAAAA8ElEQVR42mNgGAWjYBSMglEwooGMvPp/UvCo+dQ1H2xBXGoBUZhcD4yaT6XYHcXUxSTFLqkYZsmo+Xhyy2gqHCQ5AJskNVPQqPl4coCVvReYo5+0AY5h4m2901DpA1FgmhgMcyiM3XPkxf/v3z6CaVzmP3C3Idt8kLtB5uNz/xx9U4rMp3b4EIwASjC2CIBhWphPa/fTwnyUCEDH2GKYEg+MJPNJqgMoTSG4HIfMHmnmo+cYUNGIjKkSAfgqGGoE0FA2H6QPOcDPXzwPxxgRMIpHO2IjuyNGTnlJaiU2aj6BVhAtMKVl9Egwf7QOGGAMAGsVuDCNYk1pAAAAAElFTkSuQmCC',
+  door: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAsCAYAAADGiP4LAAABj0lEQVR42u2bKw4CMRCG9yAkSBwoDCFBknAIHB7NAVBgUZwBg+EA+A03wJBgMSAhJSnpPrqdttPSyY74V+w27fTLTB/Tbtbp9t4svTLxyC95EMlGKNf/A3Q4nlC13u4KHaBafwEQllvqOkCx/gogX/L/BoRtfy0g8dFF88USBEh+l+VHkxlYEECY9icBCFJ3qwGR9yDdWEAFkI/9YECb870gaoAg77wAvZ6Pr6gCEm2pCgKIsgcFB0Q9xBhQKoBkqDGgGkA8SHOIMSAGxIASBcR7MYfdcLkxart5iP3egGRy2xaQeBcTUJ33yPLegJrSnxQAmdK3KIDkbl4VJUC6IyM0QLoEtyugWGMQ5AAgyRCLCei26tcKDVCIQTomoOt0XNF+MIwDKPVpXgUky6uAgk7zFBaKJkCtP/YxhRgDMsxifHDYlqPn8prsr4BcLxy5AiqnIpoEAYRpP+r1l1QAYdqvBSQK2NzGSg0Qlv3sQa4exIA4xNxDLPY0jw2I/DqorOQB2Rho2xnq9Wf8u0GzPuvnbts+SyMwAAAAAElFTkSuQmCC',
+  doorplate: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAAAMCAYAAADBJPs9AAAAiElEQVR42mNgAAIZefX/tMAMUDCkzQcxfj/togmGWdRz5AVNMMz8Twf1aILBgURrC0BYa24/TTDM/KdVejTBowE0GkCjAUS/AAIJUCtgYGYhB5C8fRXVAgZmFnIAzdE3pVrAwMwaTUGjWWw0gOgTQLS0AIRBZQYtMMx8UJlBC4zSmh7tamA3HwAaG7iIG45SQwAAAABJRU5ErkJggg==',
+  desk_office: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGQAAAAnCAYAAAD5Lu2WAAABdklEQVR42u2YPQrCQBCFcxPvIUJ6j2AhNrZiKR7ASjuxtrawsbGysrATb2Fro2XMiIKim2QnO/vnW3gQEgL59s2bHZIkWP+9btdLBxwVVzNtZyZUADGysVmxcDxAGum4llQgOcTUVvXGwiENsiKBgwky3Z8LpQvyhNmRwOFBZb3BHEjgMFxZqirzzZCQOcQrKwdYkkJPuopjMltkXLErqybIwJezUIKDNjZ/pq1KhpiqLK2K8DghZRx0fTwdtVW4F1Ig817rQ6EaUsbBSYgTQ359hKQpLjk4SSlsWaZ/ObgyxDaH8fNDF7Lqey4MccUhco7YAnH1l1aaw/g5wol+GYjtKcsVh5GE0A1O7/NJL7AYOBKOo5CckvVmm0H+6KtXdvvDjGSjt9MHvLccjn5CRMQRFIiyqiLigCEw5BtENZaGZogJDiQECYEhXhkiMipGxIGEoGXBEExZmLKQELQsGIIpC1MWEgJDMGVhykJCkBAYginLV447gNM47SyHXEoAAAAASUVORK5CYII=',
+  worker_office_idle: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAABIElEQVR42u2YMQrCQBREcxAhpY1gnya9VxAsFHtrD2ClpR7CykPYitewtVBLZQM/JMtu/Gqx82UGpkgC8t5u4m6SZQzDMAzDMAzzN+nl/WdXzYJDi4QAi3JUF1ri05GHkzAt8Ct8cgkf5HbaqwonoAWPicAIdM1G6BqEwLej35RIBn/ezqIjrT3vfiOJhHkB87eQRkDzLwWxmJkcfc3zEGvS+16zKodkBNrEe8Hjfq06nB6qyjE8+GS+qCrA6+OlJSDXIW+f1WZXA4qEg8/LZQveVV5y4OAdWBNUBHx4KIkuAf/YnEConAHOQGQrIQuVD+tLNRc6GAEH9KkA1HYi9kErVOjthMzAOwH47YQ/2hSggBJ+XAxaFYHQeUiBFN9DXxr4SdNbpjI6AAAAAElFTkSuQmCC',
+};
+const sprites = {};
+function loadRoom() {
+  return Promise.all(Object.entries(sources).map(([name, src]) => {
+    const sprite = new Image();
+    sprite.src = src;
+    sprites[name] = sprite;
+    return sprite.decode();
+  }));
 }
-function drawDoorPlate(i, state) {
-  const L = LABS[i], locked = state === 'locked';
-  const px = ODOOR.xs[i] + PLATE.dx, py = PLATE.y;
-  OR(px, py, PLATE.w, PLATE.h, locked ? '#3a4250' : L.c);
-  R(px, py, PLATE.w, 1, locked ? '#4b5567' : L.hi);
-}
-// 실험실 문 (24×44): closed | locked — 장비를 사기 전의 실험실 문은 잠김 (R01)
-function drawDoor(i, state) {
-  const L = LABS[i], x = ODOOR.xs[i], y = ODOOR.y, w = ODOOR.w, h = ODOOR.h;
-  const locked = state === 'locked';
-  OR(x, y, w, h, '#3d475a'); R(x, y, w, 1, '#5a6578'); R(x, y, 1, h, '#4b5567');
-  const lx = x + 2, ly = y + 2, lw = w - 4, lh = h - 2;
-  const base = locked ? '#4b5567' : '#9aa5b1', hi = locked ? '#5a6578' : '#cfd6dc', shade = locked ? '#3a4250' : '#8d99a6';
-  R(lx, ly, lw, lh, base); R(lx, ly, 1, lh, hi); R(lx + lw - 1, ly, 1, lh, shade);
-  OR(lx + 5, ly + 5, 10, 8, '#1f2633'); if (!locked) R(lx + 6, ly + 6, 3, 1, '#7cc4de');
-  R(lx, ly + 17, lw, 2, locked ? '#3a4250' : L.c);
-  R(lx, ly + lh - 4, lw, 3, shade);
-  R(lx + 15, ly + 23, 3, 2, INK); R(lx + 15, ly + 23, 2, 1, locked ? '#8d99a6' : '#e9edf0');
-  if (locked) {
-    const cx = lx + 8, cy = ly + 26;
-    R(cx - 2, cy - 5, 4, 1, INK); R(cx - 3, cy - 4, 1, 3, INK); R(cx + 2, cy - 4, 1, 3, INK);
-    OR(cx - 4, cy - 1, 8, 6, '#e24b4a'); R(cx - 4, cy - 1, 8, 1, '#f09595'); R(cx - 1, cy + 1, 2, 2, INK);
-  }
-}
-// 팩스 (받은 뒤라 울리지 않는다)
-function drawFax() {
-  const x = FAX.x, y = FAX.y;
-  OR(x + 12, y + 4, 11, 4, '#8d99a6');
-  OR(x + 14, y + 1, 7, 3, '#edf1f3'); R(x + 15, y + 2, 4, 1, '#9aa5b1');
-  OR(x, y + 8, 24, 12, '#c9d1d9'); R(x, y + 8, 24, 1, '#eef2f5'); R(x, y + 18, 24, 2, '#9aa5b1');
-  R(x + 2, y + 8, 7, 1, '#9aa5b1');
-  const hy = y + 5;
-  OR(x + 1, hy, 9, 3, '#353d45'); R(x + 2, hy, 3, 1, '#5a6578');
-  R(x + 1, y + 11, 1, 5, '#353d45');
-  OR(x + 12, y + 10, 8, 3, '#1f2633'); R(x + 13, y + 11, 4, 1, '#7cc4de');
-  for (let i = 0; i < 4; i++) R(x + 3 + i * 2, y + 12, 1, 1, '#5a6578');
-  R(x + 21, y + 11, 1, 1, '#5a6578');
-  R(x + 2, y + 16, 12, 1, INK);
-}
-// 책상과 받은 요청서: empty | paper (꼬리표는 그 요청서의 실험실 색)
-function drawDesk(state, lab = 0) {
-  const x = DESK.x;
-  OR(x + 4, 95, 18, 12, '#353d45'); R(x + 6, 97, 14, 8, '#1f2633');
-  R(x + 7, 98, 8, 1, '#7cc4de'); R(x + 7, 100, 11, 1, '#3d7dff'); R(x + 7, 102, 6, 1, '#7cc4de');
-  R(x + 11, 107, 4, 2, '#353d45'); R(x + 9, 109, 8, 1, INK);
-  OR(x + 25, 105, 4, 5, '#eef2f5'); R(x + 29, 106, 1, 2, INK); R(x + 25, 105, 4, 1, '#7a5531');
-  OR(x, 110, 50, 4, '#8a6640'); R(x, 110, 50, 1, '#a57d4f');
-  OR(x + 3, 114, 3, 20, '#7a5531');
-  OR(x + 31, 114, 17, 20, '#7a5531');
-  for (const dy of [116, 125]) { R(x + 33, dy, 13, 7, '#8a6640'); R(x + 37, dy + 3, 5, 1, '#cf9d62'); }
-  if (state === 'paper') {
-    OR(x + 34, 99, 10, 9, '#edf1f3');
-    R(x + 35, 101, 5, 1, '#3d7dff'); R(x + 35, 103, 7, 1, '#9aa5b1'); R(x + 35, 105, 5, 1, '#9aa5b1');
-    R(x + 42, 99, 2, 3, LABS[lab].c);
-  }
-  OR(x + 32, 106, 14, 4, '#9aa5b1'); R(x + 32, 106, 14, 1, '#cfd6dc'); R(x + 32, 109, 14, 1, '#5a6578');
-}
-/* 직원: 아티팩트의 도트 직원 (서 있는 모습만) */
-function face(hx, hy) {
-  const ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;
-  for (const ex of [ex1, ex2]) { R(ex, ey, 2, 3, INK); R(ex, ey, 1, 1, '#ffffff'); }
-  R(hx + 7, hy + 10, 2, 1, '#b0574d');
-  R(hx + 2, hy + 9, 2, 1, '#f2a39a'); R(hx + 12, hy + 9, 2, 1, '#f2a39a');
-}
-function drawWorker(WX) {
-  const by = FLOOR_Y - 19, bx = WX - 6, hx = bx - 2, hy = by - 13;
-  R(WX - 9, FLOOR_Y, 18, 2, 'rgba(0,0,0,0.35)');
-  const legTop = FLOOR_Y - 8;
-  OR(WX - 6, legTop, 4, FLOOR_Y - legTop, '#39465a'); OR(WX + 1, legTop, 4, FLOOR_Y - legTop, '#39465a');
-  R(WX - 7, FLOOR_Y - 2, 5, 2, '#15181d'); R(WX + 1, FLOOR_Y - 2, 5, 2, '#15181d');
-  const sh1 = { x: bx + 2, y: by + 2 }, sh2 = { x: bx + 10, y: by + 2 };
-  const h1 = { x: bx - 1, y: by + 9 }, h2 = { x: bx + 13, y: by + 9 };
-  thick(sh1.x, sh1.y, h1.x, h1.y, 4, INK); thick(sh1.x, sh1.y, h1.x, h1.y, 2, '#dfe4e8');
-  OR(bx, by, 12, 11, '#f4f6f8'); R(bx + 5, by, 2, 7, '#2f6fb5'); R(bx + 5, by + 7, 2, 1, '#244f86'); R(bx + 1, by + 4, 2, 3, '#3d7dff'); R(bx, by + 9, 12, 1, '#2b3240');
-  OR(hx, hy, 16, 13, '#f6d3b3');
-  R(hx, hy, 16, 3, '#4a3426'); R(hx, hy + 3, 2, 4, '#4a3426'); R(hx + 14, hy + 3, 2, 4, '#4a3426');
-  face(hx, hy);
-  OR(hx, hy - 4, 16, 4, '#f2c94c'); R(hx + 3, hy - 3, 4, 1, '#fbe29a'); R(hx + 7, hy - 4, 2, 4, '#e2b33a'); OR(hx - 2, hy, 20, 1, '#d4a72c');
-  thick(sh2.x, sh2.y, h2.x, h2.y, 4, INK); thick(sh2.x, sh2.y, h2.x, h2.y, 2, '#f4f6f8');
-  OR(h1.x - 1, h1.y - 1, 3, 3, '#f6d3b3'); OR(h2.x - 1, h2.y - 1, 3, 3, '#f6d3b3');
+function drawCel(name, { x, y, w, h }, cel = 0) {
+  bufCtx.drawImage(sprites[name], cel * w, 0, w, h, x + BG_X, y + BG_Y, w, h);
 }
 
 /* ---------- 값: 모두 예시. 묶음 구성 GameDesign 3.11, 품목·수요기관 5.2 (11/03 가상 지역명), 예정가격·수량은 지금 게임 ---------- */
-const RATE = [0.005, 0.0075, 0.0075];   // 압착 0.5% · 낙하·내열 0.75% (1.5배, ⚠ 초기값 — 화면에는 요율을 쓰지 않는다)
+const RATE = 0.005;
 const ITEMS = {
-  block: { lab: 0, agency: '폭신구청 공원녹지과', name: '보도블록', buy: '보도블록 · 20×10×6', qty: '1,500㎡', budget: 39000000, crit: '파괴하중 90 kN 이상' },
+  block: { lab: 0, agency: '폭신구청 공원녹지과', name: '보도블록', buy: '보도블록 · 20×10×6', qty: '1,500㎡', budget: 34000000, crit: '파괴하중 90 kN 이상' },
   concrete: { lab: 0, agency: '말랑시 도로관리사업소', name: '레미콘', buy: '레미콘 · 25-24-150', qty: '300㎥', budget: 27600000, crit: '압축강도 24 MPa 이상' },
-  crate: { lab: 0, agency: '또랑또랑교육지원청', name: '목재 교구 보관함', buy: '목재 교구 보관함', qty: '40개', budget: 18400000, crit: '적재하중 12 kN 이상' },
-  helmet: { lab: 1, agency: '단단시 안전총괄과', name: '안전모', buy: '안전모 · 작업용', qty: '1,000개', budget: 32000000, crit: '100 cm 낙하에 깨짐·금 없음' },
-  jacket: { lab: 2, agency: '후끈군 소방서', name: '방화복', buy: '방화복 · 화재 진압용', qty: '60벌', budget: 27000000, crit: '5초 가열에 타지·녹지 않음' },
+  wood: { lab: 0, agency: '또랑또랑교육지원청', name: '원목', buy: '교구 제작용 원목', qty: '20㎥', budget: 18400000, crit: '압축하중 12 kN 이상' },
+  helmet: { lab: 1, agency: '단단시 안전총괄과', name: '안전모', buy: '안전모 · 작업용', qty: '1,000개', budget: 28800000, crit: '100 cm 낙하에 깨짐·금 없음' },
+  jacket: { lab: 2, agency: '후끈군 소방서', name: '방화복', buy: '방화복 · 화재 진압용', qty: '60벌', budget: 28200000, crit: '5초 가열에 타지·녹지 않음' },
 };
-// 묶음: 그날 몇째 요청서인지(n/of) · 산 장비(owned: 압착·낙하·내열) · 세 장(품목, 문서 번호). 첫 장은 늘 열린 실험실의 장 (3.11)
+// 장: 품목, 문서 번호, 위험·긴급 반영 수수료 배수, 최저 입찰가 %, 실적 10건 미만 업체 수, 긴급 여부.
+// d1은 11/18 플레이 캡처의 1일차 둘째 묶음. du와 d3은 긴급·장비 구입 뒤를 보여 주는 예시.
 const BUNDLES = {
-  d1: { day: 1, n: 2, of: 2, owned: [true, false, false], pages: [['block', 'No. QA-2026-3580'], ['helmet', 'No. QA-2026-3612'], ['concrete', 'No. QA-2026-3647']] },
-  d3: { day: 3, n: 2, of: 3, owned: [true, false, true], pages: [['crate', 'No. QA-2026-5208'], ['helmet', 'No. QA-2026-5231'], ['jacket', 'No. QA-2026-5266']] },
+  d1: { day: 1, n: 2, of: 2, owned: [true, false, false], pages: [
+    ['block', 1001, 1.8, 75, 2], ['concrete', 1002, 0.8, 93, 0], ['helmet', 1003, 1, 77, 1],
+  ] },
+  du: { day: 2, n: 2, of: 3, owned: [true, false, false], pages: [
+    ['concrete', 2011, 1.5, 87, 1, true], ['jacket', 2012, 0.8, 89, 0], ['helmet', 2013, 1.8, 78, 2],
+  ] },
+  d3: { day: 3, n: 2, of: 3, owned: [true, false, true], pages: [
+    ['wood', 3004, 0.8, 90, 0], ['helmet', 3005, 1.8, 78, 2], ['jacket', 3006, 1, 87, 1],
+  ] },
 };
 // 넘김 방식 (2판): [id, 도구 단추 이름, 한 줄 설명]
 const MODES = [
   ['cut', 'A 바로 바꾸기', '문서는 제자리에 두고 종이만 바뀐다 (두 계단 깜빡임). ◀▶ · ←→ · 문서를 옆으로 튕기기 — 끌어도 문서는 따라 움직이지 않는다.'],
   ['flip', 'B 위로 넘기기', '클립보드처럼 맨 위 장이 위로 젖혀져 넘어가고 바로 아래 장이 드러난다. 앞 장으로 가면 위에서 다시 내려온다. 입력은 A 와 같다.'],
   ['stack', 'C 서류 더미', '세 장이 어긋나 쌓여 뒤 장의 가장자리(실험실 색 · 잠긴 장은 자물쇠)가 보인다. 넘기면 맨 위 장이 맨 뒤로 들어간다(한 바퀴). 뒤 장 가장자리를 눌러도 앞으로 온다.'],
-  ['tabs', 'D 색인 탭', '문서 오른쪽에 장마다 색인 탭(실험실 · 품목 · 예상 수수료). 탭을 누르면 바로 바뀐다. ◀▶ 없음 — ↑↓ · ←→ · 튕기기 보조.'],
+  ['tabs', 'D 색인 탭', '실험실 · 품목 · 예상 수수료 · 최저 입찰가. 탭 누르기, ↑↓ · ←→ 또는 종이를 옆으로 튕겨 넘기기.'],
   ['grid', 'E 세 장 한눈에', '팩스를 쓰면 세 장의 요약 카드가 나란히 뜬다. 카드를 눌러 펼친 장에서 맡고, "세 장 보기"(Esc)로 돌아간다. ←→ 로 카드를 고르고 Enter 로 펼친다.'],
   ['slide', '1판 옆으로 밀기 (비교)', '1판 그대로 — 끄는 동안 문서가 손가락을 따라 옆으로 밀리고 다음 장이 옆에서 들어온다.'],
 ];
-// 상태: [id, 도구 단추 이름, 장면]. 찍기 모드에서 mode 가 없는 상태는 1판(옆으로 밀기) 모습 — 1판 SVG 와 같다
+// 상태: [id, 도구 버튼 이름, 장면]. 비교용 상태는 별도 mode를 유지한다.
 const STATES = [
   ['open', '열린 장 (1/3 압착)', { b: 'd1', cur: 0 }],
-  ['locked', '잠긴 장 (2/3 낙하)', { b: 'd1', cur: 1 }],
+  ['locked', '잠긴 장 (3/3 낙하)', { b: 'd1', cur: 2 }],
+  ['urgent', '긴급 장 (1/3 압착)', { b: 'du', cur: 0 }],
   ['owned', '장비 산 뒤 (3일차 3/3 내열)', { b: 'd3', cur: 2 }],
   ['taken', '맡은 뒤 (1/3 을 맡음)', { b: 'd1', cur: 0, taken: true }],
   ['swipe', '끌어 넘기는 중 (터치)', { b: 'd1', cur: 0, drag: -405, input: 'touch', mode: 'slide', only: 'slide' }],
@@ -679,7 +603,7 @@ const STATES = [
   ['flip', '', { b: 'd1', cur: 1, mode: 'flip', flipFrom: 0, shot: true }],
   ['stack', '', { b: 'd1', cur: 0, mode: 'stack', shot: true }],
   ['tabs', '', { b: 'd1', cur: 0, mode: 'tabs', shot: true }],
-  ['tabs-locked', '', { b: 'd1', cur: 1, mode: 'tabs', shot: true }],
+  ['tabs-locked', '', { b: 'd1', cur: 2, mode: 'tabs', shot: true }],
   ['grid', '', { b: 'd1', cur: 0, mode: 'grid', view: 'grid', shot: true }],
 ];
 const STEP = 900;          // 1판: 장과 장 사이 (끄는 동안 옆 장이 이만큼 옆에서 따라 들어온다)
@@ -689,15 +613,17 @@ const PILE_X = 56, PILE_Y = 24;   // C: 더미의 장과 장 사이 어긋남 (�
 const TAB_SHIFT = -130;    // D: 문서+탭을 한 덩어리로 가운데에 — 상자를 왼쪽으로
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
 
-const P = { state: 'open', b: 'd1', cur: 0, taken: false, drag: 0, mode: 'tabs', view: 'detail', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
+const P = { state: 'open', b: 'd1', cur: 0, taken: false, closed: false, drag: 0, mode: 'tabs', view: 'detail', input: matchMedia('(hover: none)').matches ? 'touch' : 'key' };
 const bundle = () => BUNDLES[P.b];
 const nPages = () => bundle().pages.length;
-const pageItem = (i) => ITEMS[bundle().pages[i][0]];
+const page = (i) => bundle().pages[i];
+const pageItem = (i) => ITEMS[page(i)[0]];
 const isLocked = (i) => !bundle().owned[pageItem(i).lab];
-const feeOf = (I) => won(I.budget * RATE[I.lab]);
+const feeOf = (i) => won(pageItem(i).budget * RATE * page(i)[2]);
 
 const ui = {
-  frame: $('#frame'), track: $('#track'), grid: $('#grid'), hudDay: $('#hudDay'), toast: $('#toast'), toastText: $('#toastText'),
+  frame: $('#frame'), track: $('#track'), grid: $('#grid'), hudDay: $('#hudDay'),
+  dim: $('#dim'), source: $('#roomSource'),
   plates: [...document.querySelectorAll('.plate')], prev: $('#pgPrev'), next: $('#pgNext'),
   prevBtn: $('#pgPrev button'), nextBtn: $('#pgNext button'),
   tool: $('#tool'), toolBox: $('#toolBox'), toolToggle: $('#toolToggle'), modes: $('#modes'), modeNote: $('#modeNote'), groups: $('#groups'),
@@ -727,25 +653,35 @@ function labPlate(i) {
   plate.append(el('span', 'vc', L.name));
   return plate;
 }
-function multChip(I) {
-  const m = vc('span', 'mult t-caption-strong', '수수료 1.5배');   // 11/03 브레인 결정 ⑤ (1판 "1.5배")
-  m.style.setProperty('--c', LABS[I.lab].c);
-  return m;
-}
-
 /* ---------- 요청서 한 장 ---------- */
 function cell(dt, dd) { const d = el('div'); d.append(el('dt', 't-caption', dt), dd); return d; }
+function bidValue(label, number) {
+  const p = el('span', 't-body', `${label} `);
+  p.append(el('span', 't-number', number));
+  return p;
+}
 function buildSheet(i) {
   const B = bundle(), I = pageItem(i), L = LABS[I.lab], locked = isLocked(i), taken = P.taken;
-  const box = el('article', 'box');
+  const [, doc, , low, few, urgent] = page(i);
+  const fax = P.mode === 'tabs' || taken;
+  const box = el('article', fax ? 'box fax-sheet' : 'box');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-label', taken ? '구매요청서' : `구매요청서 ${i + 1}/${B.pages.length}`);
-  box.append(vc('span', 'plaque t-heading', '구매요청서'));
   const paper = el('div', 'paper');
+  if (fax) {
+    if (!taken) box.append(el('i', 'fax-back farthest'), el('i', 'fax-back nearest'));
+    const head = el('header', 'fax-head');
+    const mark = el('span', 'fax-mark');
+    mark.append(el('b', 't-code', 'FAX /'), el('span', 't-caption', '수신'));
+    head.append(vc('h1', 't-heading', '구매요청서'), mark);
+    paper.append(el('i', 'fax-edge top'), head, el('i', 'fax-edge bottom'));
+  } else {
+    box.append(vc('span', 'plaque t-heading', '구매요청서'));
+  }
 
   // 머리: 문서 번호 · (고르는 동안) 몇째 장 · 오늘 n/m건
   const meta = el('div', 'meta');
-  meta.append(el('span', 'docno t-code', B.pages[i][1]));
+  meta.append(el('span', 'docno t-code', `No. QA-2026-${doc}`));
   const right = el('span', 'meta-r');
   if (!taken) {
     const pager = el('span', 'pager');
@@ -767,18 +703,27 @@ function buildSheet(i) {
     cell('예정가격', el('dd', 't-number', won(I.budget))),
   );
   const key = el('section', 'keybox'); key.setAttribute('aria-label', '합격기준');
-  key.append(el('p', 'spec t-heading', I.crit));
+  key.append(vc('p', 'spec t-heading', I.crit));
 
-  const lab = el('dl', `labbox${locked ? ' is-locked' : ''}`);
+  const lab = el('section', `labbox${locked ? ' is-locked' : ''}`);
   const labCell = el('div', 'lab-cell');
   const labDd = el('dd'); labDd.append(labPlate(i));
-  labCell.append(el('dt', 't-caption', '사용할 실험실'), labDd);
+  const labPair = el('dl', 'lab-pair');
+  labPair.append(el('dt', 't-caption', '사용할 실험실'), labDd);
+  labCell.append(labPair);
   const feeCell = el('div', 'fee');
   const feeDd = el('dd');
-  feeDd.append(el('span', 't-body', '약'), el('span', 'amt t-number', feeOf(I)));
-  if (I.lab !== 0) feeDd.append(multChip(I));
-  feeCell.append(el('dt', 't-caption', '예상 수수료'), feeDd);
+  feeDd.append(el('span', 't-body', '약'), el('span', 'amt t-number', feeOf(i)));
+  const feePair = el('dl', 'lab-pair');
+  feePair.append(el('dt', 't-caption', '예상 수수료'), feeDd);
+  feeCell.append(feePair);
   lab.append(labCell, feeCell);
+  const bids = el('div', 'bids');
+  const bidLine = el('div', 'bid-line');
+  bidLine.append(el('span', 'bid-title t-caption', '입찰 현황'),
+    bidValue('최저 입찰가', `${low}%`), bidValue('실적 10건 미만', `${few}곳`));
+  bids.append(bidLine, el('p', 'bid-hint t-caption', '최저가가 낮을수록 · 실적 적은 업체가 많을수록 위험해요'));
+  lab.append(bids);
   if (locked) {
     const note = el('p', 'lock-note');
     const text = el('span');
@@ -786,7 +731,9 @@ function buildSheet(i) {
     note.append(text);
     lab.append(note);
   }
-  scroll.append(vc('div', 'secbar t-label', '요청 내용'), cells, vc('div', 'secbar t-label', '합격기준'), key, lab);
+  const reqHeading = vc('div', 'secbar t-label', '요청 내용');
+  if (urgent) reqHeading.append(vc('span', 'urgent-note t-caption', '긴급 — 시험하면 −3 · 넘긴 불량은 사고 ×2'));
+  scroll.append(reqHeading, cells, vc('div', 'secbar t-label', '합격기준'), key, lab);
 
   // 아래: 고르는 동안 맡기 · 닫기(E 는 세 장 보기) / 맡은 뒤 닫기
   const foot = el('div', 'foot');
@@ -794,7 +741,7 @@ function buildSheet(i) {
     const back = P.mode === 'grid' && !taken;
     const b = el('button', 'sheet-btn t-body-strong'); b.type = 'button';
     b.append(el('span', 'vc', back ? '세 장 보기' : '닫기'), vc('kbd', 'key t-code', 'Esc'));
-    b.addEventListener('click', close);
+    b.addEventListener('click', closePreview);
     return b;
   };
   if (taken) foot.append(closeBtn());
@@ -823,12 +770,15 @@ function buildSheet(i) {
 }
 function buildTabs(on) {
   const wrap = el('div', 'tabs'); wrap.setAttribute('role', 'tablist'); wrap.setAttribute('aria-orientation', 'vertical');
+  wrap.setAttribute('aria-label', '요청서 색인');
   bundle().pages.forEach((_, k) => {
     const I = pageItem(k);
     const t = el('button', `tab${k === on ? ' is-on' : ''}${isLocked(k) ? ' is-locked' : ''}`); t.type = 'button';
     t.setAttribute('role', 'tab'); t.setAttribute('aria-selected', String(k === on));
-    const fee = el('span', 'fee-line'); fee.append(el('span', 't-body', '약'), el('span', 't-number', feeOf(I)));
-    t.append(labPlate(k), el('span', 'item t-body-strong', I.name), fee);
+    const fee = el('span', 'fee-line'); fee.append(el('span', 't-body', '약'), el('span', 't-number', feeOf(k)));
+    const low = el('span', 'bid-low'); low.append(el('span', 't-body', '최저'), el('span', 't-number', `${page(k)[3]}%`));
+    t.append(labPlate(k), el('span', 'item t-body-strong', I.name), fee, low);
+    if (page(k)[5]) t.append(vc('span', 'urgent-stamp t-label', '긴급'));
     t.addEventListener('click', () => selectPage(k));
     wrap.append(t);
   });
@@ -850,8 +800,7 @@ function buildGrid() {
     const paper = el('span', 'mini-paper');
     const top = el('span', 'mini-top'); top.append(labPlate(i), vc('span', 't-number', `${i + 1}/${B.pages.length}`));
     const fee = el('span', 'mini-fee');
-    const v = el('span', 'v'); v.append(el('span', 't-body', '약'), el('span', 't-number', feeOf(I)));
-    if (I.lab !== 0) v.append(multChip(I));
+    const v = el('span', 'v'); v.append(el('span', 't-body', '약'), el('span', 't-number', feeOf(i)));
     fee.append(el('span', 'k t-caption', '예상 수수료'), v);
     paper.append(top, el('span', 'item t-heading', I.name), el('span', 'agency t-body', I.agency), fee);
     if (locked) {
@@ -869,7 +818,7 @@ function buildGrid() {
   const foot = el('div', 'g-foot');
   const close = el('button', 'sheet-btn t-body-strong'); close.type = 'button';
   close.append(el('span', 'vc', '닫기'), vc('kbd', 'key t-code', 'Esc'));
-  close.addEventListener('click', () => toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요'));
+  close.addEventListener('click', closePreview);
   foot.append(close);
   ui.grid.replaceChildren(head, cards, foot);
 }
@@ -891,9 +840,9 @@ function build() {
   const B = bundle();
   ui.hudDay.textContent = `${B.day}일차`;
   ui.frame.className = `frame mode-${P.mode}`;
-  const overview = P.mode === 'grid' && P.view === 'grid' && !P.taken;
+  const overview = P.mode === 'grid' && P.view === 'grid' && !P.taken && !P.closed;
   const pages = P.taken ? [P.cur] : B.pages.map((_, i) => i);
-  slots = overview ? [] : pages.map((i) => {
+  slots = overview || P.closed ? [] : pages.map((i) => {
     const s = el('div', 'slot'); s.dataset.i = i;
     s.append(buildSheet(i));
     return s;
@@ -901,7 +850,9 @@ function build() {
   ui.track.replaceChildren(...slots);
   ui.grid.hidden = !overview;
   if (overview) buildGrid(); else ui.grid.replaceChildren();
-  const arrows = !P.taken && ['slide', 'cut', 'flip', 'stack'].includes(P.mode);
+  ui.dim.hidden = P.closed;
+  ui.source.hidden = !P.closed;
+  const arrows = !P.closed && !P.taken && ['slide', 'cut', 'flip', 'stack'].includes(P.mode);
   ui.prev.hidden = ui.next.hidden = !arrows;
   updateArrows();
   place(null);
@@ -972,7 +923,12 @@ function goTo(to, dir) {
     if (b && !reduceMotion) replay(b, dir > 0 ? 'flip-up' : 'flip-down');
     setTimeout(() => { if (b) b.classList.remove('flip-up', 'flip-down'); }, 300);
   } else if (P.mode === 'stack') { stackMove(from, to, dir); }
-  else if (P.mode === 'tabs') { rebuildTabs(); place(null); swap(false); }
+  else if (P.mode === 'tabs') {
+    const focusedTab = document.activeElement?.matches('.tab');
+    place(null);
+    if (focusedTab) curBox().querySelector('.tab.is-on').focus({ preventScroll: true });
+    swap(false);
+  }
   else { place(null); swap(P.mode === 'cut'); }
   refreshTool();
 }
@@ -980,13 +936,6 @@ function swap(bump) {
   const b = curBox(); if (!b || reduceMotion) return;
   b.classList.toggle('bump', bump);
   replay(b, 'swap');
-}
-// D: 탭은 장마다 들어 있으니 켜진 탭만 다시 맞춘다
-function rebuildTabs() {
-  for (const s of slots) {
-    const box = s.querySelector('.box'), old = box.querySelector('.tabs');
-    if (old) old.replaceWith(buildTabs(Number(s.dataset.i)));
-  }
 }
 // C: 맨 위 장이 오른쪽으로 빠졌다가 맨 뒤로 들어간다 (앞으로 가면 맨 뒤 장이 오른쪽으로 나왔다가 맨 위로)
 function stackMove(from, to, dir) {
@@ -1009,32 +958,53 @@ function nudge() {
   try { navigator.vibrate && navigator.userActivation?.hasBeenActive && navigator.vibrate(30); } catch (e) {}
 }
 function takeIt() {
-  if (P.taken || (P.mode === 'grid' && P.view === 'grid')) return;
+  if (P.closed || P.taken || (P.mode === 'grid' && P.view === 'grid')) return;
   if (isLocked(P.cur)) { nudge(); return; }
   P.taken = true; P.drag = 0; P.state = null;
   build();
   const b = curBox(); if (b) { b.classList.add('in'); }
-  toast(`맡았어요 · 나머지 두 장은 다른 팀이 맡아요`);
   refreshTool();
 }
-function close() {
-  if (P.taken) toast(`사무실로 · ${LABS[pageItem(P.cur).lab].name} 문으로 가요`);
-  else if (P.mode === 'grid' && P.view === 'detail') backToGrid();
-  else toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요');
+function closePreview() {
+  if (!P.taken && P.mode === 'grid' && P.view === 'detail') { backToGrid(); return; }
+  P.closed = true; P.state = null;
+  build();
+  ui.source.focus({ preventScroll: true });
+  refreshTool();
 }
+function reopen() {
+  if (!P.closed) return;
+  P.closed = false;
+  if (!P.taken) P.cur = bundle().pages.findIndex((_, i) => !isLocked(i));
+  build();
+  const box = curBox();
+  if (box && !reduceMotion) replay(box, 'in');
+  refreshTool();
+}
+ui.source.addEventListener('click', reopen);
 ui.prevBtn.addEventListener('click', () => turn(-1));
 ui.nextBtn.addEventListener('click', () => turn(1));
 
 /* ---------- 손가락·마우스로 넘기기 (같은 코드). 1판은 끄는 대로 따라오고, 2판 방식은 튕기면 넘어간다 ---------- */
-let drag = null, justDragged = false;
+let drag = null, justDragged = false, tap = null, handledTap = null;
+const tapMoved = (e) => Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10;
 window.addEventListener('pointerdown', (e) => {
-  if (SHOT || P.taken || e.button > 0) return;
+  if (e.button !== 0 || !e.isPrimary) return;
+  justDragged = false;
+  handledTap = null;
+  const button = e.target.closest('.tab, .sheet-btn, .room-source');
+  if (e.pointerType === 'touch' && button) {
+    tap = { id: e.pointerId, button, x: e.clientX, y: e.clientY };
+    return;
+  }
+  if (SHOT || P.closed || P.taken) return;
   const box = e.target.closest('.box');
-  if (!box || e.target.closest('.tabs') || Number(box.parentElement.dataset.i) !== P.cur) return;
+  if (!box || e.target.closest('button') || Number(box.parentElement.dataset.i) !== P.cur) return;
   // 화면 px → 틀 px: 틀이 지금 그려진 폭으로 잰다 (창 크기가 바뀌어도 맞게)
   drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, dx: 0, k: ui.frame.getBoundingClientRect().width / 1920 || 1 };
 });
 window.addEventListener('pointermove', (e) => {
+  if (tap?.id === e.pointerId && tapMoved(e)) tap = null;
   if (!drag || e.pointerId !== drag.id) return;
   const dx = (e.clientX - drag.x0) / drag.k, dy = (e.clientY - drag.y0) / drag.k;
   if (!drag.on) {
@@ -1049,49 +1019,75 @@ window.addEventListener('pointermove', (e) => {
   place(null);
 });
 function endDrag(e) {
+  if (tap?.id === e.pointerId) {
+    const { button } = tap;
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const activate = !tapMoved(e) && button.contains(hit);
+    tap = null;
+    if (activate) {
+      // 넘기기 직후에도 터치 탭을 같은 버튼의 click 처리로 보낸다.
+      handledTap = button;
+      button.click();
+    }
+    return;
+  }
   if (!drag || e.pointerId !== drag.id) return;
   if (drag.on) {
-    justDragged = true; setTimeout(() => { justDragged = false; }, 0);
+    justDragged = true;
     if (P.mode === 'slide') turn(Math.abs(P.drag) > TURN_AT ? -Math.sign(P.drag) : 0);
     else if (Math.abs(drag.dx) > FLICK_AT) turn(-Math.sign(drag.dx));
   }
   drag = null;
 }
 window.addEventListener('pointerup', endDrag);
-window.addEventListener('pointercancel', endDrag);
-window.addEventListener('click', (e) => { if (justDragged) { e.stopPropagation(); e.preventDefault(); justDragged = false; } }, true);
+window.addEventListener('pointercancel', (e) => {
+  if (tap?.id === e.pointerId) tap = null;
+  if (drag?.id !== e.pointerId) return;
+  drag = null;
+  if (P.mode === 'slide') turn(0);
+});
+window.addEventListener('click', (e) => {
+  if (e.detail > 0 && (justDragged || handledTap?.contains(e.target))) {
+    e.stopPropagation();
+    e.preventDefault();
+    justDragged = false;
+    handledTap = null;
+  }
+}, true);
 
 /* ---------- 키보드 (보조): ←→ 넘기기 (D 는 ↑↓ 도) · Enter 맡기 · Esc 닫기 · 숫자 1~6 넘김 방식 (시안 도구) ---------- */
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (P.closed) {
+    if (!e.repeat && ['e', 'E', 'Enter', ' '].includes(e.key) && !e.target.closest('.tool')) {
+      e.preventDefault();
+      reopen();
+    }
+    return;
+  }
+  if (e.target.closest('.tool') && (e.key === 'Enter' || e.key === ' ')) return;
+  if (e.key === 'Enter' && e.target.closest('.tab:not(.is-on), .foot button, .pg button')) return;
   const overview = P.mode === 'grid' && P.view === 'grid' && !P.taken;
   const back = e.key === 'ArrowLeft' || (P.mode === 'tabs' && e.key === 'ArrowUp');
   const fwd = e.key === 'ArrowRight' || (P.mode === 'tabs' && e.key === 'ArrowDown');
   if ((back || fwd) && overview) { e.preventDefault(); P.cur = clamp(P.cur + (fwd ? 1 : -1), 0, nPages() - 1); focusCards(); }
   else if ((back || fwd) && !P.taken) { e.preventDefault(); turn(fwd ? 1 : -1); }
-  else if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (overview) openDetail(P.cur); else if (P.taken) close(); else takeIt(); }
-  else if (e.key === 'Escape' && !e.repeat) { if (overview) toast('고르지 않고 닫았어요 · 묶음은 팩스에 남아요'); else close(); }
+  else if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); if (overview) openDetail(P.cur); else if (P.taken) closePreview(); else takeIt(); }
+  else if (e.key === 'Escape' && !e.repeat) closePreview();
+  else if (P.taken && !e.repeat && e.key.toLowerCase() === 'e') closePreview();
   else if (!e.repeat) { const n = Number(e.key); if (n >= 1 && n <= MODES.length) setMode(MODES[n - 1][0]); }
 });
-
-/* ---------- 토스트 ---------- */
-let toastTimer = 0;
-function toast(msg) {
-  ui.toastText.textContent = msg; ui.toast.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2400);
-}
 
 /* ---------- 시안 상태 · 넘김 방식 · 도구 ---------- */
 function setState(id, quiet) {
   const st = STATES.find((s) => s[0] === id); if (!st) return false;
   const sc = st[2];
-  P.state = id; P.b = sc.b; P.cur = sc.cur; P.taken = !!sc.taken; P.drag = sc.drag || 0;
+  P.state = id; P.b = sc.b; P.cur = sc.cur; P.taken = !!sc.taken; P.closed = false; P.drag = sc.drag || 0;
   if (sc.mode) P.mode = sc.mode;
-  else if (SHOT) P.mode = 'slide';   // 찍기 모드의 1판 상태는 1판 모습 그대로
+  else if (SHOT) P.mode = 'tabs';
   P.view = sc.view || 'detail';
   if (sc.input) P.input = sc.input;
   else if (SHOT) P.input = 'key';
-  ui.toast.hidden = true;
   applyInput();
   build();
   if (sc.flipFrom != null) {   // B 의 넘어가는 중간 멈춤 (찍기 전용): 앞 장이 위로 반쯤 젖혀진 모습
@@ -1104,7 +1100,7 @@ function setState(id, quiet) {
 }
 function setMode(m) {
   if (!MODES.some((x) => x[0] === m)) return;
-  P.mode = m; P.drag = 0; P.state = null;
+  P.mode = m; P.drag = 0; P.state = null; P.closed = false;
   P.view = m === 'grid' && !P.taken ? 'grid' : 'detail';
   build();
   const b = curBox(); if (b) b.classList.add('in');
@@ -1135,7 +1131,7 @@ function refreshTool() {
 }
 let toolPinned = null;
 function syncTool() {
-  const c = toolPinned ?? window.innerHeight < 600;
+  const c = toolPinned ?? true;
   ui.tool.classList.toggle('is-collapsed', c);
   ui.toolToggle.textContent = c ? '펼치기' : '접기';
   ui.toolToggle.setAttribute('aria-expanded', String(!c));
@@ -1164,29 +1160,38 @@ if ('ResizeObserver' in window) new ResizeObserver(() => layout()).observe(ui.to
 
 /* ---------- Render: 사무실 (문·문패·팩스·책상·직원) → 위를 어둡게 (움직임이 없어 바뀔 때만 그린다) ---------- */
 function paintRoom() {
-  const B = bundle();
-  const doors = B.owned.map((o) => (o ? 'closed' : 'locked'));
-  g = bufCtx;
-  g.drawImage(bgCanvas, 0, 0);
-  for (let i = 0; i < 3; i++) { drawDoorPlate(i, doors[i]); drawDoor(i, doors[i]); }
-  drawFax();
-  drawDesk(P.taken ? 'paper' : 'empty', pageItem(P.cur).lab);
-  drawWorker(OSPOTS.fax);
-  ui.plates.forEach((p, k) => {
-    p.style.left = `${(ODOOR.xs[k] + 12) * REF}px`;
-    p.style.top = `${(PLATE.y + PLATE.h / 2) * REF}px`;
-    p.classList.toggle('is-locked', doors[k] === 'locked');
+  bufCtx.drawImage(sprites.bg_office, 0, 0);
+  DOORS.forEach((x, i) => {
+    drawCel('doorplate', { x, y: 74, w: 24, h: 12 }, i);
+    drawCel('door', { x, y: 90, w: 24, h: 44 });
+    ui.plates[i].style.left = `${(x + 12) * REF}px`;
+    ui.plates[i].style.top = `${80 * REF}px`;
   });
+  drawCel('desk_office', DESK, P.taken ? 1 : 0);
+  drawCel('fax', FAX, P.taken ? 0 : P.closed ? 1 : 3);
+  const foot = P.taken ? 75 : 122;
+  drawCel('worker_office_idle', { x: foot - 24, y: 86, w: 48, h: 48 });
+
+  const source = P.taken ? DESK : FAX;
+  ui.source.style.left = `${source.x * REF}px`;
+  ui.source.style.top = `${source.y * REF}px`;
+  ui.source.style.width = `${source.w * REF}px`;
+  ui.source.style.height = `${source.h * REF}px`;
+  ui.source.setAttribute('aria-label', P.taken ? '책상의 구매요청서 다시 보기' : '팩스에서 구매요청서 보기');
   render();
 }
 function render() {
   ctx.imageSmoothingEnabled = false;
-  const right = view.x + W * view.s, bottom = view.y + H * view.s;
-  ctx.fillStyle = '#1b2130'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(edgeCanvas, 0, 0, 1, H, 0, view.y, view.x, H * view.s);
-  ctx.drawImage(edgeCanvas, 0, 0, 1, H, right, view.y, canvas.width - right, H * view.s);
-  ctx.fillStyle = '#3a4250'; ctx.fillRect(0, bottom, canvas.width, canvas.height - bottom);
-  ctx.drawImage(buf, view.x, view.y, W * view.s, H * view.s);
+  const left = view.x - BG_X * view.s, top = view.y - BG_Y * view.s;
+  const width = buf.width * view.s, height = buf.height * view.s;
+  const right = left + width, bottom = top + height;
+  ctx.fillStyle = '#a6a4a0';
+  if (top > 0) ctx.fillRect(0, 0, canvas.width, top);
+  ctx.fillStyle = '#737986';
+  if (bottom < canvas.height) ctx.fillRect(0, bottom, canvas.width, canvas.height - bottom);
+  if (left > 0) ctx.drawImage(buf, 0, 0, 1, buf.height, 0, top, left, height);
+  if (right < canvas.width) ctx.drawImage(buf, buf.width - 1, 0, 1, buf.height, right, top, canvas.width - right, height);
+  ctx.drawImage(buf, left, top, width, height);
 }
 
 /* ---------- 상하 가운데 보정 (.vc): 역할마다 실제 글꼴의 글자 모양 가운데와 줄 상자 가운데의 차이를 잰다 (S01-P05-D0 그대로) ---------- */
@@ -1224,7 +1229,6 @@ function markReady() {
 
 /* ---------- Boot ---------- */
 function start(data) {
-  drawOfficeBg();
   layout();
   let first = 'open';
   if (data && typeof data === 'object') {
@@ -1241,7 +1245,10 @@ function start(data) {
 }
 window.claude?.hot?.snapshot?.(() => ({ state: P.state, mode: P.mode }));
 window.__pick = { P, setState, setMode, turn, takeIt, selectPage, openDetail, get slots() { return slots; }, states: STATES.map((s) => s[0]), modes: MODES.map((m) => m[0]) };
-if (window.claude?.hot?.ready) window.claude.hot.ready(start);
-else start(window.claude?.hot?.data ?? {});
+loadRoom().then(() => {
+  if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+  else start(window.claude?.hot?.data ?? {});
+});
 })();
 </script>
+</html>
