@@ -57,3 +57,5 @@
 | 2026-11-20 | 개발 | Codex | 낱장 수신 구매요청서 세 장의 왼쪽 아래 겹침 수정과 시안 캡처·SVG 갱신 | `Prototypes/screens/P01_request-pick.html`, `Prototypes/screens/svg/P01_fax-form.svg` |
 | 2026-11-20 | 개발 | Codex | 구매요청서 낱장 수신 확정본의 화살표 표시 제거, 상태 캡처·SVG 갱신 | `Prototypes/screens/P01_request-pick.html`, `Docs/Reviews/2026-11-20_S2_Design_RequestPick.md` |
 | 2026-11-20 | 개발 | Codex | 직급별 사무실과 권고사직 엘리베이터 HTML 시안을 Unity 도트 코드로 옮기고 화면 상태를 연결했다. 자동 플레이, 시안과 Unity 캡처 대조, 인사위원회 공문 여백 측정으로 검증했다. | `Docs/Reviews/2026-11-20_Integration_EndingScenes.md` |
+| 2026-11-20 | 개발 | Codex | 구매요청서 팩스 수신 양식을 Unity에 적용했다. 0일차 연수와 입력을 검증하고 사용자가 요청한 맡기 버튼 사선 제거를 픽셀로 확인했다. | `Docs/Reviews/2026-11-20_Integration_RequestFaxForm.md` |
+| 2026-11-20 | 개발 | Codex | 승인 시안의 연한 아이보리를 노란 장부 파일 속지에 적용하고 아홉 화면의 적용 전후를 픽셀 단위로 대조했다. | `Docs/Reviews/2026-11-20_Integration_LedgerPaperTone.md` |
