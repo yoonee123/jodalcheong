@@ -2,18 +2,10 @@ using UnityEngine;
 
 namespace Jodal.PressLab
 {
-    // 하루 앞뒤 독립 화면(S02 아침 브리핑 · S03 하루 정산 · S04 상점 · S05 인사위원회 · S06 엔딩)의 도트 그림:
-    // 소품 없는 방 배경(어둡게 덮음), 직원 두 자세(S05 짐 상자를 들고 걸어 나감 · S06 기쁨, 멈춘 한 장), 상점 장비 아이콘 넷.
-    // 직원은 디자이너 대기 그림(실험실 복장)에 짐 상자 · 땀 · 음표 · 걷기를 코드로 얹는다 (T-030). 배경은 그대로 코드 그림이다.
-    // 디자이너 칸 시트가 있으면 (T-058 — 디자이너 11/14 "다. 캐릭터 · 동작") S05 선 모습 = 표정 "짐 상자" 칸, 걸어 나가기 = 걷기 7차 칸(뒤집음) + 짐 상자 · 땀 덧그림,
-    // S06 = 기쁨 1 ↔ 2 칸(음표 말풍선은 그대로), 상점 장비 아이콘 = 디자이너 아이콘 넷.
-    // S05 · S06 에는 직원 옆에 달이(디자이너 3칸 — 보통 · 깜빡임 · 기쁨, T-058)가 선다: S05 는 가끔 깜빡이고 S06 엔딩은 기쁨.
-    // 하루 앞뒤 화면 시안(Prototypes/screens/S02-S06_day.html)의 그리기 함수를 그대로 옮긴 임시 그림이다. 좌표는 시안 맨 위의 표와 같다 (320×180 도트, 왼쪽 위 원점).
-    // 물건마다(직원 자세·아이콘마다) 층을 따로 둔다 — 디자이너 그림이 오면 그 층만 스프라이트로 바꾼다.
-    // 아이콘은 방에 그리지 않고 UI(상점 칸)가 그 층의 그림을 쓴다. 돈 모자람·준비 중은 그림을 바꾸지 않고 흐리게 한 사본을 쓴다 (시안 CSS filter).
-    public sealed class Day2D : MonoBehaviour
+    // 독립 화면의 공통 배경과 상점 아이콘, S05 엘리베이터와 S06 기쁨 자세를 그린다.
+    public sealed partial class Day2D : MonoBehaviour
     {
-        public enum Pose { None, Box, Joy }
+        public enum Pose { None, Departure, Joy }
 
         const int W = PixelLayer.ScreenW, H = PixelLayer.ScreenH;
         public const int FloorY = 134;
@@ -21,56 +13,25 @@ namespace Jodal.PressLab
         public const int IconW = 28, IconH = 24;
         static readonly RectInt WorkerBox = new RectInt(28, 77, 52, 63);     // 직원 층 (두 자세와 걷기 칸 모두 이 안에 든다)
 
-        // S05 걸어 나가기 (GameDesign 3.6, 10/30 사용자 확정, 값은 초기값): 잠깐 선 뒤 왼쪽 화면 밖으로 걷는다.
-        // 걷기는 걷는 방 직원(Worker2D)과 같은 G "반쯤 돌아 걷기" + 발먼지 (T-052, WorkerSprite · WorkerWalk) — 왼쪽으로 반쯤 돌아 짐 상자를 든 채 걷는다.
-        // 코드 도트 직원(그림 없을 때)은 지금처럼 두 박자 — 다리를 벌렸다 모으고, 벌릴 때 몸이 1도트 올라간다
-        const float StandTime = 0.6f;           // 화면이 뜨고 걷기 시작할 때까지
-        const float WalkSpeed = 48;             // 도트/초 (방은 72 — 짐을 들어 조금 느리게)
-        const float OutX = -70;                 // 여기까지 가면 다 나갔다 (방 둘레 여유 50도트를 넘어, Screens 7장)
-        const float StepRate = 8;               // 코드 도트 직원의 걷기 박자 (초당)
-
         static Color32 C(int rgb, float a = 1) => PixelLayer.Hex(rgb, a);
         static readonly Color32 Ink = PixelLayer.Ink, Acc = PixelLayer.Hex(0xf2c94c);
 
         [SerializeField] Material material;     // Sprite-Unlit-Default 기반 (Assets/Materials/PixelUnlit.mat)
-        // 직원 대기 그림 (실험실 복장 spr_worker_lab_idle — 씬 메뉴가 연결, T-030). 있으면 그 한 장 + 지금 코드 효과(짐 상자 · 땀 · 음표 · 걷기),
-        // 없으면 시안의 코드 도트 직원
-        [SerializeField] Texture2D worker;
-        // 달이 보통 한 칸 (spr_dari_idle 26×46, 몸 가운데 x 13 · 발 맨 아랫줄 y 43 — 디자이너 11/11 넘김, 아트 적용 2차 2부 · 11/12 사용자 결정).
-        // S05 인사위원회 · S06 엔딩에서 직원 오른쪽 바닥(가운데 DariX ⚠ — 통합이 정함, 3층에서 사용자가 본다)에 선다. 움직임 없음 · 그림자는 코드(나르미와 같은 꼴)
-        [SerializeField] Texture2D dari;    // 디자이너 3칸 시트 spr_dari_emote 78×46 (보통 · 깜빡임 · 기쁨, T-058) 또는 보통 한 칸 spr_dari_idle
-        const int DariX = 80;       // 꼬리가 문서 상자(1080p x 580 = 도트 96.7) 왼쪽 끝에 닿지 않게 (84 에서 상자에 가렸다 — 2층)
-        const int DariW = 26, DariIdle = 0, DariBlink = 1, DariJoy = 2;
-        const float BlinkEvery = 3.4f, BlinkFor = 0.12f;     // 달이 깜빡임 (나르미와 같은 박자)
-        // 디자이너 칸 시트 (T-058, 씬 메뉴가 연결 — 실험실 복장). 없으면 위 대기 그림 + 코드 효과
-        [SerializeField] Texture2D walkArt;     // spr_worker_lab_walk 8칸 (걷기 7차)
-        [SerializeField] Texture2D emoteArt;    // spr_worker_lab_emote 14칸 (짐 상자 · 기쁨 1 · 2 칸)
-        [SerializeField] Texture2D boxArt;      // spr_box_sweat 48×48: 짐 상자 · 땀 · 두 손만 (직원 칸 좌표 그대로 — 걷기 칸 위에 얹는다)
+        [SerializeField] Texture2D worker;     // S06 실험실 복장 대기 한 칸
+        [SerializeField] Texture2D emoteArt;   // S06 실험실 복장 기쁨 1 · 2
+        [SerializeField] Texture2D dari;       // 디자이너 3칸 시트 또는 보통 한 칸
+        const int DariX = 80, DariW = 26, DariJoy = 2;
         [SerializeField] Texture2D[] iconArts;  // icon_shop_tests · _ai · _drop · _heat 28×24 (Gear 순서). 없으면 코드 아이콘
 
-        public event System.Action WalkedOut;   // S05 직원이 화면 밖으로 다 나갔다
-
-        PixelLayer dariLayer;
-        PixelLayer[] joy;                       // S06 기쁨: 디자이너 칸이면 기쁨 1 · 2 두 장을 번갈아, 아니면 한 장
-        DotSheet sheet, walkS, emoteS, boxS, dariS;
-        int dariCel = -1;
+        PixelLayer commonRoom, dariLayer;
+        PixelLayer[] joy;
+        DotSheet dariS;
         float showT;
-        // 짐 상자 자세: 선 모습 · 걷기 칸들 (그림: 0 선 모습 + WorkerSprite.CelAt 칸마다 하나 — 왼쪽으로 반쯤 돈 칸, 코드 도트: 선 모습 · 벌림 · 모음)
-        PixelLayer[] box;
-        Transform boxWalker;
-        PixelLayer dustLayer;                               // 발먼지 (바닥 줄 띠, 그림 직원만)
-        readonly WorkerWalk boxWalk = new WorkerWalk();
         readonly PixelLayer[] icons = new PixelLayer[4];
         Sprite[] poor, soon;
         Texture2D[] made;
         bool built;
         Pose pose;
-        float walkT;
-        bool walkedOut;
-
-        public Pose Showing => pose;
-        public float BoxX { get; private set; } = WorkerX;     // 짐 상자 직원의 가운데 x (도트)
-        public bool HasWalkedOut => walkedOut;
 
         // 장비 아이콘 (Gear 순서): 보통 · 돈 모자람(채도 40%, 밝기 75%) · 준비 중(회색, 밝기 50%)
         public Sprite Icon(Gear g) => icons[(int)g].Sprite;
@@ -89,32 +50,12 @@ namespace Jodal.PressLab
         {
             if (built) return;
             built = true;
-            var bg = PixelLayer.Create("Day Background", transform, 0, 0, W, H, 0, material);
-            PaintRoom(bg);
-            bg.Apply();
+            commonRoom = PixelLayer.Create("Day Background", transform, 0, 0, W, H, 0, material);
+            PaintRoom(commonRoom);
+            commonRoom.Apply();
 
-            // 짐 상자 직원은 한 부모 아래 세 장을 두고 부모를 옮겨 걷는다 (코드 도트 직원은 왼쪽으로 뒤집는다 — 디자이너 그림은 앞을 봐서 뒤집지 않는다)
-            sheet = DotSheet.Of(worker);
-            if (sheet != null)
-            {
-                walkS = WorkerSprite.Sheet(walkArt, WorkerSprite.WalkCels);
-                emoteS = WorkerSprite.Sheet(emoteArt, WorkerEmote.Count);
-                boxS = boxArt != null && boxArt.width == WorkerSprite.Size && boxArt.height == WorkerSprite.Size ? DotSheet.Of(boxArt) : null;
-            }
-            boxWalker = new GameObject("Worker Box").transform;
-            boxWalker.SetParent(transform, false);
-            int[] strides = { 0, 1, -1 };
-            box = new PixelLayer[sheet != null ? 1 + WorkerSprite.CelCount : strides.Length];
-            for (var i = 0; i < box.Length; i++)
-            {
-                var name = i == 0 ? "Stand" : sheet != null ? $"Cel {i - 1}" : i == 1 ? "Step Out" : "Step In";
-                box[i] = PixelLayer.Create($"Worker Box {name}", boxWalker, WorkerBox.x, WorkerBox.y, WorkerBox.width, WorkerBox.height, 1, material);
-                if (sheet != null) PaintWorkerBoxArt(box[i], WorkerX, i - 1);
-                else PaintWorkerBox(box[i], WorkerX, strides[i]);
-                box[i].Apply();
-            }
-            if (sheet != null)
-                dustLayer = PixelLayer.Create("Worker Dust", transform, 0, FloorY - 8, W, 10, 2, material);
+            var sheet = DotSheet.Of(worker);
+            var emoteS = WorkerSprite.Sheet(emoteArt, WorkerEmote.Count);
             joy = new PixelLayer[emoteS != null ? 2 : 1];
             for (var i = 0; i < joy.Length; i++)
             {
@@ -131,7 +72,7 @@ namespace Jodal.PressLab
                 // 발 맨 아랫줄(43)이 직원 발과 같은 줄(바닥 − 1)에, 그림자는 바닥 두 줄 (Narumi2D 와 같다)
                 int dx = DariX - dariS.FrameW / 2, dy = FloorY - 1 - 43;
                 dariLayer = PixelLayer.Create("Dari", transform, dx, dy, dariS.FrameW, dariS.H, 1, material);
-                PaintDari(DariIdle);
+                PaintDari();
             }
 
             string[] names = { "Icon Tests", "Icon AI", "Icon Drop", "Icon Heat" };
@@ -154,37 +95,27 @@ namespace Jodal.PressLab
             Show(Pose.None);
         }
 
-        // 그 화면의 직원 자세 (S05 짐 상자 — 잠깐 선 뒤 걸어 나간다, S06 기쁨, 나머지는 없음)
-        public void Show(Pose p)
+        public void Show(Pose p, int rank = 0)
         {
             pose = p;
-            walkT = 0;
             showT = 0;
-            walkedOut = false;
-            boxWalk.Reset();
-            DrawDust();
-            PlaceBox(WorkerX, 0, false);
+            commonRoom.Renderer.enabled = p == Pose.None;
+            if (endingOffice != null) endingOffice.Renderer.enabled = false;
+            if (liftStage != null) liftStage.SetActive(false);
+            if (p == Pose.Joy) ShowEndingOffice(rank);
+            else if (p == Pose.Departure) ShowDeparture();
             ShowJoy(0);
-            if (dariLayer != null)
-            {
-                dariLayer.Renderer.enabled = p != Pose.None;     // S05 · S06 에만
-                PaintDari(p == Pose.Joy ? DariJoy : DariIdle);
-            }
+            if (dariLayer != null) dariLayer.Renderer.enabled = p == Pose.Joy;
         }
 
-        void ShowJoy(int k)
+        void ShowJoy(int cel)
         {
-            for (var i = 0; i < joy.Length; i++) joy[i].Renderer.enabled = pose == Pose.Joy && i == k;
+            for (var i = 0; i < joy.Length; i++) joy[i].Renderer.enabled = pose == Pose.Joy && i == cel;
         }
 
-        // 달이 한 칸을 찍는다 (칸이 바뀔 때만). 3칸 시트가 아니면 늘 보통 한 칸
-        void PaintDari(int cel)
+        void PaintDari()
         {
-            if (dariLayer == null) return;
-            cel = dariS.Frames >= 3 ? cel : 0;
-            if (cel == dariCel) return;
-            dariCel = cel;
-            dariLayer.Clear();
+            var cel = dariS.Frames >= 3 ? DariJoy : 0;
             dariLayer.R(DariX - 9, FloorY, 18, 2, C(0x000000, 0.35f));
             dariLayer.Blit(dariS, cel, DariX - dariS.FrameW / 2, FloorY - 1 - 43);
             dariLayer.Apply();
@@ -192,52 +123,12 @@ namespace Jodal.PressLab
 
         void Update()
         {
-            if (pose == Pose.None) return;
-            var dt = Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
-            showT += dt;
-            // S06 기쁨 1 ↔ 2 (디자이너 칸) · 달이: S05 는 가끔 깜빡이고 S06 엔딩은 기쁨
-            if (pose == Pose.Joy && joy.Length > 1) ShowJoy(WorkerEmote.Alternate(showT, WorkerEmote.JoyBeat, 0, 1));
-            PaintDari(pose == Pose.Joy ? DariJoy : showT % BlinkEvery > BlinkEvery - BlinkFor ? DariBlink : DariIdle);
-            if (pose != Pose.Box || walkedOut) return;
-            walkT += dt;
-            var walk = walkT - StandTime;
-            if (walk <= 0) return;
-            var x = WorkerX - walk * WalkSpeed;
-            if (x <= OutX)
+            if (pose == Pose.Departure) DrawDeparture((float)(Time.unscaledTimeAsDouble - departureStart));
+            else if (pose == Pose.Joy && joy.Length > 1)
             {
-                walkedOut = true;
-                foreach (var b in box) b.Renderer.enabled = false;
-                boxWalk.Reset();
-                DrawDust();
-                WalkedOut?.Invoke();
-                return;
+                showT += Mathf.Min(Time.unscaledDeltaTime, 1f / 20f);
+                ShowJoy(WorkerEmote.Alternate(showT, WorkerEmote.JoyBeat, 0, 1));
             }
-            if (sheet != null)
-            {
-                // 걷는 방 직원과 같은 칸: 돌아보기 → 걷기 4칸 되풀이 (왼쪽으로 반쯤 돈 칸) + 발먼지
-                boxWalk.Tick(Mathf.Min(dt, walk), true, true, true, x, FloorY - 1);
-                PlaceBox(x, 1 + boxWalk.Index, false);
-                DrawDust();
-            }
-            else PlaceBox(x, Mathf.FloorToInt(walk * StepRate) % 2 == 0 ? 1 : 2, true);
-        }
-
-        void DrawDust()
-        {
-            if (dustLayer == null) return;
-            dustLayer.Clear();
-            boxWalk.DrawDust(dustLayer, 0);
-            dustLayer.Apply();
-        }
-
-        // 짐 상자 직원을 가운데 x 에 frame(0 선 모습 · 1 벌림 · 2 모음)으로 놓는다. faceLeft 면 좌우를 뒤집는다 (그림은 WorkerX 에 오른쪽을 보고 그려져 있다)
-        void PlaceBox(float x, int frame, bool faceLeft)
-        {
-            var cx = Mathf.Round(x);
-            BoxX = cx;
-            boxWalker.localPosition = new Vector3(faceLeft ? cx + WorkerX : cx - WorkerX, 0, 0);
-            boxWalker.localScale = new Vector3(faceLeft ? -1 : 1, 1, 1);
-            for (var i = 0; i < box.Length; i++) box[i].Renderer.enabled = pose == Pose.Box && i == frame;
         }
 
         // CSS grayscale(gray) brightness(bright) 와 같게 흐리게 한 사본
@@ -276,11 +167,10 @@ namespace Jodal.PressLab
 
         // ---------- 직원: 아티팩트의 도트 직원. 얼굴은 아티팩트 face() 의 sad·joy 그대로 (Worker2D 와 같은 색) ----------
 
-        // stride: 걷기 박자 (1 벌림 · −1 모음 · 0 섬), bob: 몸이 올라간 만큼 (Worker2D 걷기와 같다)
-        static void Legs(PixelLayer g, int wx, int shadowW, int stride = 0, int bob = 0)
+        static void Legs(PixelLayer g, int wx, int shadowW)
         {
             g.R(wx - shadowW / 2f, FloorY, shadowW, 2, C(0x000000, 0.35f));
-            int backLegX = wx - 6 - stride, frontLegX = wx + 1 + stride, legTop = FloorY - 8 + bob;
+            int backLegX = wx - 6, frontLegX = wx + 1, legTop = FloorY - 8;
             g.OR(backLegX, legTop, 4, FloorY - legTop, C(0x39465a)); g.OR(frontLegX, legTop, 4, FloorY - legTop, C(0x39465a));
             g.R(backLegX - 1, FloorY - 2, 5, 2, C(0x15181d)); g.R(frontLegX, FloorY - 2, 5, 2, C(0x15181d));
         }
@@ -300,41 +190,6 @@ namespace Jodal.PressLab
         static void Arm(PixelLayer g, Vector2Int a, Vector2Int b, Color32 sleeve)
         {
             g.Thick(a.x, a.y, b.x, b.y, 4, Ink); g.Thick(a.x, a.y, b.x, b.y, 2, sleeve);
-        }
-
-        // S05: 짐 상자를 허리에 들고 선 모습 (좌절 얼굴 + 땀 한 방울). stride 는 걷기 박자 (1 벌림 · −1 모음 · 0 섬) — 벌릴 때 다리 위가 모두 1도트 올라간다
-        static void PaintWorkerBox(PixelLayer g, int wx, int stride)
-        {
-            var bob = stride > 0 ? -1 : 0;
-            int by = FloorY - 19 + 1 + bob, bx = wx - 6, hx = bx - 2, hy = by - 13 + 1;
-            Legs(g, wx, 26, stride, bob);
-            BodyHead(g, bx, by, hx, hy);
-            int ex1 = hx + 4, ex2 = hx + 10, ey = hy + 6;      // face 'sad'
-            foreach (var ex in new[] { ex1, ex2 }) g.R(ex, ey + 1, 2, 1, Ink);
-            g.R(hx + 3, hy + 4, 2, 1, Ink); g.R(hx + 11, hy + 4, 2, 1, Ink);
-            g.R(hx + 6, hy + 11, 1, 1, Ink); g.R(hx + 7, hy + 10, 2, 1, Ink); g.R(hx + 9, hy + 11, 1, 1, Ink);
-            g.R(hx + 2, hy + 3, 12, 2, C(0x5a78c8, 0.35f));
-            g.R(hx + 2, hy + 9, 2, 1, C(0xf2a39a)); g.R(hx + 12, hy + 9, 2, 1, C(0xf2a39a));
-            Helmet(g, hx, hy);
-            g.R(hx + 17, hy + 4, 1, 2, C(0x7cc4de));      // 땀 한 방울
-
-            // 상자 (아티팩트 목재 보관함 색) 22×9 와 삐져나온 짐: 화분 · 명패. 짐은 두 팔 사이(상자 가운데)에만 둔다
-            int kx = bx - 5, ky = by + 6, kw = 22, kh = 9;
-            var leaves = new[] { new Vector2Int(kx + 6, ky - 4), new Vector2Int(kx + 9, ky - 5), new Vector2Int(kx + 11, ky - 3) };
-            foreach (var l in leaves) g.Thick(kx + 9, ky + 1, l.x, l.y, 4, Ink);
-            for (var i = 0; i < leaves.Length; i++) g.Thick(kx + 9, ky + 1, leaves[i].x, leaves[i].y, 2, i == 1 ? C(0x79c27a) : C(0x4f9a5a));
-            g.OR(kx + 12, ky - 3, 5, 3, C(0x1b1f28)); g.R(kx + 13, ky - 2, 3, 1, Acc);
-            g.OR(kx, ky, kw, kh, C(0xc28f55));
-            g.R(kx, ky, kw, 2, C(0xa9733f)); g.R(kx, ky + 2, kw, 1, C(0xcf9d62));
-            g.R(kx + 9, ky + 3, 4, kh - 3, C(0xcf9d62));
-            g.R(kx + 14, ky + 4, 6, 3, C(0xedf1f3)); g.R(kx + 15, ky + 5, 4, 1, C(0x9aa5b1));
-
-            // 팔은 상자 위로: 양손이 상자 옆을 잡는다
-            var h1 = new Vector2Int(kx, ky + 4);
-            var h2 = new Vector2Int(kx + kw - 1, ky + 4);
-            Arm(g, new Vector2Int(bx + 2, by + 2), h1, C(0xdfe4e8));
-            Arm(g, new Vector2Int(bx + 10, by + 2), h2, C(0xf4f6f8));
-            g.OR(h1.x - 1, h1.y - 1, 3, 3, C(0xf6d3b3)); g.OR(h2.x - 1, h2.y - 1, 3, 3, C(0xf6d3b3));
         }
 
         // S06: 기쁨 자세 (아티팩트 pose 'joy' 의 한 장 + 음표 말풍선)
@@ -359,55 +214,7 @@ namespace Jodal.PressLab
             g.R(x + 5, y + 1, 1, 5, Ink); g.R(x + 6, y + 1, 2, 1, Ink); g.R(x + 3, y + 5, 3, 2, Ink);
         }
 
-        // ---------- 직원: 디자이너 대기 그림 + 지금 코드 효과 (T-030, 11/05 사용자 결정 2 — 표정 · 동작 그림이 오기 전까지) ----------
-
-        static readonly Color32 SweatDrop = PixelLayer.Hex(0x8cc4e8);      // 팔레트 v2
-
-        // S05: 대기 그림 앞 허리에 짐 상자(지금 코드 그림)를 들고, 두 손은 상자 옆. 땀 한 방울.
-        // cel: −1 섬(앞모습), 아니면 걷기 칸 WorkerSprite.CelAt(cel) — 왼쪽으로 가므로 반쯤 돈 칸을 뒤집는다. 상자 · 손 · 땀은 뒤집지 않고 몸과 같이 오르내린다
-        static void PaintWorkerBoxSprite(PixelLayer g, DotSheet s, int wx, int cel)
-        {
-            int x = wx - WorkerSprite.FootX, y = FloorY - WorkerSprite.Size, bob = 0;
-            var ink = WorkerSprite.Outline(s);
-            if (cel < 0) WorkerSprite.Paint(g, s, x, y);
-            else
-            {
-                var c = WorkerSprite.CelAt(cel);
-                WorkerSprite.Paint(g, WorkerSprite.TurnBase(s, c.Turn), x, y, c, 0, false, true);
-                bob = c.Bob;
-            }
-            g.R(x + WorkerSprite.SweatRx, y + WorkerSprite.SweatY + 2 + bob, 1, 2, SweatDrop);
-
-            // 상자 22×9 (아티팩트 목재 보관함 색) 와 삐져나온 짐: 화분 · 명패. 손이 있는 줄(허리 앞)
-            int kx = wx - 11, ky = y + 36 + bob, kw = 22, kh = 9;
-            var leaves = new[] { new Vector2Int(kx + 6, ky - 4), new Vector2Int(kx + 9, ky - 5), new Vector2Int(kx + 11, ky - 3) };
-            foreach (var l in leaves) g.Thick(kx + 9, ky + 1, l.x, l.y, 4, ink);
-            for (var i = 0; i < leaves.Length; i++) g.Thick(kx + 9, ky + 1, leaves[i].x, leaves[i].y, 2, i == 1 ? C(0x79c27a) : C(0x4f9a5a));
-            g.OR(kx + 12, ky - 3, 5, 3, C(0x1b1f28)); g.R(kx + 13, ky - 2, 3, 1, Acc);
-            g.R(kx - 1, ky - 1, kw + 2, kh + 2, ink); g.R(kx, ky, kw, kh, C(0xc28f55));
-            g.R(kx, ky, kw, 2, C(0xa9733f)); g.R(kx, ky + 2, kw, 1, C(0xcf9d62));
-            g.R(kx + 9, ky + 3, 4, kh - 3, C(0xcf9d62));
-            g.R(kx + 14, ky + 4, 6, 3, C(0xedf1f3)); g.R(kx + 15, ky + 5, 4, 1, C(0x9aa5b1));
-            WorkerSprite.Hand(g, s, new Vector2Int(kx, ky + 4));
-            WorkerSprite.Hand(g, s, new Vector2Int(kx + kw - 1, ky + 4));
-        }
-
         // ---------- 직원: 디자이너 칸 시트 (T-058) ----------
-
-        // S05: cel −1 섬 = 표정 "짐 상자" 칸 (좌절 얼굴 · 상자 · 땀). 걷기 칸이면 걷기 7차 칸을 뒤집어(왼쪽으로 간다) 찍고 짐 상자 · 땀 덧그림을 얹는다 —
-        // 덧그림은 뒤집지 않고(상자 앞면이 선 모습과 같게) 걷기 칸의 몸 높이만큼 같이 오르내린다. 시트가 없으면 대기 그림 + 코드 상자
-        void PaintWorkerBoxArt(PixelLayer g, int wx, int cel)
-        {
-            int x = wx - WorkerSprite.FootX, y = FloorY - WorkerSprite.Size;
-            if (cel < 0 && emoteS != null) WorkerSprite.PaintCel(g, emoteS, WorkerEmote.Box, x, y);
-            else if (cel >= 0 && walkS != null && boxS != null)
-            {
-                var k = WorkerSprite.WalkSheetCel(cel);
-                WorkerSprite.PaintCel(g, walkS, k, x, y, true);
-                WorkerSprite.PaintCel(g, boxS, 0, x, y + WorkerSprite.WalkBobAt(k));
-            }
-            else PaintWorkerBoxSprite(g, sheet, wx, cel);
-        }
 
         // S06: 기쁨 칸 (1 주먹 불끈 · 2 만세 — 번갈아 보인다) + 음표 말풍선 (그대로 — 11/17 브레인 결정)
         static void PaintWorkerJoyArt(PixelLayer g, DotSheet emote, DotSheet idle, int wx, int cel)

@@ -6,9 +6,9 @@ using UnityEngine.UI;
 
 namespace Jodal.PressLab.Room
 {
-    // S05 인사위원회 · S06 엔딩 (Screens S05·S06, 시안 S05·S06). 상자는 다른 독립 화면과 같은 가운데이고, 직원(Day2D)은 그 왼쪽 바닥에 선다.
+    // S05 인사위원회 · S06 엔딩 (Screens S05·S06). 문서는 가운데에 있고 그 뒤의 엘리베이터·사무실은 Day2D가 그린다.
     // S05 는 공문(문서번호 · 제목 두 줄 밑줄 · 수신·회부 · 사유·결과 표 · 근무 기록 · 끝. · 위원장 직인), S06 은 명패에 최종 직급 · 직급 사다리 · 다음 직급까지 · 근무 기록.
-    // S05 의 직원은 짐 상자를 들고 화면 밖으로 걸어 나가고(Day2D), 다 나가면 다시 하기 버튼이 강조색이 된다 (T-041, 초기안).
+    // S05의 객실 페이드가 끝나면 다시 하기 버튼이 강조색이 된다 (T-075).
     // 다시 하기는 타이틀(S01)로 간다 (T-028).
     public sealed partial class RoomUI
     {
@@ -69,7 +69,7 @@ namespace Jodal.PressLab.Room
             d.Root.SetActive(false);
         }
 
-        // 직원이 다 걸어 나가면 다시 하기 버튼을 강조색으로 (시안 .sheet-btn:hover 와 같은 색). 그 전에도 누를 수 있다
+        // 객실 페이드가 끝나면 다시 하기 버튼을 강조색으로 바꾼다. 그 전에도 누를 수 있다.
         public void SetCommitteeReady(bool ready)
         {
             comRetryImg.color = ready ? UiKit.Accent : UiKit.Panel;

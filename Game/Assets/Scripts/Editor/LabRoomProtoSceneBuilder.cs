@@ -136,16 +136,16 @@ namespace Jodal.PressLab.EditorTools
             Assign(heatBay, "monitorArt", Art("spr_heat_monitor"));
             Assign(heatBay, "shutoffArt", Art("spr_heat_gas_shutoff"));
 
-            // 하루 앞뒤 독립 화면(S02~S06)의 그림: 소품 없는 방 배경 · 직원 두 자세 · 상점 장비 아이콘 (T-040)
+            // 하루 앞뒤 독립 화면(S02~S06)의 그림과 상점 장비 아이콘
             var dayArt = new GameObject("Day Screens").AddComponent<Day2D>();
             Assign(dayArt, "material", mat);
-            // S05 짐 상자 · S06 기쁨: 실험실 복장 (지금처럼 안전모. 하루 앞뒤 화면 배경이 어두워 사무실 복장의 검은 머리가 묻힌다)
-            Assign(dayArt, "worker", Art("spr_worker_lab_idle"));
-            // 디자이너 칸 시트 (T-058): S05 걸어 나가기 = 걷기 7차 + 짐 상자 · 땀 덧그림, S05 선 모습 = 표정 짐 상자 칸, S06 = 기쁨 1 ↔ 2
-            Assign(dayArt, "walkArt", Art("spr_worker_lab_walk"));
-            Assign(dayArt, "emoteArt", Art("spr_worker_lab_emote"));
+            // S05는 사무실 복장에 상자와 손을 합성한다. S06은 실험실 복장 기쁨 두 칸과 달이를 쓴다.
+            Assign(dayArt, "departureIdleArt", Art("spr_worker_office_idle"));
+            Assign(dayArt, "departureWalkArt", Art("spr_worker_office_walk"));
+            Assign(dayArt, "departureEmoteArt", Art("spr_worker_office_emote"));
             Assign(dayArt, "boxArt", Art("spr_box_sweat"));
-            // S05 인사위원회 · S06 엔딩의 달이 (디자이너 3칸 시트 — 보통 · 깜빡임 · 기쁨, T-058. 전에는 보통 한 칸 spr_dari_idle. 자리 ⚠)
+            Assign(dayArt, "worker", Art("spr_worker_lab_idle"));
+            Assign(dayArt, "emoteArt", Art("spr_worker_lab_emote"));
             Assign(dayArt, "dari", Art("spr_dari_emote"));
             // 상점 장비 아이콘 넷 (디자이너 28×24 — Gear 순서: 시험 횟수 +1 · AI 분석기 · 낙하 시험대 · 내열 토치, T-058)
             var iconSo = new SerializedObject(dayArt);

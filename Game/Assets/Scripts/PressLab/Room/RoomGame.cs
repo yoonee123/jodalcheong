@@ -106,7 +106,10 @@ namespace Jodal.PressLab.Room
             hud.DayNext += DayPrimary;
             hud.GearPicked += PickGear;
             hud.GearBuy += () => BuyGear();
-            day.WalkedOut += () => { if (Showing == DayScreen.Committee) hud.SetCommitteeReady(true); };
+            day.DepartureFinished += () =>
+            {
+                if (Showing == DayScreen.Committee && !Busy) hud.SetCommitteeReady(true);
+            };
             hud.TitleStarted += StartGame;
             hud.TitleSkipped += SkipTraining;
             hud.SoundToggled += ToggleSound;
@@ -320,7 +323,12 @@ namespace Jodal.PressLab.Room
         void Show(DayScreen s)
         {
             Showing = s;
-            day.Show(s == DayScreen.Committee ? Day2D.Pose.Box : s == DayScreen.Ending ? Day2D.Pose.Joy : Day2D.Pose.None);
+            switch (s)
+            {
+                case DayScreen.Committee: day.Show(Day2D.Pose.Departure); break;
+                case DayScreen.Ending: day.Show(Day2D.Pose.Joy, Rules.RankIndex(Career.Score)); break;
+                default: day.Show(Day2D.Pose.None); break;
+            }
             hud.ShowTitle(s == DayScreen.Title);
             switch (s)
             {
