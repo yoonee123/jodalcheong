@@ -102,6 +102,8 @@
 | `P01_fax-urgent.svg` | P01 구매요청서 팩스 용지 | 긴급 레미콘 · 색인 탭 도장 | `P01_request-pick.html?shot=P01&state=urgent` | — |
 | `P01_fax-taken.svg` | P01 구매요청서 팩스 용지 | 맡은 뒤 한 장 | `P01_request-pick.html?shot=P01&state=taken` | — |
 | `P01_fax-owned.svg` | P01 구매요청서 팩스 용지 | 방화복 · 내열 토치 구입 뒤 | `P01_request-pick.html?shot=P01&state=owned` | — |
+| `P01_fax-roll.svg` | P01 구매요청서 팩스 용지 | 롤 감열지 | `P01_request-pick.html?shot=P01&state=paper-roll` | — |
+| `P01_fax-form.svg` | P01 구매요청서 팩스 용지 | 낱장 수신 양식 확정본 | `P01_request-pick.html?shot=P01&state=paper-form` | — |
 | `P02_clipboard-a_open.svg` | P02 업체 선정서 (세로 클립보드 초안, 11/05) | A 표를 좁게 — 업체 고르기 전 | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
 | `P02_clipboard-b_open.svg` | P02 업체 선정서 (세로 클립보드 **B — 11/05 사용자 결정**, 디자이너 완성본의 바탕) | B 업체마다 한 장 (색인 탭: 이름 · 예정가격 대비 %) — 업체 고르기 전 | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
 | `P02_clipboard-b_picked.svg` | P02 업체 선정서 (세로 클립보드 **B — 11/05 사용자 결정**) | B 업체마다 한 장 — 업체 고른 뒤 (선정 표시 · 시험하기 강조 · 뒤쪽 장 AI 표시 꼬리표) | `P02_clipboard-vertical.html` | [세로 클립보드](https://claude.ai/artifact/13CD9TD6zEpzoofGu2Z7wL) |
